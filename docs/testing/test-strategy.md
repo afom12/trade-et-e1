@@ -4,7 +4,7 @@
 
 | Flow | Tool | Coverage |
 | --- | --- | --- |
-| Authentication: sign-in page render and auth-mode toggle | Playwright (`tests/sign-in.spec.ts`) | Verifies `/sign-in` loads, sign-in defaults render, and sign-up tab switch exposes name field and submit CTA. |
+| Authentication: sign-in page render and auth mode transitions | Playwright (`tests/sign-in.spec.ts`) | Verifies `/sign-in` loads, sign-in defaults render, forgot-password form can be opened/closed, and sign-up tab switch exposes name field and submit CTA. |
 
 ## Notes
 

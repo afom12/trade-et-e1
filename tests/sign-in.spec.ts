@@ -30,6 +30,13 @@ test.describe("Sign-in page", () => {
     await expect(page.locator("#input-email")).toBeVisible();
     await expect(page.locator("#input-password")).toBeVisible();
     await expect(page.getByRole("button", { name: "Initiate Secure Login" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Forgot password?" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    await expect(page.locator("#forgot-email")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send Reset Link" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to Sign In" }).click();
+    await expect(signInTab).toBeVisible();
 
     await page.getByRole("tab", { name: "Sign Up" }).click();
 

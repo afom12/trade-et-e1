@@ -2,21 +2,44 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 // If your Prisma file is located elsewhere, you can change the path
 import { PrismaClient } from "../app/generated/prisma/client";
+import { sendEmail } from "@/lib/sendEmail";
 
 const prisma = new PrismaClient();
+
 export const auth = betterAuth({
-    database: prismaAdapter(prisma, {
-        provider: "postgresql", // or "mysql", "postgresql", ...etc
-        
-    }),
-     emailAndPassword: { 
-    enabled: true, 
-  }, 
-  socialProviders: { 
-    google: {
-        enabled: true,
-        clientId: process.env.GOOGLE_CLIENT_ID as string,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+  database: prismaAdapter(prisma, {
+    provider: "postgresql", // or "mysql", "postgresql", ...etc
+  }),
+  emailAndPassword: {
+    enabled: true,
+    revokeSessionsOnPasswordReset: true,
+    resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
+    sendResetPassword: async ({ user, url }) => {
+      const from = process.env.SMTP_FROM ?? "no-reply@tradeethiopia.local";
+      await sendEmail({
+        to: user.email,
+        from,
+        subject: "Reset your Trade Ethiopia password",
+        message: `
+          <div style="font-family:Arial,sans-serif;line-height:1.5;color:#0f172a;">
+            <h2>Reset your password</h2>
+            <p>Click the button below to set a new password for your Trade Ethiopia account.</p>
+            <p>
+              <a href="${url}" style="display:inline-block;background:#0f5a95;color:#ffffff;padding:10px 16px;border-radius:6px;text-decoration:none;">
+                Reset Password
+              </a>
+            </p>
+            <p>If you did not request this, you can ignore this email.</p>
+          </div>
+        `,
+      });
     },
-  }, 
+  },
+  socialProviders: {
+    google: {
+      enabled: true,
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+    },
+  },
 });

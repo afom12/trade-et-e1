@@ -1,43 +1,69 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardFooter, 
-  CardHeader, 
-  CardTitle 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { CheckCircle2, AlertCircle, Lock, Mail, User, LogOut } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
 
 type Tab = "signin" | "signup";
+type AuthMode = "auth" | "forgot" | "reset";
+type ClientResult = { error?: { message?: string | null } | null };
+
+type PasswordResetClient = {
+  requestPasswordReset: (input: { email: string; redirectTo?: string }) => Promise<ClientResult>;
+  resetPassword: (input: { token: string; newPassword: string }) => Promise<ClientResult>;
+};
 
 export default function SignInPage() {
+  const searchParams = useSearchParams();
+  const resetToken = searchParams.get("token");
+  const passwordResetClient = authClient as unknown as PasswordResetClient;
+
   const { data: session, isPending } = authClient.useSession();
 
   const [tab, setTab] = useState<Tab>("signin");
-  const [name, setName]         = useState("");
-  const [email, setEmail]       = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState<string | null>(null);
-  const [success, setSuccess]   = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode>("auth");
 
-  const reset = () => { setError(null); setSuccess(null); };
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const activeMode: AuthMode = resetToken ? "reset" : authMode;
+
+  const resetFeedback = () => {
+    setError(null);
+    setSuccess(null);
+  };
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true); reset();
+    setLoading(true);
+    resetFeedback();
+
     const { error } = await authClient.signUp.email({ name, email, password });
+
     setLoading(false);
     if (error) setError(error.message ?? "Sign-up failed");
     else setSuccess("Account created! You are now signed in.");
@@ -45,21 +71,87 @@ export default function SignInPage() {
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true); reset();
+    setLoading(true);
+    resetFeedback();
+
     const { error } = await authClient.signIn.email({ email, password });
+
     setLoading(false);
     if (error) setError(error.message ?? "Sign-in failed");
     else setSuccess("Signed in successfully!");
   }
 
+  async function handleForgotPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    resetFeedback();
+
+    try {
+      const result = await passwordResetClient.requestPasswordReset({
+        email: forgotEmail,
+        redirectTo: `${window.location.origin}/sign-in`,
+      });
+
+      if (result?.error) {
+        setError(result.error.message ?? "Unable to send reset link.");
+      } else {
+        setSuccess("If this email exists, a password reset link has been sent.");
+      }
+    } catch {
+      setError("Unable to send reset link.");
+    }
+
+    setLoading(false);
+  }
+
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    resetFeedback();
+
+    if (!resetToken) {
+      setError("Missing reset token.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const result = await passwordResetClient.resetPassword({
+        token: resetToken,
+        newPassword,
+      });
+
+      if (result?.error) {
+        setError(result.error.message ?? "Password reset failed.");
+      } else {
+        setSuccess("Password reset successful. You can sign in now.");
+        setAuthMode("auth");
+        setNewPassword("");
+        setConfirmPassword("");
+        window.history.replaceState({}, "", "/sign-in");
+      }
+    } catch {
+      setError("Password reset failed.");
+    }
+
+    setLoading(false);
+  }
+
   async function handleGoogleSignIn() {
-    setLoading(true); reset();
+    setLoading(true);
+    resetFeedback();
     await authClient.signIn.social({ provider: "google" });
     setLoading(false);
   }
 
   async function handleSignOut() {
-    setLoading(true); reset();
+    setLoading(true);
+    resetFeedback();
     await authClient.signOut();
     setLoading(false);
     setSuccess("Signed out.");
@@ -67,12 +159,10 @@ export default function SignInPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background relative overflow-hidden transition-colors duration-500">
-      {/* Dynamic Background Elements */}
       <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 via-transparent to-indigo-500/5" />
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-violet-500/10 blur-[120px] rounded-full" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full" />
 
-      {/* Theme Switcher */}
       <div className="absolute top-6 right-6 z-50">
         <ModeToggle />
       </div>
@@ -106,13 +196,10 @@ export default function SignInPage() {
                   <p className="text-foreground text-lg font-bold truncate">{session.user.email}</p>
                   <p className="text-muted-foreground text-sm font-medium">{session.user.name}</p>
                 </div>
-                <div className="mt-4 pt-4 border-t border-border/50">
-                  <p className="text-muted-foreground/40 text-[10px] uppercase font-bold tracking-widest truncate">User Identity Hash: {session.user.id.substring(0, 16)}...</p>
-                </div>
               </div>
-              
-              <Button 
-                variant="destructive" 
+
+              <Button
+                variant="destructive"
                 className="w-full py-6 rounded-xl font-bold text-base transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-destructive/10"
                 onClick={handleSignOut}
                 disabled={loading}
@@ -128,17 +215,110 @@ export default function SignInPage() {
                 )}
               </Button>
             </div>
+          ) : activeMode === "forgot" ? (
+            <form onSubmit={handleForgotPassword} className="space-y-5">
+              <div className="space-y-2.5">
+                <Label htmlFor="forgot-email" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Account Email</Label>
+                <div className="relative group">
+                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
+                    <Mail className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  </div>
+                  <Input
+                    id="forgot-email"
+                    type="email"
+                    placeholder="name@company.com"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    required
+                    className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
+                  />
+                </div>
+              </div>
+
+              {error && (
+                <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive rounded-2xl mt-4">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="font-medium">{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {success && (
+                <Alert className="bg-primary/5 border-primary/20 text-primary rounded-2xl mt-4 font-medium">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <AlertDescription>{success}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button type="submit" disabled={loading} className="w-full py-7 mt-2 rounded-2xl bg-primary text-primary-foreground font-black text-base">
+                {loading ? "Sending reset link..." : "Send Reset Link"}
+              </Button>
+
+              <Button type="button" variant="ghost" className="w-full" onClick={() => { setAuthMode("auth"); resetFeedback(); }}>
+                Back to Sign In
+              </Button>
+            </form>
+          ) : activeMode === "reset" ? (
+            <form onSubmit={handleResetPassword} className="space-y-5">
+              <div className="space-y-2.5">
+                <Label htmlFor="reset-new-password" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">New Password</Label>
+                <div className="relative group">
+                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
+                    <Lock className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  </div>
+                  <Input
+                    id="reset-new-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={8}
+                    className="bg-muted/30 border-border/50 text-foreground pl-12 h-14 rounded-2xl"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <Label htmlFor="reset-confirm-password" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Confirm Password</Label>
+                <Input
+                  id="reset-confirm-password"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={8}
+                  className="bg-muted/30 border-border/50 text-foreground h-14 rounded-2xl"
+                />
+              </div>
+
+              {error && (
+                <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive rounded-2xl mt-4">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="font-medium">{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {success && (
+                <Alert className="bg-primary/5 border-primary/20 text-primary rounded-2xl mt-4 font-medium">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <AlertDescription>{success}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button type="submit" disabled={loading} className="w-full py-7 mt-2 rounded-2xl bg-primary text-primary-foreground font-black text-base">
+                {loading ? "Updating password..." : "Reset Password"}
+              </Button>
+            </form>
           ) : (
-            <Tabs defaultValue="signin" className="w-full" onValueChange={(v) => { setTab(v as Tab); reset(); }}>
+            <Tabs defaultValue="signin" className="w-full" onValueChange={(v) => { setTab(v as Tab); resetFeedback(); }}>
               <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1.5 rounded-2xl mb-8">
-                <TabsTrigger 
-                  value="signin" 
+                <TabsTrigger
+                  value="signin"
                   className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all duration-300 font-semibold"
                 >
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger 
-                  value="signup" 
+                <TabsTrigger
+                  value="signup"
                   className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all duration-300 font-semibold"
                 >
                   Sign Up
@@ -160,7 +340,7 @@ export default function SignInPage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         required
-                        className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl focus-visible:ring-primary/20 focus-visible:border-primary/40 transition-all font-semibold"
+                        className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
                       />
                     </div>
                   </div>
@@ -179,7 +359,7 @@ export default function SignInPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl focus-visible:ring-primary/20 focus-visible:border-primary/40 transition-all font-semibold"
+                      className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
                     />
                   </div>
                 </div>
@@ -198,9 +378,23 @@ export default function SignInPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       minLength={8}
-                      className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl focus-visible:ring-primary/20 focus-visible:border-primary/40 transition-all font-semibold"
+                      className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
                     />
                   </div>
+
+                  {tab === "signin" && (
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-primary hover:underline"
+                      onClick={() => {
+                        setAuthMode("forgot");
+                        setForgotEmail(email);
+                        resetFeedback();
+                      }}
+                    >
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
 
                 {error && (
@@ -279,5 +473,3 @@ function GoogleIcon() {
     </svg>
   );
 }
-
-
