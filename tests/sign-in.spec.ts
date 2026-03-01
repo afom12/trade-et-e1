@@ -7,8 +7,26 @@ test.describe("Sign-in page", () => {
     await page.goto(`${baseUrl}/sign-in`);
 
     await expect(page.getByText("Trade Ethiopia", { exact: true })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Sign In" })).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole("tab", { name: "Sign In" })).toHaveAttribute("aria-selected", "true");
+    const signInTab = page.getByRole("tab", { name: "Sign In" });
+    const signOutButton = page.getByRole("button", { name: /sign out/i });
+
+    await expect
+      .poll(
+        async () => {
+          if (await signInTab.count()) return "tabs";
+          if (await signOutButton.count()) return "session";
+          return "loading";
+        },
+        { timeout: 20000 }
+      )
+      .not.toBe("loading");
+
+    if (await signOutButton.count()) {
+      await signOutButton.click();
+    }
+
+    await expect(signInTab).toBeVisible({ timeout: 15000 });
+    await expect(signInTab).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#input-email")).toBeVisible();
     await expect(page.locator("#input-password")).toBeVisible();
     await expect(page.getByRole("button", { name: "Initiate Secure Login" })).toBeVisible();
