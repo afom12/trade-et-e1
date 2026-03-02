@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 import { auth } from "@/lib/auth";
-import { ModeToggle } from "@/components/mode-toggle";
 import prisma from "@/lib/prisma";
+import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import {
   CircleDollarSign,
   LayoutDashboard,
@@ -47,13 +48,13 @@ export default async function LocalDashboardLayout({
   return (
     <main className="min-h-screen bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
       <div className="grid min-h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
-        <aside className="border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
-          <div className="mb-8 flex items-center gap-2">
+        <aside className="flex h-full flex-col border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
+          <Link href="/" className="mb-8 flex items-center gap-2 transition-opacity hover:opacity-80">
             <div className="rounded-lg bg-[#dbeafe] p-2 text-[#2563eb] dark:bg-blue-500/20 dark:text-blue-300">
               <ShoppingCart className="h-5 w-5" />
             </div>
             <p className="text-lg font-bold">LocalDash</p>
-          </div>
+          </Link>
 
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Menu</p>
           <div className="space-y-1">
@@ -64,8 +65,10 @@ export default async function LocalDashboardLayout({
             <SideStatic icon={<CircleDollarSign className="h-4 w-4" />}>Income</SideStatic>
           </div>
 
-          <div className="mt-8 rounded-xl border border-[#e5e7eb] bg-white p-2 dark:border-white/10 dark:bg-white/5">
-            <ModeToggle />
+          <div className="mt-auto pt-8">
+            <DashboardProfileMenu
+              triggerClassName="border-[#e5e7eb] bg-white text-[#1f2937] hover:bg-[#f8fafc] dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
+            />
           </div>
         </aside>
 

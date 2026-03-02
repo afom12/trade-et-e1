@@ -3,80 +3,23 @@
 import type { ReactNode } from "react";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BarChart3,
   ChevronDown,
   LayoutDashboard,
-  Lock,
-  LogOut,
-  MoonStar,
   Package,
   Settings,
   ShoppingCart,
-  Tag,
-  Sun,
   Users,
+  Tag,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { authClient } from "@/lib/auth-client";
-
-type PasswordResetClient = {
-  requestPasswordReset: (input: { email: string; redirectTo?: string }) => Promise<{ error?: { message?: string | null } | null }>;
-};
+import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 
 export function AdminSidebar() {
-  const router = useRouter();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
-  const { data: session } = authClient.useSession();
-  const passwordResetClient = authClient as unknown as PasswordResetClient;
   const usersMenuOpen = pathname.startsWith("/dashboard/users");
-  const currentTheme = theme === "system" ? "light" : theme;
-
-  const userName = session?.user?.name || "Account";
-  const userEmail = session?.user?.email || "No email";
-  const initials = userName
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "AC";
-
-  async function handleSignOut() {
-    await authClient.signOut();
-    router.push("/sign-in");
-    router.refresh();
-  }
-
-  async function handleChangePassword() {
-    if (!session?.user?.email) {
-      window.alert("Unable to find user email.");
-      return;
-    }
-
-    const result = await passwordResetClient.requestPasswordReset({
-      email: session.user.email,
-      redirectTo: `${window.location.origin}/sign-in`,
-    });
-
-    if (result?.error) {
-      window.alert(result.error.message ?? "Failed to send password reset link.");
-      return;
-    }
-
-    window.alert("Password reset link sent to your email.");
-  }
 
   return (
     <aside className="flex h-full flex-col border-b border-slate-300/70 bg-[#f8f8fa] p-5 md:border-b-0 md:border-r dark:border-white/10 dark:bg-[#111827]">
@@ -108,39 +51,7 @@ export function AdminSidebar() {
       </nav>
 
       <div className="mt-auto pt-6">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button className="h-auto w-full justify-start rounded-xl border border-slate-300/80 bg-white px-3 py-3 text-left text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10" variant="ghost">
-              <span className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">
-                {initials}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{userName}</span>
-                <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</span>
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel className="pb-3">
-              <p className="truncate text-sm font-semibold">{userName}</p>
-              <p className="truncate text-xs font-normal text-slate-500">{userEmail}</p>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={handleChangePassword}>
-              <Lock className="h-4 w-4" />
-              Change Password
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTheme(currentTheme === "dark" ? "light" : "dark")}>
-              {currentTheme === "dark" ? <Sun className="h-4 w-4" /> : <MoonStar className="h-4 w-4" />}
-              {currentTheme === "dark" ? "Light Mode" : "Dark Mode"}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={handleSignOut}>
-              <LogOut className="h-4 w-4" />
-              Sign Out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <DashboardProfileMenu />
       </div>
     </aside>
   );

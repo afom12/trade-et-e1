@@ -58,5 +58,6 @@ Access is restricted to authenticated admin users.
   - `Change Password` (sends reset link)
   - theme switch (`Dark Mode` / `Light Mode`)
   - `Sign Out`
+- The sidebar profile menu is now a reusable component shared by admin and seller dashboards.
 - Theme toggle was moved from the upper sidebar section into the profile menu.
 - While impersonating, a floating `Stop Impersonation` button is shown at the top and ends impersonation when clicked.

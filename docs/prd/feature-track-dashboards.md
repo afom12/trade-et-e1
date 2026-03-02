@@ -19,6 +19,12 @@ The Global (China) dashboard route has been removed from this module.
   - Customer statistics panel
   - Distribution map panel
   - Top products table
+- Sidebar brand titles (`LocalDash`, `B2BDash`) link back to `/`.
+- Sidebar bottom includes a profile menu with:
+  - user name/email display
+  - change password action
+  - dark/light mode toggle
+  - sign out
 
 ## Route Behavior
 
