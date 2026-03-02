@@ -7,6 +7,7 @@ import { Loader2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/hooks/use-toast";
 
 export function CreateRoleModal() {
   const router = useRouter();
@@ -37,7 +38,13 @@ export function CreateRoleModal() {
       }
 
       if (!response.ok) {
-        setError(payload.error || raw || "Failed to create role.");
+        const message = payload.error || raw || "Failed to create role.";
+        setError(message);
+        toast({
+          title: "Failed to create role",
+          description: message,
+          variant: "destructive",
+        });
         setIsSubmitting(false);
         return;
       }
@@ -45,9 +52,18 @@ export function CreateRoleModal() {
       setOpen(false);
       setName("");
       setCode("");
+      toast({
+        title: "Role created",
+        description: "New role has been created successfully.",
+      });
       router.refresh();
     } catch {
       setError("Failed to create role.");
+      toast({
+        title: "Failed to create role",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

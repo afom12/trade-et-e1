@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Loader2, ShieldX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { setPendingImpersonationToast } from "@/components/impersonation-toast-hydrator";
+import { toast } from "@/hooks/use-toast";
 import { authClient } from "@/lib/auth-client";
 
 export function ImpersonationStopButton() {
@@ -21,14 +23,23 @@ export function ImpersonationStopButton() {
     try {
       const result = await authClient.admin.stopImpersonating();
       if (result?.error) {
-        window.alert(result.error.message || "Failed to stop impersonation.");
+        toast({
+          title: "Failed to stop impersonation",
+          description: result.error.message || "Please try again.",
+          variant: "destructive",
+        });
         setIsStopping(false);
         return;
       }
 
+      setPendingImpersonationToast("stopped");
       window.location.reload();
     } catch {
-      window.alert("Failed to stop impersonation.");
+      toast({
+        title: "Failed to stop impersonation",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsStopping(false);
     }

@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ImpersonationStopButton } from "@/components/impersonation-stop-button";
+import { ImpersonationToastHydrator } from "@/components/impersonation-toast-hydrator";
+import { Toaster } from "@/components/ui/toaster";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,8 +37,10 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <ImpersonationToastHydrator />
           <ImpersonationStopButton />
           {children}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

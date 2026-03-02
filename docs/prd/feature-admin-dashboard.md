@@ -27,6 +27,7 @@ A new admin analytics dashboard is available at `/dashboard` via the `(dashboard
     - Row `Actions` dropdown (`...`) with Edit, Assign role, Impersonate, Deactivate options
     - Assign role flow opens a modal and persists user-role assignment to database
     - Impersonate action calls Better Auth admin impersonation flow
+    - Shadcn toasts are shown for create-role, assign-role, impersonation start, and impersonation stop outcomes
     - Pagination (20 users per page)
 - `app/(dashboard)/dashboard/users/roles/page.tsx`
   - Provides role management view backed by database data:

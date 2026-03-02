@@ -12,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import { setPendingImpersonationToast } from "@/components/impersonation-toast-hydrator";
+import { toast } from "@/hooks/use-toast";
 import { authClient } from "@/lib/auth-client";
 
 type RoleOption = {
@@ -56,16 +58,31 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
 
       const payload = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setError(payload.error || "Failed to assign role.");
+        const message = payload.error || "Failed to assign role.";
+        setError(message);
+        toast({
+          title: "Failed to assign role",
+          description: message,
+          variant: "destructive",
+        });
         setIsSubmitting(false);
         return;
       }
 
       setOpen(false);
       setRoleId("");
+      toast({
+        title: "Role assigned",
+        description: `Role updated for ${userName}.`,
+      });
       router.refresh();
     } catch {
       setError("Failed to assign role.");
+      toast({
+        title: "Failed to assign role",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -78,13 +95,22 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
       });
 
       if (result?.error) {
-        window.alert(result.error.message || "Failed to impersonate user.");
+        toast({
+          title: "Failed to start impersonation",
+          description: result.error.message || "Please try again.",
+          variant: "destructive",
+        });
         return;
       }
 
+      setPendingImpersonationToast("started");
       window.location.reload();
     } catch {
-      window.alert("Failed to impersonate user.");
+      toast({
+        title: "Failed to start impersonation",
+        description: "Please try again.",
+        variant: "destructive",
+      });
     }
   }
 
