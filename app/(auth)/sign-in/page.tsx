@@ -1,24 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
-import { CheckCircle2, AlertCircle, Lock, Mail, User, LogOut } from "lucide-react";
 import { ModeToggle } from "@/components/mode-toggle";
+import { AlertCircle, CheckCircle2, Lock, LogOut, Mail, User, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 
 type Tab = "signin" | "signup";
 type AuthMode = "auth" | "forgot" | "reset";
@@ -31,17 +23,29 @@ type PasswordResetClient = {
 
 export default function SignInPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const resetToken = searchParams.get("token");
   const passwordResetClient = authClient as unknown as PasswordResetClient;
 
   const { data: session, isPending } = authClient.useSession();
 
+  // Redirect if already signed in
+  useEffect(() => {
+    if (session && !isPending) {
+      router.push("/");
+    }
+  }, [session, isPending, router]);
+
   const [tab, setTab] = useState<Tab>("signin");
   const [authMode, setAuthMode] = useState<AuthMode>("auth");
 
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [signUpConfirmPassword, setSignUpConfirmPassword] = useState("");
+  const [agreeToTerms, setAgreeToTerms] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [forgotEmail, setForgotEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -50,6 +54,7 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
   const activeMode: AuthMode = resetToken ? "reset" : authMode;
 
   const resetFeedback = () => {
@@ -57,16 +62,39 @@ export default function SignInPage() {
     setSuccess(null);
   };
 
+  useEffect(() => {
+    resetFeedback();
+  }, [tab, authMode]);
+
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     resetFeedback();
 
-    const { error } = await authClient.signUp.email({ name, email, password });
+    if (password !== signUpConfirmPassword) {
+      setError("Passwords do not match");
+      setLoading(false);
+      return;
+    }
+
+    if (!agreeToTerms) {
+      setError("You must agree to the Terms & Conditions");
+      setLoading(false);
+      return;
+    }
+
+    const { error } = await authClient.signUp.email({ 
+      name: `${firstName} ${lastName}`.trim(), 
+      email, 
+      password 
+    });
 
     setLoading(false);
     if (error) setError(error.message ?? "Sign-up failed");
-    else setSuccess("Account created! You are now signed in.");
+    else {
+      setSuccess("Account created! You are now signed in.");
+      router.push("/");
+    }
   }
 
   async function handleSignIn(e: React.FormEvent) {
@@ -78,7 +106,10 @@ export default function SignInPage() {
 
     setLoading(false);
     if (error) setError(error.message ?? "Sign-in failed");
-    else setSuccess("Signed in successfully!");
+    else {
+      setSuccess("Signed in successfully!");
+      router.push("/");
+    }
   }
 
   async function handleForgotPassword(e: React.FormEvent) {
@@ -145,7 +176,10 @@ export default function SignInPage() {
   async function handleGoogleSignIn() {
     setLoading(true);
     resetFeedback();
-    await authClient.signIn.social({ provider: "google" });
+    await authClient.signIn.social({ 
+      provider: "google",
+      callbackURL: "/"
+    });
     setLoading(false);
   }
 
@@ -158,318 +192,372 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background relative overflow-hidden transition-colors duration-500">
-      <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 via-transparent to-indigo-500/5" />
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-violet-500/10 blur-[120px] rounded-full" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full" />
-
-      <div className="absolute top-6 right-6 z-50">
-        <ModeToggle />
-      </div>
-
-      <Card className="w-full max-w-[420px] bg-card/50 backdrop-blur-2xl border-border/50 shadow-2xl relative z-10 overflow-hidden transform transition-all duration-300">
-        <CardHeader className="text-center space-y-2 pb-6">
-          <div className="mx-auto w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center text-3xl mb-2 shadow-inner">
-            🔐
-          </div>
-          <CardTitle className="text-3xl font-bold tracking-tight bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
-            Trade Ethiopia
-          </CardTitle>
-          <CardDescription className="text-muted-foreground text-sm font-medium">
-            {session ? "Welcome back!" : "Unlock premium trade features"}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {isPending ? (
-            <div className="flex flex-col items-center justify-center py-12 space-y-4">
-              <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary"></div>
-              <p className="text-muted-foreground animate-pulse text-sm">Verifying session…</p>
-            </div>
-          ) : session ? (
-            <div className="space-y-6 flex flex-col items-center py-4">
-              <div className="w-full p-5 rounded-2xl bg-primary/5 border border-primary/10 text-center space-y-2 group transition-all hover:bg-primary/10">
-                <p className="text-primary text-xs font-bold uppercase tracking-[0.2em] mb-1 flex items-center justify-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse" /> Certified Session
+    <main className="min-h-screen bg-white text-slate-900 dark:bg-[#0F1117] dark:text-white selection:bg-purple-500/30 transition-colors duration-300">
+      <div className="flex min-h-screen flex-col lg:flex-row">
+        {/* Left Side: Cinematic Image & Branding */}
+        <div className="relative hidden w-full lg:block lg:w-[45%] xl:w-[50%]">
+          <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+          <Image
+            src="/images/auth-bg3.png"
+            alt="Authentication Background"
+            fill
+            className="object-cover"
+            priority
+          />
+          
+          <div className="relative z-20 flex h-full flex-col p-12">
+            <div className="mt-auto space-y-6">
+              <div className="w-fit rounded-2xl bg-black/30 px-6 py-3 backdrop-blur-x border border-white/10">
+                <h2 className="text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">
+                  All is there,<br />Everywhere
+                </h2>
+              </div>
+              
+              <div className="w-fit rounded-xl bg-black/20 px-5 py-2 backdrop-blur-xs border border-white/10">
+                <p className="text-base text-gray-100">
+                  Join our global network of traders and discover new opportunities every day.
                 </p>
-                <div className="space-y-1">
-                  <p className="text-foreground text-lg font-bold truncate">{session.user.email}</p>
-                  <p className="text-muted-foreground text-sm font-medium">{session.user.name}</p>
-                </div>
               </div>
-
-              <Button
-                variant="destructive"
-                className="w-full py-6 rounded-xl font-bold text-base transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-destructive/10"
-                onClick={handleSignOut}
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <span className="animate-spin text-xl leading-none">◌</span> Signing out…
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2 font-bold">
-                    <LogOut className="h-5 w-5" /> Sign Out
-                  </span>
-                )}
-              </Button>
+              
+              <div className="flex gap-2 pl-2">
+                <div className="h-1 w-8 rounded-full bg-white/20" />
+                <div className="h-1 w-8 rounded-full bg-white/20" />
+                <div className="h-1 w-12 rounded-full bg-white" />
+              </div>
             </div>
-          ) : activeMode === "forgot" ? (
-            <form onSubmit={handleForgotPassword} className="space-y-5">
-              <div className="space-y-2.5">
-                <Label htmlFor="forgot-email" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Account Email</Label>
-                <div className="relative group">
-                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
-                    <Mail className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                  </div>
-                  <Input
-                    id="forgot-email"
-                    type="email"
-                    placeholder="name@company.com"
-                    value={forgotEmail}
-                    onChange={(e) => setForgotEmail(e.target.value)}
-                    required
-                    className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
-                  />
-                </div>
+          </div>
+
+
+          <Link
+            href="/"
+            className="absolute right-8 top-8 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/20 px-4 py-2 text-sm font-medium text-white backdrop-blur-xl transition-all hover:bg-white/20"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to website
+          </Link>
+        </div>
+
+        {/* Right Side: Auth Form */}
+        <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10 lg:p-14 transition-colors duration-300">
+          <div className="absolute right-6 top-6">
+            <ModeToggle />
+          </div>
+
+          <div className="w-full max-w-[440px] space-y-6">
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                {session ? "Welcome back" : 
+                 activeMode === "forgot" ? "Reset password" :
+                 activeMode === "reset" ? "Set new password" :
+                 tab === "signin" ? "Sign in" : "Create an account"}
+              </h1>
+              {!session && activeMode === "auth" && (
+                <p className="text-slate-500 dark:text-gray-400">
+                  {tab === "signup" ? (
+                    <>
+                      Already have an account?{" "}
+                      <button onClick={() => setTab("signin")} className="text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 hover:underline transition-colors font-medium">
+                        Log in
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Don&apos;t have an account?{" "}
+                      <button onClick={() => setTab("signup")} className="text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 hover:underline transition-colors font-medium">
+                        Sign up
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+
+            {isPending ? (
+              <div className="flex flex-col items-center justify-center py-12 space-y-4">
+                <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-purple-600" />
+                <p className="text-sm text-slate-500 dark:text-gray-400">Verifying session...</p>
               </div>
-
-              {error && (
-                <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive rounded-2xl mt-4">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription className="font-medium">{error}</AlertDescription>
-                </Alert>
-              )}
-
-              {success && (
-                <Alert className="bg-primary/5 border-primary/20 text-primary rounded-2xl mt-4 font-medium">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <AlertDescription>{success}</AlertDescription>
-                </Alert>
-              )}
-
-              <Button type="submit" disabled={loading} className="w-full py-7 mt-2 rounded-2xl bg-primary text-primary-foreground font-black text-base">
-                {loading ? "Sending reset link..." : "Send Reset Link"}
-              </Button>
-
-              <Button type="button" variant="ghost" className="w-full" onClick={() => { setAuthMode("auth"); resetFeedback(); }}>
-                Back to Sign In
-              </Button>
-            </form>
-          ) : activeMode === "reset" ? (
-            <form onSubmit={handleResetPassword} className="space-y-5">
-              <div className="space-y-2.5">
-                <Label htmlFor="reset-new-password" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">New Password</Label>
-                <div className="relative group">
-                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
-                    <Lock className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            ) : session ? (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-purple-600/10 text-purple-600 dark:bg-purple-600/20 dark:text-purple-400">
+                      <User className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <p className="font-semibold">{session.user.name}</p>
+                      <p className="text-sm text-slate-500 dark:text-gray-400">{session.user.email}</p>
+                    </div>
                   </div>
+                </div>
+                <Button className="w-full h-12 bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-lg shadow-red-600/10 transition-all" onClick={handleSignOut} disabled={loading}>
+                  <LogOut className="mr-2 h-5 w-5" />
+                  {loading ? "Signing out..." : "Sign Out"}
+                </Button>
+                <Link href="/" className="block w-full text-center text-sm text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-4 transition-colors">
+                  Go to Dashboard
+                </Link>
+              </div>
+            ) : activeMode === "forgot" ? (
+              <form onSubmit={handleForgotPassword} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="forgot-email" className="text-sm text-slate-600 dark:text-gray-400">Account Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 dark:text-gray-500" />
+                    <Input
+                      id="forgot-email"
+                      type="email"
+                      placeholder="name@company.com"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      required
+                      className="h-12 border-slate-200 bg-slate-50 pl-12 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                    />
+                  </div>
+                </div>
+                <FeedbackAlerts error={error} success={success} />
+                <Button type="submit" disabled={loading} className="w-full h-12 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-xl transition-all shadow-lg shadow-purple-600/20">
+                  {loading ? "Sending..." : "Send Reset Link"}
+                </Button>
+                <Button type="button" variant="ghost" className="w-full text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white" onClick={() => setAuthMode("auth")}>
+                  Back to Sign In
+                </Button>
+              </form>
+            ) : activeMode === "reset" ? (
+              <form onSubmit={handleResetPassword} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="reset-new-password text-slate-600 dark:text-gray-400">New Password</Label>
                   <Input
                     id="reset-new-password"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    required
                     minLength={8}
-                    className="bg-muted/30 border-border/50 text-foreground pl-12 h-14 rounded-2xl"
+                    required
+                    className="h-12 border-slate-200 bg-slate-50 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
                   />
                 </div>
-              </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reset-confirm-password text-slate-600 dark:text-gray-400">Confirm Password</Label>
+                  <Input
+                    id="reset-confirm-password"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    minLength={8}
+                    required
+                    className="h-12 border-slate-200 bg-slate-50 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                  />
+                </div>
+                <FeedbackAlerts error={error} success={success} />
+                <Button type="submit" disabled={loading} className="w-full h-12 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-xl shadow-lg shadow-purple-600/20">
+                  {loading ? "Updating..." : "Reset Password"}
+                </Button>
+              </form>
+            ) : (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 gap-3">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    className="h-11 border-slate-200 bg-white hover:bg-slate-50 rounded-xl text-slate-900 transition-all overflow-hidden dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white"
+                    onClick={handleGoogleSignIn}
+                    disabled={loading}
+                  >
+                    <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
+                      <path
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        fill="#4285F4"
+                      />
+                      <path
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        fill="#34A853"
+                      />
+                      <path
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        fill="#FBBC05"
+                      />
+                      <path
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        fill="#EA4335"
+                      />
+                    </svg>
+                    Continue with Google
+                  </Button>
+                </div>
 
-              <div className="space-y-2.5">
-                <Label htmlFor="reset-confirm-password" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Confirm Password</Label>
-                <Input
-                  id="reset-confirm-password"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={8}
-                  className="bg-muted/30 border-border/50 text-foreground h-14 rounded-2xl"
-                />
-              </div>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-slate-200 dark:border-white/10" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white dark:bg-[#0F1117] px-4 text-slate-500 dark:text-gray-500 tracking-widest font-medium transition-colors">Or</span>
+                  </div>
+                </div>
 
-              {error && (
-                <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive rounded-2xl mt-4">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription className="font-medium">{error}</AlertDescription>
-                </Alert>
-              )}
-
-              {success && (
-                <Alert className="bg-primary/5 border-primary/20 text-primary rounded-2xl mt-4 font-medium">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <AlertDescription>{success}</AlertDescription>
-                </Alert>
-              )}
-
-              <Button type="submit" disabled={loading} className="w-full py-7 mt-2 rounded-2xl bg-primary text-primary-foreground font-black text-base">
-                {loading ? "Updating password..." : "Reset Password"}
-              </Button>
-            </form>
-          ) : (
-            <Tabs defaultValue="signin" className="w-full" onValueChange={(v) => { setTab(v as Tab); resetFeedback(); }}>
-              <TabsList className="grid w-full grid-cols-2 bg-muted/50 p-1.5 rounded-2xl mb-8">
-                <TabsTrigger
-                  value="signin"
-                  className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all duration-300 font-semibold"
-                >
-                  Sign In
-                </TabsTrigger>
-                <TabsTrigger
-                  value="signup"
-                  className="rounded-xl data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all duration-300 font-semibold"
-                >
-                  Sign Up
-                </TabsTrigger>
-              </TabsList>
-
-              <form onSubmit={tab === "signin" ? handleSignIn : handleSignUp} className="space-y-5">
-                {tab === "signup" && (
-                  <div className="space-y-2.5">
-                    <Label htmlFor="input-name" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Full Name</Label>
-                    <div className="relative group">
-                      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
-                        <User className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <form onSubmit={tab === "signin" ? handleSignIn : handleSignUp} className="space-y-3.5">
+                  {tab === "signup" && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="input-first-name" className="text-xs text-slate-600 dark:text-gray-400">First Name</Label>
+                        <Input
+                          id="input-first-name"
+                          type="text"
+                          placeholder="John"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          required
+                          className="h-11 border-slate-200 bg-slate-50 px-4 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                        />
                       </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="input-last-name" className="text-xs text-slate-600 dark:text-gray-400">Last Name</Label>
+                        <Input
+                          id="input-last-name"
+                          type="text"
+                          placeholder="Doe"
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          required
+                          className="h-11 border-slate-200 bg-slate-50 px-4 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="input-email" className="text-xs text-slate-600 dark:text-gray-400">Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 dark:text-gray-500" />
                       <Input
-                        id="input-name"
-                        type="text"
-                        placeholder="Jane Doe"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        id="input-email"
+                        type="email"
+                        placeholder="email@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         required
-                        className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
+                        className="h-11 border-slate-200 bg-slate-50 pl-12 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
                       />
                     </div>
                   </div>
-                )}
 
-                <div className="space-y-2.5">
-                  <Label htmlFor="input-email" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Email Access</Label>
-                  <div className="relative group">
-                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
-                      <Mail className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="input-password" title="" className="text-xs text-slate-600 dark:text-gray-400">Password</Label>
+                      {tab === "signin" && (
+                        <button
+                          type="button"
+                          className="text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 hover:underline transition-colors font-medium"
+                          onClick={() => {
+                            setAuthMode("forgot");
+                            setForgotEmail(email);
+                          }}
+                        >
+                          Forgot password?
+                        </button>
+                      )}
                     </div>
-                    <Input
-                      id="input-email"
-                      type="email"
-                      placeholder="name@company.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <Label htmlFor="input-password" className="text-muted-foreground text-[10px] font-black uppercase tracking-widest pl-1">Security Key</Label>
-                  <div className="relative group">
-                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center p-1 rounded-md bg-muted group-focus-within:bg-primary/10 transition-colors">
-                      <Lock className="h-3.5 w-3.5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                    <div className="relative">
+                      <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 dark:text-gray-500" />
+                      <Input
+                        id="input-password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        minLength={8}
+                        required
+                        className="h-11 border-slate-200 bg-slate-50 pl-12 pr-12 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
                     </div>
-                    <Input
-                      id="input-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      minLength={8}
-                      className="bg-muted/30 border-border/50 text-foreground placeholder:text-muted-foreground/30 pl-12 h-14 rounded-2xl"
-                    />
                   </div>
 
-                  {tab === "signin" && (
-                    <button
-                      type="button"
-                      className="text-xs font-semibold text-primary hover:underline"
-                      onClick={() => {
-                        setAuthMode("forgot");
-                        setForgotEmail(email);
-                        resetFeedback();
-                      }}
-                    >
-                      Forgot password?
-                    </button>
+                  {tab === "signup" && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="input-confirm-password" title="" className="text-xs text-slate-600 dark:text-gray-400">Confirm Password</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 dark:text-gray-500" />
+                        <Input
+                          id="input-confirm-password"
+                          type={showPassword ? "text" : "password"}
+                          placeholder="••••••••"
+                          value={signUpConfirmPassword}
+                          onChange={(e) => setSignUpConfirmPassword(e.target.value)}
+                          minLength={8}
+                          required
+                          className="h-11 border-slate-200 bg-slate-50 pl-12 pr-12 focus:border-purple-500/50 focus:ring-purple-500/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                        />
+                      </div>
+                    </div>
                   )}
-                </div>
 
-                {error && (
-                  <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive rounded-2xl mt-4 animate-in fade-in slide-in-from-top-1 duration-300">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription className="font-medium">{error}</AlertDescription>
-                  </Alert>
-                )}
-
-                {success && (
-                  <Alert className="bg-primary/5 border-primary/20 text-primary rounded-2xl mt-4 animate-in fade-in slide-in-from-top-1 duration-300 font-medium">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <AlertDescription>{success}</AlertDescription>
-                  </Alert>
-                )}
-
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-7 mt-2 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_8px_30px_rgb(var(--primary)/0.3)] font-black text-base transition-all hover:scale-[1.01] active:scale-[0.99]"
-                >
-                  {loading ? (
-                    <span className="flex items-center gap-2">
-                      <span className="animate-spin text-xl leading-none">◌</span> Processing…
-                    </span>
-                  ) : tab === "signin" ? (
-                    "Initiate Secure Login"
-                  ) : (
-                    "Authorize New Account"
+                  {tab === "signup" && (
+                    <div className="flex items-center space-x-2 py-1">
+                      <input 
+                        type="checkbox" 
+                        id="terms" 
+                        checked={agreeToTerms}
+                        onChange={(e) => setAgreeToTerms(e.target.checked)}
+                        required 
+                        className="h-4 w-4 rounded border-slate-300 bg-white text-purple-600 focus:ring-purple-500 focus:ring-offset-white dark:border-gray-700 dark:bg-gray-800 dark:focus:ring-offset-gray-900 shadow-sm" 
+                      />
+                      <label htmlFor="terms" className="text-xs text-slate-500 dark:text-gray-400">
+                        I agree to the <Link href="/terms" className="text-purple-600 dark:text-purple-400 hover:underline">Terms & Conditions</Link>
+                      </label>
+                    </div>
                   )}
-                </Button>
-              </form>
 
-              <div className="relative my-10 px-4">
-                <div className="absolute inset-0 flex items-center">
-                  <Separator className="bg-border/40" />
-                </div>
-                <div className="relative flex justify-center text-[10px] uppercase font-black tracking-[0.3em]">
-                  <span className="bg-card px-4 text-muted-foreground/40">Alternative Authentication</span>
-                </div>
+                  <FeedbackAlerts error={error} success={success} />
+
+                  <Button type="submit" disabled={loading} className="w-full h-11 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow-lg shadow-purple-600/20 transition-all active:scale-[0.98]">
+                    {loading ? (
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        Processing...
+                      </div>
+                    ) : tab === "signin" ? (
+                      "Sign In"
+                    ) : (
+                      "Create account"
+                    )}
+                  </Button>
+                </form>
               </div>
+            )}
 
-              <Button
-                variant="outline"
-                type="button"
-                className="w-full py-7 rounded-2xl border-border/60 bg-transparent hover:bg-muted/40 text-foreground font-bold transition-all hover:scale-[1.01] active:scale-[0.99]"
-                onClick={handleGoogleSignIn}
-                disabled={loading}
-              >
-                <div className="flex items-center justify-center gap-3">
-                  <GoogleIcon />
-                  <span className="tracking-tight">Authorize with Google Identity</span>
-                </div>
-              </Button>
-            </Tabs>
-          )}
-        </CardContent>
-
-        <CardFooter className="pt-6 pb-10 flex flex-col gap-4 text-center">
-          <p className="text-muted-foreground/30 text-[10px] px-8 leading-relaxed font-medium">
-            Protected by trade-grade encryption. Trade Ethiopia ensures your credentials are never shared.
-          </p>
-        </CardFooter>
-      </Card>
-    </div>
+            <p className="text-center text-xs text-slate-500 dark:text-gray-500 transition-colors">
+              Protecting your data is our top priority. Read our{" "}
+              <Link href="/privacy" className="underline hover:text-slate-900 dark:hover:text-white">Privacy Policy</Link>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
 
-function GoogleIcon() {
+function FeedbackAlerts({ error, success }: { error: string | null; success: string | null }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 48 48">
-      <path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.3 33.8 29.7 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 6 1.1 8.2 3l6-6C34.5 5.4 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.9 0 20-7.9 20-21 0-1.3-.1-2.7-.5-4z"/>
-      <path fill="#34A853" d="M6.3 14.7l7 5.1C15.1 16.1 19.2 13 24 13c3.1 0 6 1.1 8.2 3l6-6C34.5 5.4 29.5 3 24 3 16.2 3 9.4 7.9 6.3 14.7z"/>
-      <path fill="#FBBC05" d="M24 45c5.4 0 10.3-1.9 14.1-5l-6.5-5.3C29.7 36.3 27 37 24 37c-5.6 0-10.3-3.2-11.8-7.5l-7 5.4C8.9 41.2 15.9 45 24 45z"/>
-      <path fill="#EA4335" d="M44.5 20H24v8.5h11.8c-.8 2.4-2.4 4.4-4.4 5.8l6.5 5.3C41.9 36.4 45 30.7 45 24c0-1.3-.1-2.7-.5-4z"/>
-    </svg>
+    <div className="space-y-3">
+      {error && (
+        <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-500 py-3 rounded-xl border-none">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-xs font-medium">{error}</AlertDescription>
+        </Alert>
+      )}
+      {success && (
+        <Alert className="bg-emerald-500/10 border-emerald-500/20 text-emerald-500 py-3 rounded-xl border-none">
+          <CheckCircle2 className="h-4 w-4" />
+          <AlertDescription className="text-xs font-medium">{success}</AlertDescription>
+        </Alert>
+      )}
+    </div>
   );
 }

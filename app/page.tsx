@@ -1,31 +1,12 @@
 import Link from "next/link";
+import { Navigation } from "@/components/navigation";
 
 export default function LandingPage() {
   return (
     <main className="min-h-screen bg-[#07080f] text-white font-sans">
 
       {/* ── Nav ── */}
-      <nav className="fixed top-0 inset-x-0 z-50 flex items-center justify-between px-6 py-4 border-b border-white/5 backdrop-blur-md bg-[#07080f]/70">
-        <div className="flex items-center gap-2 font-semibold text-lg tracking-tight">
-          <span className="text-2xl">🇪🇹</span>
-          <span className="text-white">Trade</span>
-          <span className="text-violet-400">Ethiopia</span>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link
-            href="/sign-in"
-            className="text-sm text-white/60 hover:text-white transition-colors"
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/sign-in"
-            className="text-sm px-4 py-2 rounded-full bg-violet-600 hover:bg-violet-500 transition-colors font-medium"
-          >
-            Get Started
-          </Link>
-        </div>
-      </nav>
+      <Navigation />
 
       {/* ── Hero ── */}
       <section className="relative flex flex-col items-center justify-center min-h-screen text-center px-6 pt-24 pb-16 overflow-hidden">
@@ -110,7 +91,7 @@ export default function LandingPage() {
         <div className="flex gap-4">
           <Link href="#" className="hover:text-white/50 transition-colors">Privacy</Link>
           <Link href="#" className="hover:text-white/50 transition-colors">Terms</Link>
-          <Link href="/sign-in" className="hover:text-white/50 transition-colors">Sign In</Link>
+          <Link href="/sign-in" className="hover:text-white/50 transition-colors">Sign In | Register</Link>
         </div>
       </footer>
 
