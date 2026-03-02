@@ -3,6 +3,7 @@
 ## Summary
 
 A new admin analytics dashboard is available at `/dashboard` via the `(dashboard)` route group.
+Access is restricted to authenticated admin users.
 
 ## Route Structure
 
@@ -47,6 +48,10 @@ A new admin analytics dashboard is available at `/dashboard` via the `(dashboard
 
 - This admin dashboard is separate from seller dashboards under `/myDashboard/*`.
 - The sidebar is intentionally defined at the route layout level so future admin pages under `/dashboard/*` share the same shell.
+- Access control is enforced at `app/(dashboard)/dashboard/layout.tsx`:
+  - unauthenticated users are redirected to `/sign-in`
+  - non-admin users are redirected to `/`
+  - admin access is granted by `session.user.role === "admin"` or by inclusion in `BETTER_AUTH_ADMIN_USER_IDS`
 - Sidebar now includes a `Users` menu item linked to `/dashboard/users`.
 - Sidebar `Users` section now includes a submenu item `Roles` linked to `/dashboard/users/roles`.
 - Sidebar now has a bottom profile menu showing user name/email with:
