@@ -1,0 +1,23 @@
+# Admin Users API
+
+## Assign Role to User
+
+- Method: `POST`
+- Endpoint: `/api/admin/users/:userId/assign-role`
+- Auth: Required (active user session)
+
+### Request Body
+
+```json
+{
+  "roleId": "cm9..."
+}
+```
+
+### Response
+
+- `200`: `{ "success": true, "role": { "id": "...", "code": "ADMIN", "name": "Admin" } }`
+- `400`: `{ "error": "validation message" }`
+- `401`: `{ "error": "Unauthorized" }`
+- `404`: `{ "error": "User not found." | "Role not found." }`
+- `500`: `{ "error": "Failed to assign role." }`
