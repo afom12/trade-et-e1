@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ModeToggle } from "./mode-toggle";
 import {
+  X,
+  Menu,
   ChevronDown,
   FileWarning,
   Globe2,
@@ -34,11 +36,40 @@ const navItems = [
   { label: "MEDIA", href: "#" },
 ];
 
+const sellerTracks = [
+  {
+    key: "local_ecommerce",
+    title: "Local Ecommerce",
+    href: "/onboarding/local-ecommerce",
+    icon: Store,
+    description: "Sell to Ethiopia-first buyers with local delivery and payment rails.",
+    items: ["Store setup in Ethiopia", "Local payments", "Last-mile delivery", "Regional promotions"],
+  },
+  {
+    key: "international_b2b",
+    title: "International B2B",
+    href: "/onboarding/international-b2b",
+    icon: Handshake,
+    description: "Run wholesale workflows for trade leads, RFQs, and verified buyers.",
+    items: ["Wholesale RFQs", "Verified buyers", "Export documentation", "Trade assurance"],
+  },
+  {
+    key: "global",
+    title: "Global",
+    href: "/onboarding/global",
+    icon: Globe2,
+    description: "Scale cross-border with global storefront, logistics, and pricing tools.",
+    items: ["Cross-border logistics", "Global storefront", "Multi-currency pricing", "International marketing"],
+  },
+] as const;
+
 export function Navigation() {
   const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [activeMega, setActiveMega] = useState<"seller" | "service" | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMegaModal, setMobileMegaModal] = useState<"seller" | "service" | null>(null);
 
   const handleSignOut = async () => {
     setLoading(true);
@@ -56,7 +87,8 @@ export function Navigation() {
     .join("") || "U";
 
   return (
-    <nav className="fixed top-0 inset-x-0 z-50 border-b border-[#e5e7eb] bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#10131b]/95">
+    <>
+      <nav className="fixed top-0 inset-x-0 z-50 border-b border-[#e5e7eb] bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#10131b]/95">
       <div className="mx-auto w-full max-w-[1500px]">
         <div className="flex h-[74px] items-center justify-between px-4 sm:px-6 lg:px-10">
           <Link href="/" className="flex items-center gap-3">
@@ -83,6 +115,15 @@ export function Navigation() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e5e7eb] text-[#111827] hover:bg-[#f8fafc] lg:hidden dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+
             {session ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -197,27 +238,216 @@ export function Navigation() {
         </div>
       </div>
     </nav>
-  );
+
+    <div
+      className={`fixed inset-0 top-[74px] z-[60] transition-all duration-200 lg:hidden ${
+        mobileMenuOpen ? "pointer-events-auto bg-black/45 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+      }`}
+      onClick={() => setMobileMenuOpen(false)}
+    >
+      <aside
+        className={`absolute right-0 top-0 h-[calc(100vh-74px)] w-[88%] max-w-sm overflow-y-auto border-l border-[#e5e7eb] bg-white p-5 shadow-2xl transition-transform duration-250 dark:border-white/10 dark:bg-[#10131b] ${
+          mobileMenuOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="space-y-6">
+          <div>
+            <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">
+              Main Navigation
+            </p>
+            <div className="space-y-2">
+              {navItems.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm font-semibold text-[#111827] hover:bg-[#f3f4f6] dark:text-white dark:hover:bg-white/10"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">
+              Marketplace
+            </p>
+            <div className="space-y-2">
+              {["All Categories", "Best Sellers", "Partners"].map((label) => (
+                <Link
+                  key={label}
+                  href="#"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2 text-sm font-medium text-[#1f2937] hover:bg-[#f3f4f6] dark:text-slate-200 dark:hover:bg-white/10"
+                >
+                  {label}
+                </Link>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setMobileMegaModal("service");
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#1f2937] hover:bg-[#f3f4f6] dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                Customer Service
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setMobileMegaModal("seller");
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#1f2937] hover:bg-[#f3f4f6] dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                Become a Seller
+              </button>
+            </div>
+          </div>
+
+          {!session ? (
+            <Link
+              href="/sign-in"
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-semibold text-[#111827] hover:bg-[#f8fafc] dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            >
+              <User className="h-4 w-4" />
+              Login / Register
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={async () => {
+                setMobileMenuOpen(false);
+                await handleSignOut();
+              }}
+              disabled={loading || isPending}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-semibold text-[#111827] hover:bg-[#f8fafc] dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            >
+              <LogOut className="h-4 w-4" />
+              {loading ? "Signing out..." : "Sign Out"}
+            </button>
+          )}
+        </div>
+      </aside>
+    </div>
+
+    <div
+      className={`fixed inset-0 z-[80] transition-all duration-200 lg:hidden ${
+        mobileMegaModal ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+      }`}
+      onClick={() => setMobileMegaModal(null)}
+    >
+      <div className="flex h-full w-full items-center justify-center p-4">
+        <div
+          className={`w-[92%] max-w-lg max-h-[70vh] overflow-y-auto rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-2xl transition-all duration-200 dark:border-white/10 dark:bg-[#121722] ${
+            mobileMegaModal ? "scale-100 opacity-100" : "scale-95 opacity-0"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base font-bold text-[#111827] dark:text-white">
+              {mobileMegaModal === "seller" ? "Become a Seller" : "Customer Service"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setMobileMegaModal(null)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#e5e7eb] text-[#111827] dark:border-white/15 dark:text-white"
+              aria-label="Close modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+            {mobileMegaModal === "seller" ? (
+              <div className="space-y-3">
+                {sellerTracks.map((track) => (
+                  <Link
+                    key={track.key}
+                    href={track.href}
+                    onClick={() => setMobileMegaModal(null)}
+                    className="block"
+                  >
+                    <MegaColumn
+                      title={track.title}
+                      icon={<track.icon className="h-5 w-5" />}
+                      items={track.items}
+                    />
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          {mobileMegaModal === "service" ? (
+            <div className="space-y-3">
+              <ServiceCard title="For buyers" icon={<ShoppingBag className="h-6 w-6" />} />
+              <ServiceCard title="For suppliers" icon={<Store className="h-6 w-6" />} />
+              <div className="rounded-2xl border border-[#e5e7eb] p-4 dark:border-white/10">
+                <ul className="space-y-3 text-sm font-medium text-[#111827] dark:text-slate-200">
+                  <li className="flex items-center gap-2"><ShieldAlert className="h-4 w-4 text-[#4b5563] dark:text-slate-400" /> Open a dispute</li>
+                  <li className="flex items-center gap-2"><FileWarning className="h-4 w-4 text-[#4b5563] dark:text-slate-400" /> Report IPR infringement</li>
+                  <li className="flex items-center gap-2"><Scale className="h-4 w-4 text-[#4b5563] dark:text-slate-400" /> Report abuse</li>
+                </ul>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  </>
+);
 }
 
 function SellerMegaMenu() {
+  const [hoveredTrack, setHoveredTrack] = useState<(typeof sellerTracks)[number]["key"]>("local_ecommerce");
+  const activeTrack = sellerTracks.find((track) => track.key === hoveredTrack) ?? sellerTracks[0];
+
   return (
-    <div className="grid grid-cols-3 gap-5">
-      <MegaColumn
-        title="Local Ecommerce"
-        icon={<Store className="h-5 w-5" />}
-        items={["Store setup in Ethiopia", "Local payments", "Last-mile delivery", "Regional promotions"]}
-      />
-      <MegaColumn
-        title="International B2B"
-        icon={<Handshake className="h-5 w-5" />}
-        items={["Wholesale RFQs", "Verified buyers", "Export documentation", "Trade assurance"]}
-      />
-      <MegaColumn
-        title="Global"
-        icon={<Globe2 className="h-5 w-5" />}
-        items={["Cross-border logistics", "Global storefront", "Multi-currency pricing", "International marketing"]}
-      />
+    <div className="grid grid-cols-[280px_1fr] gap-5">
+      <div className="rounded-2xl border border-[#e5e7eb] p-3 dark:border-white/10">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Tracks</p>
+        <div className="space-y-2">
+          {sellerTracks.map((track) => {
+            const Icon = track.icon;
+            const active = activeTrack.key === track.key;
+            return (
+              <Link
+                key={track.key}
+                href={track.href}
+                onMouseEnter={() => setHoveredTrack(track.key)}
+                onFocus={() => setHoveredTrack(track.key)}
+                className={`block rounded-xl border px-3 py-2 transition-all ${
+                  active
+                    ? "border-[#c7d2fe] bg-[#eef2ff] dark:border-indigo-400/30 dark:bg-indigo-500/10"
+                    : "border-transparent hover:border-[#e5e7eb] hover:bg-[#f8fafc] dark:hover:border-white/10 dark:hover:bg-white/5"
+                }`}
+              >
+                <span className="mb-1 flex items-center gap-2 text-sm font-semibold text-[#111827] dark:text-white">
+                  <Icon className="h-4 w-4" />
+                  {track.title}
+                </span>
+                <span className="text-xs text-[#6b7280] dark:text-slate-400">Open onboarding</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#e5e7eb] p-4 transition-all dark:border-white/10">
+        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#111827] dark:text-white">
+          <activeTrack.icon className="h-5 w-5" />
+          {activeTrack.title}
+        </p>
+        <p className="mb-4 text-sm text-[#4b5563] dark:text-slate-300">{activeTrack.description}</p>
+        <ul className="space-y-2 text-sm text-[#374151] dark:text-slate-300">
+          {activeTrack.items.map((item) => (
+            <li key={item} className="transition-colors hover:text-black dark:hover:text-white">
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -245,7 +475,7 @@ function MegaColumn({
 }: {
   title: string;
   icon: ReactNode;
-  items: string[];
+  items: readonly string[];
 }) {
   return (
     <div className="rounded-2xl border border-[#e5e7eb] p-4 dark:border-white/10">

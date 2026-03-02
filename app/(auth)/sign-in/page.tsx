@@ -62,10 +62,6 @@ export default function SignInPage() {
     setSuccess(null);
   };
 
-  useEffect(() => {
-    resetFeedback();
-  }, [tab, authMode]);
-
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
