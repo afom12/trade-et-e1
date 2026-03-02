@@ -25,6 +25,23 @@ Each track page includes a multi-step company creation form grouped by company s
 2. Location & Contact
 3. Verification Preferences
 
+## Verification Upload Fields
+
+The verification step now includes upload controls for:
+
+- Business License
+- TIN Certificate
+- Other Supporting Documents
+
+Current behavior:
+- Files are captured client-side for onboarding flow completion and review readiness.
+- Files are **not persisted** to backend storage/database yet.
+
+## Access Control
+
+- Onboarding routes under `/onboarding/*` require an authenticated user session.
+- Unauthenticated users are redirected to `/sign-in`.
+
 ## Output
 
 On successful submit, a company profile is created and linked to the signed-in user as `OWNER`.

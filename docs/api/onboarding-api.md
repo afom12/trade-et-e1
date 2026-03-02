@@ -42,3 +42,7 @@
 - Sets `Company.status`:
   - `PENDING_VERIFICATION` when `submitForVerification = true`
   - `DRAFT` otherwise
+
+## Document Upload Note
+
+Onboarding UI includes document upload fields (business license, TIN certificate, supporting documents), but uploaded files are currently **not** sent to this API and are **not** persisted server-side yet.

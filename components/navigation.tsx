@@ -231,7 +231,7 @@ export function Navigation() {
             }}
           >
             <div className="border-y border-[#e5e7eb] bg-white/98 px-4 py-6 shadow-2xl sm:px-6 lg:px-10 dark:border-white/10 dark:bg-[#121722]/98">
-              {activeMega === "seller" ? <SellerMegaMenu /> : null}
+              {activeMega === "seller" ? <SellerMegaMenu setActiveMega={setActiveMega} /> : null}
               {activeMega === "service" ? <CustomerServiceMegaMenu /> : null}
             </div>
           </div>
@@ -399,7 +399,7 @@ export function Navigation() {
 );
 }
 
-function SellerMegaMenu() {
+function SellerMegaMenu({ setActiveMega }: { setActiveMega: (val: "seller" | "service" | null) => void }) {
   const [hoveredTrack, setHoveredTrack] = useState<(typeof sellerTracks)[number]["key"]>("local_ecommerce");
   const activeTrack = sellerTracks.find((track) => track.key === hoveredTrack) ?? sellerTracks[0];
 

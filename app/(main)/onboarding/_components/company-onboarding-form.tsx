@@ -15,6 +15,7 @@ import {
 } from "@/lib/validation/company-onboarding";
 import type { z } from "zod";
 import type { ReactNode } from "react";
+import { Plus } from "lucide-react";
 
 type BusinessTrack = z.infer<typeof businessTrackSchema>;
 
@@ -71,6 +72,15 @@ export function CompanyOnboardingForm({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(() => initialFormState(track));
+  const [documents, setDocuments] = useState<{
+    businessLicense: File | null;
+    tinCertificate: File | null;
+    supportingDocuments: Array<File | null>;
+  }>({
+    businessLicense: null,
+    tinCertificate: null,
+    supportingDocuments: [null],
+  });
 
   const activeStep = steps[stepIndex];
 
@@ -106,6 +116,18 @@ export function CompanyOnboardingForm({
       setError(result.error.issues[0]?.message ?? "Please review verification preferences.");
       return false;
     }
+
+    if (form.submitForVerification) {
+      if (!documents.businessLicense) {
+        setError("Business license upload is required before submitting for verification.");
+        return false;
+      }
+      if (!documents.tinCertificate) {
+        setError("TIN certificate upload is required before submitting for verification.");
+        return false;
+      }
+    }
+
     return true;
   };
 
@@ -240,6 +262,107 @@ export function CompanyOnboardingForm({
 
       {activeStep.key === "verification" ? (
         <div className="space-y-4">
+          <div className="rounded-xl border border-[#e5e7eb] p-4 dark:border-white/10">
+            <p className="mb-3 text-sm font-semibold text-[#111827] dark:text-white">
+              Verification Documents
+            </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              <FileField
+                id="businessLicense"
+                label="Business License"
+                helperText="Accepted: PDF, JPG, PNG. Required if submitting for verification."
+                onChange={(files) =>
+                  setDocuments((prev) => ({
+                    ...prev,
+                    businessLicense: files?.[0] ?? null,
+                  }))
+                }
+              />
+              <FileField
+                id="tinCertificate"
+                label="TIN Certificate"
+                helperText="Accepted: PDF, JPG, PNG. Required if submitting for verification."
+                onChange={(files) =>
+                  setDocuments((prev) => ({
+                    ...prev,
+                    tinCertificate: files?.[0] ?? null,
+                  }))
+                }
+              />
+            </div>
+
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <Label className="text-sm">Other Supporting Documents</Label>
+                {documents.supportingDocuments.length < 3 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setDocuments((prev) => ({
+                        ...prev,
+                        supportingDocuments: [...prev.supportingDocuments, null],
+                      }))
+                    }
+                    className="h-8 px-2"
+                  >
+                    <Plus className="mr-1 h-4 w-4" />
+                    Add file
+                  </Button>
+                ) : null}
+              </div>
+              <div className="space-y-3">
+                {documents.supportingDocuments.map((_, index) => (
+                  <FileField
+                    key={`supporting-doc-${index}`}
+                    id={`supportingDocument-${index + 1}`}
+                    label={`Supporting Document ${index + 1}`}
+                    helperText={index === 0 ? "Upload up to 3 optional supporting files." : undefined}
+                    onChange={(files) =>
+                      setDocuments((prev) => ({
+                        ...prev,
+                        supportingDocuments: prev.supportingDocuments.map((existing, fileIndex) =>
+                          fileIndex === index ? files?.[0] ?? null : existing
+                        ),
+                      }))
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-lg bg-[#f8fafc] p-3 dark:bg-white/5">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6b7280] dark:text-slate-400">
+                Selected Files (Local Only)
+              </p>
+              <div className="space-y-1">
+                <FileSummary
+                  label="Business License"
+                  value={documents.businessLicense?.name ?? "Not selected"}
+                />
+                <FileSummary
+                  label="TIN Certificate"
+                  value={documents.tinCertificate?.name ?? "Not selected"}
+                />
+                <FileSummary
+                  label="Supporting Docs"
+                  value={
+                    documents.supportingDocuments.some(Boolean)
+                      ? documents.supportingDocuments
+                          .filter((file): file is File => Boolean(file))
+                          .map((file) => file.name)
+                          .join(", ")
+                      : "Not selected"
+                  }
+                />
+              </div>
+              <p className="mt-2 text-[11px] text-[#6b7280] dark:text-slate-400">
+                Files are currently captured in the form only and are not persisted to the database yet.
+              </p>
+            </div>
+          </div>
+
           <label className="flex items-start gap-3 rounded-xl border border-[#e5e7eb] p-4 dark:border-white/10">
             <input
               type="checkbox"
@@ -250,7 +373,7 @@ export function CompanyOnboardingForm({
             <div>
               <p className="text-sm font-semibold text-[#111827] dark:text-white">Submit for verification now</p>
               <p className="text-xs text-[#6b7280] dark:text-slate-400">
-                If enabled, your profile enters review after creation (`PENDING_VERIFICATION`).
+                If enabled, your profile enters review after creation.
               </p>
             </div>
           </label>
@@ -298,6 +421,44 @@ export function CompanyOnboardingForm({
         )}
       </div>
     </div>
+  );
+}
+
+function FileField({
+  id,
+  label,
+  helperText,
+  multiple = false,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  helperText?: string;
+  multiple?: boolean;
+  onChange: (files: FileList | null) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="file"
+        multiple={multiple}
+        onChange={(e) => onChange(e.target.files)}
+        className="cursor-pointer"
+      />
+      {helperText ? (
+        <p className="text-xs text-[#6b7280] dark:text-slate-400">{helperText}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function FileSummary({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="text-xs text-[#4b5563] dark:text-slate-300">
+      <span className="font-semibold">{label}:</span> {value}
+    </p>
   );
 }
 
