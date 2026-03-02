@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+
+import { ModeToggle } from "@/components/mode-toggle";
+import {
+  CircleDollarSign,
+  FileText,
+  LayoutDashboard,
+  ShoppingCart,
+  Users,
+} from "lucide-react";
+
+export default function InternationalB2BDashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <main className="min-h-screen bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
+      <div className="grid min-h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
+        <aside className="border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
+          <div className="mb-8 flex items-center gap-2">
+            <div className="rounded-lg bg-[#dcfce7] p-2 text-[#16a34a] dark:bg-green-500/20 dark:text-green-300">
+              <ShoppingCart className="h-5 w-5" />
+            </div>
+            <p className="text-lg font-bold">B2BDash</p>
+          </div>
+
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Pipeline</p>
+          <div className="space-y-1">
+            <SideStatic icon={<LayoutDashboard className="h-4 w-4" />}>Overview</SideStatic>
+            <SideStatic icon={<FileText className="h-4 w-4" />}>RFQs</SideStatic>
+            <SideStatic icon={<ShoppingCart className="h-4 w-4" />}>Trade Leads</SideStatic>
+            <SideStatic icon={<Users className="h-4 w-4" />}>Buyers</SideStatic>
+            <SideStatic icon={<CircleDollarSign className="h-4 w-4" />}>Settlements</SideStatic>
+          </div>
+
+          <div className="mt-8 rounded-xl border border-[#e5e7eb] bg-white p-2 dark:border-white/10 dark:bg-white/5">
+            <ModeToggle />
+          </div>
+        </aside>
+
+        <section className="min-w-0">{children}</section>
+      </div>
+    </main>
+  );
+}
+
+function SideStatic({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#4b5563] transition-colors hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-white/10">
+      {icon}
+      {children}
+    </button>
+  );
+}
