@@ -39,6 +39,10 @@
 
 - Creates one `Company` record.
 - Creates one `CompanyMember` record with `OWNER` role for the authenticated user.
+- Persists `businessTrack` on the created `Company`:
+  - `local_ecommerce`
+  - `international_b2b`
+  - `global`
 - Sets `Company.status`:
   - `PENDING_VERIFICATION` when `submitForVerification = true`
   - `DRAFT` otherwise

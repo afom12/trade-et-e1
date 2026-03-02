@@ -35,11 +35,11 @@ export async function POST(request: Request) {
     await prisma.$transaction([
       prisma.$executeRaw`
         INSERT INTO "Company" (
-          "id", "legalName", "displayName", "registrationNo", "tinNumber", "countryCode",
+          "id", "businessTrack", "legalName", "displayName", "registrationNo", "tinNumber", "countryCode",
           "region", "city", "addressLine1", "addressLine2", "phone", "email", "website",
           "status", "isTrustBadge", "createdAt", "updatedAt"
         ) VALUES (
-          ${companyId}, ${input.legalName}, ${input.displayName}, ${input.registrationNo || null},
+          ${companyId}, ${input.businessTrack}::"BusinessTrack", ${input.legalName}, ${input.displayName}, ${input.registrationNo || null},
           ${input.tinNumber || null}, ${input.countryCode}, ${input.region}, ${input.city},
           ${input.addressLine1}, ${input.addressLine2 || null}, ${input.phone}, ${input.email},
           ${input.website || null}, ${status}::"CompanyStatus", ${input.applyTrustBadge},

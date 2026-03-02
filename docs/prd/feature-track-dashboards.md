@@ -2,10 +2,10 @@
 
 ## Summary
 
-The `(userDashboard)` route group now provides two independent dashboard experiences:
+The `(userDashboard)` route group provides two independent dashboard experiences:
 
-- `/myDashboard/local` for Local Marketplace sellers
-- `/myDashboard/international-b2b` for International B2B sellers
+- `/mydashboard/local` for Local Marketplace sellers
+- `/mydashboard/international-b2b` for International B2B sellers
 
 The Global (China) dashboard route has been removed from this module.
 
@@ -22,7 +22,15 @@ The Global (China) dashboard route has been removed from this module.
 
 ## Route Behavior
 
-- `/myDashboard` redirects to `/myDashboard/local`.
+- `/mydashboard` now resolves the signed-in user's active company memberships:
+  - If no company exists, user sees a guided empty-state on `/mydashboard` with instructions to go to home and use `Become a Seller` in the header.
+  - If one routable company exists, user is redirected directly to its track dashboard:
+    - Local track: `/mydashboard/local`
+    - International B2B track: `/mydashboard/international-b2b`
+  - If multiple routable companies exist, user sees a company picker on `/mydashboard` and chooses which company to manage.
+  - If only non-routable tracks are present, user sees a dashboard availability message with a return-to-home action.
+- `/mydashboard/local` is protected and requires at least one active company membership with `businessTrack = local_ecommerce`.
+- `/mydashboard/international-b2b` is protected and requires at least one active company membership with `businessTrack = international_b2b`.
 
 ## Implementation Note
 

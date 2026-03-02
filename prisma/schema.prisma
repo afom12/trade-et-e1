@@ -121,6 +121,12 @@ enum CompanyStatus {
   REJECTED
 }
 
+enum BusinessTrack {
+  local_ecommerce
+  international_b2b
+  global
+}
+
 enum CompanyMemberRole {
   OWNER
   ADMIN
@@ -167,6 +173,7 @@ enum DecisionType {
 
 model Company {
   id              String        @id @default(cuid())
+  businessTrack   BusinessTrack
   legalName       String
   displayName     String
   registrationNo  String?

@@ -10,7 +10,6 @@ import {
   Menu,
   ChevronDown,
   FileWarning,
-  Globe2,
   Handshake,
   Leaf,
   LayoutDashboard,
@@ -53,14 +52,6 @@ const sellerTracks = [
     icon: Handshake,
     description: "Run wholesale workflows for trade leads, RFQs, and verified buyers.",
     items: ["Wholesale RFQs", "Verified buyers", "Export documentation", "Trade assurance"],
-  },
-  {
-    key: "global",
-    title: "Global",
-    href: "/onboarding/global",
-    icon: Globe2,
-    description: "Scale cross-border with global storefront, logistics, and pricing tools.",
-    items: ["Cross-border logistics", "Global storefront", "Multi-currency pricing", "International marketing"],
   },
 ] as const;
 
@@ -165,6 +156,14 @@ export function Navigation() {
                     </DropdownMenuItem>
                   ) : null}
                   {isAdmin ? <DropdownMenuSeparator className="mx-1 my-2" /> : null}
+                  <DropdownMenuItem
+                    onClick={() => router.push("/mydashboard")}
+                    className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-[#111827] dark:text-slate-100"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    My Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="mx-1 my-2" />
                   <DropdownMenuItem
                     onClick={handleSignOut}
                     disabled={loading || isPending}
@@ -412,54 +411,38 @@ export function Navigation() {
 }
 
 function SellerMegaMenu({ setActiveMega }: { setActiveMega: (val: "seller" | "service" | null) => void }) {
-  const [hoveredTrack, setHoveredTrack] = useState<(typeof sellerTracks)[number]["key"]>("local_ecommerce");
-  const activeTrack = sellerTracks.find((track) => track.key === hoveredTrack) ?? sellerTracks[0];
-
   return (
-    <div className="grid grid-cols-[280px_1fr] gap-5">
-      <div className="rounded-2xl border border-[#e5e7eb] p-3 dark:border-white/10">
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Tracks</p>
-        <div className="space-y-2">
-          {sellerTracks.map((track) => {
-            const Icon = track.icon;
-            const active = activeTrack.key === track.key;
-            return (
-              <Link
-                key={track.key}
-                href={track.href}
-                onClick={() => setActiveMega(null)}
-                onMouseEnter={() => setHoveredTrack(track.key)}
-                onFocus={() => setHoveredTrack(track.key)}
-                className={`block rounded-xl border px-3 py-2 transition-all ${
-                  active
-                    ? "border-[#c7d2fe] bg-[#eef2ff] dark:border-indigo-400/30 dark:bg-indigo-500/10"
-                    : "border-transparent hover:border-[#e5e7eb] hover:bg-[#f8fafc] dark:hover:border-white/10 dark:hover:bg-white/5"
-                }`}
-              >
-                <span className="mb-1 flex items-center gap-2 text-sm font-semibold text-[#111827] dark:text-white">
-                  <Icon className="h-4 w-4" />
-                  {track.title}
-                </span>
-                <span className="text-xs text-[#6b7280] dark:text-slate-400">Open onboarding</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-[#e5e7eb] p-4 transition-all dark:border-white/10">
-        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#111827] dark:text-white">
-          <activeTrack.icon className="h-5 w-5" />
-          {activeTrack.title}
+    <div className="rounded-3xl border border-[#e5e7eb] bg-gradient-to-br from-[#f8fbff] to-[#f7f8fa] p-5 dark:border-white/10 dark:from-[#0f1626] dark:to-[#111827]">
+      <div className="mb-4">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">
+          Seller Onboarding
         </p>
-        <p className="mb-4 text-sm text-[#4b5563] dark:text-slate-300">{activeTrack.description}</p>
-        <ul className="space-y-2 text-sm text-[#374151] dark:text-slate-300">
-          {activeTrack.items.map((item) => (
-            <li key={item} className="transition-colors hover:text-black dark:hover:text-white">
-              {item}
-            </li>
-          ))}
-        </ul>
+        <h3 className="mt-1 text-lg font-bold text-[#111827] dark:text-white">Choose Your Selling Track</h3>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        {sellerTracks.map((track) => {
+          const Icon = track.icon;
+          return (
+            <Link
+              key={track.key}
+              href={track.href}
+              onClick={() => setActiveMega(null)}
+              className="group relative overflow-hidden rounded-2xl border border-[#dbe4f0] bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#b9d1f3] hover:shadow-md dark:border-white/10 dark:bg-[#0f172a] dark:hover:border-blue-400/40"
+            >
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#e7f0ff] text-[#1d4ed8] dark:bg-blue-500/20 dark:text-blue-300">
+                <Icon className="h-5 w-5" />
+              </div>
+              <p className="text-base font-semibold text-[#0f172a] dark:text-white">{track.title}</p>
+              <p className="mt-1 text-sm text-[#4b5563] dark:text-slate-300">{track.description}</p>
+              <ul className="mt-3 space-y-1 text-sm text-[#334155] dark:text-slate-300">
+                {track.items.slice(0, 2).map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p className="mt-3 text-sm font-semibold text-[#0f5a95] dark:text-blue-300">Open onboarding</p>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

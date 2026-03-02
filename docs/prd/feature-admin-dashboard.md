@@ -46,7 +46,7 @@ Access is restricted to authenticated admin users.
 
 ## Notes
 
-- This admin dashboard is separate from seller dashboards under `/myDashboard/*`.
+- This admin dashboard is separate from seller dashboards under `/mydashboard/*`.
 - The sidebar is intentionally defined at the route layout level so future admin pages under `/dashboard/*` share the same shell.
 - Access control is enforced at `app/(dashboard)/dashboard/layout.tsx`:
   - unauthenticated users are redirected to `/sign-in`

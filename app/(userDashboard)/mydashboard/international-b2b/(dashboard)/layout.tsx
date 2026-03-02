@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
+import { auth } from "@/lib/auth";
 import { ModeToggle } from "@/components/mode-toggle";
+import prisma from "@/lib/prisma";
 import {
   CircleDollarSign,
   FileText,
@@ -9,7 +13,37 @@ import {
   Users,
 } from "lucide-react";
 
-export default function InternationalB2BDashboardLayout({ children }: { children: ReactNode }) {
+export default async function InternationalB2BDashboardLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const requestHeaders = await headers();
+  const session = await auth.api.getSession({
+    headers: requestHeaders,
+  });
+
+  if (!session?.user?.id) {
+    redirect("/sign-in");
+  }
+
+  const hasInternationalAccess = await prisma.companyMember.findFirst({
+    where: {
+      userId: session.user.id,
+      status: "ACTIVE",
+      company: {
+        businessTrack: "international_b2b",
+      },
+    },
+    select: {
+      companyId: true,
+    },
+  });
+
+  if (!hasInternationalAccess) {
+    redirect("/mydashboard");
+  }
+
   return (
     <main className="min-h-screen bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
       <div className="grid min-h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
