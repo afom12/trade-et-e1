@@ -32,3 +32,14 @@ The sign-in page now uses Better Auth password reset endpoints:
 ## Delivery
 
 - Reset email delivery is implemented with Nodemailer through `emailAndPassword.sendResetPassword` in `lib/auth.ts`.
+
+## Admin Impersonation Flow (Better Auth Admin Plugin)
+
+Impersonation is enabled through Better Auth Admin plugin endpoints:
+
+1. `POST /api/auth/admin/impersonate-user`
+2. `POST /api/auth/admin/stop-impersonating`
+
+The dashboard users actions menu calls these via `authClient.admin.*`:
+- `authClient.admin.impersonateUser({ userId })`
+- `authClient.admin.stopImpersonating()`

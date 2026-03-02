@@ -50,18 +50,24 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Role not found." }, { status: 404 });
     }
 
-    await prisma.userRole.upsert({
-      where: {
-        userId_roleId: {
+    await prisma.$transaction(async (tx) => {
+      await tx.userRole.upsert({
+        where: {
+          userId_roleId: {
+            userId,
+            roleId: role.id,
+          },
+        },
+        create: {
           userId,
           roleId: role.id,
         },
-      },
-      create: {
-        userId,
-        roleId: role.id,
-      },
-      update: {},
+        update: {},
+      });
+
+      if (role.code === "ADMIN") {
+        await tx.$executeRaw`UPDATE "user" SET "role" = 'admin' WHERE "id" = ${userId}`;
+      }
     });
 
     return NextResponse.json({ success: true, role }, { status: 200 });

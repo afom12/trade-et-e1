@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
 
 type RoleOption = {
   id: string;
@@ -70,6 +71,23 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
     }
   }
 
+  async function handleImpersonate() {
+    try {
+      const result = await authClient.admin.impersonateUser({
+        userId,
+      });
+
+      if (result?.error) {
+        window.alert(result.error.message || "Failed to impersonate user.");
+        return;
+      }
+
+      window.location.reload();
+    } catch {
+      window.alert("Failed to impersonate user.");
+    }
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -87,7 +105,7 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
             <ShieldPlus className="h-4 w-4" />
             Assign role
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleImpersonate}>
             <UserCog className="h-4 w-4" />
             Impersonate
           </DropdownMenuItem>

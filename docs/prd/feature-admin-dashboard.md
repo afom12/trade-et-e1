@@ -26,6 +26,7 @@ A new admin analytics dashboard is available at `/dashboard` via the `(dashboard
     - Sortable table columns (name, email, verification, roles, joined date)
     - Row `Actions` dropdown (`...`) with Edit, Assign role, Impersonate, Deactivate options
     - Assign role flow opens a modal and persists user-role assignment to database
+    - Impersonate action calls Better Auth admin impersonation flow
     - Pagination (20 users per page)
 - `app/(dashboard)/dashboard/users/roles/page.tsx`
   - Provides role management view backed by database data:
@@ -47,3 +48,9 @@ A new admin analytics dashboard is available at `/dashboard` via the `(dashboard
 - The sidebar is intentionally defined at the route layout level so future admin pages under `/dashboard/*` share the same shell.
 - Sidebar now includes a `Users` menu item linked to `/dashboard/users`.
 - Sidebar `Users` section now includes a submenu item `Roles` linked to `/dashboard/users/roles`.
+- Sidebar now has a bottom profile menu showing user name/email with:
+  - `Change Password` (sends reset link)
+  - theme switch (`Dark Mode` / `Light Mode`)
+  - `Sign Out`
+- Theme toggle was moved from the upper sidebar section into the profile menu.
+- While impersonating, a floating `Stop Impersonation` button is shown at the top and ends impersonation when clicked.

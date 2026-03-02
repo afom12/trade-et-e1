@@ -1,15 +1,27 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { admin } from "better-auth/plugins";
 // If your Prisma file is located elsewhere, you can change the path
 import { PrismaClient } from "../app/generated/prisma/client";
 import { sendEmail } from "@/lib/sendEmail";
 
 const prisma = new PrismaClient();
+const adminUserIds = (process.env.BETTER_AUTH_ADMIN_USER_IDS ?? "")
+  .split(",")
+  .map((id) => id.trim())
+  .filter(Boolean);
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql", // or "mysql", "postgresql", ...etc
   }),
+  plugins: [
+    admin({
+      defaultRole: "user",
+      adminRoles: ["admin"],
+      adminUserIds,
+    }),
+  ],
   emailAndPassword: {
     enabled: true,
     revokeSessionsOnPasswordReset: true,

@@ -21,3 +21,9 @@
 - `401`: `{ "error": "Unauthorized" }`
 - `404`: `{ "error": "User not found." | "Role not found." }`
 - `500`: `{ "error": "Failed to assign role." }`
+
+### Data Effects
+
+- Inserts (or keeps) a `UserRole` relation for `(userId, roleId)`.
+- When assigned role code is `ADMIN`, it also syncs Better Auth user role:
+  - `user.role = "admin"`
