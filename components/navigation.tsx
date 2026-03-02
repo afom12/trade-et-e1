@@ -13,6 +13,7 @@ import {
   Globe2,
   Handshake,
   Leaf,
+  LayoutDashboard,
   LogOut,
   Scale,
   ShieldAlert,
@@ -79,6 +80,7 @@ export function Navigation() {
   };
 
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "User";
+  const isAdmin = (session?.user as { role?: string | null } | undefined)?.role?.toLowerCase() === "admin";
   const avatarText = userDisplayName
     .split(" ")
     .filter(Boolean)
@@ -153,6 +155,16 @@ export function Navigation() {
                     </div>
                   </div>
                   <DropdownMenuSeparator className="mx-1 my-2" />
+                  {isAdmin ? (
+                    <DropdownMenuItem
+                      onClick={() => router.push("/dashboard")}
+                      className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-[#111827] dark:text-slate-100"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      Dashboard
+                    </DropdownMenuItem>
+                  ) : null}
+                  {isAdmin ? <DropdownMenuSeparator className="mx-1 my-2" /> : null}
                   <DropdownMenuItem
                     onClick={handleSignOut}
                     disabled={loading || isPending}

@@ -80,10 +80,10 @@ export function AdminSidebar() {
 
   return (
     <aside className="flex h-full flex-col border-b border-slate-300/70 bg-[#f8f8fa] p-5 md:border-b-0 md:border-r dark:border-white/10 dark:bg-[#111827]">
-      <div className="mb-8 flex items-center gap-2">
-        <div className="rounded-lg bg-violet-600 px-2 py-1 text-xs font-bold text-white">SP</div>
-        <p className="text-2xl font-bold tracking-tight text-violet-700 dark:text-violet-300">Spodut</p>
-      </div>
+      <Link href="/" className="mb-8 flex items-center gap-2 hover:opacity-80 transition-opacity">
+        <div className="rounded-lg bg-violet-600 px-2 py-1 text-xs font-bold text-white">TE</div>
+        <p className="text-2xl font-bold tracking-tight text-violet-700 dark:text-violet-300">Home</p>
+      </Link>
 
       <nav className="space-y-1">
         <SideItem href="/dashboard" icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" active={pathname === "/dashboard"} />

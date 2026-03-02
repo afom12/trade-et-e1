@@ -13,6 +13,7 @@ The navigation now includes a mobile drawer menu for viewport sizes below deskto
   - Auth action (`Login / Register` when signed out, `Sign Out` when signed in)
 - Clicking outside the drawer closes it.
 - Desktop navigation and mega menus remain unchanged.
+- In desktop profile dropdown, admin users now see a `Dashboard` shortcut to `/dashboard`.
 
 ## UX Notes
 
