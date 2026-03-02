@@ -415,6 +415,7 @@ function SellerMegaMenu() {
               <Link
                 key={track.key}
                 href={track.href}
+                onClick={() => setActiveMega(null)}
                 onMouseEnter={() => setHoveredTrack(track.key)}
                 onFocus={() => setHoveredTrack(track.key)}
                 className={`block rounded-xl border px-3 py-2 transition-all ${

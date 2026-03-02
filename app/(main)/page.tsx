@@ -1,12 +1,8 @@
 import Link from "next/link";
-import { Navigation } from "@/components/navigation";
 
 export default function LandingPage() {
   return (
     <main className="min-h-screen bg-[#07080f] text-white font-sans">
-
-      {/* ── Nav ── */}
-      <Navigation />
 
       {/* ── Hero ── */}
       <section className="relative flex flex-col items-center justify-center min-h-screen text-center px-6 pt-36 pb-16 overflow-hidden">
