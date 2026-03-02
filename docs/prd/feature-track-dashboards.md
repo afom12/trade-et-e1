@@ -25,6 +25,7 @@ The Global (China) dashboard route has been removed from this module.
   - change password action
   - dark/light mode toggle
   - sign out
+- Seller dashboard shells use viewport-fixed height with independent content scrolling so sidebar profile controls remain visible while content grows.
 
 ## Route Behavior
 

@@ -43,6 +43,7 @@ Access is restricted to authenticated admin users.
 - Responsive behavior:
   - Sidebar and content stack on small screens
   - Table area supports horizontal scroll on narrow viewports
+  - Dashboard shell uses a viewport-fixed height with independent content scrolling so sidebar profile controls remain visible
 
 ## Notes
 

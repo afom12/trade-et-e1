@@ -46,9 +46,9 @@ export default async function InternationalB2BDashboardLayout({
   }
 
   return (
-    <main className="min-h-screen bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
-      <div className="grid min-h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
-        <aside className="flex h-full flex-col border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
+    <main className="h-screen overflow-hidden bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
+      <div className="grid h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
+        <aside className="flex h-screen flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
           <Link href="/" className="mb-8 flex items-center gap-2 transition-opacity hover:opacity-80">
             <div className="rounded-lg bg-[#dcfce7] p-2 text-[#16a34a] dark:bg-green-500/20 dark:text-green-300">
               <ShoppingCart className="h-5 w-5" />
@@ -72,7 +72,7 @@ export default async function InternationalB2BDashboardLayout({
           </div>
         </aside>
 
-        <section className="min-w-0">{children}</section>
+        <section className="min-w-0 overflow-y-auto">{children}</section>
       </div>
     </main>
   );
