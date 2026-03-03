@@ -8,6 +8,15 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      BETTER_AUTH_SECRET: placeholder_secret_for_ci
+      BETTER_AUTH_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: placeholder_id
+      GOOGLE_CLIENT_SECRET: placeholder_secret
+      SMTP_FROM: no-reply@example.com
+      GMAIL: placeholder@gmail.com
+      GENPASSWORD: placeholder_password
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
