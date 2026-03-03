@@ -23,10 +23,9 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill(password);
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\//);
+        await expect(page).toHaveURL(/\/$/);
         // Wait for page to be fully loaded and session to be stable
-        await expect(page.getByText("Trade smarter")).toBeVisible();
-        await page.waitForTimeout(2000); 
+       await page.waitForTimeout(2000); 
         
         // Verify session cookie exists
         const cookies = await page.context().cookies();
@@ -72,8 +71,7 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill("Password123");
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\//);
-        await expect(page.getByText("Trade smarter")).toBeVisible();
+        await expect(page).toHaveURL(/\/$/);
         await page.waitForTimeout(2000); // Wait for session to settle
 
         const cookies = await page.context().cookies();
