@@ -2,12 +2,14 @@
   "name": "trade-et-e",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "npx playwright test"
+    "test": "bun db:test:push && npx playwright test",
+    "db:test:push": "NODE_ENV=test npx prisma db push"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
