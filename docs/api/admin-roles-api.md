@@ -26,3 +26,23 @@ Notes:
 - `401`: `{ "error": "Unauthorized" }`
 - `409`: `{ "error": "A role with this code already exists." }`
 - `500`: `{ "error": "Failed to create role." }`
+
+## Remove User Role Assignment
+
+- Method: `DELETE`
+- Endpoint: `/api/admin/roles/:roleId/users/:userId`
+- Auth: Required (active user session)
+
+### Response
+
+- `200`: `{ "success": true }`
+- `401`: `{ "error": "Unauthorized" }`
+- `404`: `{ "error": "Role assignment not found." }`
+- `409`: `{ "error": "At least one admin must remain. You cannot remove the last admin." }`
+- `500`: `{ "error": "Failed to remove role assignment." }`
+
+### Data Effects
+
+- Deletes `UserRole` relation for `(userId, roleId)`.
+- If the removed role is `ADMIN` and no other `ADMIN` assignment remains for the user, base `user.role` is synced to `"user"`.
+- Prevents removing an `ADMIN` assignment when it would leave the platform with zero admins.

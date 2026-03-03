@@ -10,6 +10,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
 import { CreateRoleModal } from "./_components/create-role-modal";
+import { RoleUsersModal } from "./_components/role-users-modal";
 
 const ROLES_PER_PAGE = 20;
 
@@ -43,6 +44,23 @@ export default async function RolesPage({ searchParams }: RolesPageProps) {
         id: true,
         code: true,
         name: true,
+        users: {
+          orderBy: {
+            user: {
+              name: "asc",
+            },
+          },
+          select: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+          take: 100,
+        },
         _count: {
           select: { users: true },
         },
@@ -103,6 +121,7 @@ export default async function RolesPage({ searchParams }: RolesPageProps) {
                   <TableHead className="pl-6">Role Name</TableHead>
                   <TableHead>Role Code</TableHead>
                   <TableHead className="pr-6">Assigned Users</TableHead>
+                  <TableHead className="pr-6">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -111,12 +130,23 @@ export default async function RolesPage({ searchParams }: RolesPageProps) {
                     <TableRow key={role.id}>
                       <TableCell className="pl-6 font-medium">{role.name}</TableCell>
                       <TableCell>{role.code}</TableCell>
-                      <TableCell className="pr-6">{role._count.users}</TableCell>
+                      <TableCell>{role._count.users}</TableCell>
+                      <TableCell className="pr-6">
+                        <RoleUsersModal
+                          roleId={role.id}
+                          roleName={role.name}
+                          users={role.users.map((entry) => ({
+                            id: entry.user.id,
+                            name: entry.user.name ?? "Unknown User",
+                            email: entry.user.email,
+                          }))}
+                        />
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell className="px-6 py-6 text-center text-slate-500 dark:text-slate-400" colSpan={3}>
+                    <TableCell className="px-6 py-6 text-center text-slate-500 dark:text-slate-400" colSpan={4}>
                       No roles found. Use the Add Role button to create your first role.
                     </TableCell>
                   </TableRow>

@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Ellipsis, Loader2, Pencil, ShieldPlus, UserCog, UserX, X } from "lucide-react";
+import { Ellipsis, Loader2, Pencil, ShieldPlus, Trash2, UserCog, UserX, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,18 +25,23 @@ type RoleOption = {
 type UserRowActionsProps = {
   userId: string;
   userName: string;
-  currentRoleIds: string[];
+  currentRoles: RoleOption[];
   roles: RoleOption[];
 };
 
-export function UserRowActions({ userId, userName, currentRoleIds, roles }: UserRowActionsProps) {
+export function UserRowActions({ userId, userName, currentRoles, roles }: UserRowActionsProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [roleId, setRoleId] = useState("");
   const [error, setError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAddingRole, setIsAddingRole] = useState(false);
+  const [removingRoleId, setRemovingRoleId] = useState<string | null>(null);
+  const [assignedRoles, setAssignedRoles] = useState<RoleOption[]>(currentRoles);
 
-  const assignableRoles = useMemo(() => roles.filter((role) => !currentRoleIds.includes(role.id)), [currentRoleIds, roles]);
+  const assignableRoles = useMemo(
+    () => roles.filter((role) => !assignedRoles.some((assignedRole) => assignedRole.id === role.id)),
+    [assignedRoles, roles]
+  );
 
   async function handleAssignRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +51,7 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
       return;
     }
 
-    setIsSubmitting(true);
+    setIsAddingRole(true);
     setError("");
 
     try {
@@ -65,11 +70,14 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
           description: message,
           variant: "destructive",
         });
-        setIsSubmitting(false);
+        setIsAddingRole(false);
         return;
       }
 
-      setOpen(false);
+      const selectedRole = roles.find((role) => role.id === roleId);
+      if (selectedRole) {
+        setAssignedRoles((prev) => [...prev, selectedRole]);
+      }
       setRoleId("");
       toast({
         title: "Role assigned",
@@ -84,7 +92,46 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
         variant: "destructive",
       });
     } finally {
-      setIsSubmitting(false);
+      setIsAddingRole(false);
+    }
+  }
+
+  async function handleRemoveRole(role: RoleOption) {
+    setError("");
+    setRemovingRoleId(role.id);
+
+    try {
+      const response = await fetch(`/api/admin/roles/${role.id}/users/${userId}`, {
+        method: "DELETE",
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        const message = payload.error || "Failed to remove role.";
+        setError(message);
+        toast({
+          title: "Failed to remove role",
+          description: message,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setAssignedRoles((prev) => prev.filter((assignedRole) => assignedRole.id !== role.id));
+      toast({
+        title: "Role removed",
+        description: `${role.name} removed from ${userName}.`,
+      });
+      router.refresh();
+    } catch {
+      setError("Failed to remove role.");
+      toast({
+        title: "Failed to remove role",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRemovingRoleId(null);
     }
   }
 
@@ -129,7 +176,7 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setOpen(true)}>
             <ShieldPlus className="h-4 w-4" />
-            Assign role
+            Manage Roles
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleImpersonate}>
             <UserCog className="h-4 w-4" />
@@ -147,8 +194,8 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
           <div className="w-full max-w-md rounded-2xl border border-slate-300/70 bg-white p-5 shadow-lg dark:border-white/10 dark:bg-[#0f172a]">
             <div className="mb-4 flex items-start justify-between">
               <div>
-                <h2 className="text-xl font-semibold">Assign Role</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Assign a new role to {userName}.</p>
+                <h2 className="text-xl font-semibold">Manage Roles</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Add or remove roles for {userName}.</p>
               </div>
               <button
                 aria-label="Close assign role modal"
@@ -161,6 +208,37 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
             </div>
 
             <form className="space-y-4" onSubmit={handleAssignRole}>
+              <div className="space-y-2">
+                <Label>Current Roles</Label>
+                {assignedRoles.length > 0 ? (
+                  <div className="space-y-2">
+                    {assignedRoles.map((role) => (
+                      <div
+                        className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10"
+                        key={role.id}
+                      >
+                        <div className="text-sm">
+                          <p className="font-medium">{role.name}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{role.code}</p>
+                        </div>
+                        <Button
+                          disabled={removingRoleId === role.id}
+                          onClick={() => handleRemoveRole(role)}
+                          size="sm"
+                          type="button"
+                          variant="destructive"
+                        >
+                          {removingRoleId === role.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">No roles assigned yet.</p>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor={`assign-role-${userId}`}>Available Roles</Label>
                 <select
@@ -187,9 +265,9 @@ export function UserRowActions({ userId, userName, currentRoleIds, roles }: User
                 <Button onClick={() => setOpen(false)} type="button" variant="outline">
                   Cancel
                 </Button>
-                <Button disabled={isSubmitting || assignableRoles.length === 0} type="submit">
-                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Save role
+                <Button disabled={isAddingRole || assignableRoles.length === 0} type="submit">
+                  {isAddingRole ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Add role
                 </Button>
               </div>
             </form>

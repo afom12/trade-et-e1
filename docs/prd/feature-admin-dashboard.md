@@ -25,8 +25,11 @@ Access is restricted to authenticated admin users.
     - Top summary cards (totals and access coverage)
     - Search input for filtering
     - Sortable table columns (name, email, verification, roles, joined date)
-    - Row `Actions` dropdown (`...`) with Edit, Assign role, Impersonate, Deactivate options
-    - Assign role flow opens a modal and persists user-role assignment to database
+    - Row `Actions` dropdown (`...`) with Edit, Manage Roles, Impersonate, Deactivate options
+    - Manage Roles flow opens a modal that supports:
+      - adding a new role to the user
+      - listing the user's current roles
+      - removing existing roles from the user
     - Impersonate action calls Better Auth admin impersonation flow
     - Shadcn toasts are shown for create-role, assign-role, impersonation start, and impersonation stop outcomes
     - Pagination (20 users per page)

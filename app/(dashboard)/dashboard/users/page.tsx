@@ -192,7 +192,11 @@ export default async function DashboardUsersPage({ searchParams }: UsersPageProp
                         <TableCell>{formatDate(user.createdAt)}</TableCell>
                         <TableCell className="pr-6 text-right">
                           <UserRowActions
-                            currentRoleIds={user.roles.map((entry) => entry.role.id)}
+                            currentRoles={user.roles.map((entry) => ({
+                              id: entry.role.id,
+                              code: entry.role.code,
+                              name: entry.role.name,
+                            }))}
                             roles={roleOptions}
                             userId={user.id}
                             userName={user.name}
