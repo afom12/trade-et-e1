@@ -2,9 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Sign-in page", () => {
   test("renders new sign-in design and auth mode transitions", async ({ page }) => {
-    const baseUrl = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
-
-    await page.goto(`${baseUrl}/sign-in`);
+    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.locator("#input-email")).toBeVisible();
@@ -26,5 +24,29 @@ test.describe("Sign-in page", () => {
     await expect(page.locator("#input-last-name")).toBeVisible();
     await expect(page.locator("#input-confirm-password")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+  });
+
+  test("redirects authenticated users from sign-in to home page", async ({ page }) => {
+    const uniqueEmail = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+
+    await page.goto("/sign-in", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    
+    // Toggle to Sign up
+    await page.getByText("Sign up", { exact: true }).click();
+    
+    // Wait for the sign-up form field specifically
+    await page.locator("#input-first-name").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#input-first-name").fill("E2E");
+    await page.locator("#input-last-name").fill("User");
+    await page.locator("#input-email").fill(uniqueEmail);
+    await page.locator("#input-password").fill("Password123");
+    await page.locator("#input-confirm-password").fill("Password123");
+    await page.getByRole("button", { name: "Create account" }).click();
+
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/$/);
   });
 });

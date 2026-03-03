@@ -8,8 +8,24 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tradeet_test
+        ports:
+          - 5432:5432
+        # Wait for postgres to be ready
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tradeet_test?schema=public
       BETTER_AUTH_SECRET: placeholder_secret_for_ci
       BETTER_AUTH_URL: http://localhost:3000
       GOOGLE_CLIENT_ID: placeholder_id
@@ -24,8 +40,10 @@ jobs:
         node-version: lts/*
     - name: Install dependencies
       run: npm ci
-    - name: Generate Prisma Client
-      run: npx prisma generate
+    - name: Generate Prisma Client & Sync DB
+      run: |
+        npx prisma generate
+        npx prisma db push --accept-data-loss
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps
     - name: Run Playwright tests
