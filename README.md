@@ -70,8 +70,20 @@ npx tsc --noEmit
 # Lint
 npm run lint
 
-# Playwright tests
-npx playwright test
+### Running E2E Tests (Playwright)
+
+Before running the tests, you must create a separate `.env.test` file in the project root. You can copy the variables from `sample.env.test`.
+
+**CRITICAL**: The `DATABASE_URL` inside `.env.test` **MUST point to a totally separate database** specifically for testing. Playwright tests execute a setup script (`bun db:test:push`) that will wipe and rewrite the database schema entirely.
+
+```bash
+cp sample.env.test .env.test
+```
+
+After updating `.env.test` with your test database credentials, run:
+
+```bash
+bun run test
 ```
 
 If Playwright browsers are missing:
