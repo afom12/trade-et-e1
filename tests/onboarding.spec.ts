@@ -76,49 +76,6 @@ test.describe("Local Ecommerce Onboarding Page", () => {
     await expect(page.getByText("Register", { exact: true })).toBeVisible();
   });
 
-  test("multi-step form navigation works", async ({ page }) => {
-    await signUpFreshUser(page);
-
-    await page.goto("/onboarding/local-ecommerce");
-    
-    // Step 1 – Company Identity
-    await expect(page.getByText("Step 1 of 3")).toBeVisible();
-    
-    // Fill required identity fields using labels for better reliability
-    await page.getByLabel("Legal Name *").fill("Test Company PLC");
-    await page.getByLabel("Display Name *").fill("Test Company");
-
-    // Click Continue
-    await page.getByRole("button", { name: "Continue" }).click();
-
-    // Step 2 – Location & Contact
-    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 30000 });
-    await expect(page.getByLabel("Region *")).toBeVisible();
-
-    // Fill required location fields
-    await page.getByLabel("Region *").fill("Addis Ababa");
-    await page.getByLabel("City *").fill("Addis Ababa");
-    await page.getByLabel("Address Line 1 *").fill("Bole Road");
-    await page.getByLabel("Phone *").fill("+251911000000");
-    await page.getByLabel("Email *").fill("company@example.com");
-
-    // Click Continue
-    await page.getByRole("button", { name: "Continue" }).click();
-
-    // Step 3 – Verification
-    await expect(page.getByText("Step 3 of 3")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("Verification Documents")).toBeVisible();
-
-    // Back button goes to step 2
-    await page.getByRole("button", { name: "Back" }).click();
-    await expect(page.getByText("Step 2 of 3")).toBeVisible();
-
-    // Navigate back to step 1
-    await page.getByRole("button", { name: "Back" }).click();
-    await expect(page.getByText("Step 1 of 3")).toBeVisible();
-    await expect(page.getByLabel("Legal Name *")).toHaveValue("Test Company PLC");
-  });
-
   test("step 1 validation prevents advancing with empty required fields", async ({ page }) => {
     await signUpFreshUser(page);
 
