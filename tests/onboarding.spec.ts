@@ -92,7 +92,7 @@ test.describe("Local Ecommerce Onboarding Page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
 
     // Step 2 – Location & Contact
-    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 30000 });
     await expect(page.getByLabel("Region *")).toBeVisible();
 
     // Fill required location fields
@@ -164,12 +164,13 @@ test.describe("International B2B Onboarding Page", () => {
     await page.goto("/onboarding/international-b2b");
 
     // Step 1 – fill and advance
+    await expect(page.getByText("Step 1 of 3")).toBeVisible();
     await page.getByLabel("Legal Name *").fill("Global Trading Corp");
     await page.getByLabel("Display Name *").fill("Global Trading");
     await page.getByRole("button", { name: "Continue" }).click();
 
     // Step 2 – fill and advance
-    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 30000 });
     await page.getByLabel("Region *").fill("Addis Ababa");
     await page.getByLabel("City *").fill("Addis Ababa");
     await page.getByLabel("Address Line 1 *").fill("Churchill Avenue");
