@@ -120,7 +120,7 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill("Password123");
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+        await expect(page).toHaveURL(/\/$/);
         await expect(page.getByRole("heading", { name: "Trade smarter across Ethiopia" })).toBeVisible();
         await page.waitForTimeout(2000); 
 
