@@ -76,7 +76,7 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   webServer: {
-    command: 'BETTER_AUTH_URL=http://127.0.0.1:3001 NEXT_PUBLIC_APP_URL=http://127.0.0.1:3001 PORT=3001 bun dev --hostname 127.0.0.1',
+    command: 'npm run dev -- -p 3001 --hostname 127.0.0.1',
     url: 'http://127.0.0.1:3001',
     reuseExistingServer: false,
     env: {
