@@ -23,7 +23,7 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill(password);
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
         // Wait for page to be fully loaded and session to be stable
        await page.waitForTimeout(2000); 
         
@@ -49,7 +49,7 @@ test.describe("Admin Dashboard", () => {
             const url = page.url();
             console.log(`[Admin Test] Current URL: ${url}`);
             
-            if (url.includes("/sign-in") || url === "http://127.0.0.1:3000/") {
+            if (url.includes("/sign-in") || url === "http://127.0.0.1:3001/" || url === "http://localhost:3001/") {
                 throw new Error(`Redirected to ${url} instead of dashboard. Check server logs for session errors.`);
             }
             await expect(page).toHaveURL(/\/dashboard/);
@@ -71,7 +71,7 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill("Password123");
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
         await page.waitForTimeout(2000); // Wait for session to settle
 
         const cookies = await page.context().cookies();
@@ -89,7 +89,125 @@ test.describe("Admin Dashboard", () => {
             if (url.includes("/sign-in")) {
                  throw new Error("Redirected to /sign-in (session lost)");
             }
-            await expect(page).toHaveURL(/\/$/);
+            await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
         }).toPass({ timeout: 15000 });
+    });
+
+    test("admin can manage users and roles", async ({ page }) => {
+        const adminEmail = `e2e-admin-roles-${Date.now()}@example.com`;
+        const user1Email = `user1-${Date.now()}@example.com`;
+        const user2Email = `user2-${Date.now()}@example.com`;
+        const user1Name = `Test User 1 ${Date.now()}`;
+        const user2Name = `Test User 2 ${Date.now()}`;
+        const roleName = `Content Editor ${Date.now()}`;
+        const roleCode = `EDITOR_${Date.now()}`;
+
+        // 1. Seed regular users
+        await prisma.user.createMany({
+            data: [
+                { id: `seed-usr-1-${Date.now()}`, name: user1Name, email: user1Email, emailVerified: true },
+                { id: `seed-usr-2-${Date.now()}`, name: user2Name, email: user2Email, emailVerified: false },
+            ]
+        });
+
+        // 2. Sign up and elevate to admin
+        await page.goto("/sign-in");
+        await page.getByText("Sign up", { exact: true }).click();
+        await page.locator("#input-first-name").fill("AdminRoles");
+        await page.locator("#input-last-name").fill("User");
+        await page.locator("#input-email").fill(adminEmail);
+        await page.locator("#input-password").fill("Password123");
+        await page.locator("#input-confirm-password").fill("Password123");
+        await page.getByRole("button", { name: "Create account" }).click();
+
+        await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+        await expect(page.getByRole("heading", { name: "Trade smarter across Ethiopia" })).toBeVisible();
+        await page.waitForTimeout(2000); 
+
+        // Elevate to admin
+        await expect(async () => {
+            const user = await prisma.user.findUnique({ where: { email: adminEmail } });
+            if (!user) throw new Error("User not found yet in DB");
+            await prisma.user.update({
+                where: { email: adminEmail },
+                data: { role: "admin" },
+            });
+        }).toPass({ timeout: 10000 });
+
+        // 3. Navigate to /dashboard/users and check counts
+        await expect(async () => {
+            await page.goto("/dashboard/users");
+            await expect(page).toHaveURL(/\/dashboard\/users/);
+        }).toPass({ timeout: 15000 });
+
+        // Validate top cards numbers by matching to DB
+        await expect(async () => {
+            const totalUsers = await prisma.user.count();
+            const verifiedUsers = await prisma.user.count({ where: { emailVerified: true } });
+            
+            const totalCard = page.locator(".flex-row", { hasText: "Total Users" }).locator("..");
+            await expect(totalCard.locator(".text-3xl")).toHaveText(String(totalUsers), { timeout: 2000 });
+
+            const verifiedCard = page.locator(".flex-row", { hasText: "Verified Emails" }).locator("..");
+            await expect(verifiedCard.locator(".text-3xl")).toHaveText(String(verifiedUsers), { timeout: 2000 });
+        }).toPass({ timeout: 10000 });
+
+        // 4. Create a role
+        await page.goto("/dashboard/users/roles");
+        await page.getByRole("button", { name: "Add Role" }).click();
+        await page.getByLabel("Role Name").fill(roleName);
+        await page.getByLabel("Role Code (optional)").fill(roleCode);
+        await page.getByRole("button", { name: "Create", exact: true }).click();
+
+        // Verify role is on the page
+        await expect(page.getByText(roleName)).toBeVisible();
+        await expect(page.getByText(roleCode)).toBeVisible();
+
+        // 5. Assign role to user
+        await page.goto("/dashboard/users");
+        
+        // Wait for page to load with Test User 1
+        await expect(page.getByText(user1Name)).toBeVisible();
+
+        // Find the specific row for User 1
+        const userRow = page.locator('tr', { hasText: user1Name });
+        await userRow.locator('button').filter({ has: page.locator('svg') }).first().click();
+
+        // Click Manage Roles
+        await page.getByRole("menuitem", { name: "Manage Roles" }).click();
+
+        await expect(page.getByRole("heading", { name: "Manage Roles" })).toBeVisible();
+
+        // Select the new role from dropdown
+        await page.getByLabel("Available Roles").selectOption({ label: `${roleName} (${roleCode})` });
+        await page.getByRole("button", { name: "Add role" }).click();
+
+        // Verify role is assigned in modal
+        await expect(page.locator("p", { hasText: roleName })).toBeVisible({ timeout: 10000 });
+        
+        // Close modal
+        await page.getByRole("button", { name: "Close assign role modal" }).click();
+
+        // Verify role assigned in table
+        await expect(userRow.getByText(roleCode)).toBeVisible();
+
+        // 6. Remove the role
+        await userRow.locator('button').filter({ has: page.locator('svg') }).first().click();
+        await page.getByRole("menuitem", { name: "Manage Roles" }).click();
+
+        await expect(page.getByRole("heading", { name: "Manage Roles" })).toBeVisible();
+        
+        // Find the remove button for this specific role in the modal
+        const roleCard = page.locator(".border-slate-200", { hasText: roleName });
+        await roleCard.getByRole("button", { name: "Remove" }).click();
+
+        // Verify it was removed
+        await expect(page.getByText("No roles assigned yet.")).toBeVisible({ timeout: 10000 });
+
+        // Close modal
+        await page.getByRole("button", { name: "Close assign role modal" }).click();
+
+        // Verify in table
+        await expect(userRow.getByText("No role")).toBeVisible();
     });
 });

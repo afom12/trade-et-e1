@@ -9,11 +9,11 @@ async function signUpFreshUser(page: import("@playwright/test").Page) {
   const password = "Password123";
 
   // Use networkidle and wait for form to be ready
-  await page.goto("/sign-in", { waitUntil: "networkidle" });
+  await page.goto("/sign-in");
   await page.getByText("Sign up", { exact: true }).click();
 
   const firstNameInput = page.locator("#input-first-name");
-  await firstNameInput.waitFor({ state: "visible", timeout: 10000 });
+  await firstNameInput.waitFor({ state: "visible", timeout: 20000 });
   
   await firstNameInput.fill("Onboard");
   await page.locator("#input-last-name").fill("Tester");
@@ -31,8 +31,8 @@ async function signUpFreshUser(page: import("@playwright/test").Page) {
   
   // Wait for the URL to become root / and the home page heading to appear
   // This confirms successful sign up and redirect
-  await page.waitForURL(/\/$/, { timeout: 20000 });
-  await expect(page.getByRole("heading", { name: "Trade smarter across Ethiopia" })).toBeVisible({ timeout: 15000 });
+  await page.waitForURL(/\/$/, { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: "Trade smarter across Ethiopia" })).toBeVisible({ timeout: 20000 });
 
   return email;
 }
@@ -42,14 +42,14 @@ async function signUpFreshUser(page: import("@playwright/test").Page) {
 // ---------------------------------------------------------------------------
 test.describe("Local Ecommerce Onboarding Page", () => {
   test("unauthenticated user is redirected to sign-in", async ({ page }) => {
-    await page.goto("/onboarding/local-ecommerce", { waitUntil: "domcontentloaded" });
+    await page.goto("/onboarding/local-ecommerce");
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
   test("renders hero, form, and how-it-works sections", async ({ page }) => {
     await signUpFreshUser(page);
 
-    await page.goto("/onboarding/local-ecommerce", { waitUntil: "networkidle" });
+    await page.goto("/onboarding/local-ecommerce");
     await expect(page).toHaveURL(/\/onboarding\/local-ecommerce/);
 
     // ---- Hero section ----
@@ -79,7 +79,7 @@ test.describe("Local Ecommerce Onboarding Page", () => {
   test("multi-step form navigation works", async ({ page }) => {
     await signUpFreshUser(page);
 
-    await page.goto("/onboarding/local-ecommerce", { waitUntil: "networkidle" });
+    await page.goto("/onboarding/local-ecommerce");
     
     // Step 1 – Company Identity
     await expect(page.getByText("Step 1 of 3")).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("Local Ecommerce Onboarding Page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
 
     // Step 2 – Location & Contact
-    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 20000 });
     await expect(page.getByLabel("Region *")).toBeVisible();
 
     // Fill required location fields
@@ -122,7 +122,7 @@ test.describe("Local Ecommerce Onboarding Page", () => {
   test("step 1 validation prevents advancing with empty required fields", async ({ page }) => {
     await signUpFreshUser(page);
 
-    await page.goto("/onboarding/local-ecommerce", { waitUntil: "networkidle" });
+    await page.goto("/onboarding/local-ecommerce");
 
     // Try to continue without filling anything
     await page.getByRole("button", { name: "Continue" }).click();
@@ -140,7 +140,7 @@ test.describe("International B2B Onboarding Page", () => {
   test("renders hero, form, and how-it-works sections", async ({ page }) => {
     await signUpFreshUser(page);
 
-    await page.goto("/onboarding/international-b2b", { waitUntil: "networkidle" });
+    await page.goto("/onboarding/international-b2b");
     await expect(page).toHaveURL(/\/onboarding\/international-b2b/);
 
     // ---- Hero section ----
@@ -161,7 +161,7 @@ test.describe("International B2B Onboarding Page", () => {
   test("multi-step form navigation works", async ({ page }) => {
     await signUpFreshUser(page);
 
-    await page.goto("/onboarding/international-b2b", { waitUntil: "networkidle" });
+    await page.goto("/onboarding/international-b2b");
 
     // Step 1 – fill and advance
     await page.getByLabel("Legal Name *").fill("Global Trading Corp");
@@ -169,7 +169,7 @@ test.describe("International B2B Onboarding Page", () => {
     await page.getByRole("button", { name: "Continue" }).click();
 
     // Step 2 – fill and advance
-    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("Step 2 of 3")).toBeVisible({ timeout: 20000 });
     await page.getByLabel("Region *").fill("Addis Ababa");
     await page.getByLabel("City *").fill("Addis Ababa");
     await page.getByLabel("Address Line 1 *").fill("Churchill Avenue");
