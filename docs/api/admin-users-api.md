@@ -4,7 +4,7 @@
 
 - Method: `POST`
 - Endpoint: `/api/admin/users/:userId/assign-role`
-- Auth: Required (active user session)
+- Auth: Required (active admin session)
 
 ### Request Body
 
@@ -19,6 +19,7 @@
 - `200`: `{ "success": true, "role": { "id": "...", "code": "ADMIN", "name": "Admin" } }`
 - `400`: `{ "error": "validation message" }`
 - `401`: `{ "error": "Unauthorized" }`
+- `403`: `{ "error": "Forbidden. Admin access required." }`
 - `404`: `{ "error": "User not found." | "Role not found." }`
 - `500`: `{ "error": "Failed to assign role." }`
 

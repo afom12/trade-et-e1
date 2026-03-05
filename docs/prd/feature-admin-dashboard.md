@@ -52,9 +52,9 @@ Access is restricted to authenticated admin users.
 
 - This admin dashboard is separate from seller dashboards under `/mydashboard/*`.
 - The sidebar is intentionally defined at the route layout level so future admin pages under `/dashboard/*` share the same shell.
-- Access control is enforced at `app/(dashboard)/dashboard/layout.tsx`:
-  - unauthenticated users are redirected to `/sign-in`
-  - non-admin users are redirected to `/`
+- Access control is enforced at `app/(dashboard)/dashboard/layout.tsx` and all `/api/admin/*` endpoints:
+  - unauthenticated users are redirected to `/sign-in` (or return `401 Unauthorized`)
+  - non-admin users are redirected to `/` (or return `403 Forbidden`)
   - admin access is granted by `session.user.role === "admin"` or by inclusion in `BETTER_AUTH_ADMIN_USER_IDS`
 - Sidebar now includes a `Users` menu item linked to `/dashboard/users`.
 - Sidebar `Users` section now includes a submenu item `Roles` linked to `/dashboard/users/roles`.

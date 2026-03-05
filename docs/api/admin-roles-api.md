@@ -4,7 +4,7 @@
 
 - Method: `POST`
 - Endpoint: `/api/admin/roles`
-- Auth: Required (active user session)
+- Auth: Required (active admin session)
 
 ### Request Body
 
@@ -24,6 +24,7 @@ Notes:
 - `201`: `{ "role": { "id": "...", "code": "FINANCE_MANAGER", "name": "Finance Manager" } }`
 - `400`: `{ "error": "validation message" }`
 - `401`: `{ "error": "Unauthorized" }`
+- `403`: `{ "error": "Forbidden. Admin access required." }`
 - `409`: `{ "error": "A role with this code already exists." }`
 - `500`: `{ "error": "Failed to create role." }`
 
@@ -31,12 +32,13 @@ Notes:
 
 - Method: `DELETE`
 - Endpoint: `/api/admin/roles/:roleId/users/:userId`
-- Auth: Required (active user session)
+- Auth: Required (active admin session)
 
 ### Response
 
 - `200`: `{ "success": true }`
 - `401`: `{ "error": "Unauthorized" }`
+- `403`: `{ "error": "Forbidden. Admin access required." }`
 - `404`: `{ "error": "Role assignment not found." }`
 - `409`: `{ "error": "At least one admin must remain. You cannot remove the last admin." }`
 - `500`: `{ "error": "Failed to remove role assignment." }`
