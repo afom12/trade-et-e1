@@ -38,6 +38,27 @@ Access is restricted to authenticated admin users.
     - Top summary cards (role and assignment coverage)
     - Paginated role table (20 roles per page)
     - Create-role modal trigger (`+ Add Role`) for adding roles
+- `app/(dashboard)/dashboard/company-verifications/page.tsx`
+  - Provides company verification operations view:
+    - Pipeline KPI cards (review, escalation, approval, coverage)
+    - Queue health and business-track distribution widgets
+    - Verification directory with sortable columns, right-aligned company-name search, clear action, and pagination (20 companies per page)
+    - Search updates preserve viewport position (no forced scroll-to-top)
+    - Default sort on `Submitted` as latest-to-oldest
+    - Row action button `Review` to open full company review
+- `app/(dashboard)/dashboard/company-verifications/[companyId]/page.tsx`
+  - Provides deep review page for a single company:
+    - Full company profile and contact/location fields
+    - Verification metadata and reviewer context
+    - Company members list
+    - Uploaded documents list with direct file links and metadata (type, status, issue/expiry, uploader)
+    - Per-document verification modal (document preview + manual check form for result/score/details)
+    - Verification checks per document and decision timeline history
+    - Document cards show latest check by default, with expandable older-check history
+    - Passed documents are visually marked with a green check icon
+    - Verify modal pre-populates values from latest passed check when document is already passed
+    - Decision controls for changing verification status (In Review, Approved, Rejected, Escalated, Not Submitted)
+    - Approval guard enforces that all uploaded documents must have latest check result `PASS` before company can be approved
 
 ## Design Direction
 
@@ -58,6 +79,7 @@ Access is restricted to authenticated admin users.
   - admin access is granted by `session.user.role === "admin"` or by inclusion in `BETTER_AUTH_ADMIN_USER_IDS`
 - Sidebar now includes a `Users` menu item linked to `/dashboard/users`.
 - Sidebar `Users` section now includes a submenu item `Roles` linked to `/dashboard/users/roles`.
+- Sidebar includes `Company Verification` menu item linked to `/dashboard/company-verifications` (placed after `Users`).
 - Sidebar now has a bottom profile menu showing user name/email with:
   - `Change Password` (sends reset link)
   - theme switch (`Dark Mode` / `Light Mode`)

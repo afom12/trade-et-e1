@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Package,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Users,
   Tag,
@@ -42,6 +43,12 @@ export function AdminSidebar() {
             <SideItem href="/dashboard/users/roles" label="Roles" active={pathname === "/dashboard/users/roles"} compact />
           </div>
         ) : null}
+        <SideItem
+          href="/dashboard/company-verifications"
+          icon={<ShieldCheck className="h-4 w-4" />}
+          label="Company Verification"
+          active={pathname === "/dashboard/company-verifications"}
+        />
         <SideItem icon={<Package className="h-4 w-4" />} label="Products" trailing={<ChevronDown className="h-4 w-4" />} />
         <SideItem icon={<Tag className="h-4 w-4" />} label="Flash Sales" />
         <SideItem icon={<Users className="h-4 w-4" />} label="Customers" />
