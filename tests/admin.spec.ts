@@ -189,9 +189,12 @@ test.describe("Admin Dashboard", () => {
 
         // Find the specific row for User 1
         const userRow = page.locator('tr', { hasText: user1Name });
-        await userRow.locator('button').filter({ has: page.locator('svg') }).first().click();
-
-        // Click Manage Roles
+        
+        // Open Manage Roles with retry to handle Radix hydration
+        await expect(async () => {
+            await userRow.getByRole("button", { name: "Open context menu" }).click();
+            await expect(page.getByRole("menuitem", { name: "Manage Roles" })).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 15000 });
         await page.getByRole("menuitem", { name: "Manage Roles" }).click();
 
         await expect(page.getByRole("heading", { name: "Manage Roles" })).toBeVisible();
@@ -210,7 +213,10 @@ test.describe("Admin Dashboard", () => {
         await expect(userRow.getByText(roleCode)).toBeVisible();
 
         // 6. Remove the role
-        await userRow.locator('button').filter({ has: page.locator('svg') }).first().click();
+        await expect(async () => {
+            await userRow.getByRole("button", { name: "Open context menu" }).click();
+            await expect(page.getByRole("menuitem", { name: "Manage Roles" })).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 15000 });
         await page.getByRole("menuitem", { name: "Manage Roles" }).click();
 
         await expect(page.getByRole("heading", { name: "Manage Roles" })).toBeVisible();
