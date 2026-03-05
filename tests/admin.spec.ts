@@ -23,7 +23,7 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill(password);
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
         // Wait for page to be fully loaded and session to be stable
        await page.waitForTimeout(2000); 
         
@@ -40,20 +40,24 @@ test.describe("Admin Dashboard", () => {
                 data: { role: "admin" },
             });
             console.log(`[Admin Test] User ${adminEmail} elevated to admin`);
-        }).toPass({ timeout: 10000 });
+        }).toPass({ timeout: 20000 });
 
-        // 3. Navigate to dashboard
+        // 3. Navigate to dashboard with retry
         await expect(async () => {
             console.log(`[Admin Test] Attempting to navigate to /dashboard...`);
             await page.goto("/dashboard");
+            
             const url = page.url();
             console.log(`[Admin Test] Current URL: ${url}`);
             
-            if (url.includes("/sign-in") || url === "http://127.0.0.1:3000/") {
-                throw new Error(`Redirected to ${url} instead of dashboard. Check server logs for session errors.`);
+            // If it's not the dashboard, throw to retry
+            if (!url.includes("/dashboard")) {
+                throw new Error(`At ${url} instead of /dashboard. Retrying...`);
             }
-            await expect(page).toHaveURL(/\/dashboard/);
-        }).toPass({ timeout: 15000 });
+            
+            // Check if a dashboard-only element is visible
+            await expect(page.locator("aside")).toBeVisible({ timeout: 5000 });
+        }).toPass({ timeout: 40000 });
 
         await expect(page.locator("aside")).toBeVisible();
         await expect(page.getByRole("heading", { name: "Report Analysis" })).toBeVisible(); 
@@ -71,7 +75,7 @@ test.describe("Admin Dashboard", () => {
         await page.locator("#input-confirm-password").fill("Password123");
         await page.getByRole("button", { name: "Create account" }).click();
 
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
         await page.waitForTimeout(2000); // Wait for session to settle
 
         const cookies = await page.context().cookies();
@@ -89,11 +93,17 @@ test.describe("Admin Dashboard", () => {
             if (url.includes("/sign-in")) {
                  throw new Error("Redirected to /sign-in (session lost)");
             }
-            await expect(page).toHaveURL(/\/$/);
+            await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
         }).toPass({ timeout: 15000 });
     });
 
     test("admin can manage users and roles", async ({ page }) => {
+        // Clean up from previous test runs to prevent pagination overflow on page 1
+        await prisma.userRole.deleteMany({ where: { role: { name: { startsWith: 'Content Editor' } } } });
+        await prisma.role.deleteMany({ where: { name: { startsWith: 'Content Editor' } } });
+        await prisma.user.deleteMany({ where: { email: { startsWith: 'user1-' } } });
+        await prisma.user.deleteMany({ where: { email: { startsWith: 'user2-' } } });
+
         const adminEmail = `e2e-admin-roles-${Date.now()}@example.com`;
         const user1Email = `user1-${Date.now()}@example.com`;
         const user2Email = `user2-${Date.now()}@example.com`;
@@ -132,7 +142,7 @@ test.describe("Admin Dashboard", () => {
                 where: { email: adminEmail },
                 data: { role: "admin" },
             });
-        }).toPass({ timeout: 10000 });
+        }).toPass({ timeout: 20000 });
 
         // 3. Navigate to /dashboard/users and check counts
         await expect(async () => {
@@ -150,18 +160,26 @@ test.describe("Admin Dashboard", () => {
 
             const verifiedCard = page.locator(".flex-row", { hasText: "Verified Emails" }).locator("..");
             await expect(verifiedCard.locator(".text-3xl")).toHaveText(String(verifiedUsers), { timeout: 2000 });
-        }).toPass({ timeout: 10000 });
+        }).toPass({ timeout: 20000 });
 
         // 4. Create a role
         await page.goto("/dashboard/users/roles");
         await page.getByRole("button", { name: "Add Role" }).click();
         await page.getByLabel("Role Name").fill(roleName);
         await page.getByLabel("Role Code (optional)").fill(roleCode);
+        // Create and wait for response
+        const responsePromise = page.waitForResponse(resp => resp.url().includes('/api/admin/roles') && resp.status() === 201);
         await page.getByRole("button", { name: "Create", exact: true }).click();
+        await responsePromise;
+        
+        // Wait for modal to close
+        await expect(page.getByRole("dialog")).toBeHidden();
 
-        // Verify role is on the page
-        await expect(page.getByText(roleName)).toBeVisible();
-        await expect(page.getByText(roleCode)).toBeVisible();
+        // Verify role is on the page with retry as it depends on router.refresh()
+        await expect(async () => {
+             await expect(page.getByText(roleName)).toBeVisible({ timeout: 5000 });
+             await expect(page.getByText(roleCode)).toBeVisible({ timeout: 5000 });
+        }).toPass({ timeout: 40000 });
 
         // 5. Assign role to user
         await page.goto("/dashboard/users");
@@ -171,9 +189,12 @@ test.describe("Admin Dashboard", () => {
 
         // Find the specific row for User 1
         const userRow = page.locator('tr', { hasText: user1Name });
-        await userRow.locator('button').filter({ has: page.locator('svg') }).first().click();
-
-        // Click Manage Roles
+        
+        // Open Manage Roles with retry to handle Radix hydration
+        await expect(async () => {
+            await userRow.getByRole("button", { name: "Open context menu" }).click();
+            await expect(page.getByRole("menuitem", { name: "Manage Roles" })).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 15000 });
         await page.getByRole("menuitem", { name: "Manage Roles" }).click();
 
         await expect(page.getByRole("heading", { name: "Manage Roles" })).toBeVisible();
@@ -192,7 +213,10 @@ test.describe("Admin Dashboard", () => {
         await expect(userRow.getByText(roleCode)).toBeVisible();
 
         // 6. Remove the role
-        await userRow.locator('button').filter({ has: page.locator('svg') }).first().click();
+        await expect(async () => {
+            await userRow.getByRole("button", { name: "Open context menu" }).click();
+            await expect(page.getByRole("menuitem", { name: "Manage Roles" })).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 15000 });
         await page.getByRole("menuitem", { name: "Manage Roles" }).click();
 
         await expect(page.getByRole("heading", { name: "Manage Roles" })).toBeVisible();

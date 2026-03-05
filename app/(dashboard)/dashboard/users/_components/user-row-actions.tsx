@@ -165,7 +165,7 @@ export function UserRowActions({ userId, userName, currentRoles, roles }: UserRo
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="icon-sm" variant="ghost">
+          <Button size="icon-sm" variant="ghost" aria-label="Open context menu">
             <Ellipsis className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

@@ -27,8 +27,8 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tradeet_test?schema=public
       BETTER_AUTH_SECRET: placeholder_secret_for_ci_at_least_32_characters_long
-      BETTER_AUTH_URL: http://127.0.0.1:3000
-      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      BETTER_AUTH_URL: http://127.0.0.1:3001
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3001
       GOOGLE_CLIENT_ID: placeholder_id
       GOOGLE_CLIENT_SECRET: placeholder_secret
       SMTP_FROM: no-reply@example.com
