@@ -1,0 +1,478 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { 
+  Star, 
+  ShoppingCart, 
+  ShieldCheck, 
+  Truck, 
+  Globe, 
+  Store, 
+  ChevronRight, 
+  Plus, 
+  Minus,
+  CheckCircle2,
+  Info,
+  ChevronDown,
+  Lock,
+  RefreshCw,
+  Heart,
+  Share2
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
+
+// --- Interfaces based on AliExpress Item API ---
+
+interface AESKUProperty {
+  sku_property_name: string;
+  sku_property_value: string;
+  sku_image?: string;
+  property_value_definition_name: string;
+}
+
+interface AESKUInfo {
+  sku_id: string;
+  sku_price: string;
+  offer_sale_price: string;
+  currency_code: string;
+  sku_available_stock: number;
+  sku_attr: string;
+  ae_sku_property_dtos?: {
+    ae_sku_property_d_t_o: AESKUProperty[];
+  };
+}
+
+interface AEProductDetail {
+  product_id: number;
+  subject: string;
+  evaluation_count: string;
+  avg_evaluation_rating: string;
+  sales_count: string;
+  detail: string;
+  ae_item_sku_info_dtos: {
+    ae_item_sku_info_d_t_o: AESKUInfo[];
+  };
+  ae_multimedia_info_dto: {
+    image_urls: string;
+    ae_video_dtos?: {
+      ae_video_d_t_o: Array<{
+        media_url: string;
+        poster_url: string;
+      }>;
+    };
+  };
+  ae_item_properties: {
+    ae_item_property: Array<{
+      attr_name: string;
+      attr_value: string;
+    }>;
+  };
+  ae_store_info: {
+    store_name: string;
+    shipping_speed_rating: string;
+    item_as_described_rating: string;
+    communication_rating: string;
+  };
+  logistics_info_dto: {
+    delivery_time: number;
+    ship_to_country: string;
+  };
+}
+
+interface AEItemResponse {
+  aliexpress_ds_product_get_response?: {
+    result?: AEProductDetail;
+  };
+}
+
+// --- Components ---
+
+const DetailSkeleton = () => (
+  <div className="container mx-auto py-20 px-4 mt-40 animate-pulse">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="lg:col-span-1 space-y-4">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="aspect-square w-full rounded-lg" />
+        ))}
+      </div>
+      <div className="lg:col-span-5">
+        <Skeleton className="aspect-square w-full rounded-xl" />
+      </div>
+      <div className="lg:col-span-6 space-y-6">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-12 w-1/2" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    </div>
+  </div>
+);
+
+export default function ProductDetailPage() {
+  const { id } = useParams();
+  const [product, setProduct] = useState<AEProductDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string>('');
+  const [quantity, setQuantity] = useState(1);
+  const [selectedSku, setSelectedSku] = useState<AESKUInfo | null>(null);
+
+  useEffect(() => {
+    async function fetchProduct() {
+      try {
+        const response = await fetch(`/api/ae/product/${id}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.details || data.error || 'Failed to fetch product details');
+        }
+        
+        const result = data.aliexpress_ds_product_get_response?.result;
+        
+        if (result) {
+          setProduct(result);
+          const images = result.ae_multimedia_info_dto.image_urls.split(';');
+          setSelectedImage(images[0]);
+          // Default to first SKU
+          setSelectedSku(result.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o[0]);
+        } else {
+          console.error('AE Product API Response missing result:', data);
+          throw new Error('Product not found');
+        }
+      } catch (err: any) {
+        console.error('Error fetching product details:', err);
+        setError(err.message || 'Unable to load product information.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (id) fetchProduct();
+  }, [id]);
+
+  if (loading) return <DetailSkeleton />;
+  if (error || !product) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center space-y-4 px-4 dark:bg-slate-950 pt-40">
+        <div className="bg-red-50 dark:bg-red-900/10 p-6 rounded-full">
+          <Info className="w-12 h-12 text-red-500" />
+        </div>
+        <h2 className="text-2xl font-bold dark:text-white">{error || 'Product not found'}</h2>
+        <button onClick={() => window.history.back()} className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">
+          Go Back
+        </button>
+      </div>
+    );
+  }
+
+  const images = product.ae_multimedia_info_dto.image_urls.split(';');
+  const skuInfo = product.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o;
+  const discountPercent = Math.round((1 - parseFloat(selectedSku?.offer_sale_price || '0') / parseFloat(selectedSku?.sku_price || '1')) * 100);
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-slate-950 pb-20 pt-40 font-sans transition-colors duration-300">
+      
+      <main className="container mx-auto px-4">
+        {/* Breadcrumbs - Minimal */}
+        <div className="flex items-center gap-2 text-[15px] sm:text-base text-slate-500 dark:text-slate-400 mb-8 overflow-hidden whitespace-nowrap">
+          <Link href="/global" className="hover:text-indigo-600 transition-colors font-semibold">Global Marketplace</Link>
+          <ChevronRight className="w-4 h-4" />
+          <span className="truncate">{product.subject}</span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          
+          {/* Gallery Section - Left (Thumbs + Main) */}
+          <div className="lg:col-span-7 flex flex-col-reverse md:flex-row gap-4">
+            {/* Vertical Thumbs */}
+            <div className="flex flex-row md:flex-col gap-3 overflow-x-auto md:overflow-y-auto no-scrollbar md:max-h-[600px] w-full md:w-20 lg:w-24 shrink-0">
+              {images.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSelectedImage(img)}
+                  className={cn(
+                    "relative aspect-square w-16 md:w-full rounded-lg overflow-hidden border-2 transition-all shrink-0",
+                    selectedImage === img 
+                      ? "border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-900/30" 
+                      : "border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600"
+                  )}
+                >
+                  <Image src={img} alt={`thumb ${idx}`} fill className="object-cover" />
+                </button>
+              ))}
+            </div>
+
+            {/* Main Image */}
+            <div className="flex-1 relative aspect-square rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+              <Image
+                src={selectedImage}
+                alt={product.subject}
+                fill
+                className="object-contain p-4 transition-transform duration-700 hover:scale-110"
+                priority
+              />
+              <button className="absolute top-4 right-4 p-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 shadow-md hover:text-red-500 transition-colors">
+                <Heart className="w-5 h-5" />
+              </button>
+              <button className="absolute top-16 right-4 p-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 shadow-md hover:text-indigo-600 transition-colors">
+                <Share2 className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Center Info + Price */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="space-y-4">
+              <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
+                {product.subject}
+              </h1>
+              
+              <div className="flex flex-wrap items-center gap-4 text-sm">
+                <div className="flex items-center gap-1 text-amber-500 font-bold">
+                  <Star className="w-4 h-4 fill-current" />
+                  {product.avg_evaluation_rating}
+                </div>
+                <div className="text-slate-500 dark:text-slate-400">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{product.evaluation_count}</span> Reviews
+                </div>
+                <div className="text-slate-500 dark:text-slate-400">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{product.sales_count}</span> sold
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 rounded-lg w-fit">
+                <div className="w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center text-[10px] text-white">!</div>
+                <span className="text-[13px] font-medium text-amber-800 dark:text-amber-200">Best price in similar deals</span>
+              </div>
+            </div>
+
+            {/* Pricing Section */}
+            <div className="space-y-1">
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl font-extrabold text-red-600 dark:text-red-500 tracking-tight">
+                  {selectedSku?.currency_code}{selectedSku?.offer_sale_price}
+                </span>
+                {discountPercent > 0 && (
+                  <Badge className="bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 border-none font-bold">
+                    -{discountPercent}% off
+                  </Badge>
+                )}
+                {parseFloat(selectedSku?.sku_price || '0') > parseFloat(selectedSku?.offer_sale_price || '0') && (
+                  <span className="text-lg text-slate-400 line-through">
+                    {selectedSku?.currency_code}{selectedSku?.sku_price}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] text-red-500 dark:text-red-400 font-medium">Additional taxes & fees may apply to imported products</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-500">Tax excluded, add at checkout if applicable ; Extra 2% off with coins</p>
+            </div>
+
+            {/* Promotions Mockup */}
+            <div className="p-3 bg-red-50/50 dark:bg-red-900/5 border border-red-100 dark:border-red-900/20 rounded-xl flex items-center justify-between group cursor-pointer">
+              <div className="flex items-center gap-3">
+                <div className="p-1.5 bg-red-500 text-white rounded-md">
+                  <ShoppingCart className="w-4 h-4" />
+                </div>
+                <span className="text-[13px] font-medium text-red-700 dark:text-red-400">
+                  ETB349.60 off on ETB2,621.97
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-red-400 group-hover:translate-x-1 transition-transform" />
+            </div>
+
+            {/* SKU / Options */}
+            <div className="space-y-4 pt-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                  Color: <span className="text-slate-500 dark:text-slate-400 font-medium normal-case">
+                    {selectedSku?.ae_sku_property_dtos?.ae_sku_property_d_t_o[0]?.sku_property_value || 'Default'}
+                  </span>
+                </h3>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                {skuInfo.slice(0, 12).map((sku) => {
+                  const img = sku.ae_sku_property_dtos?.ae_sku_property_d_t_o[0]?.sku_image;
+                  return (
+                    <button
+                      key={sku.sku_id}
+                      onClick={() => setSelectedSku(sku)}
+                      className={cn(
+                        "relative aspect-square rounded-lg overflow-hidden border-2 transition-all p-0.5",
+                        selectedSku?.sku_id === sku.sku_id
+                          ? "border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-900/30"
+                          : "border-slate-100 dark:border-slate-800 hover:border-slate-200"
+                      )}
+                    >
+                      {img ? (
+                        <Image src={img} alt="sku" fill className="object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] text-slate-500">
+                           {sku.ae_sku_property_dtos?.ae_sku_property_d_t_o[0]?.property_value_definition_name}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Quantity and Actions Bar */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-6 border-t border-slate-100 dark:border-slate-800">
+               {/* Sidebar Info - Desktop Right / Mobile Bottom */}
+              <div className="md:col-span-12 lg:col-span-12 space-y-6">
+                <div className="flex flex-col md:flex-row gap-6 md:items-start">
+                  
+                  {/* Left part of the bar (Info) */}
+                  <div className="flex-1 space-y-4 order-2 md:order-1">
+                    {/* Store Card Compact */}
+                    <div className="flex items-center justify-between p-4 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center">
+                          <Store className="w-5 h-5 text-slate-500" />
+                        </div>
+                        <div>
+                          <p className="text-[13px] font-bold text-slate-900 dark:text-white leading-none mb-1">
+                            {product.ae_store_info.store_name}
+                          </p>
+                          <p className="text-[11px] text-slate-500">Verified Trader</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </div>
+
+                    {/* Logistics Card */}
+                    <div className="space-y-3 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Service Commitment</h4>
+                      <div className="flex items-center justify-between group cursor-pointer">
+                        <div className="flex items-center gap-3">
+                          <Truck className="w-4 h-4 text-green-600" />
+                          <div>
+                            <p className="text-[13px] font-bold dark:text-white">Shipping: {selectedSku?.currency_code}120.00</p>
+                            <p className="text-[11px] text-slate-500">Est. delivery in {product.logistics_info_dto.delivery_time} days</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1" />
+                      </div>
+                      <div className="flex items-center justify-between group cursor-pointer">
+                        <div className="flex items-center gap-3">
+                          <RefreshCw className="w-4 h-4 text-indigo-500" />
+                          <p className="text-[13px] font-bold dark:text-white">Return & Refund policy</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1" />
+                      </div>
+                      <div className="flex items-center justify-between group cursor-pointer text-green-600">
+                        <div className="flex items-center gap-3">
+                          <Lock className="w-4 h-4" />
+                          <p className="text-[13px] font-bold">Security & Privacy</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 opacity-50" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right part (Sticky Sidebar Desktop/ Bottom Mobile) */}
+                  <div className="w-full md:w-80 space-y-6 order-1 md:order-2">
+                    <div className="space-y-4 bg-slate-50 dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
+                      <div className="space-y-2">
+                        <p className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Quantity</p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800">
+                            <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700">
+                              <Minus className="w-4 h-4" />
+                            </button>
+                            <span className="w-10 text-center font-bold text-sm">{quantity}</span>
+                            <button onClick={() => setQuantity(quantity + 1)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700">
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-slate-500">{selectedSku?.sku_available_stock} available</p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-3">
+                        <button className="w-full h-12 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-all shadow-md shadow-red-200 dark:shadow-none active:scale-95">
+                          Buy Now
+                        </button>
+                        <button className="w-full h-12 bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-100 text-slate-900 dark:text-white rounded-xl font-bold transition-all active:scale-95">
+                          Add to Cart
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Details Tabs Section */}
+        <div className="mt-20">
+          <Tabs defaultValue="description" className="w-full">
+            <TabsList className="w-full justify-start border-b border-slate-100 dark:border-slate-800 rounded-none bg-transparent h-12 p-0 gap-8">
+              <TabsTrigger 
+                value="description" 
+                className="data-[state=active]:border-indigo-600 dark:data-[state=active]:border-indigo-400 data-[state=active]:text-indigo-600 dark:data-[state=active]:text-indigo-400 border-b-2 border-transparent rounded-none px-0 h-full font-bold shadow-none text-slate-500 dark:text-slate-400"
+              >
+                Product Description
+              </TabsTrigger>
+              <TabsTrigger 
+                value="specifications" 
+                className="data-[state=active]:border-indigo-600 dark:data-[state=active]:border-indigo-400 data-[state=active]:text-indigo-600 dark:data-[state=active]:text-indigo-400 border-b-2 border-transparent rounded-none px-0 h-full font-bold shadow-none text-slate-500 dark:text-slate-400"
+              >
+                Specifications
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="description" className="py-12">
+              <div 
+                className="prose prose-slate dark:prose-invert max-w-none product-detail-html"
+                dangerouslySetInnerHTML={{ __html: product.detail }}
+              />
+            </TabsContent>
+            
+            <TabsContent value="specifications" className="py-12">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {product.ae_item_properties.ae_item_property.map((prop, idx) => (
+                  <div key={idx} className="flex flex-col gap-1 p-4 rounded-xl border border-slate-50 dark:border-slate-900 bg-slate-50/50 dark:bg-slate-900/30">
+                    <span className="text-slate-400 uppercase text-[10px] font-bold tracking-widest">{prop.attr_name}</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100 text-[13px]">{prop.attr_value}</span>
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+
+      <style jsx global>{`
+        .product-detail-html img {
+          max-width: 100%;
+          height: auto;
+          margin: 1rem auto;
+          border-radius: 1.5rem;
+          display: block;
+        }
+        .product-detail-html p {
+          margin-bottom: 1.5rem;
+          line-height: 1.8;
+          color: inherit;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
+    </div>
+  );
+}

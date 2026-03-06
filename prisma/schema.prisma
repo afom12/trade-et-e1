@@ -37,6 +37,11 @@ model User {
   verificationsReviewed  CompanyVerification[]  @relation("CompanyVerificationReviewedBy")
   verificationDecisions  VerificationDecision[] @relation("VerificationDecisionBy")
 
+  // AliExpress back-relations
+  aePayments             AePayment[]            @relation("UserAePayments")
+  aeTokens               AeAccessToken[]        @relation("UserAeTokens")
+  aeOrders               AeOrder[]              @relation("UserAeOrders")
+
   @@unique([email])
   @@map("user")
 }
@@ -296,4 +301,52 @@ model VerificationDecision {
   decidedBy    User?               @relation("VerificationDecisionBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
 
   @@index([companyVerificationId, decidedAt])
+}
+
+// -------------------- AliExpress Integration --------------------
+
+model AePayment {
+  id                    Int      @id @default(autoincrement())
+  userId                String?
+  productId             String   @map("product_id") @db.VarChar(256)
+  skuAttr               String   @map("sku_attr") @db.VarChar(256)
+  productCount          Int      @map("product_count")
+  stripePaymentId       String   @map("stripe_payment_id") @db.VarChar(256)
+  stripePaymentCurrency String?  @map("stripe_payment_currency") @db.VarChar(256)
+  stripePrice           Decimal  @map("stripe_price") @db.Decimal
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  user User? @relation("UserAePayments", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("ae_payments")
+}
+
+model AeAccessToken {
+  id                    Int    @id @default(autoincrement())
+  userId                String @map("user_id") @db.VarChar(256)
+  refreshTokenValidTime String @map("refresh_token_valid_time") @db.VarChar(256)
+  accessToken           String @map("access_token") @db.VarChar(256)
+  refreshToken          String @map("refresh_token") @db.VarChar(256)
+  havanaId              String @map("havana_id") @db.VarChar(256)
+  refreshExpiresIn      String @map("refresh_expires_in") @db.VarChar(256)
+  expiresIn             String @map("expires_in") @db.VarChar(256)
+  expireTime            String @map("expire_time") @db.VarChar(256)
+  code                  String @map("code") @db.VarChar(256)
+
+  user User @relation("UserAeTokens", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("ae_access_token")
+}
+
+model AeOrder {
+  id      Int    @id @default(autoincrement())
+  userId  String? @map("user_id")
+  orderId String @map("order_id") @db.VarChar(256)
+
+  user User? @relation("UserAeOrders", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("ae_orders")
 }
