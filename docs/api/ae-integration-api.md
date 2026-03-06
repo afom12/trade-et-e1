@@ -1,0 +1,57 @@
+# AliExpress API Integration
+
+## Overview
+This document describes the API endpoints introduced under `/api/ae/*` to facilitate integration with the AliExpress open platform. All external requests are cryptographically signed using the AliExpress `app_key` and `app_secret`.
+
+## Base Path
+`/api/ae`
+
+## Authentication
+Most routes check for a valid internal user session using `better-auth`. However, the server itself authenticates with AliExpress using signed payloads and tokens stored in the `AeAccessToken` model.
+
+## Endpoints
+
+### `GET /api/ae/callback`
+Handles the OAuth callback from AliExpress.
+- **Purpose**: Receives the `code` parameter after an admin authorizes the app on AliExpress, fetches the system access token, and stores it in the `AeAccessToken` database.
+
+### `GET /api/ae/get-access-token`
+Retrieves a valid access token for API requests.
+- **Purpose**: Checks the `AeAccessToken` table for an existing token. Uses it to authenticate subsequent AE API calls.
+
+### `GET /api/ae/refresh-access-token`
+Refreshes an expired access token.
+- **Purpose**: Contacts AliExpress with the stored refresh token to get a new access token and updates the database.
+
+### `GET /api/ae/categories`
+Fetches standard AliExpress product categories.
+- **Purpose**: Queries `aliexpress.ds.category.get` and returns the hierarchical category list.
+
+### `GET /api/ae/products`
+Fetches a paginated feed of recommended AliExpress products.
+- **Query Params**:
+  - `feed_name`: The feed ID/name.
+  - `page_no`: Page number for pagination.
+- **Purpose**: Queries `aliexpress.ds.recommend.feed.get` with the signed payload.
+
+### `GET /api/ae/product/[id]`
+Detailed product information.
+- **Path Params**: `id` - AliExpress Product ID.
+- **Purpose**: Queries `aliexpress.ds.product.get` (or equivalent sync method) for specific product specifications, prices, and shipping info.
+
+### `POST /api/ae/place-order`
+Submits a dropshipping order to AliExpress.
+- **Body Params**: Requires product IDs, logistics information, and shipping address.
+- **Purpose**: Constructs the `aliexpress.trade.buy.placeorder` payload and submits it.
+
+### `GET /api/ae/order-detail`
+Retrieves details of an existing AliExpress order.
+- **Query Params**: `order_id` - The AE order ID.
+- **Purpose**: Queries `aliexpress.trade.ds.order.get` for tracking and status updates.
+
+### `POST /api/ae/stripe`
+Handles payment initialization for AliExpress orders.
+- **Note**: Currently mocks the Stripe logic, returning a success redirect URL for testing. To be fully integrated with real Stripe webhooks/sessions in production.
+
+## Signatures
+Utilities under `lib/aeURL.ts` and `lib/aeURLOld.ts` generate SHA256 signatures of the parameters using the `ALIEXPRESS_SECRET` to securely communicate with the AliExpress API without exposing the secret.

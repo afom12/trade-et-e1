@@ -62,7 +62,6 @@ type CompanyVerificationData = {
 type CompanyVerificationTrackerProps = {
   verification: CompanyVerificationData | null;
   documents: CompanyDocument[];
-  companyName: string;
 };
 
 const STAGES = [
@@ -163,7 +162,6 @@ function stageConnector(status: StageStatus, nextStatus: StageStatus) {
 export function CompanyVerificationTracker({
   verification,
   documents,
-  companyName,
 }: CompanyVerificationTrackerProps) {
   const stageStatuses = getStageStatuses(verification, documents);
   const verificationStatus = verification?.status ?? "NOT_SUBMITTED";
@@ -295,7 +293,6 @@ export function CompanyVerificationTracker({
           <h3 className="mb-4 text-lg font-bold">Document Verification Details</h3>
           <div className="space-y-3">
             {documents.map((doc) => {
-              const latestCheck = doc.checks[0];
               return (
                 <article
                   key={doc.id}
