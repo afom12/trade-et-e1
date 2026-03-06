@@ -67,16 +67,12 @@ export const POST = async (req: NextRequest) => {
     const signature = signApiRequest(params);
     const fullUrl = `https://api-sg.aliexpress.com/sync?${searchParams.toString()}&sign=${signature}`;
 
-    console.log('AliExpress Signature:', signature);
-    console.log('AliExpress Request URL:', fullUrl);
-
     const response = await fetch(fullUrl, {
       method: 'GET',
       cache: 'no-cache',
     });
 
     const responseText = await response.text();
-    console.log('AliExpress Raw Response:', responseText);
 
     let data;
     try {

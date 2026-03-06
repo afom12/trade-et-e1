@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { 
   Star, 
   ShoppingCart, 
@@ -22,6 +22,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { Check } from 'lucide-react';
 
 // --- Interfaces based on AliExpress Item API ---
 
@@ -47,12 +49,17 @@ interface AESKUInfo {
 }
 
 interface AEProductDetail {
-  product_id: number;
-  subject: string;
+  ae_item_base_info_dto: {
+    product_id: number;
+    subject: string;
+    detail: string;
+  };
+  product_id?: number;
+  subject?: string;
+  detail?: string;
   evaluation_count: string;
   avg_evaluation_rating: string;
   sales_count: string;
-  detail: string;
   ae_item_sku_info_dtos: {
     ae_item_sku_info_d_t_o: AESKUInfo[];
   };
@@ -109,6 +116,7 @@ const DetailSkeleton = () => (
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  const router = useRouter();
   const [product, setProduct] = useState<AEProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -117,8 +125,10 @@ export default function ProductDetailPage() {
   const [selectedSku, setSelectedSku] = useState<AESKUInfo | null>(null);
   const [selectedProperties, setSelectedProperties] = useState<Record<string, string>>({});
   const [logistics, setLogistics] = useState<any[]>([]);
+  const [selectedLogistics, setSelectedLogistics] = useState<any>(null);
   const [fetchingLogistics, setFetchingLogistics] = useState(false);
   const [showSizeChart, setShowSizeChart] = useState(false);
+  const { toast } = useToast();
 
   // Group properties and their available values
   const propertyGroups = React.useMemo(() => {
@@ -188,6 +198,58 @@ export default function ProductDetailPage() {
     const updated = { ...selectedProperties, [propName]: propValue };
     setSelectedProperties(updated);
     updateMatchingSku(updated);
+  };
+  const handleAddToCart = () => {
+    if (!product || !selectedSku) return;
+
+    const productId = product.ae_item_base_info_dto?.product_id;
+    const productName = product.ae_item_base_info_dto?.subject;
+
+    const cartItem = {
+      cartId: `${productId}-${selectedSku.sku_id}-${JSON.stringify(selectedProperties)}`,
+      productId: productId,
+      skuId: selectedSku.sku_id,
+      name: productName,
+      price: selectedSku.offer_sale_price,
+      currency: selectedSku.currency_code,
+      quantity: quantity,
+      image: selectedSku.ae_sku_property_dtos?.ae_sku_property_d_t_o.find(p => p.sku_image)?.sku_image || product.ae_multimedia_info_dto.image_urls.split(';')[0],
+      properties: selectedProperties,
+      logistics: selectedLogistics,
+      storeName: product.ae_store_info.store_name,
+      addedAt: new Date().toISOString()
+    };
+
+    try {
+      const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const existingIdx = existingCart.findIndex((item: any) => item.cartId === cartItem.cartId);
+      
+      if (existingIdx > -1) {
+        existingCart[existingIdx].quantity += quantity;
+      } else {
+        existingCart.push(cartItem);
+      }
+      
+      localStorage.setItem('cart', JSON.stringify(existingCart));
+      
+      // Trigger a custom event so the navigation/header can update if needed
+      window.dispatchEvent(new Event('cartUpdated'));
+
+      toast({
+        title: "Added to Cart",
+        description: `${quantity} items added successfully`,
+      });
+
+      // Navigate to cart page
+      router.push('/cart');
+    } catch (e) {
+      console.error('Failed to add to cart', e);
+      toast({
+        title: "Error",
+        description: "Failed to save item to cart",
+        variant: "destructive"
+      });
+    }
   };
 
   useEffect(() => {
@@ -263,6 +325,9 @@ export default function ProductDetailPage() {
         const results = Array.isArray(rawResults) ? rawResults : (rawResults ? [rawResults] : []);
             
         setLogistics(results);
+        if (results.length > 0) {
+          setSelectedLogistics(results[0]);
+        }
       } catch (err) {
         console.error('Logistics fetch error:', err);
         setLogistics([]);
@@ -296,6 +361,9 @@ export default function ProductDetailPage() {
   const skuInfo = product.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o;
   const discountPercent = Math.round((1 - parseFloat(selectedSku?.offer_sale_price || '0') / parseFloat(selectedSku?.sku_price || '1')) * 100);
 
+  const fullProductName = product.ae_item_base_info_dto?.subject || product.subject || '';
+  const truncatedName = fullProductName.length > 50 ? fullProductName.substring(0, 50) + '...' : fullProductName;
+
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 pb-20 pt-40 font-sans transition-colors duration-300">
       
@@ -304,7 +372,7 @@ export default function ProductDetailPage() {
         <div className="flex items-center gap-2 text-[15px] sm:text-base text-slate-500 dark:text-slate-400 mb-8 overflow-hidden whitespace-nowrap">
           <Link href="/global" className="hover:text-indigo-600 transition-colors font-semibold">Global Marketplace</Link>
           <ChevronRight className="w-4 h-4" />
-          <span className="truncate">{product.subject}</span>
+          <span className="truncate" title={fullProductName}>{truncatedName}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -333,7 +401,7 @@ export default function ProductDetailPage() {
             <div className="flex-1 relative aspect-square rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
               <Image
                 src={selectedImage}
-                alt={product.subject}
+                alt={fullProductName}
                 fill
                 className="object-contain p-4 transition-transform duration-700 hover:scale-110"
                 priority
@@ -349,29 +417,12 @@ export default function ProductDetailPage() {
 
           {/* Center Info + Price */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-4">
-              <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
-                {product.subject}
-              </h1>
-              
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-1 text-amber-500 font-bold">
-                  <Star className="w-4 h-4 fill-current" />
-                  {product.avg_evaluation_rating}
-                </div>
-                <div className="text-slate-500 dark:text-slate-400">
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">{product.evaluation_count}</span> Reviews
-                </div>
-                <div className="text-slate-500 dark:text-slate-400">
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">{product.sales_count}</span> sold
-                </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-[0.2em]">Official Global Product</p>
+                <h1 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white leading-[1.1] tracking-tight cursor-help" title={fullProductName}>
+                  {truncatedName}
+                </h1>
               </div>
-
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 rounded-lg w-fit">
-                <div className="w-4 h-4 rounded-full bg-amber-500 flex items-center justify-center text-[10px] text-white">!</div>
-                <span className="text-[13px] font-medium text-amber-800 dark:text-amber-200">Best price in similar deals</span>
-              </div>
-            </div>
 
             {/* Pricing Section */}
             <div className="space-y-1">
@@ -493,10 +544,22 @@ export default function ProductDetailPage() {
                       <div className="space-y-4">
                         {logistics.length > 0 ? (
                           logistics.map((shipping, i) => (
-                            <div key={i} className="flex items-start justify-between group cursor-pointer border-b border-slate-50 dark:border-slate-800 pb-4 last:border-0 last:pb-0">
+                            <div 
+                              key={i} 
+                              onClick={() => setSelectedLogistics(shipping)}
+                              className={cn(
+                                "flex items-start justify-between group cursor-pointer border rounded-xl p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-800/50",
+                                selectedLogistics === shipping 
+                                  ? "border-indigo-600 bg-indigo-50/30 dark:bg-indigo-900/10" 
+                                  : "border-transparent"
+                              )}
+                            >
                               <div className="flex items-start gap-3">
-                                <div className="p-2 rounded-lg bg-green-50 dark:bg-green-900/10 mt-0.5">
-                                  <Truck className="w-4 h-4 text-green-600 dark:text-green-500" />
+                                <div className={cn(
+                                  "p-2 rounded-lg mt-0.5",
+                                  selectedLogistics === shipping ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                                )}>
+                                  <Truck className="w-4 h-4" />
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-2">
@@ -515,7 +578,13 @@ export default function ProductDetailPage() {
                                 </div>
                               </div>
                               <div className="flex flex-col items-end gap-1">
-                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
+                                {selectedLogistics === shipping ? (
+                                  <div className="w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center">
+                                    <Check className="w-3 h-3 text-white" />
+                                  </div>
+                                ) : (
+                                  <div className="w-5 h-5 rounded-full border-2 border-slate-200 dark:border-slate-700" />
+                                )}
                               </div>
                             </div>
                           ))
@@ -572,10 +641,11 @@ export default function ProductDetailPage() {
                       </div>
 
                       <div className="flex flex-col gap-3">
-                        <button className="w-full h-12 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-all shadow-md shadow-red-200 dark:shadow-none active:scale-95">
-                          Buy Now
-                        </button>
-                        <button className="w-full h-12 bg-white dark:bg-slate-800 border-2 border-slate-900 dark:border-slate-100 text-slate-900 dark:text-white rounded-xl font-bold transition-all active:scale-95">
+                        <button 
+                          onClick={handleAddToCart}
+                          className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-all shadow-md shadow-indigo-200 dark:shadow-none active:scale-95 flex items-center justify-center gap-2"
+                        >
+                          <ShoppingCart className="w-5 h-5" />
                           Add to Cart
                         </button>
                       </div>
@@ -609,7 +679,7 @@ export default function ProductDetailPage() {
             <TabsContent value="description" className="py-12">
               <div 
                 className="prose prose-slate dark:prose-invert max-w-none product-detail-html"
-                dangerouslySetInnerHTML={{ __html: product.detail }}
+                dangerouslySetInnerHTML={{ __html: product.ae_item_base_info_dto?.detail || product.detail || '' }}
               />
             </TabsContent>
             

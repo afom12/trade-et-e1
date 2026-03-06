@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { ModeToggle } from "./mode-toggle";
 import {
   X,
@@ -60,8 +60,27 @@ export function Navigation() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [activeMega, setActiveMega] = useState<"seller" | "service" | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMegaModal, setMobileMegaModal] = useState<"seller" | "service" | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    const updateCount = () => {
+      try {
+        const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+        setCartCount(cart.length);
+      } catch (e) {
+        setCartCount(0);
+      }
+    };
+    updateCount();
+    window.addEventListener('cartUpdated', updateCount);
+    window.addEventListener('storage', updateCount);
+    return () => {
+      window.removeEventListener('cartUpdated', updateCount);
+      window.removeEventListener('storage', updateCount);
+    };
+  }, []);
 
   const handleSignOut = async () => {
     setLoading(true);
@@ -116,6 +135,19 @@ export function Navigation() {
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
+
+            <Link
+              href="/cart"
+              className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-[#e5e7eb] text-[#111827] hover:bg-[#f8fafc] dark:border-white/15 dark:text-white dark:hover:bg-white/10 transition-colors"
+              aria-label="View Cart"
+            >
+              <ShoppingBag className="h-5 w-5" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-5 min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#10131b]">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
 
             {session ? (
               <DropdownMenu>
