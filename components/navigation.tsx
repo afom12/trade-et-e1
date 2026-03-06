@@ -209,6 +209,9 @@ export function Navigation() {
             <Link href="#" className="transition-colors hover:text-black dark:hover:text-white">
               Best Sellers
             </Link>
+            <Link href="/global" className="transition-colors hover:text-black dark:hover:text-white">
+              Products from China
+            </Link>
           </div>
           <div className="flex items-center gap-6">
             <Link href="#" className="transition-colors hover:text-black dark:hover:text-white">
@@ -286,10 +289,10 @@ export function Navigation() {
               Marketplace
             </p>
             <div className="space-y-2">
-              {["All Categories", "Best Sellers", "Partners"].map((label) => (
+              {["All Categories", "Best Sellers", "Products from China", "Partners"].map((label) => (
                 <Link
                   key={label}
-                  href="#"
+                  href={label === "Products from China" ? "/global" : "#"}
                   onClick={() => setMobileMenuOpen(false)}
                   className="block rounded-lg px-3 py-2 text-sm font-medium text-[#1f2937] hover:bg-[#f3f4f6] dark:text-slate-200 dark:hover:bg-white/10"
                 >

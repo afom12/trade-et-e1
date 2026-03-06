@@ -113,6 +113,8 @@ export default function ProductDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
   const [selectedSku, setSelectedSku] = useState<AESKUInfo | null>(null);
+  const [logistics, setLogistics] = useState<any[]>([]);
+  const [fetchingLogistics, setFetchingLogistics] = useState(false);
 
   useEffect(() => {
     async function fetchProduct() {
@@ -147,6 +149,50 @@ export default function ProductDetailPage() {
 
     if (id) fetchProduct();
   }, [id]);
+
+  useEffect(() => {
+    async function fetchLogistics() {
+      if (!id || !selectedSku) return;
+      setFetchingLogistics(true);
+      try {
+        const res = await fetch('/api/ae/get-freight-info', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            product_id: id,
+            sku_id: selectedSku.sku_id,
+            product_num: quantity
+          }),
+        });
+        
+        if (!res.ok) throw new Error('Failed to fetch shipping info');
+        
+        const data = await res.json();
+        console.log('Logistics Data Received:', data);
+        
+        const rawResults = data.aliexpress_logistics_buyer_freight_get_response?.result
+            ?.aeop_freight_calculate_result_for_buyer_dtolist
+            ?.aeop_freight_calculate_result_for_buyer_d_t_o;
+            
+        // Normalize results to always be an array
+        const results = Array.isArray(rawResults) ? rawResults : (rawResults ? [rawResults] : []);
+            
+        setLogistics(results);
+      } catch (err) {
+        console.error('Logistics fetch error:', err);
+        setLogistics([]);
+      } finally {
+        setFetchingLogistics(false);
+      }
+    }
+    
+    // Only fetch if we have the necessary info
+    if (id && selectedSku) {
+      fetchLogistics();
+    }
+  }, [id, selectedSku, quantity]);
 
   if (loading) return <DetailSkeleton />;
   if (error || !product) {
@@ -339,31 +385,70 @@ export default function ProductDetailPage() {
                     </div>
 
                     {/* Logistics Card */}
-                    <div className="space-y-3 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                      <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Service Commitment</h4>
-                      <div className="flex items-center justify-between group cursor-pointer">
-                        <div className="flex items-center gap-3">
-                          <Truck className="w-4 h-4 text-green-600" />
-                          <div>
-                            <p className="text-[13px] font-bold dark:text-white">Shipping: {selectedSku?.currency_code}120.00</p>
-                            <p className="text-[11px] text-slate-500">Est. delivery in {product.logistics_info_dto.delivery_time} days</p>
+                    <div className="space-y-4 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">Shipping & Delivery</h4>
+                        {fetchingLogistics && <RefreshCw className="w-3 h-3 text-indigo-500 animate-spin" />}
+                      </div>
+
+                      <div className="space-y-4">
+                        {logistics.length > 0 ? (
+                          logistics.map((shipping, i) => (
+                            <div key={i} className="flex items-start justify-between group cursor-pointer border-b border-slate-50 dark:border-slate-800 pb-4 last:border-0 last:pb-0">
+                              <div className="flex items-start gap-3">
+                                <div className="p-2 rounded-lg bg-green-50 dark:bg-green-900/10 mt-0.5">
+                                  <Truck className="w-4 h-4 text-green-600 dark:text-green-500" />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-[14px] font-bold text-slate-900 dark:text-white">
+                                      {shipping.freight.cent > 0 
+                                        ? `${shipping.freight.currency.symbol}${(shipping.freight.cent / 100).toFixed(2)}` 
+                                        : 'Free Shipping'}
+                                    </p>
+                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-medium">
+                                      {shipping.service_name}
+                                    </span>
+                                  </div>
+                                  <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-1">
+                                    Delivery: <span className="font-semibold text-slate-700 dark:text-slate-200">{shipping.estimated_delivery_time} days</span>
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex flex-col items-end gap-1">
+                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1 transition-transform" />
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="flex flex-col items-center justify-center py-4 text-center">
+                            {fetchingLogistics ? (
+                              <p className="text-xs text-slate-400 italic">Calculating shipping costs...</p>
+                            ) : (
+                              <>
+                                <Info className="w-5 h-5 text-slate-300 mb-1" />
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Shipping not available for this quantity</p>
+                              </>
+                            )}
                           </div>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1" />
+                        )}
                       </div>
-                      <div className="flex items-center justify-between group cursor-pointer">
-                        <div className="flex items-center gap-3">
-                          <RefreshCw className="w-4 h-4 text-indigo-500" />
-                          <p className="text-[13px] font-bold dark:text-white">Return & Refund policy</p>
+
+                      <div className="pt-2 flex flex-col gap-3">
+                        <div className="flex items-center justify-between group cursor-pointer">
+                          <div className="flex items-center gap-3 text-indigo-500">
+                            <RefreshCw className="w-4 h-4" />
+                            <p className="text-[13px] font-bold">Return & Refund policy</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1" />
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:translate-x-1" />
-                      </div>
-                      <div className="flex items-center justify-between group cursor-pointer text-green-600">
-                        <div className="flex items-center gap-3">
-                          <Lock className="w-4 h-4" />
-                          <p className="text-[13px] font-bold">Security & Privacy</p>
+                        <div className="flex items-center justify-between group cursor-pointer text-green-600">
+                          <div className="flex items-center gap-3">
+                            <Lock className="w-4 h-4" />
+                            <p className="text-[13px] font-bold">Security & Privacy</p>
+                          </div>
+                          <ChevronRight className="w-4 h-4 opacity-50" />
                         </div>
-                        <ChevronRight className="w-4 h-4 opacity-50" />
                       </div>
                     </div>
                   </div>
