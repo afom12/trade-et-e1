@@ -595,7 +595,7 @@ export default function ProductDetailPage() {
                             ) : (
                               <>
                                 <Info className="w-5 h-5 text-slate-300 mb-1" />
-                                <p className="text-xs text-slate-500 dark:text-slate-400">Shipping not available for this quantity</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Shipping not available for this quantity/country</p>
                               </>
                             )}
                           </div>
