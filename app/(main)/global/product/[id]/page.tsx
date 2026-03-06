@@ -7,16 +7,12 @@ import { useParams } from 'next/navigation';
 import { 
   Star, 
   ShoppingCart, 
-  ShieldCheck, 
   Truck, 
-  Globe, 
   Store, 
   ChevronRight, 
   Plus, 
   Minus,
-  CheckCircle2,
   Info,
-  ChevronDown,
   Lock,
   RefreshCw,
   Heart,
@@ -24,7 +20,6 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
@@ -86,11 +81,6 @@ interface AEProductDetail {
   };
 }
 
-interface AEItemResponse {
-  aliexpress_ds_product_get_response?: {
-    result?: AEProductDetail;
-  };
-}
 
 // --- Components ---
 
@@ -146,9 +136,10 @@ export default function ProductDetailPage() {
           console.error('AE Product API Response missing result:', data);
           throw new Error('Product not found');
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unable to load product information.';
         console.error('Error fetching product details:', err);
-        setError(err.message || 'Unable to load product information.');
+        setError(message);
       } finally {
         setLoading(false);
       }

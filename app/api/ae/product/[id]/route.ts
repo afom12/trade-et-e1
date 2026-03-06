@@ -29,12 +29,12 @@ export const GET = async (
     target_currency: 'USD',
     target_language: 'en',
     ship_to_country: 'ET',
-    method: 'aliexpress.ds.product.get',
+    method: API_NAME,
     product_id: id,
     timestamp: TIMESTAMP,
   };
 
-  const response = await fetch(BASE_URL + signApiRequest(params, API_NAME), {
+  const response = await fetch(BASE_URL + signApiRequest(params), {
     method: 'GET',
     cache: 'no-cache',
   });

@@ -115,7 +115,6 @@ export default async function LocalVerificationStatusPage({ searchParams }: Page
 
       <div className="p-5 md:p-8">
         <CompanyVerificationTracker
-          companyName={company.displayName || company.legalName}
           verification={
             company.verification
               ? {

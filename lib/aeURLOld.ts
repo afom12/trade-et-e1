@@ -5,8 +5,7 @@ export interface SignApiRequestParams {
 }
 
 export function signApiRequest(
-  params: SignApiRequestParams,
-  apiName: string
+  params: SignApiRequestParams
 ): string {
   // If you are using migrated API,please do as step 1,add api_path into params.
 
@@ -28,12 +27,11 @@ export function signApiRequest(
   }
 
   // sign the whole request
-  // @ts-ignore
-  let bytes = crypto
+  const bytes = crypto
     .createHmac('sha256', appSecret)
     .update(query, 'utf8')
     .digest();
 
   // finally : transfer sign result from binary to upper hex string
-  return bytes!.toString('hex').toUpperCase();
+  return bytes.toString('hex').toUpperCase();
 }

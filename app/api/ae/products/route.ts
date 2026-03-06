@@ -8,17 +8,17 @@ export const GET = async (req: NextRequest) => {
   const feed_name =
     query.get('feed_name') || 'DS_Global_topsellers';
   const page_no = query.get('page_no') || 1;
-  const BASE_URL = `https://api-sg.aliexpress.com/sync?feed_name=${feed_name}&target_currency=USD&method=aliexpress.ds.recommend.feed.get&page_no=${page_no}&app_key=${process.env.ALIEXPRESS_APP_KEY}&sign_method=sha256&timestamp=${TIMESTAMP}&sign=`;
+  const BASE_URL = `https://api-sg.aliexpress.com/sync?feed_name=${feed_name}&target_currency=USD&method=${API_NAME}&page_no=${page_no}&app_key=${process.env.ALIEXPRESS_APP_KEY}&sign_method=sha256&timestamp=${TIMESTAMP}&sign=`;
 
   const params = {
     feed_name,
-    method: 'aliexpress.ds.recommend.feed.get',
+    method: API_NAME,
     page_no,
     target_currency: 'USD',
     timestamp: TIMESTAMP,
   };
 
-  const response = await fetch(BASE_URL + signApiRequest(params, API_NAME), {
+  const response = await fetch(BASE_URL + signApiRequest(params), {
     method: 'GET',
     cache: 'no-cache',
   });

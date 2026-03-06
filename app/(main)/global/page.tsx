@@ -7,7 +7,6 @@ import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Star, ShoppingCart, ArrowRight, Globe, TrendingUp, ShieldCheck, ChevronLeft, ChevronRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 // --- Interfaces based on AliExpress API Sample ---
 
