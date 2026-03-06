@@ -26,7 +26,9 @@ import { cn } from '@/lib/utils';
 // --- Interfaces based on AliExpress Item API ---
 
 interface AESKUProperty {
+  sku_property_id: number;
   sku_property_name: string;
+  property_value_id: number;
   sku_property_value: string;
   sku_image?: string;
   property_value_definition_name: string;
@@ -113,8 +115,80 @@ export default function ProductDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
   const [selectedSku, setSelectedSku] = useState<AESKUInfo | null>(null);
+  const [selectedProperties, setSelectedProperties] = useState<Record<string, string>>({});
   const [logistics, setLogistics] = useState<any[]>([]);
   const [fetchingLogistics, setFetchingLogistics] = useState(false);
+  const [showSizeChart, setShowSizeChart] = useState(false);
+
+  // Group properties and their available values
+  const propertyGroups = React.useMemo(() => {
+    if (!product) return [];
+    
+    const groups: Record<string, { 
+      name: string; 
+      values: Array<{
+        value: string;
+        image?: string;
+        definition: string;
+        propertyId: number;
+        valueId: number;
+      }> 
+    }> = {};
+
+    product.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o.forEach(sku => {
+      sku.ae_sku_property_dtos?.ae_sku_property_d_t_o.forEach(p => {
+        if (!groups[p.sku_property_name]) {
+          groups[p.sku_property_name] = { name: p.sku_property_name, values: [] };
+        }
+        
+        if (!groups[p.sku_property_name].values.find(v => v.value === p.sku_property_value)) {
+          groups[p.sku_property_name].values.push({
+            value: p.sku_property_value,
+            image: p.sku_image,
+            definition: p.property_value_definition_name,
+            propertyId: p.sku_property_id,
+            valueId: p.property_value_id
+          });
+        }
+      });
+    });
+
+    return Object.values(groups);
+  }, [product]);
+
+  // Extract size chart info
+  const sizeChartData = React.useMemo(() => {
+    const attr = product?.ae_item_properties.ae_item_property.find(a => a.attr_name === 'size_info');
+    if (attr) {
+      try {
+        return JSON.parse(attr.attr_value);
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }, [product]);
+
+  // Find matching SKU based on current selections
+  const updateMatchingSku = (newProps: Record<string, string>) => {
+    if (!product) return;
+    
+    const matchingSku = product.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o.find(sku => {
+      return sku.ae_sku_property_dtos?.ae_sku_property_d_t_o.every(p => {
+        return newProps[p.sku_property_name] === p.sku_property_value;
+      });
+    });
+
+    if (matchingSku) {
+      setSelectedSku(matchingSku);
+    }
+  };
+
+  const handlePropertySelect = (propName: string, propValue: string) => {
+    const updated = { ...selectedProperties, [propName]: propValue };
+    setSelectedProperties(updated);
+    updateMatchingSku(updated);
+  };
 
   useEffect(() => {
     async function fetchProduct() {
@@ -132,8 +206,17 @@ export default function ProductDetailPage() {
           setProduct(result);
           const images = result.ae_multimedia_info_dto.image_urls.split(';');
           setSelectedImage(images[0]);
-          // Default to first SKU
-          setSelectedSku(result.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o[0]);
+          
+          // Initialize default selection from first SKU
+          const firstSku = result.ae_item_sku_info_dtos.ae_item_sku_info_d_t_o[0];
+          if (firstSku) {
+            setSelectedSku(firstSku);
+            const initialProps: Record<string, string> = {};
+            firstSku.ae_sku_property_dtos?.ae_sku_property_d_t_o.forEach((p: AESKUProperty) => {
+              initialProps[p.sku_property_name] = p.sku_property_value;
+            });
+            setSelectedProperties(initialProps);
+          }
         } else {
           console.error('AE Product API Response missing result:', data);
           throw new Error('Product not found');
@@ -325,39 +408,55 @@ export default function ProductDetailPage() {
             </div>
 
             {/* SKU / Options */}
-            <div className="space-y-4 pt-4">
-              <div className="flex justify-between items-center">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Color: <span className="text-slate-500 dark:text-slate-400 font-medium normal-case">
-                    {selectedSku?.ae_sku_property_dtos?.ae_sku_property_d_t_o[0]?.sku_property_value || 'Default'}
-                  </span>
-                </h3>
-              </div>
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
-                {skuInfo.slice(0, 12).map((sku) => {
-                  const img = sku.ae_sku_property_dtos?.ae_sku_property_d_t_o[0]?.sku_image;
-                  return (
-                    <button
-                      key={sku.sku_id}
-                      onClick={() => setSelectedSku(sku)}
-                      className={cn(
-                        "relative aspect-square rounded-lg overflow-hidden border-2 transition-all p-0.5",
-                        selectedSku?.sku_id === sku.sku_id
-                          ? "border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-900/30"
-                          : "border-slate-100 dark:border-slate-800 hover:border-slate-200"
-                      )}
-                    >
-                      {img ? (
-                        <Image src={img} alt="sku" fill className="object-cover" />
-                      ) : (
-                        <div className="w-full h-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] text-slate-500">
-                           {sku.ae_sku_property_dtos?.ae_sku_property_d_t_o[0]?.property_value_definition_name}
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="space-y-6 pt-4">
+              {propertyGroups.map((group) => (
+                <div key={group.name} className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                      {group.name}: <span className="text-slate-500 dark:text-slate-400 font-medium normal-case">
+                        {selectedProperties[group.name]}
+                      </span>
+                    </h3>
+                    {group.name.toLowerCase().includes('size') && sizeChartData && (
+                      <button 
+                        onClick={() => setShowSizeChart(true)}
+                        className="text-[12px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                      >
+                        Size Chart
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {group.values.map((v) => {
+                      const isSelected = selectedProperties[group.name] === v.value;
+                      const hasImage = !!v.image;
+                      
+                      return (
+                        <button
+                          key={v.valueId}
+                          onClick={() => handlePropertySelect(group.name, v.value)}
+                          className={cn(
+                            "relative transition-all border-2 rounded-lg overflow-hidden",
+                            isSelected 
+                              ? "border-indigo-600 ring-2 ring-indigo-100 dark:ring-indigo-900/30" 
+                              : "border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700",
+                            hasImage ? "w-14 h-14" : "px-4 py-2 min-w-[50px]"
+                          )}
+                        >
+                          {v.image ? (
+                            <Image src={v.image} alt={v.value} fill className="object-cover" />
+                          ) : (
+                            <span className="text-sm font-semibold">{v.value}</span>
+                          )}
+                          {isSelected && (
+                            <div className="absolute inset-0 bg-indigo-600/5 pointer-events-none" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Quantity and Actions Bar */}
@@ -527,6 +626,59 @@ export default function ProductDetailPage() {
           </Tabs>
         </div>
       </main>
+
+      {/* Size Chart Modal */}
+      {showSizeChart && sizeChartData && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowSizeChart(false)} />
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <Info className="w-5 h-5 text-indigo-500" />
+                Size Information
+              </h2>
+              <button onClick={() => setShowSizeChart(false)} className="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors">
+                <Minus className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 font-bold uppercase text-[11px] tracking-wider">
+                      <th className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">Size</th>
+                      {sizeChartData.sizeInfoList?.[0]?.length && <th className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">Length (CM)</th>}
+                      {sizeChartData.sizeInfoList?.[0]?.length && <th className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">Length (INCH)</th>}
+                      {sizeChartData.sizeInfoList?.[0]?.waist && <th className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">Waist</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {sizeChartData.sizeInfoList?.map((row: any, idx: number) => (
+                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                        <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{row.size}</td>
+                        {row.length && <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{row.length.cm} cm</td>}
+                        {row.length && <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{row.length.inch} in</td>}
+                        {row.waist && <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{row.waist.cm} cm</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-4 text-xs text-slate-400 italic">
+                * Please note that these measurements are based on manual measurements provided by the supplier.
+              </p>
+            </div>
+            <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <button 
+                onClick={() => setShowSizeChart(false)}
+                className="px-6 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold hover:opacity-90 transition-opacity"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style jsx global>{`
         .product-detail-html img {
