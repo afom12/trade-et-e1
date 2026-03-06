@@ -13,8 +13,11 @@ import {
   ShieldCheck, 
   ArrowLeft,
   CreditCard,
-  Info
+  Info,
+  CheckCircle2,
+  Loader2
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -25,6 +28,7 @@ interface CartItem {
   cartId: string;
   productId: string;
   skuId: string;
+  sku_attr?: string;
   name: string;
   price: string;
   currency: string;
@@ -40,6 +44,9 @@ export default function CartPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const router = useRouter();
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   useEffect(() => {
     const loadCart = () => {
@@ -96,6 +103,63 @@ export default function CartPage() {
       title: "Item removed",
       description: "Item has been removed from your cart",
     });
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0) return;
+    
+    setIsCheckoutLoading(true);
+    try {
+      // Map cart items to the format requested by the DS Order Create API
+      // Based on docs: product_id (Number), product_count (Number), sku_attr (String), logistics_service_name, order_memo
+      const mappedCartData = cart.map(item => ({
+        product_id: parseInt(item.productId),
+        sku_attr: (item.sku_attr || item.skuId).toString(),
+        product_count: item.quantity,
+        logistics_service_name: item.logistics?.service_name || 'Aliexpress Selection Standard',
+        order_memo: ''
+      }));
+
+      const response = await fetch('/api/ae/place-order', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          cart: JSON.stringify(mappedCartData)
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to place order');
+      }
+
+      // Check for AE-level errors in the response
+      const aeResult = data.aliexpress_ds_order_create_response?.result;
+      if (data.error_response || (aeResult && !aeResult.is_success)) {
+        const aeError = data.error_response?.msg || aeResult?.error_msg || 'AliExpress order failed';
+        throw new Error(aeError);
+      }
+
+      // Success!
+      setShowSuccessModal(true);
+      // Clear cart
+      localStorage.removeItem('cart');
+      setCart([]);
+      window.dispatchEvent(new Event('cartUpdated'));
+      
+    } catch (error: any) {
+      console.error('Checkout error:', error);
+      toast({
+        title: "Checkout Failed",
+        description: error.message || "An error occurred while placing your order. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCheckoutLoading(false);
+    }
   };
 
   const calculateSubtotal = () => {
@@ -286,9 +350,22 @@ export default function CartPage() {
               </div>
 
               <div className="mt-8 space-y-4">
-                <Button className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black text-lg transition-all shadow-lg shadow-indigo-200 dark:shadow-none active:scale-95 group">
-                  Proceed to Checkout
-                  <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                <Button 
+                  onClick={handleCheckout}
+                  disabled={isCheckoutLoading}
+                  className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black text-lg transition-all shadow-lg shadow-indigo-200 dark:shadow-none active:scale-95 group relative overflow-hidden"
+                >
+                  {isCheckoutLoading ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Processing...
+                    </div>
+                  ) : (
+                    <>
+                      Proceed to Checkout
+                      <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
                 </Button>
                 
                 <div className="grid grid-cols-2 gap-3">
@@ -316,6 +393,36 @@ export default function CartPage() {
             </div>
           </div>
         </div>
+      {/* Success Confirmation Modal */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" />
+          <div className="relative bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
+            <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+              <CheckCircle2 className="w-12 h-12 text-green-600 dark:text-green-400" />
+            </div>
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Order Placed!</h2>
+            <p className="text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+              Your global order has been placed successfully. You can track your shipment status in your dashboard.
+            </p>
+            <div className="space-y-3">
+              <Button 
+                onClick={() => router.push('/global')}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-12 font-bold transition-all"
+              >
+                Return to Marketplace
+              </Button>
+              <Button 
+                variant="ghost"
+                onClick={() => router.push('/dashboard')}
+                className="w-full text-slate-500 hover:text-slate-900 dark:hover:text-white font-semibold"
+              >
+                Go to Dashboard
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );

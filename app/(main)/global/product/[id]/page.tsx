@@ -202,13 +202,14 @@ export default function ProductDetailPage() {
   const handleAddToCart = () => {
     if (!product || !selectedSku) return;
 
-    const productId = product.ae_item_base_info_dto?.product_id;
-    const productName = product.ae_item_base_info_dto?.subject;
+    const productId = product.ae_item_base_info_dto?.product_id || product.product_id;
+    const productName = product.ae_item_base_info_dto?.subject || product.subject;
 
     const cartItem = {
       cartId: `${productId}-${selectedSku.sku_id}-${JSON.stringify(selectedProperties)}`,
       productId: productId,
       skuId: selectedSku.sku_id,
+      sku_attr: selectedSku.sku_attr,
       name: productName,
       price: selectedSku.offer_sale_price,
       currency: selectedSku.currency_code,
@@ -216,6 +217,7 @@ export default function ProductDetailPage() {
       image: selectedSku.ae_sku_property_dtos?.ae_sku_property_d_t_o.find(p => p.sku_image)?.sku_image || product.ae_multimedia_info_dto.image_urls.split(';')[0],
       properties: selectedProperties,
       logistics: selectedLogistics,
+      logistics_service_name: selectedLogistics?.service_name || 'Aliexpress Selection Standard',
       storeName: product.ae_store_info.store_name,
       addedAt: new Date().toISOString()
     };
