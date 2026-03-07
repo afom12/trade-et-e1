@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "bun db:test:push && npx playwright test",
-    "db:test:push": "NODE_ENV=test npx prisma db push"
+    "db:test:push": "NODE_ENV=test npx prisma db push",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
