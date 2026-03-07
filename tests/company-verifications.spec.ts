@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PrismaClient } from "../app/generated/prisma/client";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 test.afterAll(async () => {
   await prisma.$disconnect();

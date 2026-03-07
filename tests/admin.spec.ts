@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PrismaClient } from "../app/generated/prisma/client";
-
-const prisma = new PrismaClient();
+import prisma from "@/lib/prisma";
 
 test.describe("Admin Dashboard", () => {
     // No global afterEach that deletes everything. 
