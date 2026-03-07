@@ -153,11 +153,22 @@ test.describe("Company verification pages", () => {
     await page.reload();
 
     // 4) Try approving; should be blocked because a document latest check is not PASS.
-    const actionCard = page.locator("div", { hasText: "Take Action" }).first();
-    await actionCard.locator("select").selectOption("APPROVED");
+    // 4) Try approving; should be blocked because a document latest check is not PASS.
+    // We wait for the sidebar card specifically to avoid hitting other sections.
+    const actionCard = page.locator("aside").locator("div", { hasText: "Take Action" }).first();
+    const statusSelect = actionCard.locator("select");
+    
+    // Clicking before selecting can help ensure the element is interactive and hydrated.
+    await statusSelect.click();
+    await statusSelect.selectOption("APPROVED");
+    
+    // Explicitly wait for the state sync.
+    await expect(statusSelect).toHaveValue("APPROVED");
+    
     const updateButton = actionCard.getByRole("button", { name: "Update" });
     await expect(updateButton).toBeEnabled({ timeout: 15000 });
     await updateButton.click();
+
     await expect(
       page.getByText("All documents must have a PASS verification check before approval.", { exact: true })
     ).toBeVisible({ timeout: 15000 });
