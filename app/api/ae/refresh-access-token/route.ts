@@ -39,8 +39,8 @@ export const GET = async (req: NextRequest) => {
   if (data.access_token) {
     await prisma.aeAccessToken.create({
       data: {
-        userId: data.user_id,
-        refreshTokenValidTime: data.refresh_token_valid_time,
+        userId: tokens[0].userId,
+        refreshTokenValidTime: String(data.refresh_token_valid_time),
         accessToken: data.access_token,
         refreshToken: data.refresh_token,
         havanaId: data.havana_id,
