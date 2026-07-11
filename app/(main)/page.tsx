@@ -1,129 +1,93 @@
+import { HeroSection } from "@/features/home/components/hero-section";
+import { EcosystemTiles } from "@/features/home/components/ecosystem-tiles";
+import { TradexTvSection } from "@/features/home/components/tradex-tv-section";
+import { LatestProductsSection } from "@/features/home/components/latest-products-section";
+import { VerifiedSuppliersSection } from "@/features/home/components/verified-suppliers-section";
+import { StatsBar } from "@/features/home/components/stats-bar";
+import { PartnersRow } from "@/features/home/components/partners-row";
+import { MobileServiceGrid } from "@/features/home/components/mobile-service-grid";
+import { MobileTradexBanner } from "@/features/home/components/mobile-tradex-banner";
+import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
 import Link from "next/link";
 
 export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-[#07080f] text-white font-sans">
+    <main className="min-h-screen bg-[#f5f6f8]">
+      {/* ── Hero Section ── */}
+      <HeroSection />
 
-      {/* ── Hero ── */}
-      <section className="relative flex flex-col items-center justify-center min-h-screen text-center px-6 pt-36 pb-16 overflow-hidden">
-        {/* Background glow */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-violet-700/20 blur-[120px]" />
-          <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-blue-700/10 blur-[100px]" />
-        </div>
+      {/* ── Partners Row ── */}
+      <div className="hidden lg:block">
+        <PartnersRow />
+      </div>
 
-        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-white/50 mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-            Now in early access
+      {/* ── Mobile: Service Grid ── */}
+      <MobileServiceGrid />
+
+      {/* ── Mobile: TradEx TV Banner ── */}
+      <MobileTradexBanner />
+
+      {/* ── Three-Column Dashboard Content ── */}
+      <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-10">
+        <div className="grid gap-6 lg:grid-cols-[240px_1fr_280px]">
+          {/* Column 1: TradEx TV (Desktop only) */}
+          <div className="hidden lg:block">
+            <TradexTvSection />
           </div>
 
-          <h1 className="text-5xl sm:text-6xl font-bold leading-tight tracking-tight">
-            Trade smarter<br />
-            <span className="bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-transparent">
-              across Ethiopia
-            </span>
-          </h1>
+          {/* Column 2: Latest B2C Products */}
+          <LatestProductsSection />
 
-          <p className="text-lg text-white/50 max-w-xl mx-auto leading-relaxed">
-            The modern platform for managing trade, commerce, and business operations — built for Ethiopian markets.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <Link
-              href="/sign-in"
-              id="cta-get-started"
-              className="px-7 py-3.5 rounded-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white font-semibold text-sm shadow-lg shadow-violet-900/40 transition-all duration-200 hover:scale-105"
-            >
-              Get Started — it&apos;s free
-            </Link>
-            <Link
-              href="#features"
-              className="px-7 py-3.5 rounded-full border border-white/10 hover:border-white/20 text-white/60 hover:text-white text-sm font-medium transition-all duration-200"
-            >
-              Learn more ↓
-            </Link>
+          {/* Column 3: Verified Suppliers (Desktop only) */}
+          <div className="hidden lg:block">
+            <VerifiedSuppliersSection />
           </div>
         </div>
       </section>
 
-      {/* ── Features ── */}
-      <section id="features" className="relative max-w-5xl mx-auto px-6 pb-32">
-        <div className="text-center mb-14">
-          <h2 className="text-3xl font-bold tracking-tight">Everything you need</h2>
-          <p className="text-white/40 mt-3 text-sm">A complete suite of tools for modern Ethiopian trade.</p>
-        </div>
+      {/* ── Statistics Bar ── */}
+      <div className="hidden lg:block">
+        <StatsBar />
+      </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {features.map((f) => (
-            <div
-              key={f.title}
-              className="group relative rounded-2xl border border-white/5 bg-white/[0.03] p-6 hover:border-violet-500/30 hover:bg-white/[0.06] transition-all duration-300"
-            >
-              <div className="text-2xl mb-3">{f.icon}</div>
-              <h3 className="font-semibold text-sm text-white mb-1">{f.title}</h3>
-              <p className="text-xs text-white/40 leading-relaxed">{f.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* ── Desktop: Ecosystem Spoke Tiles ── */}
+      <div className="hidden lg:block">
+        <EcosystemTiles />
+      </div>
 
-      {/* ── CTA Banner ── */}
-      <section className="border-t border-white/5 px-6 py-20 text-center">
-        <h2 className="text-3xl font-bold mb-3">Ready to get started?</h2>
-        <p className="text-white/40 text-sm mb-8">Join thousands of Ethiopian traders already on the platform.</p>
-        <Link
-          href="/sign-in"
-          id="cta-footer"
-          className="inline-flex px-8 py-3.5 rounded-full bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white font-semibold text-sm shadow-xl shadow-violet-900/30 transition-all duration-200 hover:scale-105"
-        >
-          Create your account →
-        </Link>
-      </section>
+      {/* ── Mobile: Partners Row (above footer) ── */}
+      <div className="lg:hidden">
+        <PartnersRow />
+      </div>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-white/5 px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/25">
-        <span>© {new Date().getFullYear()} Trade Ethiopia. All rights reserved.</span>
-        <div className="flex gap-4">
-          <Link href="#" className="hover:text-white/50 transition-colors">Privacy</Link>
-          <Link href="#" className="hover:text-white/50 transition-colors">Terms</Link>
-          <Link href="/sign-in" className="hover:text-white/50 transition-colors">Sign In | Register</Link>
+      <footer className="border-t border-gray-200 bg-white px-4 py-6 sm:px-6 lg:px-10">
+        <div className="mx-auto max-w-[1500px] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
+          <span>
+            © {new Date().getFullYear()} TradeEthiopia. All rights reserved.
+          </span>
+          <div className="flex gap-4">
+            <Link href="#" className="hover:text-gray-600 transition-colors">
+              Privacy
+            </Link>
+            <Link href="#" className="hover:text-gray-600 transition-colors">
+              Terms
+            </Link>
+            <Link
+              href="/sign-in"
+              className="hover:text-gray-600 transition-colors"
+            >
+              Sign In | Register
+            </Link>
+          </div>
         </div>
       </footer>
 
+      {/* ── Mobile Bottom Tab Bar ── */}
+      <MobileBottomTabBar />
+
+      {/* Bottom padding for mobile tab bar */}
+      <div className="h-16 lg:hidden" />
     </main>
   );
 }
-
-const features = [
-  {
-    icon: "🏪",
-    title: "Shop Management",
-    description: "Register and manage your shops, products, and inventory in one place.",
-  },
-  {
-    icon: "👥",
-    title: "Customer & Student Tracking",
-    description: "Keep records of clients, fees, and student data with ease.",
-  },
-  {
-    icon: "📅",
-    title: "Smart Scheduling",
-    description: "Auto-generate optimized timetables and schedules for your operations.",
-  },
-  {
-    icon: "🔐",
-    title: "Secure Auth",
-    description: "Email/password and Google sign-in backed by a robust auth layer.",
-  },
-  {
-    icon: "📊",
-    title: "Reports & Analytics",
-    description: "Gain insights with clear dashboards and exportable reports.",
-  },
-  {
-    icon: "🌍",
-    title: "Built for Ethiopia",
-    description: "Designed with local context, currencies, and trade regulations in mind.",
-  },
-];

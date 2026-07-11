@@ -1,4 +1,4 @@
-import { CompanyOnboardingForm } from "../_components/company-onboarding-form";
+import { CompanyOnboardingForm } from "@/features/onboarding/components/company-onboarding-form";
 
 export default function GlobalOnboardingPage() {
   return (

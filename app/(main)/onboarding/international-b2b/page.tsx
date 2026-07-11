@@ -1,6 +1,6 @@
-import { CompanyOnboardingForm } from "../_components/company-onboarding-form";
-import { OnboardingHero } from "../_components/onboarding-hero";
-import { HowItWorks } from "../_components/how-it-works";
+import { CompanyOnboardingForm } from "@/features/onboarding/components/company-onboarding-form";
+import { OnboardingHero } from "@/features/onboarding/components/onboarding-hero";
+import { HowItWorks } from "@/features/onboarding/components/how-it-works";
 
 export default function InternationalB2BOnboardingPage() {
   return (
