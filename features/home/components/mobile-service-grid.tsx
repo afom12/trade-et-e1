@@ -6,11 +6,11 @@ import {
   Globe,
   Handshake,
   GraduationCap,
-  Landmark,
-  Luggage,
   Users,
   Ship,
   MoreHorizontal,
+  Tv,
+  Coffee,
 } from "lucide-react";
 
 const services = [
@@ -19,10 +19,10 @@ const services = [
   { icon: Globe, label: "Global\nMarketplace", href: "/marketplace/global", color: "#ea580c" },
   { icon: Handshake, label: "B2B\nTrade", href: "/b2b", color: "#7c3aed" },
   { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
-  { icon: Landmark, label: "Expo", href: "/expo", color: "#0284c7" },
-  { icon: Luggage, label: "ShebaLandTour\nBusiness Tours", href: "/shebalandtour", color: "#ea580c" },
+  { icon: Tv, label: "TradeEx TV\nMedia", href: "/tradex-tv", color: "#ef4444" },
   { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },
-  { icon: Ship, label: "Import Export\nDeals", href: "/import-export", color: "#2563eb" },
+  { icon: Ship, label: "Import/Export\nDeals", href: "/import-export", color: "#2563eb" },
+  { icon: Coffee, label: "BunaTale\nCoffee", href: "/bunatale", color: "#854d0e" },
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];
 

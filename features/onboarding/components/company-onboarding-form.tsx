@@ -175,10 +175,10 @@ export function CompanyOnboardingForm({
         return;
       }
 
-      setSuccess("Company profile created successfully.");
+      setSuccess("Company profile created successfully. Setting up your dashboard...");
       setTimeout(() => {
-        router.push("/");
-      }, 800);
+        router.push("/mydashboard");
+      }, 1500);
     } catch {
       setError("Unexpected error creating company profile.");
     } finally {

@@ -13,8 +13,6 @@ import {
   Play,
   Package,
   MapPin,
-  ShoppingBag,
-  Store,
 } from "lucide-react";
 
 const heroSlides = [
@@ -289,84 +287,48 @@ export function HeroSection() {
             <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/35 to-transparent z-10" />
           </div>
 
-          {/* Absolute Left & Right Navigation Arrows */}
-          <button
-            onClick={() =>
-              setCurrentSlide((p) => (p === 0 ? heroSlides.length - 1 : p - 1))
-            }
-            className="absolute left-1 top-1/2 -translate-y-1/2 z-20 text-white/80 active:text-white transition duration-200"
-            aria-label="Previous slide"
-          >
-            <ChevronLeft className="h-4.5 w-4.5" />
-          </button>
-          <button
-            onClick={() =>
-              setCurrentSlide((p) => (p === heroSlides.length - 1 ? 0 : p + 1))
-            }
-            className="absolute right-1 top-1/2 -translate-y-1/2 z-20 text-white/80 active:text-white transition duration-200"
-            aria-label="Next slide"
-          >
-            <ChevronRight className="h-4.5 w-4.5" />
-          </button>
-
-          {/* Content Block (Z-Index 15 to sit on top of background & under controls) */}
-          <div className="relative z-15 flex-1 flex flex-col justify-between">
+          {/* Content Block (Z-Index 15 to sit on top of background) */}
+          <div className="relative z-15 flex-1 flex flex-col justify-between py-1">
+            
             {/* Header Text */}
-            <div className="mt-0.5 max-w-[58%]">
-              <h1 className="text-[15px] font-extrabold text-white leading-tight">
-                {slide.title}
-                <br />
-                <span className="text-green-400">
-                  {slide.highlight}
-                </span>
+            <div className="max-w-[62%] space-y-1">
+              <h1 className="text-[14px] font-extrabold text-white leading-tight">
+                {slide.title} <span className="text-green-400">{slide.highlight}</span>
               </h1>
-              <p className="text-[9px] font-bold text-white/80 mt-0.5">
+              <p className="text-[9px] font-bold text-white/80">
                 {slide.subtitle}
               </p>
             </div>
 
-            {/* Badges horizontal row grid */}
-            <div className="grid grid-cols-4 gap-0.5 mt-2">
-              {slide.badges.map((badge) => (
-                <div key={badge.label} className="flex flex-col items-center">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/5">
-                    <badge.icon className="h-3 w-3 text-white" />
-                  </div>
-                  <p className="text-[7px] font-medium text-white/90 text-center leading-tight mt-1 whitespace-pre-line">
-                    {badge.label}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {/* Buttons & Dots Block */}
+            <div className="space-y-3 mt-4 w-full">
+              {/* Two Side-by-Side CTA Buttons */}
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/marketplace"
+                  className="flex-1 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] flex items-center justify-center text-[10px] font-extrabold text-white shadow active:scale-95 transition"
+                >
+                  Explore Marketplace
+                </Link>
+                <Link
+                  href="/onboarding/local-ecommerce"
+                  className="flex-1 py-2 rounded-lg border border-white/40 bg-transparent hover:bg-white/10 flex items-center justify-center text-[10px] font-extrabold text-white transition active:scale-95"
+                >
+                  Join as Seller
+                </Link>
+              </div>
 
-            {/* Carousel Dot Indicators */}
-            <div className="flex justify-center gap-1 mt-2">
-              {heroSlides.map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-0.75 w-0.75 rounded-full transition-all duration-300 ${
-                    i === currentSlide ? "bg-white w-2" : "bg-white/35"
-                  }`}
-                />
-              ))}
-            </div>
-
-            {/* Two Side-by-Side CTA Buttons */}
-            <div className="flex items-center gap-2 mt-2 w-full">
-              <Link
-                href="/marketplace"
-                className="flex-1 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] flex items-center justify-center gap-1 text-[9.5px] font-extrabold text-white shadow active:scale-95 transition"
-              >
-                <ShoppingBag className="h-3 w-3 text-white" />
-                Explore Marketplace
-              </Link>
-              <Link
-                href="/onboarding/local-ecommerce"
-                className="flex-1 py-1.5 rounded-lg border border-white/30 bg-black/20 hover:bg-black/35 flex items-center justify-center gap-1 text-[9.5px] font-extrabold text-white shadow backdrop-blur-sm active:scale-95 transition"
-              >
-                <Store className="h-3 w-3 text-white" />
-                Join as Seller
-              </Link>
+              {/* Carousel Dot Indicators */}
+              <div className="flex justify-center gap-1.5 pb-0.5">
+                {heroSlides.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === currentSlide ? "bg-white w-4" : "bg-white/35 w-1.5"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
 
           </div>

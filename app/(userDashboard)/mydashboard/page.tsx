@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import RoleSelector from "@/features/onboarding/components/role-selector";
 
 type Track = "local_ecommerce" | "international_b2b" | "global";
 
@@ -84,6 +85,22 @@ export default async function MyDashboardIndexPage() {
     redirect("/sign-in");
   }
 
+  // Fetch roles assigned to the user
+  const userRoles = await prisma.userRole.findMany({
+    where: {
+      userId: session.user.id,
+    },
+    include: {
+      role: {
+        select: {
+          code: true,
+        },
+      },
+    },
+  });
+
+  const roles = userRoles.map((ur) => ur.role.code);
+
   const memberships = await prisma.companyMember.findMany({
     where: {
       userId: session.user.id,
@@ -133,51 +150,93 @@ export default async function MyDashboardIndexPage() {
 
   const userName = session.user.name?.split(" ")[0] ?? "there";
 
-  /* ── no companies ──────────────────────────── */
+  /* ── no roles assigned yet ────────────────── */
+  if (roles.length === 0 && companies.length === 0) {
+    return (
+      <PageShell>
+        <RoleSelector />
+      </PageShell>
+    );
+  }
+
+  /* ── buyer role redirection ────────────────── */
+  if (roles.includes("BUYER") && companies.length === 0) {
+    redirect("/");
+  }
+
+  /* ── supplier role / no companies ──────────── */
   if (companies.length === 0) {
     return (
       <PageShell>
-        <div className="mx-auto flex w-full max-w-lg flex-col items-center text-center">
-          {/* animated gradient ring */}
-          <div className="relative mb-8">
-            <div className="absolute -inset-3 animate-[spin_8s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,#3b82f6,#8b5cf6,#ec4899,#3b82f6)] opacity-20 blur-xl" />
-            <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-white/10 dark:bg-[#101827]">
-              <Store className="h-9 w-9 text-blue-600 dark:text-blue-400" />
+        <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
+          
+          {/* Header */}
+          <div className="relative mb-6">
+            <div className="absolute -inset-3 animate-[spin_8s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,#3b82f6,#8b5cf6,#ec4899,#3b82f6)] opacity-10 blur-xl" />
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-md dark:border-white/10 dark:bg-[#101827]">
+              <Store className="h-8 w-8 text-[#16a34a]" />
             </div>
           </div>
 
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400">
-            Get Started
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#16a34a]">
+            Supplier Onboarding
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0f172a] dark:text-white">
-            Create Your First Company
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            Choose Your Business Track
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#64748b] dark:text-slate-400">
-            You don&apos;t have a company yet. Head to the home page and use{" "}
-            <span className="font-semibold text-[#0f172a] dark:text-white">
-              Become a Seller
-            </span>{" "}
-            to start onboarding.
+          <p className="mx-auto mt-3 max-w-md text-sm text-slate-500 dark:text-gray-400">
+            Set up your TradeEthiopia seller account. Select one of the tracks below to register your company and list products.
           </p>
 
-          <div className="mt-8 w-full rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-5 text-left dark:border-white/10 dark:from-white/[0.03] dark:to-transparent">
-            <p className="mb-3 text-sm font-bold text-[#0f172a] dark:text-white">
-              How it works
-            </p>
-            <div className="space-y-3">
-              <StepRow number={1} text="Return to the home page" />
-              <StepRow number={2} text="Click Become a Seller in the header" />
-              <StepRow number={3} text="Choose Local Ecommerce or International B2B" />
-            </div>
+          {/* Business Track Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl mt-10 text-left">
+            
+            {/* Track 1: Local Ecommerce */}
+            <Link 
+              href="/onboarding/local-ecommerce"
+              className="group flex flex-col justify-between p-6 rounded-3xl border border-slate-200 bg-white hover:border-[#16a34a]/40 shadow-sm transition-all duration-300 dark:border-white/10 dark:bg-[#101524] dark:hover:border-[#16a34a]/30"
+            >
+              <div>
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-[#16a34a] dark:bg-emerald-500/20">
+                  <Store className="h-5 w-5" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-[#16a34a] transition-colors">
+                  Local Ecommerce
+                </h3>
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-400 leading-relaxed">
+                  Sell retail products, handle local orders, and grow your local consumer base inside Ethiopia.
+                </p>
+              </div>
+              <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-[#16a34a] group-hover:gap-2.5 transition-all">
+                <span>Start Local Setup</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </Link>
+
+            {/* Track 2: International B2B */}
+            <Link 
+              href="/onboarding/international-b2b"
+              className="group flex flex-col justify-between p-6 rounded-3xl border border-slate-200 bg-white hover:border-amber-500/40 shadow-sm transition-all duration-300 dark:border-white/10 dark:bg-[#101524] dark:hover:border-amber-500/30"
+            >
+              <div>
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 dark:bg-amber-500/20">
+                  <Globe2 className="h-5 w-5" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">
+                  International B2B
+                </h3>
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-400 leading-relaxed">
+                  Export products globally, handle large bulk supply contracts, and participate in international procurement.
+                </p>
+              </div>
+              <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-amber-500 group-hover:gap-2.5 transition-all">
+                <span>Start B2B Setup</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </Link>
+
           </div>
 
-          <Link
-            href="/"
-            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/25 transition-all hover:shadow-xl hover:shadow-blue-500/30 dark:from-blue-500 dark:to-indigo-500"
-          >
-            Go to Home
-            <ArrowRight className="h-4 w-4" />
-          </Link>
         </div>
       </PageShell>
     );

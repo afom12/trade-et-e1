@@ -14,7 +14,7 @@ const tabs = [
   { icon: Home, label: "Home", href: "/", badge: 0 },
   { icon: LayoutGrid, label: "Categories", href: "/categories", badge: 0 },
   { icon: ShoppingCart, label: "Cart", href: "/cart", badge: 2 },
-  { icon: MessageCircle, label: "Messages", href: "/messages", badge: 5 },
+  { icon: MessageCircle, label: "Messages", href: "/messages", badge: 0 },
   { icon: User, label: "Account", href: "/account", badge: 0 },
 ];
 

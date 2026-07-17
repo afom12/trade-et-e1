@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import {
   X,
   Menu,
@@ -31,6 +32,7 @@ import {
   Tv,
   Bell,
   MessageCircle,
+  Heart,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -77,17 +79,13 @@ const sellerTracks = [
 export function Navigation() {
   const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
+  const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [activeMega, setActiveMega] = useState<"seller" | "service" | null>(null);
   const [mobileMegaModal, setMobileMegaModal] = useState<"seller" | "service" | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleSignOut = async () => {
-    setLoading(true);
-    await authClient.signOut();
-    setLoading(false);
-    router.refresh();
-  };
+  const isLocalMarketplace = pathname?.startsWith("/marketplace/local");
 
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "User";
   const isAdmin = (session?.user as { role?: string | null } | undefined)?.role?.toLowerCase() === "admin";
@@ -97,6 +95,359 @@ export function Navigation() {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("") || "U";
+
+  const handleSignOut = async () => {
+    setLoading(true);
+    await authClient.signOut();
+    setLoading(false);
+    router.refresh();
+  };
+
+  if (isLocalMarketplace) {
+    return (
+      <>
+        <nav className="fixed top-0 inset-x-0 z-50 bg-white border-b border-gray-100 shadow-sm transition-colors">
+          <div className="mx-auto w-full max-w-[1600px]">
+            {/* --- TOP BAR --- */}
+            <div className="flex h-[62px] items-center justify-between gap-4 px-4 sm:px-6">
+              
+              {/* Left Logo and Switcher */}
+              <div className="flex items-center gap-6">
+                {/* Mobile hamburger */}
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-700 lg:hidden"
+                  aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                >
+                  {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                </button>
+
+                {/* Logo */}
+                <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
+                    <Globe className="h-5 w-5" />
+                  </div>
+                  <div className="block">
+                    <span className="text-lg sm:text-xl font-extrabold text-[#0c244b] tracking-tight">
+                      Trade<span className="text-[#1a6b3c]">Ethiopia</span>
+                    </span>
+                    <p className="text-[8px] sm:text-[9px] text-[#1a6b3c] leading-none -mt-0.5 font-semibold">
+                      Gateway to Ethiopia&apos;s Digital Trade
+                    </p>
+                  </div>
+                </Link>
+
+                {/* Scope Switcher dropdown (Desktop only) */}
+                <div className="hidden lg:block">
+                  <MarketplaceSwitcher />
+                </div>
+              </div>
+
+              {/* Center Search Bar (Desktop) */}
+              <div className="hidden flex-1 max-w-xl lg:flex items-center">
+                <div className="flex w-full rounded-xl border border-gray-200 overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c] shadow-sm transition">
+                  <input
+                    type="text"
+                    placeholder="Search products, categories, companies..."
+                    className="flex-1 px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 outline-none"
+                  />
+                  <button
+                    type="button"
+                    className="flex items-center justify-center bg-[#1a6b3c] px-6 py-2.5 text-white transition hover:bg-[#15572f]"
+                  >
+                    <Search className="h-4.5 w-4.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Side Links & Icons */}
+              <div className="flex items-center gap-2 sm:gap-4">
+                <Link
+                  href="/onboarding/local-ecommerce"
+                  className="hidden lg:inline-flex text-xs font-semibold text-gray-600 hover:text-[#1a6b3c] transition-colors"
+                >
+                  Sell on TradeEthiopia
+                </Link>
+
+                <div className="hidden h-4 w-px bg-gray-200 lg:block" />
+
+                {/* Notifications */}
+                <button
+                  type="button"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+                  aria-label="Notifications"
+                >
+                  <Bell className="h-5 w-5" />
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white leading-none">
+                    3
+                  </span>
+                </button>
+
+                {/* Wishlist */}
+                <Link
+                  href="/wishlist"
+                  className="relative hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
+                  aria-label="Wishlist"
+                >
+                  <Heart className="h-5 w-5" />
+                </Link>
+
+                {/* Cart */}
+                <Link
+                  href="/cart"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
+                  aria-label="Cart"
+                >
+                  <ShoppingBag className="h-5 w-5" />
+                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
+                    2
+                  </span>
+                </Link>
+
+                {/* User/Auth */}
+                {session ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#1a6b3c] to-[#0c244b] text-xs font-bold text-white transition hover:opacity-90 shadow-sm"
+                        aria-label="Open profile menu"
+                      >
+                        {avatarText}
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-72 rounded-2xl border border-gray-200 bg-white p-2 shadow-xl"
+                    >
+                      <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#1a6b3c] to-[#0c244b] text-xs font-bold text-white">
+                          {avatarText}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-gray-900">
+                            {userDisplayName}
+                          </p>
+                          <p className="truncate text-xs text-gray-500">
+                            {session.user.email}
+                          </p>
+                        </div>
+                      </div>
+                      <DropdownMenuSeparator className="mx-1 my-2" />
+                      {isAdmin && (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() => router.push("/dashboard")}
+                            className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-gray-900"
+                          >
+                            <LayoutDashboard className="h-4 w-4" />
+                            Admin Dashboard
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator className="mx-1 my-2" />
+                        </>
+                      )}
+                      <DropdownMenuItem
+                        onClick={() => router.push("/mydashboard")}
+                        className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-gray-900"
+                      >
+                        <LayoutDashboard className="h-4 w-4" />
+                        My Dashboard
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="mx-1 my-2" />
+                      <DropdownMenuItem
+                        onClick={handleSignOut}
+                        disabled={loading || isPending}
+                        className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-gray-900"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        {loading ? "Signing out..." : "Sign Out"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <>
+                    <Link
+                      href="/sign-in"
+                      className="hidden lg:flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                    >
+                      <User className="h-4 w-4" />
+                      Login
+                    </Link>
+                    <Link
+                      href="/sign-up"
+                      className="hidden lg:flex items-center justify-center rounded-xl bg-[#1a6b3c] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#15572f]"
+                    >
+                      Register
+                    </Link>
+                  </>
+                )}
+              </div>
+
+            </div>
+
+            {/* --- Mobile Search Bar & Switcher --- */}
+            <div className="flex gap-2.5 px-4 pb-3 lg:hidden items-center">
+              <div className="flex-1 flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
+                <Search className="h-4 w-4 text-gray-400 ml-3.5 flex-shrink-0" />
+                <input
+                  type="text"
+                  placeholder="Search products, services, companies..."
+                  className="flex-1 px-3 py-2 text-xs text-gray-700 placeholder:text-gray-400 outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#1a6b3c] text-white hover:bg-[#15572f] shadow-sm transition active:scale-95"
+                aria-label="Filter options"
+              >
+                <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+              </button>
+            </div>
+
+            {/* --- SECONDARY NAVIGATION BAR (Desktop Category + Links) --- */}
+            <div className="relative hidden border-t border-gray-100 lg:block">
+              <div className="flex h-11 items-center justify-between px-4 sm:px-6">
+                <div className="flex items-center gap-2">
+                  {/* All Categories Dropdown button styled green */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 rounded-xl border border-[#1a6b3c]/20 bg-[#1a6b3c]/5 px-4 py-1.5 text-xs font-bold text-[#1a6b3c] hover:bg-[#1a6b3c]/10 transition-colors"
+                      >
+                        <Menu className="h-3.5 w-3.5" />
+                        All Categories
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-56 rounded-2xl p-2 border-gray-200 shadow-xl">
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Agriculture</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Food & Beverages</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Fashion & Apparel</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Beauty & Personal Care</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Home & Living</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Electronics</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Machinery & Equipment</DropdownMenuItem>
+                      <DropdownMenuItem className="cursor-pointer rounded-lg font-medium text-xs">Cars & Vehicles</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  {/* Specific navigation links matching CEO mockup */}
+                  <div className="flex items-center gap-1.5 ml-4">
+                    {[
+                      { label: "Products", href: "#featured-products" },
+                      { label: "Services", href: "#explore-services" },
+                      { label: "Companies", href: "#local-brands" },
+                      { label: "Deals", href: "#promo-cards" },
+                      { label: "New Arrivals", href: "#featured-products" },
+                      { label: "Made in Ethiopia", href: "#why-buy-local" },
+                    ].map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </nav>
+
+        {/* Spacer for fixed nav */}
+        <div className="h-[118px] lg:h-[106px]" />
+
+        {/* Mobile Drawer */}
+        <div
+          className={`fixed inset-0 top-0 z-[60] transition-all duration-200 lg:hidden ${
+            mobileMenuOpen ? "pointer-events-auto bg-black/45 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+          }`}
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <aside
+            className={`absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white p-5 shadow-2xl transition-transform duration-250 ${
+              mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <Link href="/" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
+                  <Globe className="h-4 w-4" />
+                </div>
+                <span className="text-lg font-extrabold text-[#0c244b]">
+                  Trade<span className="text-[#1a6b3c]">Ethiopia</span>
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100"
+                aria-label="Close menu"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                  Marketplaces
+                </p>
+                <div className="space-y-1">
+                  {ecosystemLinks.slice(0, 4).map((link) => (
+                    <Link
+                      key={link.label}
+                      href={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-gray-50 ${
+                        link.href === "/marketplace/local" ? "text-[#1a6b3c] bg-[#1a6b3c]/5" : "text-gray-700"
+                      }`}
+                    >
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                  Navigation
+                </p>
+                <div className="space-y-1">
+                  {[
+                    { label: "Products", href: "#featured-products" },
+                    { label: "Services", href: "#explore-services" },
+                    { label: "Companies", href: "#local-brands" },
+                    { label: "Deals", href: "#promo-cards" },
+                    { label: "New Arrivals", href: "#featured-products" },
+                    { label: "Made in Ethiopia", href: "#why-buy-local" },
+                  ].map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
