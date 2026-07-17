@@ -40,6 +40,10 @@ export function AdminSidebar() {
     getStatus();
   }, []);
 
+  const callbackUrl = typeof window !== "undefined" 
+    ? `${window.location.origin}/api/ae/callback` 
+    : "https://tradethiopia.com/api/ae/callback";
+
   return (
     <aside className="flex h-full flex-col border-b border-slate-300/70 bg-[#f8f8fa] p-5 md:border-b-0 md:border-r dark:border-white/10 dark:bg-[#111827]">
       <Link href="/" className="mb-8 flex items-center gap-2 hover:opacity-80 transition-opacity">
@@ -77,7 +81,7 @@ export function AdminSidebar() {
         <div className="pt-4 border-t border-slate-300/70 dark:border-white/10 mt-4 space-y-1">
           <li className="list-none">
             <a
-              href={`https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=https://tradethiopia.com/api/ae/callback&client_id=${process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY || '503202'}`}
+              href={`https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=${encodeURIComponent(callbackUrl)}&client_id=${process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY || '503202'}`}
               className="flex items-center p-2 text-base font-normal text-gray-900 rounded-lg transition duration-75 hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-white group"
             >
               <svg

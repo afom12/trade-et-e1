@@ -46,7 +46,7 @@ import {
 const ecosystemLinks = [
   { icon: Store, label: "Local Marketplace", href: "/marketplace/local" },
   { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
-  { icon: Globe, label: "Global Marketplace", href: "/marketplace/global" },
+  { icon: Globe, label: "Global Marketplace", href: "/global" },
   { icon: Handshake, label: "B2B Trade", href: "/b2b" },
   { icon: Package, label: "Import Export", href: "/import-export" },
   { icon: GraduationCap, label: "Tesbinn Training", href: "/tesbinn" },

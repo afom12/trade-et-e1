@@ -71,7 +71,7 @@ const tradeLinks = [
     icon: MapPin,
     title: "Global Marketplace",
     subtitle: "Access Worldwide Products",
-    href: "/marketplace/global",
+    href: "/global",
   },
 ];
 
