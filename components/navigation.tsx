@@ -123,6 +123,7 @@ export function Navigation() {
 
   const isLocalMarketplace = pathname?.startsWith("/marketplace/local");
   const isAfricaMarketplace = pathname?.startsWith("/marketplace/africa");
+  const isB2BMarketplace = pathname?.startsWith("/marketplace/b2b") || pathname?.startsWith("/b2b");
 
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "User";
   const isAdmin = (session?.user as { role?: string | null } | undefined)?.role?.toLowerCase() === "admin";
@@ -139,6 +140,102 @@ export function Navigation() {
     setLoading(false);
     router.refresh();
   };
+
+  if (isB2BMarketplace) {
+    return (
+      <header className="fixed top-0 inset-x-0 z-50 bg-white border-b border-slate-200/80 shadow-2xs">
+        <div className="mx-auto w-full max-w-[1600px] h-[64px] px-4 sm:px-6 flex items-center justify-between gap-4">
+          
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0d9488] text-white font-black">
+              <Globe className="h-5 w-5" />
+            </div>
+            <div className="block">
+              <span className="text-lg font-extrabold text-[#0c244b] tracking-tight">
+                Trade<span className="text-[#0d9488]">Ethiopia</span>
+              </span>
+              <p className="text-[8.5px] text-slate-500 leading-none -mt-0.5 font-medium">
+                Gateway to Ethiopia, Bridge to the World
+              </p>
+            </div>
+          </Link>
+
+          {/* All Categories Button & Links */}
+          <div className="hidden lg:flex items-center gap-6">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0c244b] px-4 py-2 text-xs font-bold text-white hover:bg-[#113264] transition-all shadow-2xs"
+                >
+                  <Menu className="h-4 w-4" />
+                  All Categories
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56 rounded-2xl p-2 border-slate-200 shadow-xl">
+                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Agriculture & Food</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Machinery & Equipment</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Chemicals & Raw Materials</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Textile & Apparel</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Construction & Building</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <nav className="flex items-center gap-5 text-xs font-semibold text-slate-600">
+              <Link href="/marketplace/b2b" className="text-[#0d9488] font-bold">Marketplace</Link>
+              <Link href="/marketplace/b2b#verified-suppliers" className="hover:text-slate-900 transition">Suppliers</Link>
+              <Link href="/marketplace/b2b#featured-products" className="hover:text-slate-900 transition">Products</Link>
+              <Link href="/marketplace/b2b#latest-rfq" className="hover:text-slate-900 transition">RFQ</Link>
+              <Link href="/marketplace/b2b#b2b-services" className="hover:text-slate-900 transition">Services</Link>
+              <Link href="/marketplace/b2b#resources" className="hover:text-slate-900 transition">Resources</Link>
+            </nav>
+          </div>
+
+          {/* Right Utilities */}
+          <div className="flex items-center gap-3 text-xs">
+            <div className="hidden sm:flex items-center gap-1.5 text-slate-600 font-medium bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+              <span>Ship to</span>
+              <span className="text-sm">🇺🇸</span>
+              <span className="font-bold text-slate-800">EN</span>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            </div>
+
+            <button type="button" className="p-2 text-slate-600 hover:text-slate-900" aria-label="Messages">
+              <MessageCircle className="h-4.5 w-4.5" />
+            </button>
+
+            <Link href="/wishlist" className="p-2 text-slate-600 hover:text-slate-900" aria-label="Favorites">
+              <Heart className="h-4.5 w-4.5" />
+            </Link>
+
+            {session ? (
+              <Link
+                href="/mydashboard"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0c244b] text-xs font-bold text-white"
+              >
+                {avatarText}
+              </Link>
+            ) : (
+              <>
+                <Link href="/sign-in" className="font-bold text-slate-700 hover:text-slate-900 px-2">
+                  Login
+                </Link>
+                <Link
+                  href="/sign-up"
+                  className="inline-flex items-center rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0f766e] transition-all"
+                >
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
+
+        </div>
+      </header>
+    );
+  }
 
   if (isLocalMarketplace) {
     return (

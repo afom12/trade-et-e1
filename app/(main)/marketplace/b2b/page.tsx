@@ -8,7 +8,6 @@ import {
   Globe,
   Building2,
   Package,
-  Users,
   ShieldCheck,
   Lock,
   Truck,
@@ -23,20 +22,13 @@ import {
   ChevronRight,
   ChevronLeft,
   ArrowRight,
-  Plus,
-  X,
   Send,
-  MessageSquare,
-  Bot,
   DollarSign,
   TrendingUp,
   UserCheck,
   CheckCircle2,
   ChevronDown,
-  User,
-  ShoppingBag,
-  Bell,
-  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
 
@@ -193,7 +185,7 @@ const BRAND_PARTNERS = [
 ];
 
 /* ═══════════════════════════════════════════════════════════════
-   MAIN COMPONENT
+   MAIN B2B MARKETPLACE CLONE COMPONENT
    ═══════════════════════════════════════════════════════════════ */
 
 export default function NewB2BMarketplacePage() {
@@ -219,65 +211,9 @@ export default function NewB2BMarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pb-20 md:pb-12">
-      
-      {/* ═══════════════════════════════════════════════════════════
-          SECONDARY B2B SUB-HEADER BAR
-          ═══════════════════════════════════════════════════════════ */}
-      <div className="bg-white border-b border-slate-200/80 sticky top-0 z-40 shadow-2xs">
-        <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 flex items-center justify-between gap-4">
-          
-          {/* Left: All Categories Button & Nav Links */}
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0d2446] px-4 py-2 text-xs font-bold text-white hover:bg-[#13325c] transition-all shadow-2xs"
-            >
-              <span className="text-base leading-none">☰</span> All Categories
-            </button>
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[74px] pb-20 md:pb-12">
 
-            <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600">
-              <Link href="/marketplace/b2b" className="text-[#0d9488] font-bold">Marketplace</Link>
-              <Link href="#verified-suppliers" className="hover:text-slate-900 transition">Suppliers</Link>
-              <Link href="#featured-products" className="hover:text-slate-900 transition">Products</Link>
-              <Link href="#latest-rfq" className="hover:text-slate-900 transition">RFQ</Link>
-              <Link href="#b2b-services" className="hover:text-slate-900 transition">Services</Link>
-              <Link href="#resources" className="hover:text-slate-900 transition">Resources</Link>
-            </nav>
-          </div>
-
-          {/* Right: Country / Language & User Auth Utilities */}
-          <div className="flex items-center gap-3 text-xs">
-            <div className="hidden sm:flex items-center gap-1.5 text-slate-600 font-medium bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
-              <span>Ship to</span>
-              <span className="text-sm">🇺🇸</span>
-              <span className="font-bold text-slate-800">EN</span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-            </div>
-
-            <button type="button" className="p-2 text-slate-600 hover:text-slate-900" aria-label="Messages">
-              <MessageSquare className="h-4.5 w-4.5" />
-            </button>
-
-            <button type="button" className="p-2 text-slate-600 hover:text-slate-900" aria-label="Favorites">
-              <Heart className="h-4.5 w-4.5" />
-            </button>
-
-            <Link href="/sign-in" className="font-bold text-slate-700 hover:text-slate-900 px-2">
-              Login
-            </Link>
-
-            <Link
-              href="/sign-up"
-              className="inline-flex items-center rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0f766e] transition-all"
-            >
-              Register
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-8">
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
 
         {/* ═══════════════════════════════════════════════════════════
             HERO SECTION: "Trade Globally. Grow Boundlessly."
@@ -286,10 +222,10 @@ export default function NewB2BMarketplacePage() {
           
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
-            {/* Left Column: Heading, Search & Stats */}
+            {/* Left Column: Tag, Headline, Search & Stats */}
             <div className="lg:col-span-7 space-y-6">
               
-              {/* Badge Tag */}
+              {/* Pill Tag */}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#0d9488] text-[11px] font-extrabold uppercase tracking-wider">
                 <span className="h-2 w-2 rounded-full bg-[#0d9488] animate-pulse" />
                 GLOBAL B2B TRADE PLATFORM
@@ -306,7 +242,7 @@ export default function NewB2BMarketplacePage() {
                 </p>
               </div>
 
-              {/* Floating White Search Bar */}
+              {/* Floating Search Input Container */}
               <div className="p-2 rounded-2xl bg-white shadow-xl border border-slate-200/90 flex items-center gap-2">
                 <div className="flex-1 flex items-center gap-2 px-3">
                   <Search className="h-4.5 w-4.5 text-slate-400 flex-shrink-0" />
@@ -333,7 +269,7 @@ export default function NewB2BMarketplacePage() {
                 </button>
               </div>
 
-              {/* Popular Searches */}
+              {/* Popular Searches Tags */}
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-bold text-slate-500">Popular Searches:</span>
                 {["Agriculture", "Machinery", "Textile", "Coffee", "Construction"].map((tag) => (
@@ -348,7 +284,7 @@ export default function NewB2BMarketplacePage() {
                 ))}
               </div>
 
-              {/* Stats Bar (5 Stats) */}
+              {/* Stats Bar */}
               <div className="pt-4 border-t border-slate-200/80 grid grid-cols-3 sm:grid-cols-5 gap-3 text-center sm:text-left">
                 <div>
                   <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-700">
@@ -393,10 +329,10 @@ export default function NewB2BMarketplacePage() {
 
             </div>
 
-            {/* Right Column: B2B Graphic & Live Trade Activity Floating Card */}
+            {/* Right Column: Hero Digital Banner Graphic + Floating Live Trade Card */}
             <div className="lg:col-span-5 relative">
               
-              {/* Main Illustration Graphic */}
+              {/* Digital Art Container */}
               <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden shadow-2xl border border-slate-200/80 bg-slate-900">
                 <Image
                   src="/images/b2b-hero-banner.png"
@@ -407,7 +343,7 @@ export default function NewB2BMarketplacePage() {
                 />
               </div>
 
-              {/* Floating "Live Trade Activity" Card */}
+              {/* Floating "Live Trade Activity" Widget Card */}
               <div className="absolute -bottom-6 -right-2 sm:-right-4 w-64 rounded-2xl bg-white/95 backdrop-blur-md p-4 shadow-2xl border border-slate-100 text-slate-900 space-y-2">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                   <span className="text-xs font-bold text-slate-900">Live Trade Activity</span>
@@ -446,7 +382,7 @@ export default function NewB2BMarketplacePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            B2B TRUST & SERVICES BANNER (6-COLUMN RIBBON)
+            B2B TRUST & SERVICES RIBBON (6-COLUMN GLASS CARDS)
             ═══════════════════════════════════════════════════════════ */}
         <section id="b2b-services" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           
@@ -513,12 +449,12 @@ export default function NewB2BMarketplacePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            MAIN 4-COLUMN B2B GRID SECTION
+            MAIN 4-COLUMN B2B SOURCING GRID SECTION
             ═══════════════════════════════════════════════════════════ */}
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
 
           {/* COLUMN 1: TOP CATEGORIES (3 Cols on Desktop) */}
-          <div className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
+          <div id="top-categories" className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="text-sm font-bold text-slate-900">Top Categories</h3>
@@ -715,7 +651,7 @@ export default function NewB2BMarketplacePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            BOTTOM 4 FEATURE VALUE PROPOSITION CARDS (AI, Assurance, Logistics, Finance)
+            BOTTOM 4 FEATURE VALUE PROPOSITION CARDS
             ═══════════════════════════════════════════════════════════ */}
         <section id="resources" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           
@@ -734,7 +670,6 @@ export default function NewB2BMarketplacePage() {
               Try AI Match
             </button>
 
-            {/* 3D Robot Image */}
             <div className="absolute -bottom-2 -right-2 w-28 h-28 pointer-events-none">
               <Image src="/images/b2b-ai-match.png" alt="AI Smart Match" fill className="object-contain" />
             </div>
@@ -812,9 +747,7 @@ export default function NewB2BMarketplacePage() {
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <MobileBottomTabBar />
 
-      {/* ═══════════════════════════════════════════════════════════
-          MODAL: POST RFQ
-          ═══════════════════════════════════════════════════════════ */}
+      {/* MODAL: POST RFQ */}
       {rfqModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -911,9 +844,7 @@ export default function NewB2BMarketplacePage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════
-          MODAL: AI SMART MATCH
-          ═══════════════════════════════════════════════════════════ */}
+      {/* MODAL: AI SMART MATCH */}
       {aiModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
