@@ -651,24 +651,26 @@ export default function NewB2BMarketplacePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            BOTTOM 4 FEATURE VALUE PROPOSITION CARDS
+            BOTTOM 4 FEATURE VALUE PROPOSITION CARDS (3D ILLUSTRATIONS)
             ═══════════════════════════════════════════════════════════ */}
         <section id="resources" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           
           {/* Card 1: AI Smart Match */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50/80 to-indigo-50/80 p-5 border border-blue-200/80 shadow-2xs space-y-3">
-            <div className="space-y-1">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50/80 to-indigo-50/80 p-5 border border-blue-200/80 shadow-2xs space-y-3 min-h-[140px] flex flex-col justify-between">
+            <div className="space-y-1 max-w-[60%]">
               <h4 className="text-sm font-extrabold text-slate-900">AI Smart Match</h4>
               <p className="text-xs text-slate-600">Find the best suppliers for your business</p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setAiModalOpen(true)}
-              className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-sm transition"
-            >
-              Try AI Match
-            </button>
+            <div>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(true)}
+                className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-sm transition"
+              >
+                Try AI Match
+              </button>
+            </div>
 
             <div className="absolute -bottom-2 -right-2 w-28 h-28 pointer-events-none">
               <Image src="/images/b2b-ai-match.png" alt="AI Smart Match" fill className="object-contain" />
@@ -676,50 +678,56 @@ export default function NewB2BMarketplacePage() {
           </div>
 
           {/* Card 2: Trade Assurance */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50/80 to-teal-50/80 p-5 border border-emerald-200/80 shadow-2xs space-y-3">
-            <div className="space-y-1">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50/80 to-teal-50/80 p-5 border border-emerald-200/80 shadow-2xs space-y-3 min-h-[140px] flex flex-col justify-between">
+            <div className="space-y-1 max-w-[60%]">
               <h4 className="text-sm font-extrabold text-slate-900">Trade Assurance</h4>
               <p className="text-xs text-slate-600">We protect your payments from order to delivery</p>
             </div>
 
-            <Link href="#b2b-services" className="inline-block text-xs font-bold text-[#0d9488] hover:underline">
-              Learn More →
-            </Link>
+            <div>
+              <Link href="#b2b-services" className="inline-block text-xs font-bold text-[#0d9488] hover:underline">
+                Learn More →
+              </Link>
+            </div>
 
-            <div className="absolute -bottom-1 -right-1 p-4 text-emerald-400/40 pointer-events-none">
-              <ShieldCheck className="h-16 w-16" />
+            <div className="absolute -bottom-2 -right-2 w-28 h-28 pointer-events-none">
+              <Image src="/images/b2b-trade-assurance.png" alt="Trade Assurance" fill className="object-contain" />
             </div>
           </div>
 
           {/* Card 3: Logistics Solutions */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-50/80 to-blue-50/80 p-5 border border-sky-200/80 shadow-2xs space-y-3">
-            <div className="space-y-1">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-50/80 to-blue-50/80 p-5 border border-sky-200/80 shadow-2xs space-y-3 min-h-[140px] flex flex-col justify-between">
+            <div className="space-y-1 max-w-[60%]">
               <h4 className="text-sm font-extrabold text-slate-900">Logistics Solutions</h4>
               <p className="text-xs text-slate-600">Get competitive shipping rates worldwide</p>
             </div>
 
-            <Link href="#b2b-services" className="inline-block text-xs font-bold text-sky-700 hover:underline">
-              Explore Now →
-            </Link>
+            <div>
+              <Link href="#b2b-services" className="inline-block text-xs font-bold text-sky-700 hover:underline">
+                Explore Now →
+              </Link>
+            </div>
 
-            <div className="absolute -bottom-1 -right-1 p-4 text-sky-400/40 pointer-events-none">
-              <Truck className="h-16 w-16" />
+            <div className="absolute -bottom-2 -right-2 w-28 h-28 pointer-events-none">
+              <Image src="/images/b2b-logistics.png" alt="Logistics Solutions" fill className="object-contain" />
             </div>
           </div>
 
           {/* Card 4: Trade Finance */}
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-50/80 to-emerald-50/80 p-5 border border-teal-200/80 shadow-2xs space-y-3">
-            <div className="space-y-1">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-50/80 to-emerald-50/80 p-5 border border-teal-200/80 shadow-2xs space-y-3 min-h-[140px] flex flex-col justify-between">
+            <div className="space-y-1 max-w-[60%]">
               <h4 className="text-sm font-extrabold text-slate-900">Trade Finance</h4>
               <p className="text-xs text-slate-600">Get financing for your international trade</p>
             </div>
 
-            <Link href="#b2b-services" className="inline-block text-xs font-bold text-[#0d9488] hover:underline">
-              Apply Now →
-            </Link>
+            <div>
+              <Link href="#b2b-services" className="inline-block text-xs font-bold text-[#0d9488] hover:underline">
+                Apply Now →
+              </Link>
+            </div>
 
-            <div className="absolute -bottom-1 -right-1 p-4 text-emerald-400/40 pointer-events-none">
-              <DollarSign className="h-16 w-16" />
+            <div className="absolute -bottom-2 -right-2 w-28 h-28 pointer-events-none">
+              <Image src="/images/b2b-trade-finance.png" alt="Trade Finance" fill className="object-contain" />
             </div>
           </div>
 
