@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Globe, MapPin, Compass, Package, ChevronDown, Lock } from "lucide-react";
+import { Globe, MapPin, Compass, Package, ChevronDown, Lock, Handshake } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export type MarketplaceScope = "local" | "africa" | "global" | "china";
+export type MarketplaceScope = "local" | "africa" | "global" | "b2b" | "china";
 
 const scopes: {
   key: MarketplaceScope;
@@ -26,6 +26,13 @@ const scopes: {
     icon: MapPin,
     color: "text-emerald-500 bg-emerald-500/10",
     href: "/marketplace/local",
+  },
+  {
+    key: "b2b",
+    label: "B2B Trade",
+    icon: Handshake,
+    color: "text-purple-500 bg-purple-500/10",
+    href: "/marketplace/b2b",
   },
   {
     key: "africa",
@@ -55,6 +62,7 @@ const scopes: {
 function scopeFromPathname(pathname: string | null): MarketplaceScope | null {
   if (!pathname) return null;
   if (pathname.startsWith("/marketplace/local")) return "local";
+  if (pathname.startsWith("/marketplace/b2b") || pathname.startsWith("/b2b")) return "b2b";
   if (pathname.startsWith("/marketplace/africa")) return "africa";
   if (pathname.startsWith("/global")) return "global";
   if (pathname.startsWith("/china")) return "china";
@@ -75,7 +83,7 @@ export function MarketplaceSwitcher() {
       .find((row) => row.startsWith("active_marketplace="))
       ?.split("=")[1] as MarketplaceScope;
 
-    if (cookieValue && ["local", "africa", "global", "china"].includes(cookieValue)) {
+    if (cookieValue && ["local", "africa", "global", "b2b", "china"].includes(cookieValue)) {
       setStoredScope(cookieValue);
     }
   }, []);
