@@ -211,177 +211,177 @@ export default function NewB2BMarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[74px] pb-20 md:pb-12">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] pb-20 md:pb-12">
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
+      {/* ═══════════════════════════════════════════════════════════
+          HERO SECTION: FULL-WIDTH EDGE-TO-EDGE (Side-to-side, no side gaps!)
+          ═══════════════════════════════════════════════════════════ */}
+      <section className="relative w-full overflow-hidden bg-slate-950 text-white min-h-[460px] flex items-center py-10 px-4 sm:px-6 lg:px-12 border-b border-slate-800 shadow-xl">
+        
+        {/* Full-Width Background Image & Overlay */}
+        <div className="absolute inset-0 z-0">
+          <Image
+            src="/images/b2b-hero-banner.png"
+            alt="Global B2B Digital Trade Network"
+            fill
+            className="object-cover opacity-90 object-right lg:object-center"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/30 z-10" />
+        </div>
 
-        {/* ═══════════════════════════════════════════════════════════
-            HERO SECTION: "Trade Globally. Grow Boundlessly." (FULL-WIDTH BACKGROUND)
-            ═══════════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden rounded-3xl bg-slate-950 p-6 sm:p-10 border border-slate-800/80 shadow-xl text-white min-h-[440px] flex items-center">
+        <div className="mx-auto w-full max-w-7xl relative z-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
-          {/* Full-Width Background Image & Overlay */}
-          <div className="absolute inset-0 z-0">
-            <Image
-              src="/images/b2b-hero-banner.png"
-              alt="Global B2B Digital Trade Network"
-              fill
-              className="object-cover opacity-85 object-right lg:object-center"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-transparent z-10" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/30 z-10" />
-          </div>
-
-          <div className="relative z-20 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left Column: Tag, Headline, Search & Stats */}
+          <div className="lg:col-span-8 space-y-6 max-w-2xl">
             
-            {/* Left Column: Tag, Headline, Search & Stats */}
-            <div className="lg:col-span-8 space-y-6 max-w-2xl">
-              
-              {/* Pill Tag */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-[#2dd4bf] text-[11px] font-extrabold uppercase tracking-wider backdrop-blur-xs">
-                <span className="h-2 w-2 rounded-full bg-[#2dd4bf] animate-pulse" />
-                GLOBAL B2B TRADE PLATFORM
-              </div>
-
-              {/* Main Headline */}
-              <div>
-                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-                  Trade Globally.<br />
-                  <span className="text-[#2dd4bf]">Grow Boundlessly.</span>
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 font-medium mt-3 max-w-xl leading-relaxed">
-                  Connect with verified suppliers, quality products and reliable buyers from 200+ countries.
-                </p>
-              </div>
-
-              {/* Floating Search Input Container */}
-              <div className="p-2 rounded-2xl bg-white shadow-2xl border border-slate-200/90 flex items-center gap-2 text-slate-900">
-                <div className="flex-1 flex items-center gap-2 px-3">
-                  <Search className="h-4.5 w-4.5 text-slate-400 flex-shrink-0" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, suppliers, companies..."
-                    className="w-full py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
-                  />
-                </div>
-
-                <div className="hidden sm:flex items-center border-l border-slate-200 px-3 text-xs font-bold text-slate-600 gap-1 cursor-pointer">
-                  <span>{searchType}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                </div>
-
-                <button
-                  type="button"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0d9488] text-white hover:bg-[#0f766e] transition-all shadow-md active:scale-95 flex-shrink-0"
-                  aria-label="Search"
-                >
-                  <Search className="h-4.5 w-4.5" />
-                </button>
-              </div>
-
-              {/* Popular Searches Tags */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-bold text-slate-400">Popular Searches:</span>
-                {["Agriculture", "Machinery", "Textile", "Coffee", "Construction"].map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setSearchQuery(tag)}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[11px] backdrop-blur-xs transition border border-white/10"
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-
-              {/* Stats Bar */}
-              <div className="pt-4 border-t border-white/15 grid grid-cols-3 sm:grid-cols-5 gap-3 text-center sm:text-left">
-                <div>
-                  <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
-                    <Globe className="h-3.5 w-3.5 text-[#2dd4bf]" />
-                    <span className="text-sm font-extrabold text-white">200+</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Countries</div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
-                    <Building2 className="h-3.5 w-3.5 text-[#2dd4bf]" />
-                    <span className="text-sm font-extrabold text-white">2M+</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Verified Companies</div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
-                    <Package className="h-3.5 w-3.5 text-[#2dd4bf]" />
-                    <span className="text-sm font-extrabold text-white">20M+</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Products</div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
-                    <DollarSign className="h-3.5 w-3.5 text-[#2dd4bf]" />
-                    <span className="text-sm font-extrabold text-white">$10B+</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Trade Value</div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
-                    <TrendingUp className="h-3.5 w-3.5 text-[#2dd4bf]" />
-                    <span className="text-sm font-extrabold text-white">98%</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Satisfaction</div>
-                </div>
-              </div>
-
+            {/* Pill Tag */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-[#2dd4bf] text-[11px] font-extrabold uppercase tracking-wider backdrop-blur-xs">
+              <span className="h-2 w-2 rounded-full bg-[#2dd4bf] animate-pulse" />
+              GLOBAL B2B TRADE PLATFORM
             </div>
 
-            {/* Right Column: Floating Live Trade Card */}
-            <div className="lg:col-span-4 flex justify-center lg:justify-end">
-              
-              {/* Floating "Live Trade Activity" Widget Card */}
-              <div className="w-full max-w-xs rounded-2xl bg-white/95 backdrop-blur-md p-5 shadow-2xl border border-white/20 text-slate-900 space-y-3">
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                  <span className="text-xs font-bold text-slate-900">Live Trade Activity</span>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-                </div>
+            {/* Main Headline */}
+            <div>
+              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+                Trade Globally.<br />
+                <span className="text-[#2dd4bf]">Grow Boundlessly.</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 font-medium mt-3 max-w-xl leading-relaxed">
+                Connect with verified suppliers, quality products and reliable buyers from 200+ countries.
+              </p>
+            </div>
 
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 font-medium">New RFQs</span>
-                    <span className="font-extrabold text-slate-900">12,450</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 font-medium">Products Added</span>
-                    <span className="font-extrabold text-slate-900">8,950</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 font-medium">Active Buyers</span>
-                    <span className="font-extrabold text-slate-900">53,000</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500 font-medium">Online Now</span>
-                    <span className="font-extrabold text-emerald-600">1,892</span>
-                  </div>
-                </div>
-
-                <div className="pt-2.5 border-t border-slate-100">
-                  <Link href="#latest-rfq" className="text-[11px] font-bold text-[#0d9488] hover:underline flex items-center gap-1">
-                    View live activity <ArrowRight className="h-3 w-3" />
-                  </Link>
-                </div>
+            {/* Floating Search Input Container */}
+            <div className="p-2 rounded-2xl bg-white shadow-2xl border border-slate-200/90 flex items-center gap-2 text-slate-900">
+              <div className="flex-1 flex items-center gap-2 px-3">
+                <Search className="h-4.5 w-4.5 text-slate-400 flex-shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products, suppliers, companies..."
+                  className="w-full py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
+                />
               </div>
 
+              <div className="hidden sm:flex items-center border-l border-slate-200 px-3 text-xs font-bold text-slate-600 gap-1 cursor-pointer">
+                <span>{searchType}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+
+              <button
+                type="button"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0d9488] text-white hover:bg-[#0f766e] transition-all shadow-md active:scale-95 flex-shrink-0"
+                aria-label="Search"
+              >
+                <Search className="h-4.5 w-4.5" />
+              </button>
+            </div>
+
+            {/* Popular Searches Tags */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-slate-400">Popular Searches:</span>
+              {["Agriculture", "Machinery", "Textile", "Coffee", "Construction"].map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSearchQuery(tag)}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-[11px] backdrop-blur-xs transition border border-white/10"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+
+            {/* Stats Bar */}
+            <div className="pt-4 border-t border-white/15 grid grid-cols-3 sm:grid-cols-5 gap-3 text-center sm:text-left">
+              <div>
+                <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
+                  <Globe className="h-3.5 w-3.5 text-[#2dd4bf]" />
+                  <span className="text-sm font-extrabold text-white">200+</span>
+                </div>
+                <div className="text-[10px] text-slate-400 font-semibold uppercase">Countries</div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
+                  <Building2 className="h-3.5 w-3.5 text-[#2dd4bf]" />
+                  <span className="text-sm font-extrabold text-white">2M+</span>
+                </div>
+                <div className="text-[10px] text-slate-400 font-semibold uppercase">Verified Companies</div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
+                  <Package className="h-3.5 w-3.5 text-[#2dd4bf]" />
+                  <span className="text-sm font-extrabold text-white">20M+</span>
+                </div>
+                <div className="text-[10px] text-slate-400 font-semibold uppercase">Products</div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
+                  <DollarSign className="h-3.5 w-3.5 text-[#2dd4bf]" />
+                  <span className="text-sm font-extrabold text-white">$10B+</span>
+                </div>
+                <div className="text-[10px] text-slate-400 font-semibold uppercase">Trade Value</div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-center sm:justify-start gap-1 text-slate-200">
+                  <TrendingUp className="h-3.5 w-3.5 text-[#2dd4bf]" />
+                  <span className="text-sm font-extrabold text-white">98%</span>
+                </div>
+                <div className="text-[10px] text-slate-400 font-semibold uppercase">Satisfaction</div>
+              </div>
             </div>
 
           </div>
-        </section>
+
+          {/* Right Column: Floating Live Trade Card */}
+          <div className="lg:col-span-4 flex justify-center lg:justify-end">
+            
+            {/* Floating "Live Trade Activity" Widget Card */}
+            <div className="w-full max-w-xs rounded-2xl bg-white/95 backdrop-blur-md p-5 shadow-2xl border border-white/20 text-slate-900 space-y-3">
+              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                <span className="text-xs font-bold text-slate-900">Live Trade Activity</span>
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">New RFQs</span>
+                  <span className="font-extrabold text-slate-900">12,450</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Products Added</span>
+                  <span className="font-extrabold text-slate-900">8,950</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Active Buyers</span>
+                  <span className="font-extrabold text-slate-900">53,000</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Online Now</span>
+                  <span className="font-extrabold text-emerald-600">1,892</span>
+                </div>
+              </div>
+
+              <div className="pt-2.5 border-t border-slate-100">
+                <Link href="#latest-rfq" className="text-[11px] font-bold text-[#0d9488] hover:underline flex items-center gap-1">
+                  View live activity <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8 mt-8">
 
         {/* ═══════════════════════════════════════════════════════════
             B2B TRUST & SERVICES RIBBON (6-COLUMN GLASS CARDS)
