@@ -1,8 +1,21 @@
 import { signApiRequest, type SignApiRequestParams } from '@/lib/aeURLOld';
 import prisma from '@/lib/prisma';
+import { buildMockFreightOptions } from '@/lib/ae-mock-catalog';
 import { NextRequest, NextResponse } from 'next/server';
 
 const API_NAME = 'aliexpress.logistics.buyer.freight.get';
+
+function mockFreightResponse(productNum: number) {
+  return {
+    aliexpress_logistics_buyer_freight_get_response: {
+      result: {
+        aeop_freight_calculate_result_for_buyer_dtolist: {
+          aeop_freight_calculate_result_for_buyer_d_t_o: buildMockFreightOptions(productNum),
+        },
+      },
+    },
+  };
+}
 
 export const POST = async (req: NextRequest) => {
   const TIMESTAMP = Date.now();
@@ -32,7 +45,8 @@ export const POST = async (req: NextRequest) => {
     const ACCESS_TOKEN = tokens[0]?.accessToken;
 
     if (!ACCESS_TOKEN) {
-      return NextResponse.json({ error: 'Access token not found' }, { status: 404 });
+      console.log("No AliExpress access token found. Returning mock freight estimate.");
+      return NextResponse.json(mockFreightResponse(parseInt(product_num?.toString() || '1')));
     }
 
     // Build the DTO
@@ -86,20 +100,13 @@ export const POST = async (req: NextRequest) => {
     const aeResponse = data.aliexpress_logistics_buyer_freight_get_response;
     if (data.error_response || (aeResponse?.result && aeResponse.result.success === false)) {
       const errorDetail = data.error_response?.msg || aeResponse?.result?.error_desc || 'Unknown AliExpress error';
-      console.error('AliExpress Freight API Error:', errorDetail);
-      return NextResponse.json(
-        { 
-          error: 'AliExpress API returned an error', 
-          details: errorDetail,
-          code: data.error_response?.code || 'AE_ERROR'
-        }, 
-        { status: 500 }
-      );
+      console.warn('AliExpress Freight API returned an error, falling back to mock freight estimate.', errorDetail);
+      return NextResponse.json(mockFreightResponse(parseInt(product_num?.toString() || '1')));
     }
 
     return NextResponse.json(data);
-  } catch (error: any) {
-    console.error('Freight Route Exception:', error);
-    return NextResponse.json({ error: 'Internal server error', details: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    console.error('Freight Route Exception, falling back to mock freight estimate:', error);
+    return NextResponse.json(mockFreightResponse(1));
   }
 };

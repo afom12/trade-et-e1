@@ -1,25 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import {
   Home,
   LayoutGrid,
-  ShoppingCart,
+  Store,
   MessageCircle,
   User,
 } from "lucide-react";
 
 const tabs = [
-  { icon: Home, label: "Home", href: "/", badge: 0 },
-  { icon: LayoutGrid, label: "Categories", href: "/categories", badge: 0 },
-  { icon: ShoppingCart, label: "Cart", href: "/cart", badge: 2 },
-  { icon: MessageCircle, label: "Messages", href: "/messages", badge: 0 },
-  { icon: User, label: "Account", href: "/account", badge: 0 },
+  { icon: Home, label: "Home", href: "/", protected: false },
+  { icon: LayoutGrid, label: "Categories", href: "/categories", protected: false },
+  { icon: Store, label: "Sell", href: "/onboarding/international-b2b", protected: true },
+  { icon: MessageCircle, label: "Messages", href: "/messages", protected: true },
+  { icon: User, label: "Account", href: "/account", protected: true },
 ];
 
 export function MobileBottomTabBar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
+
+  const handleTabClick = (e: React.MouseEvent, tab: (typeof tabs)[0]) => {
+    if (tab.protected && !session?.user) {
+      e.preventDefault();
+      router.push(`/sign-in?callbackUrl=${encodeURIComponent(tab.href)}`);
+    }
+  };
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-50 border-t border-gray-200 bg-white lg:hidden">
@@ -30,25 +40,21 @@ export function MobileBottomTabBar() {
             <Link
               key={tab.label}
               href={tab.href}
+              onClick={(e) => handleTabClick(e, tab)}
               className={`relative flex flex-col items-center gap-0.5 px-3 py-1 transition ${
-                isActive ? "text-[#1a6b3c]" : "text-gray-400"
+                isActive ? "text-[#15803d]" : "text-gray-400"
               }`}
             >
               <div className="relative">
                 <tab.icon
                   className={`h-5 w-5 ${
-                    isActive ? "text-[#1a6b3c]" : "text-gray-400"
+                    isActive ? "text-[#15803d]" : "text-gray-400"
                   }`}
                 />
-                {tab.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-                    {tab.badge}
-                  </span>
-                )}
               </div>
               <span
                 className={`text-[10px] font-medium ${
-                  isActive ? "text-[#1a6b3c]" : "text-gray-400"
+                  isActive ? "text-[#15803d]" : "text-gray-400"
                 }`}
               >
                 {tab.label}

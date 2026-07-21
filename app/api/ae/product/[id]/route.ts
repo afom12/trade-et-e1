@@ -1,6 +1,18 @@
 import { signApiRequest } from '@/lib/aeURLOld';
 import prisma from '@/lib/prisma';
+import { getCachedResponse, setCachedResponse } from '@/lib/ae-response-cache';
+import { buildMockProductDetail } from '@/lib/ae-mock-catalog';
 import { NextRequest, NextResponse } from 'next/server';
+
+const CACHE_TTL_MS = 60_000; // Product detail pages are stable enough to reuse for a minute.
+
+function mockDetailResponse(id: string) {
+  const numericId = Number(id);
+  const mock = Number.isFinite(numericId) ? buildMockProductDetail(numericId) : null;
+  // `result: null` (not a thrown error) makes the client render its existing
+  // clean "Product not found" state instead of a raw technical error message.
+  return { aliexpress_ds_product_get_response: { result: mock } };
+}
 
 export const GET = async (
   req: NextRequest,
@@ -9,60 +21,67 @@ export const GET = async (
   const { id } = await context.params;
   const API_NAME = 'aliexpress.ds.product.get';
   const TIMESTAMP = Date.now();
+  const cacheKey = `product:${id}`;
 
-  // get access toekn
-  const tokens = await prisma.aeAccessToken.findMany({
-    orderBy: { id: 'desc' },
-    take: 1,
-  });
-
-  const access_token = tokens[0]?.accessToken;
-
-  if (!access_token) {
-    return NextResponse.json({ error: 'Access token not found' }, { status: 404 });
+  const cached = getCachedResponse<Record<string, unknown>>(cacheKey);
+  if (cached) {
+    return NextResponse.json(cached);
   }
 
-  const BASE_URL = `https://api-sg.aliexpress.com/sync?access_token=${access_token}&target_currency=USD&product_id=${id}&target_language=en&ship_to_country=ET&method=${API_NAME}&app_key=${process.env.ALIEXPRESS_APP_KEY}&sign_method=sha256&timestamp=${TIMESTAMP}&sign=`;
+  try {
+    const tokens = await prisma.aeAccessToken.findMany({
+      orderBy: { id: 'desc' },
+      take: 1,
+    });
+    const access_token = tokens[0]?.accessToken;
 
-  const params = {
-    access_token,
-    target_currency: 'USD',
-    target_language: 'en',
-    ship_to_country: 'ET',
-    method: API_NAME,
-    product_id: id,
-    timestamp: TIMESTAMP,
-  };
+    if (!access_token) {
+      console.log("No AliExpress access token found. Returning mock product detail if available.");
+      const payload = mockDetailResponse(id);
+      setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
+      return NextResponse.json(payload);
+    }
 
-  const response = await fetch(BASE_URL + signApiRequest(params), {
-    method: 'GET',
-    cache: 'no-cache',
-  });
+    const BASE_URL = `https://api-sg.aliexpress.com/sync?access_token=${access_token}&target_currency=USD&product_id=${id}&target_language=en&ship_to_country=ET&method=${API_NAME}&app_key=${process.env.ALIEXPRESS_APP_KEY}&sign_method=sha256&timestamp=${TIMESTAMP}&sign=`;
 
-  const data = await response.json();
-  const methodResponse = data.aliexpress_ds_product_get_response;
+    const params = {
+      access_token,
+      target_currency: 'USD',
+      target_language: 'en',
+      ship_to_country: 'ET',
+      method: API_NAME,
+      product_id: id,
+      timestamp: TIMESTAMP,
+    };
 
-  // Check for errors in the top level or within the method response
-  const isError = !response.ok || 
-                  data.error_response || 
-                  (methodResponse && methodResponse.rsp_code && methodResponse.rsp_code !== 200 && methodResponse.rsp_code !== '200');
-
-  if (isError) {
-    console.error('AliExpress API Error:', {
-      status: response.status,
-      data: JSON.stringify(data),
-      id
+    const response = await fetch(BASE_URL + signApiRequest(params), {
+      method: 'GET',
+      cache: 'no-cache',
+      signal: AbortSignal.timeout(6000),
     });
 
-    const errorMsg = data.error_response?.msg || 
-                   methodResponse?.rsp_msg || 
-                   'AliExpress API error occurred';
+    const data = await response.json();
+    const methodResponse = data.aliexpress_ds_product_get_response;
 
-    return NextResponse.json(
-      { error: 'AliExpress API returned an error', details: errorMsg }, 
-      { status: response.status === 200 ? 500 : response.status }
-    );
+    const isError = !response.ok ||
+                    data.error_response ||
+                    (methodResponse && methodResponse.rsp_code && methodResponse.rsp_code !== 200 && methodResponse.rsp_code !== '200') ||
+                    !methodResponse?.result;
+
+    if (isError) {
+      console.warn('AliExpress product detail API returned an error, falling back to mock product detail.', {
+        status: response.status,
+        id,
+      });
+      const payload = mockDetailResponse(id);
+      setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
+      return NextResponse.json(payload);
+    }
+
+    setCachedResponse(cacheKey, data, CACHE_TTL_MS);
+    return NextResponse.json(data);
+  } catch (err) {
+    console.error('Exception fetching product detail, falling back to mock product detail:', err);
+    return NextResponse.json(mockDetailResponse(id));
   }
-
-  return NextResponse.json(data);
 };

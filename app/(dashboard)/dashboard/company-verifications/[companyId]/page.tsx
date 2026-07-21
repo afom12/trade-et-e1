@@ -4,6 +4,7 @@ import { ArrowLeft, Building2, CheckCircle2, FileText, ShieldCheck, Users } from
 import type { ReactNode } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import prisma from "@/lib/prisma";
 import { VerificationStatusActions } from "../_components/verification-status-actions";
 import { DocumentVerificationCheckModal } from "../_components/document-verification-check-modal";
@@ -138,6 +139,14 @@ export default async function CompanyVerificationDetailsPage({ params }: Company
       <header className="border-b border-slate-300/70 bg-gradient-to-r from-white via-slate-50 to-white px-4 py-5 dark:border-white/10 dark:from-[#0f172a] dark:via-[#0e1a32] dark:to-[#0f172a] md:px-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-2">
+            <Breadcrumbs
+              items={[
+                { label: "Admin Dashboard", href: "/dashboard" },
+                { label: "Company Verifications", href: "/dashboard/company-verifications" },
+                { label: company.displayName || company.legalName },
+              ]}
+              className="mb-1"
+            />
             <p className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">Verification Review</p>
             <h1 className="text-3xl font-bold tracking-tight">{company.displayName || company.legalName}</h1>
             <div className="flex flex-wrap items-center gap-2">
