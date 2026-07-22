@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { OLD_TRADETHIOPIA_LISTINGS } from "@/features/marketplaces/data/tradethiopia-listings";
+import { FEATURED_PRODUCTS_DATABASE } from "@/features/marketplaces/data/b2b-products";
+import { B2B_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 import {
   Search,
   Globe,
@@ -36,24 +41,24 @@ import {
   Check,
   Bot,
   Zap,
+  MapPin,
+  Mail,
+  PhoneCall,
+  Briefcase,
+  Grid,
 } from "lucide-react";
-import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
+import { PartnersRow } from "@/features/home/components/partners-row";
+import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES & DATA
    ═══════════════════════════════════════════════════════════════ */
-
-interface FeaturedProduct {
-  id: string;
-  title: string;
-  subtitle: string;
-  category: string;
-  price: string;
-  moq: string;
-  badge?: string;
-  image: string;
-  supplier: string;
-}
 
 interface VerifiedSupplier {
   id: string;
@@ -77,72 +82,6 @@ interface RFQItem {
   status: "Active" | "Quoted" | "Pending";
 }
 
-const FEATURED_PRODUCTS_DATABASE: FeaturedProduct[] = [
-  {
-    id: "b2b-1",
-    title: "Premium Green Coffee Beans (Arabica)",
-    subtitle: "Sidama / Yirgacheffe Grade 1",
-    category: "Agriculture & Food",
-    price: "$2,450 / Ton",
-    moq: "MOQ: 1 Ton",
-    badge: "Hot Deal",
-    image: "/images/spices-bundle.png",
-    supplier: "Cargill Ethiopia",
-  },
-  {
-    id: "b2b-2",
-    title: "Mono Solar Panel 550W",
-    subtitle: "Tier-1 High Efficiency PERC",
-    category: "Machinery & Equipment",
-    price: "$0.28 / Watt",
-    moq: "MOQ: 100 Pieces",
-    image: "/images/solar-water-pump.png",
-    supplier: "Global Solar Tech",
-  },
-  {
-    id: "b2b-3",
-    title: "Agricultural Tractor 4WD 100HP",
-    subtitle: "Heavy Duty Diesel with Implements",
-    category: "Machinery & Equipment",
-    price: "$18,500 / Unit",
-    moq: "MOQ: 1 Unit",
-    badge: "Top Verified",
-    image: "/images/tractor-100hp.png",
-    supplier: "Weifang Heavy Industry",
-  },
-  {
-    id: "b2b-4",
-    title: "Industrial Commercial Flour Mill",
-    subtitle: "High Capacity Grain Grinder 50T/D",
-    category: "Machinery & Equipment",
-    price: "$5,800 / Unit",
-    moq: "MOQ: 1 Unit",
-    image: "/images/rice-milling-machine.png",
-    supplier: "Henan Food Machinery",
-  },
-  {
-    id: "b2b-5",
-    title: "Organic Sesame Seeds (Humera)",
-    subtitle: "99.9% Purity White Sesame",
-    category: "Agriculture & Food",
-    price: "$1,650 / Ton",
-    moq: "MOQ: 5 Tons",
-    badge: "Organic",
-    image: "/images/spices-bundle.png",
-    supplier: "Olam Group",
-  },
-  {
-    id: "b2b-6",
-    title: "Industrial Grade Polymer Resin",
-    subtitle: "HDPE / Polypropylene Granules",
-    category: "Chemicals & Materials",
-    price: "$1,120 / Ton",
-    moq: "MOQ: 2 Tons",
-    image: "/images/spices-bundle.png",
-    supplier: "BASF SE",
-  },
-];
-
 const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
   {
     id: "sup-1",
@@ -150,7 +89,7 @@ const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
     category: "Agriculture & Commodities",
     country: "Ethiopia",
     rating: 4.9,
-    badge: "Verified Manufacturer",
+    badge: "Verified Exporter",
     logoText: "Cargill",
     logoBg: "bg-emerald-800 text-white",
     moq: "1 Ton",
@@ -162,7 +101,7 @@ const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
     category: "Agri-Products & Food Ingredients",
     country: "Singapore",
     rating: 4.9,
-    badge: "Gold Supplier",
+    badge: "Gold Exporter",
     logoText: "Olam",
     logoBg: "bg-emerald-600 text-white",
     moq: "5 Tons",
@@ -170,27 +109,75 @@ const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
   },
   {
     id: "sup-3",
+    name: "Eferata Import & Export PLC",
+    category: "Pulses, Oilseeds & Resins",
+    country: "Ethiopia",
+    rating: 4.9,
+    badge: "Verified Exporter",
+    logoText: "Eferata",
+    logoBg: "bg-teal-800 text-white",
+    moq: "1 Container",
+    responseTime: "< 1 Hour",
+  },
+  {
+    id: "sup-4",
+    name: "Abinet Yemariam Spices & Flour",
+    category: "Spices & Food Processing",
+    country: "Ethiopia",
+    rating: 4.8,
+    badge: "Verified Processor",
+    logoText: "Abinet",
+    logoBg: "bg-amber-800 text-white",
+    moq: "100 kg",
+    responseTime: "< 2 Hours",
+  },
+  {
+    id: "sup-5",
+    name: "Ziway Rose Farms",
+    category: "Fresh Cut Horticulture",
+    country: "Ethiopia",
+    rating: 4.9,
+    badge: "Fresh Producer",
+    logoText: "Ziway",
+    logoBg: "bg-rose-700 text-white",
+    moq: "5,000 Stems",
+    responseTime: "< 1 Hour",
+  },
+  {
+    id: "sup-6",
+    name: "Derba Midroc Cement PLC",
+    category: "Construction & Building Materials",
+    country: "Ethiopia",
+    rating: 4.8,
+    badge: "Bulk Manufacturer",
+    logoText: "Derba",
+    logoBg: "bg-slate-800 text-white",
+    moq: "50 Tons",
+    responseTime: "< 4 Hours",
+  },
+  {
+    id: "sup-7",
     name: "BASF SE Chemical Corp.",
     category: "Chemicals & Raw Materials",
     country: "Germany",
     rating: 4.8,
-    badge: "Verified Global Supplier",
+    badge: "Global Supplier",
     logoText: "BASF",
     logoBg: "bg-blue-900 text-white",
     moq: "500 Kg",
     responseTime: "< 3 Hours",
   },
   {
-    id: "sup-4",
-    name: "Alibaba Global Sourcing",
-    category: "Multi-Industry Wholesale",
+    id: "sup-8",
+    name: "Weifang Heavy Industry Co.",
+    category: "Machinery & Agricultural Equipment",
     country: "China",
     rating: 4.8,
-    badge: "Verified Platform",
-    logoText: "Alibaba",
-    logoBg: "bg-orange-500 text-white",
-    moq: "1 Piece",
-    responseTime: "< 30 Mins",
+    badge: "Top Machinery OEM",
+    logoText: "Weifang",
+    logoBg: "bg-red-800 text-white",
+    moq: "1 Unit",
+    responseTime: "< 2 Hours",
   },
 ];
 
@@ -229,25 +216,61 @@ const INITIAL_RFQS: RFQItem[] = [
   },
 ];
 
-const BRAND_PARTNERS = [
-  "Cargill",
-  "Olam",
-  "BASF",
-  "Nestlé",
-  "Unilever",
-  "ADM",
-  "LouisDreyfus",
-  "Syngenta",
-  "Wilmar",
-  "COFCO",
+const GLOBAL_PARTNER_LOGOS = [
+  { name: "Siemens", logo: "/Partners/p1.png" },
+  { name: "Samsung", logo: "/Partners/p2.png" },
+  { name: "Cargill", logo: "/Partners/p3.png" },
+  { name: "BASF", logo: "/Partners/p4.png" },
+  { name: "Alibaba", logo: "/Partners/p5.png" },
+  { name: "ArcelorMittal", logo: "/Partners/p6.png" },
+  { name: "Nestlé", logo: "/Partners/p7.png" },
+  { name: "Unilever", logo: "/Partners/p8.png" },
+  { name: "DHL Logistics", logo: "/Partners/p9.png" },
+  { name: "Toyota Tsusho", logo: "/Partners/p10.png" },
+  { name: "Maersk Line", logo: "/Partners/p11.png" },
+  { name: "Schneider Electric", logo: "/Partners/p12.png" },
 ];
 
-export default function EnhancedB2BMarketplacePage() {
+export default function EnhancedB2BMarketplacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const resolvedParams = React.use(searchParams);
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: session } = authClient.useSession();
+
+  const requireAuth = () => {
+    if (!session?.user) {
+      router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`);
+      return false;
+    }
+    return true;
+  };
+
   // State variables
   const [searchQuery, setSearchQuery] = useState("");
   const [searchType, setSearchType] = useState<"Products" | "Suppliers" | "Companies" | "RFQs">("Products");
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>(resolvedParams.category || "All");
+  const [selectedRegion, setSelectedRegion] = useState<string>("All Regions");
+  const [trackedCategoryParam, setTrackedCategoryParam] = useState(resolvedParams.category);
+
+  if (resolvedParams.category !== trackedCategoryParam) {
+    setTrackedCategoryParam(resolvedParams.category);
+    setSelectedCategory(resolvedParams.category || "All");
+  }
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [showAllProducts, setShowAllProducts] = useState(false);
+  const [rfqSidebarCollapsed, setRfqSidebarCollapsed] = useState(false);
+  const oldListingsScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollOldListings = (direction: "left" | "right") => {
+    if (oldListingsScrollRef.current) {
+      const amount = direction === "left" ? -340 : 340;
+      oldListingsScrollRef.current.scrollBy({ left: amount, behavior: "smooth" });
+    }
+  };
   
   // Modals & Interactive States
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
@@ -261,6 +284,7 @@ export default function EnhancedB2BMarketplacePage() {
   const [aiResults, setAiResults] = useState<VerifiedSupplier[] | null>(null);
   
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
+  const [mobileCatSheetOpen, setMobileCatSheetOpen] = useState(false);
   const [rfqList, setRfqList] = useState<RFQItem[]>(INITIAL_RFQS);
   const [rfqSuccess, setRfqSuccess] = useState(false);
   const [supplierMsgSuccess, setSupplierMsgSuccess] = useState(false);
@@ -271,16 +295,62 @@ export default function EnhancedB2BMarketplacePage() {
     online: 1892,
   });
 
-  // Filter products dynamically based on search & category
-  const filteredProducts = FEATURED_PRODUCTS_DATABASE.filter((product) => {
+  // Unified B2B Products List (Combining real TradeEthiopia listings & Verified Wholesale Offers)
+  const UNIFIED_B2B_PRODUCTS = [
+    ...OLD_TRADETHIOPIA_LISTINGS.map((item) => ({
+      id: String(item.id),
+      title: item.productName,
+      subtitle: item.quality,
+      category: item.category || "Agriculture & Food",
+      price: "Inquire Bulk Price",
+      moq: item.quantity,
+      image: item.image,
+      supplier: item.email.split("@")[0] || "Ethiopian Supplier",
+      location: item.location || "Ethiopia",
+      country: "Ethiopia",
+      badge: "Approved",
+      badgeColor: "bg-emerald-700 text-white",
+      detailUrl: `/marketplace/b2b/product/${item.id}`,
+    })),
+    ...FEATURED_PRODUCTS_DATABASE.map((item) => ({
+      id: item.id,
+      title: item.title,
+      subtitle: item.subtitle,
+      category: item.category,
+      price: item.price,
+      moq: item.moq,
+      image: item.image,
+      supplier: item.supplier,
+      location: item.category === "Machinery & Equipment" ? "Germany / China" : "Ethiopia",
+      country: item.supplier.includes("Germany") ? "Germany" : item.supplier.includes("China") ? "China" : "Ethiopia",
+      badge: item.badge || "Verified",
+      badgeColor: "bg-[#0d9488] text-white",
+      detailUrl: `/marketplace/b2b/product/${item.id}`,
+    })),
+  ];
+
+  // Filter real verified Ethiopian export listings dynamically based on search & category
+  const filteredProducts = UNIFIED_B2B_PRODUCTS.filter((item) => {
     const matchesCategory =
-      selectedCategory === "All" || product.category === selectedCategory;
+      selectedCategory === "All" || item.category === selectedCategory;
+    
+    let matchesRegion = true;
+    if (selectedRegion === "Ethiopia") {
+      matchesRegion = item.location.includes("Ethiopia") || item.country === "Ethiopia";
+    } else if (selectedRegion === "Europe") {
+      matchesRegion = item.location.includes("Germany") || item.country === "Germany";
+    } else if (selectedRegion === "Asia Sourcing") {
+      matchesRegion = item.location.includes("China") || item.country === "China";
+    }
+
     const matchesSearch =
       !searchQuery.trim() ||
-      product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.supplier.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.location.toLowerCase().includes(searchQuery.toLowerCase());
+
+    return matchesCategory && matchesRegion && matchesSearch;
   });
 
   const toggleWishlist = (id: string, e: React.MouseEvent) => {
@@ -288,7 +358,13 @@ export default function EnhancedB2BMarketplacePage() {
     setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const openRfqModal = () => {
+    if (!requireAuth()) return;
+    setRfqModalOpen(true);
+  };
+
   const openRfqModalWithProduct = (productTitle: string, moqText: string) => {
+    if (!requireAuth()) return;
     setRfqPrepopulate({ title: productTitle, quantity: moqText });
     setRfqModalOpen(true);
   };
@@ -344,27 +420,246 @@ export default function EnhancedB2BMarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] pb-20 md:pb-12">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
+
+      {/* ═══════════════════════════════════════════════════════════
+          MOBILE APPLICATION B2B VIEW (ONLY DISPLAYED ON MOBILE SCREENS)
+          ═══════════════════════════════════════════════════════════ */}
+      <div className="block md:hidden bg-[#f4f6f8] text-slate-900 pb-24 space-y-6">
+
+        {/* 1. MOBILE HERO BANNER */}
+        <section className="relative w-full bg-[#0c244b] text-white pt-6 pb-8 px-4 rounded-b-[2.5rem] shadow-xl overflow-hidden">
+          <div className="absolute inset-0 opacity-40 pointer-events-none">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/b2b-hero-banner.png" alt="Hero" className="h-full w-full object-cover" />
+          </div>
+
+          <div className="relative z-10 space-y-4">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/20 text-[#2dd4bf] text-[10px] font-black border border-teal-400/30 uppercase tracking-wider">
+              <span>🏷️ GLOBAL B2B TRADE PLATFORM</span>
+            </div>
+
+            <h1 className="text-2xl font-black text-white leading-tight">
+              Trade Globally.<br />
+              <span className="text-[#2dd4bf]">Grow Boundlessly.</span>
+            </h1>
+
+            <p className="text-xs text-slate-300 font-medium leading-relaxed">
+              Connect with verified suppliers, quality products & reliable buyers from 200+ countries.
+            </p>
+
+            {/* Floating Search Pill */}
+            <div className="p-1.5 rounded-2xl bg-white shadow-2xl border border-slate-200 flex items-center gap-2 text-slate-900 mt-2">
+              <div className="flex-1 flex items-center gap-2 px-2.5">
+                <Search className="h-4 w-4 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products, suppliers, companies..."
+                  className="w-full py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none font-medium"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push(`/marketplace/b2b/products?q=${encodeURIComponent(searchQuery)}`)}
+                className="h-9 w-9 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white flex items-center justify-center shadow-md shrink-0 active:scale-95"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. QUICK ACTION PILLS (5 Icon Buttons) */}
+        <section className="px-4">
+          <div className="grid grid-cols-5 gap-2">
+            {[
+              { label: "Products", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]", bg: "bg-teal-50 border-teal-200" },
+              { label: "Suppliers", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600", bg: "bg-blue-50 border-blue-200" },
+              { label: "RFQ", action: openRfqModal, icon: FileText, color: "text-amber-600", bg: "bg-amber-50 border-amber-200" },
+              { label: "Services", href: "#b2b-services", icon: Briefcase, color: "text-purple-600", bg: "bg-purple-50 border-purple-200" },
+              { label: "Categories", action: () => setMobileCatSheetOpen(true), icon: Grid, color: "text-indigo-600", bg: "bg-indigo-50 border-indigo-200" },
+            ].map((item, idx) => (
+              item.href ? (
+                <Link
+                  key={idx}
+                  href={item.href}
+                  className="flex flex-col items-center justify-center p-2 rounded-2xl bg-white border border-slate-200/80 shadow-2xs text-center space-y-1.5 active:scale-95 transition"
+                >
+                  <div className={`h-10 w-10 rounded-xl ${item.bg} border flex items-center justify-center ${item.color}`}>
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-[9.5px] font-extrabold text-slate-700">{item.label}</span>
+                </Link>
+              ) : (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={item.action}
+                  className="flex flex-col items-center justify-center p-2 rounded-2xl bg-white border border-slate-200/80 shadow-2xs text-center space-y-1.5 active:scale-95 transition"
+                >
+                  <div className={`h-10 w-10 rounded-xl ${item.bg} border flex items-center justify-center ${item.color}`}>
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-[9.5px] font-extrabold text-slate-700">{item.label}</span>
+                </button>
+              )
+            ))}
+          </div>
+        </section>
+
+        {/* 3. KEY STAT METRICS STRIP */}
+        <section className="px-4">
+          <div className="flex items-center justify-around py-3 px-2 rounded-2xl bg-white border border-slate-200/80 shadow-2xs text-center">
+            <div>
+              <Globe className="w-4 h-4 text-blue-600 mx-auto mb-0.5" />
+              <div className="text-xs font-black text-slate-900">200+</div>
+              <div className="text-[8px] text-slate-400 font-bold">Countries</div>
+            </div>
+            <div className="h-5 w-[1px] bg-slate-200" />
+            <div>
+              <Building2 className="w-4 h-4 text-slate-700 mx-auto mb-0.5" />
+              <div className="text-xs font-black text-slate-900">2M+</div>
+              <div className="text-[8px] text-slate-400 font-bold">Companies</div>
+            </div>
+            <div className="h-5 w-[1px] bg-slate-200" />
+            <div>
+              <Package className="w-4 h-4 text-[#0d9488] mx-auto mb-0.5" />
+              <div className="text-xs font-black text-slate-900">20M+</div>
+              <div className="text-[8px] text-slate-400 font-bold">Products</div>
+            </div>
+            <div className="h-5 w-[1px] bg-slate-200" />
+            <div>
+              <ShieldCheck className="w-4 h-4 text-emerald-600 mx-auto mb-0.5" />
+              <div className="text-xs font-black text-slate-900">$10B+</div>
+              <div className="text-[8px] text-slate-400 font-bold">Trade Value</div>
+            </div>
+            <div className="h-5 w-[1px] bg-slate-200" />
+            <div>
+              <CheckCircle2 className="w-4 h-4 text-[#0d9488] mx-auto mb-0.5" />
+              <div className="text-xs font-black text-slate-900">98%</div>
+              <div className="text-[8px] text-slate-400 font-bold">Satisfaction</div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. TOP CATEGORIES SECTION */}
+        <section id="top-categories" className="space-y-3">
+          <div className="flex items-center justify-between px-4">
+            <h2 className="text-sm font-black text-slate-900">Shop by Category</h2>
+            <button
+              type="button"
+              onClick={() => setSelectedCategory("All")}
+              className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5"
+            >
+              <span>Reset</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+
+          <div className="flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+            {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
+              const count = UNIFIED_B2B_PRODUCTS.filter((p) => p.category === cat.id).length;
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(isSelected ? "All" : cat.id);
+                    document.getElementById("featured-products")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className={`flex w-[92px] flex-shrink-0 flex-col items-center gap-2 rounded-2xl border p-3 text-center transition active:scale-95 ${
+                    isSelected
+                      ? "bg-[#0d9488] border-[#0d9488] shadow-md"
+                      : "bg-white border-slate-200/80 shadow-2xs hover:border-teal-300"
+                  }`}
+                >
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${isSelected ? "bg-white/20 text-white" : "bg-teal-50 text-[#0d9488]"}`}>
+                    <cat.icon className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <p className={`text-[10px] font-extrabold leading-tight ${isSelected ? "text-white" : "text-slate-800"}`}>{cat.label}</p>
+                    <p className={`text-[8.5px] font-bold mt-0.5 ${isSelected ? "text-white/70" : "text-slate-400"}`}>{count} listing{count === 1 ? "" : "s"}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. FEATURED PRODUCTS SECTION */}
+        <section id="featured-products" className="px-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-black text-slate-900">Featured Products</h2>
+            <Link href="/marketplace/b2b/products" className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5">
+              <span>View all</span>
+              <ArrowRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {UNIFIED_B2B_PRODUCTS.slice(0, 4).map((item) => (
+              <Link
+                key={item.id}
+                href={item.detailUrl}
+                className="group relative flex flex-col justify-between rounded-2xl bg-white p-2.5 border border-slate-200/80 shadow-2xs active:scale-95 transition space-y-2"
+              >
+                <div className="relative w-full h-32 rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.image} alt={item.title} className="h-full w-full object-cover group-hover:scale-105 transition" />
+                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-emerald-700 text-white text-[8.5px] font-black">
+                    Hot
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => toggleWishlist(item.id, e)}
+                    className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-slate-400"
+                  >
+                    <Heart className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="space-y-0.5">
+                  <h3 className="text-xs font-extrabold text-slate-900 truncate">{item.title}</h3>
+                  <p className="text-[10px] text-slate-500 font-medium truncate">{item.location}</p>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-xs font-black text-[#0d9488]">{item.price}</span>
+                    <span className="text-[9px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">{item.moq}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+      </div>
+
+      {/* ═══════════════════════════════════════════════════════════
+          DESKTOP VIEW (ONLY DISPLAYED ON DESKTOP SCREENS)
+          ═══════════════════════════════════════════════════════════ */}
+      <div className="hidden md:block">
 
       {/* ═══════════════════════════════════════════════════════════
           HERO SECTION: FULL-WIDTH EDGE-TO-EDGE (Interactive Scope & Search)
           ═══════════════════════════════════════════════════════════ */}
       <section className="relative w-full overflow-hidden bg-slate-950 text-white min-h-[460px] flex items-center py-10 px-4 sm:px-6 lg:px-12 border-b border-slate-800 shadow-xl">
         
-        {/* Background Graphic & Gradient Overlays */}
+        {/* Background Graphic & Soft Fade Gradient Overlays */}
         <div className="absolute inset-0 z-0">
           <Image
             src="/images/b2b-hero-banner.png"
             alt="Global B2B Digital Trade Network"
             fill
-            className="object-cover opacity-90 object-right lg:object-center"
+            className="object-cover opacity-100 object-right lg:object-center"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/85 to-transparent z-10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/30 z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/75 via-45% to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent z-10" />
         </div>
 
-        <div className="mx-auto w-full max-w-7xl relative z-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="mx-auto w-full max-w-[1600px] relative z-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
           {/* Left Column: Tag, Main Headline, Live Search Input & Popular Tags */}
           <div className="lg:col-span-8 space-y-6 max-w-2xl">
@@ -408,20 +703,75 @@ export default function EnhancedB2BMarketplacePage() {
                 )}
               </div>
 
-              {/* Scope Dropdown */}
-              <div className="hidden sm:flex items-center border-l border-slate-200 px-3 text-xs font-bold text-slate-600 gap-1.5 cursor-pointer relative">
-                <select
-                  value={searchType}
-                  onChange={(e) => setSearchType(e.target.value as any)}
-                  className="bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer pr-4 appearance-none"
-                >
-                  <option value="Products">Products</option>
-                  <option value="Suppliers">Suppliers</option>
-                  <option value="Companies">Companies</option>
-                  <option value="RFQs">RFQs</option>
-                </select>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400 pointer-events-none absolute right-2" />
-              </div>
+              {/* Custom Dropdown Menu for Scope Selection */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="hidden sm:flex items-center gap-1.5 border-l border-slate-200 pl-3 pr-2.5 py-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition cursor-pointer"
+                  >
+                    {searchType === "Products" && <Package className="h-3.5 w-3.5 text-[#0d9488]" />}
+                    {searchType === "Suppliers" && <UserCheck className="h-3.5 w-3.5 text-blue-600" />}
+                    {searchType === "Companies" && <Building2 className="h-3.5 w-3.5 text-amber-600" />}
+                    {searchType === "RFQs" && <FileText className="h-3.5 w-3.5 text-purple-600" />}
+                    <span>{searchType}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44 rounded-2xl p-1.5 bg-white border border-slate-200 shadow-xl space-y-0.5 z-50">
+                  <DropdownMenuItem
+                    onClick={() => setSearchType("Products")}
+                    className={`cursor-pointer rounded-xl px-3 py-2 text-xs font-bold transition flex items-center justify-between ${
+                      searchType === "Products" ? "bg-teal-50 text-[#0d9488]" : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Package className="h-3.5 w-3.5 text-[#0d9488]" />
+                      <span>Products</span>
+                    </div>
+                    {searchType === "Products" && <Check className="h-3.5 w-3.5 text-[#0d9488]" />}
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    onClick={() => setSearchType("Suppliers")}
+                    className={`cursor-pointer rounded-xl px-3 py-2 text-xs font-bold transition flex items-center justify-between ${
+                      searchType === "Suppliers" ? "bg-blue-50 text-blue-700" : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="h-3.5 w-3.5 text-blue-600" />
+                      <span>Suppliers</span>
+                    </div>
+                    {searchType === "Suppliers" && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    onClick={() => setSearchType("Companies")}
+                    className={`cursor-pointer rounded-xl px-3 py-2 text-xs font-bold transition flex items-center justify-between ${
+                      searchType === "Companies" ? "bg-amber-50 text-amber-700" : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Building2 className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Companies</span>
+                    </div>
+                    {searchType === "Companies" && <Check className="h-3.5 w-3.5 text-amber-600" />}
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    onClick={() => setSearchType("RFQs")}
+                    className={`cursor-pointer rounded-xl px-3 py-2 text-xs font-bold transition flex items-center justify-between ${
+                      searchType === "RFQs" ? "bg-purple-50 text-purple-700" : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-3.5 w-3.5 text-purple-600" />
+                      <span>RFQs</span>
+                    </div>
+                    {searchType === "RFQs" && <Check className="h-3.5 w-3.5 text-purple-600" />}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <button
                 type="button"
@@ -528,7 +878,7 @@ export default function EnhancedB2BMarketplacePage() {
               <div className="pt-2.5 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setRfqModalOpen(true)}
+                  onClick={openRfqModal}
                   className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center gap-1.5"
                 >
                   <Send className="h-3.5 w-3.5 text-[#2dd4bf]" /> Post Instant RFQ
@@ -544,82 +894,74 @@ export default function EnhancedB2BMarketplacePage() {
       {/* ═══════════════════════════════════════════════════════════
           MAIN CONTENT CONSTRAINED TO MAX-W-7XL
           ═══════════════════════════════════════════════════════════ */}
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8 mt-8">
-
-        {/* ═══════════════════════════════════════════════════════════
-            B2B TRUST & SERVICES RIBBON (6-COLUMN GLASS CARDS)
-            ═══════════════════════════════════════════════════════════ */}
-        <section id="b2b-services" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* ═══════════════════════════════════════════════════════════
+          B2B TRUST & SERVICES RIBBON (FULL-WIDTH EDGE-TO-EDGE BAR MATCHING AFRICA MARKETPLACE STYLE)
+          ═══════════════════════════════════════════════════════════ */}
+      <section id="b2b-services" className="w-full bg-[#f2f6f4] border-b border-slate-200/90 py-3.5 px-4 sm:px-6 lg:px-12">
+        <div className="mx-auto w-full max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-6">
           
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center gap-3 hover:border-emerald-300 transition">
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
-              <ShieldCheck className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <UserCheck className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-900">Trade Assurance</div>
-              <div className="text-[10px] text-slate-500">100% payment protection</div>
+              <h5 className="text-xs font-extrabold text-slate-900 leading-tight">Verified Businesses</h5>
+              <p className="text-[10px] text-slate-500 font-medium">Trusted & verified sellers across Africa & Global</p>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center gap-3 hover:border-teal-300 transition">
-            <div className="h-10 w-10 rounded-xl bg-teal-50 text-[#0d9488] flex items-center justify-center flex-shrink-0">
-              <UserCheck className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <Lock className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-900">Verified Suppliers</div>
-              <div className="text-[10px] text-slate-500">Strict verification process</div>
+              <h5 className="text-xs font-extrabold text-slate-900 leading-tight">Secure Payments</h5>
+              <p className="text-[10px] text-slate-500 font-medium">Safe & encrypted transactions</p>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center gap-3 hover:border-amber-300 transition">
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-              <Lock className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <Truck className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-900">Secure Payments</div>
-              <div className="text-[10px] text-slate-500">Escrow & safe transactions</div>
+              <h5 className="text-xs font-extrabold text-slate-900 leading-tight">Fast Shipping</h5>
+              <p className="text-[10px] text-slate-500 font-medium">Reliable delivery across 200+ countries</p>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center gap-3 hover:border-blue-300 transition">
-            <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
-              <Truck className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <ShieldCheck className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-900">Global Logistics</div>
-              <div className="text-[10px] text-slate-500">Worldwide shipping</div>
+              <div className="text-xs font-extrabold text-slate-900 leading-tight">Trade Assurance</div>
+              <div className="text-[10px] text-slate-500 font-medium">Protection for buyers and sellers</div>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center gap-3 hover:border-purple-300 transition">
-            <div className="h-10 w-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
-              <Headphones className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center flex-shrink-0">
+              <Headphones className="h-4.5 w-4.5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-900">24/7 Support</div>
-              <div className="text-[10px] text-slate-500">Always here to help</div>
+              <h5 className="text-xs font-extrabold text-slate-900 leading-tight">24/7 Support</h5>
+              <p className="text-[10px] text-slate-500 font-medium">We&apos;re here to help you grow</p>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center gap-3 hover:border-cyan-300 transition">
-            <div className="h-10 w-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center flex-shrink-0">
-              <RotateCcw className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-xs font-bold text-slate-900">Easy Returns</div>
-              <div className="text-[10px] text-slate-500">Hassle-free returns</div>
-            </div>
-          </div>
+        </div>
+      </section>
 
-        </section>
+      <main className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12 space-y-8 mt-8">
 
         {/* ═══════════════════════════════════════════════════════════
             MAIN 4-COLUMN B2B SOURCING GRID SECTION
             ═══════════════════════════════════════════════════════════ */}
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
 
-          {/* COLUMN 1: TOP CATEGORIES FILTER (3 Cols on Desktop) */}
-          <div id="top-categories" className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
+          {/* COLUMN 1: TOP CATEGORIES FILTER (3 Cols - Sticky / Fixed on Scroll) */}
+          <div id="top-categories" className="lg:col-span-3 sticky top-[112px] self-start space-y-4 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs z-30">
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="text-sm font-bold text-slate-900">Top Categories</h3>
@@ -634,32 +976,26 @@ export default function EnhancedB2BMarketplacePage() {
                 </button>
               </div>
 
-              <div className="space-y-2.5 pt-3">
-                {[
-                  { name: "Agriculture & Food", count: "1.2M+ Products", icon: Sprout, color: "bg-emerald-50 text-emerald-600" },
-                  { name: "Machinery & Equipment", count: "875K+ Products", icon: Settings, color: "bg-blue-50 text-blue-600" },
-                  { name: "Chemicals & Materials", count: "650K+ Products", icon: FlaskConical, color: "bg-purple-50 text-purple-600" },
-                  { name: "Textile & Apparel", count: "420K+ Products", icon: Shirt, color: "bg-amber-50 text-amber-600" },
-                  { name: "Construction & Building", count: "310K+ Products", icon: Building, color: "bg-orange-50 text-orange-600" },
-                ].map((cat) => {
-                  const IconComponent = cat.icon;
-                  const isSelected = selectedCategory === cat.name;
+              <div className="space-y-2 pt-3 max-h-[420px] overflow-y-auto pr-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+                {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
+                  const count = UNIFIED_B2B_PRODUCTS.filter((p) => p.category === cat.id).length;
+                  const isSelected = selectedCategory === cat.id;
                   return (
                     <div
-                      key={cat.name}
-                      onClick={() => setSelectedCategory(isSelected ? "All" : cat.name)}
+                      key={cat.id}
+                      onClick={() => setSelectedCategory(isSelected ? "All" : cat.id)}
                       className={`flex items-center gap-3 p-2.5 rounded-2xl transition cursor-pointer border ${
                         isSelected
                           ? "bg-teal-50/80 border-teal-300 shadow-2xs"
                           : "bg-white border-transparent hover:bg-slate-50"
                       }`}
                     >
-                      <div className={`h-9 w-9 rounded-xl ${cat.color} flex items-center justify-center flex-shrink-0`}>
-                        <IconComponent className="h-4.5 w-4.5" />
+                      <div className="h-9 w-9 rounded-xl bg-teal-50 text-[#0d9488] flex items-center justify-center flex-shrink-0">
+                        <cat.icon className="h-4.5 w-4.5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">{cat.name}</div>
-                        <div className="text-[10px] text-slate-400 font-medium">{cat.count}</div>
+                        <div className="text-xs font-bold text-slate-900 truncate">{cat.label}</div>
+                        <div className="text-[10px] text-slate-400 font-medium">{count} listing{count === 1 ? "" : "s"}</div>
                       </div>
                       {isSelected && <Check className="h-4 w-4 text-[#0d9488] flex-shrink-0" />}
                     </div>
@@ -681,54 +1017,85 @@ export default function EnhancedB2BMarketplacePage() {
             </button>
           </div>
 
-          {/* COLUMN 2: FEATURED PRODUCTS CAROUSEL & DIRECT LINKS (4 Cols on Desktop) */}
-          <div id="featured-products" className="lg:col-span-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Featured Products</h3>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCarouselIndex((prev) => (prev > 0 ? prev - 1 : 0))}
-                  disabled={carouselIndex === 0}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCarouselIndex((prev) => (prev + 2 < filteredProducts.length ? prev + 1 : prev))}
-                  disabled={carouselIndex + 2 >= filteredProducts.length}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-                <Link href="#featured-products" className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5 ml-1">
-                  View all <ArrowRight className="h-3 w-3" />
-                </Link>
+          {/* COLUMN 2: FEATURED PRODUCTS GRID (6 Cols standard, expands to 9 Cols when RFQ sidebar is collapsed) */}
+          <div id="featured-products" className={`${rfqSidebarCollapsed ? "lg:col-span-9" : "lg:col-span-6"} space-y-4 transition-all duration-300`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">Featured Products</h3>
+                  <span className="px-2 py-0.5 rounded-md bg-teal-50 text-[#0d9488] border border-teal-200 text-[10px] font-extrabold">
+                    {filteredProducts.length} Verified
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 font-medium mt-0.5">Direct offers from verified Ethiopian exporters — request a quote instantly</p>
+              </div>
+
+              {/* Single-Row Flag/Region Logo Only Filters (No Text Labels) */}
+              <div className="flex items-center gap-1.5 flex-nowrap">
+                {rfqSidebarCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setRfqSidebarCollapsed(false)}
+                    className="h-7 px-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0d9488] text-[10.5px] font-bold transition flex items-center gap-1 shadow-2xs active:scale-95 mr-1"
+                    title="Show RFQs Sidebar"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">RFQs</span>
+                  </button>
+                )}
+                {[
+                  { name: "All Regions", flag: "🌐" },
+                  { name: "Ethiopia", flag: "🇪🇹" },
+                  { name: "East Africa", flag: "🌍" },
+                  { name: "Asia Sourcing", flag: "🇨🇳" },
+                  { name: "Europe", flag: "🇪🇺" },
+                  { name: "Americas", flag: "🇺🇸" },
+                  { name: "Middle East", flag: "🇦🇪" },
+                ].map((reg) => (
+                  <button
+                    key={reg.name}
+                    type="button"
+                    onClick={() => setSelectedRegion(reg.name)}
+                    title={reg.name}
+                    className={`h-7.5 w-7.5 rounded-xl text-xs font-bold transition flex items-center justify-center border active:scale-95 ${
+                      selectedRegion === reg.name
+                        ? "bg-[#0d9488] text-white border-[#0d9488] shadow-2xs scale-105"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span>{reg.flag}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Grid displaying sliced filtered products */}
-            <div className="grid grid-cols-2 gap-3">
-              {filteredProducts.slice(carouselIndex, carouselIndex + 4).map((prod) => {
-                const isFav = !!wishlist[prod.id];
+            {/* Dynamic Verified Listings Grid (3 cols standard, 4 cols when RFQ sidebar is collapsed) */}
+            <div className={`grid grid-cols-1 sm:grid-cols-2 ${rfqSidebarCollapsed ? "xl:grid-cols-4" : "xl:grid-cols-3"} gap-4`}>
+              {(showAllProducts ? filteredProducts : filteredProducts.slice(carouselIndex, carouselIndex + 6)).map((item) => {
+                const isFav = !!wishlist[item.id];
                 return (
                   <div
-                    key={prod.id}
-                    className="group relative flex flex-col justify-between rounded-2xl bg-white p-3 border border-slate-200/80 shadow-2xs hover:shadow-md transition"
+                    key={item.id}
+                    className="group relative flex flex-col justify-between rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-2xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                   >
-                    <Link href={`/marketplace/b2b/product/${prod.id}`} className="block">
-                      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50 mb-2">
-                        <Image src={prod.image} alt={prod.title} fill className="object-cover group-hover:scale-105 transition duration-300" />
-                        {prod.badge && (
-                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#0d9488] text-white text-[9px] font-bold">
-                            {prod.badge}
-                          </span>
-                        )}
+                    <Link href={item.detailUrl} className="block space-y-2">
+                      <div className="relative w-full h-38 sm:h-42 rounded-xl overflow-hidden bg-slate-50 border border-slate-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = "/images/spices-bundle.png";
+                          }}
+                        />
+                        <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-black flex items-center gap-1 shadow-sm ${item.badgeColor}`}>
+                          <ShieldCheck className="h-2.5 w-2.5" /> {item.badge}
+                        </span>
                         <button
                           type="button"
-                          onClick={(e) => toggleWishlist(prod.id, e)}
-                          className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/80 backdrop-blur-xs transition ${
+                          onClick={(e) => toggleWishlist(item.id, e)}
+                          className={`absolute top-2 right-2 flex h-6.5 w-6.5 items-center justify-center rounded-full bg-white/85 backdrop-blur-xs transition shadow-2xs ${
                             isFav ? "text-rose-500 fill-rose-500" : "text-slate-400 hover:text-slate-700"
                           }`}
                         >
@@ -737,121 +1104,394 @@ export default function EnhancedB2BMarketplacePage() {
                       </div>
 
                       <div className="space-y-1">
-                        <h4 className="text-xs font-bold text-slate-900 line-clamp-1 leading-tight group-hover:text-[#0d9488] transition">
-                          {prod.title}
+                        <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                          <span className="text-emerald-700 font-extrabold bg-emerald-50 px-1.5 py-0.5 rounded-md">{item.category}</span>
+                          <span className="truncate">📍 {item.location}</span>
+                        </div>
+
+                        <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-1 leading-tight group-hover:text-emerald-700 transition">
+                          {item.title}
                         </h4>
-                        <p className="text-[10px] text-slate-400 font-medium">{prod.subtitle}</p>
-                        <div className="text-xs font-extrabold text-slate-900 pt-0.5">{prod.price}</div>
-                        <div className="text-[9.5px] font-medium text-slate-500">{prod.moq}</div>
+                        <p className="text-[10px] text-slate-500 font-medium line-clamp-1">{item.subtitle}</p>
+
+                        <div className="flex items-center justify-between pt-1 text-xs">
+                          <span className="font-extrabold text-emerald-700">{item.price}</span>
+                          <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">{item.moq}</span>
+                        </div>
                       </div>
                     </Link>
 
-                    <button
-                      type="button"
-                      onClick={() => openRfqModalWithProduct(prod.title, prod.moq)}
-                      className="mt-2.5 w-full py-1.5 rounded-lg bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[10.5px] font-bold transition flex items-center justify-center gap-1"
-                    >
-                      <Send className="h-3 w-3" /> Get Quote
-                    </button>
+                    {/* Dual Action Buttons */}
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2">
+                      <Link
+                        href={item.detailUrl}
+                        className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs"
+                      >
+                        <span>View Detail</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => openRfqModalWithProduct(item.title, item.moq)}
+                        className="w-full py-2 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-teal-200/80 active:scale-95"
+                      >
+                        <Send className="h-3 w-3" />
+                        <span>Quote</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}
             </div>
-          </div>
 
-          {/* COLUMN 3: VERIFIED SUPPLIERS DIRECT INQUIRY (3 Cols on Desktop) */}
-          <div id="verified-suppliers" className="lg:col-span-3 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900">Verified Suppliers</h3>
-              <Link href="#verified-suppliers" className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5">
-                View all <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-
-            <div className="space-y-3.5">
-              {VERIFIED_SUPPLIERS_DATABASE.map((sup) => (
-                <div
-                  key={sup.id}
-                  onClick={() => {
-                    setSelectedSupplier(sup);
-                    setSupplierModalOpen(true);
-                  }}
-                  className="flex items-center gap-3 p-2 rounded-2xl border border-slate-100 hover:border-teal-300 hover:bg-slate-50 transition cursor-pointer group"
-                >
-                  <div className={`h-10 w-10 rounded-xl ${sup.logoBg} flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-2xs`}>
-                    {sup.logoText}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs font-bold text-slate-900 truncate group-hover:text-[#0d9488] transition">
-                        {sup.name}
-                      </span>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-blue-500 flex-shrink-0" />
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
-                      <span>{sup.country}</span>
-                      <span>•</span>
-                      <span className="text-amber-500 font-bold">⭐ {sup.rating}</span>
-                      <span>•</span>
-                      <span className="text-emerald-600 font-semibold">{sup.responseTime}</span>
-                    </div>
-                  </div>
+            {filteredProducts.length === 0 && (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-14 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-[#0d9488]">
+                  <Package className="h-7 w-7" />
                 </div>
-              ))}
+                <div>
+                  <p className="text-sm font-extrabold text-slate-900">No listings in this category yet</p>
+                  <p className="mt-1 text-xs font-medium text-slate-500 max-w-xs">
+                    New verified suppliers are added regularly — try another category or check back soon.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory("All")}
+                  className="mt-1 px-4 py-2 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold shadow-sm transition"
+                >
+                  Browse All Categories
+                </button>
+              </div>
+            )}
+
+            {/* Bottom Pagination & Grid Expansion Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAllProducts((prev) => !prev)}
+                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs shadow-2xs transition active:scale-95 inline-flex items-center gap-1.5"
+              >
+                <span>{showAllProducts ? "Show Page Views" : `View All ${filteredProducts.length} Products`}</span>
+                <ChevronRight className={`h-4 w-4 transition-transform ${showAllProducts ? "-rotate-90" : "rotate-90"}`} />
+              </button>
+
+              {!showAllProducts && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCarouselIndex((prev) => (prev > 0 ? prev - 3 : 0))}
+                    disabled={carouselIndex === 0}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-bold disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs transition"
+                    title="Previous Page"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    <span>Prev</span>
+                  </button>
+
+                  <span className="text-xs font-extrabold text-slate-700 px-3 py-1 bg-white border border-slate-200 rounded-xl shadow-2xs">
+                    Page {Math.floor(carouselIndex / 3) + 1} of {Math.ceil(filteredProducts.length / 3)}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => setCarouselIndex((prev) => (prev + 3 < filteredProducts.length ? prev + 3 : prev))}
+                    disabled={carouselIndex + 6 >= filteredProducts.length}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-bold disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs transition"
+                    title="Next Page"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSupplier(VERIFIED_SUPPLIERS_DATABASE[0]);
-                setSupplierModalOpen(true);
-              }}
-              className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5"
-            >
-              <MessageSquare className="h-3.5 w-3.5 text-[#2dd4bf]" /> Direct Supplier Chat
-            </button>
-          </div>
-
-          {/* COLUMN 4: LATEST RFQS LIVE FEED (2 Cols on Desktop) */}
-          <div id="latest-rfq" className="lg:col-span-2 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4">
-            <div>
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900">Latest RFQs</h3>
-                <button type="button" onClick={() => setRfqModalOpen(true)} className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5">
-                  View all <ArrowRight className="h-3 w-3" />
+            {/* ═══════════════════════════════════════════════════════════
+                VERIFIED SUPPLIERS & MANUFACTURERS DIRECTORY SECTION
+                ═══════════════════════════════════════════════════════════ */}
+            <div id="verified-suppliers" className="space-y-4 pt-6 border-t border-slate-200">
+              <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-extrabold text-slate-900">Verified Suppliers & Manufacturers</h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black border border-emerald-300">
+                      ✓ Audit Verified
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Connect directly with audited Ethiopian exporters, factories, and global trade partners
+                  </p>
+                </div>
+                
+                <button
+                  type="button"
+                  onClick={() => setAiModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5 active:scale-95"
+                >
+                  <UserCheck className="w-4 h-4" />
+                  <span>Request Supplier Match</span>
                 </button>
               </div>
 
-              <div className="space-y-2.5 pt-3">
-                {rfqList.slice(0, 4).map((rfq) => (
+              {/* Verified Suppliers Directory Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {VERIFIED_SUPPLIERS_DATABASE.map((sup) => (
                   <div
-                    key={rfq.id}
-                    onClick={() => openRfqModalWithProduct(rfq.title, rfq.quantity)}
-                    className="space-y-1 p-2.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-teal-300 transition cursor-pointer"
+                    key={sup.id}
+                    className="group relative flex flex-col justify-between rounded-2xl bg-white p-4 border border-slate-200/80 shadow-2xs hover:shadow-lg hover:border-emerald-500/40 transition-all duration-300 space-y-3"
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-bold text-slate-900 line-clamp-1">{rfq.title}</span>
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className={`h-10 w-10 rounded-xl ${sup.logoBg} flex items-center justify-center font-black text-xs shadow-xs`}>
+                          {sup.logoText}
+                        </div>
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {sup.badge}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
+                          {sup.name}
+                        </h4>
+                        <p className="text-[10.5px] text-slate-500 font-medium">{sup.category}</p>
+                      </div>
+
+                      <div className="space-y-1 text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                        <div className="flex justify-between">
+                          <span className="text-slate-400 font-medium">Origin</span>
+                          <span className="font-bold text-slate-900">📍 {sup.country}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400 font-medium">Response</span>
+                          <span className="font-bold text-emerald-700">{sup.responseTime}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-400 font-medium">MOQ</span>
+                          <span className="font-bold text-slate-900">{sup.moq}</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[10px] text-slate-500 flex justify-between">
-                      <span className="font-semibold text-slate-700">{rfq.quantity}</span>
-                      <span>📍 {rfq.country}</span>
-                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSupplier(sup);
+                        setSupplierModalOpen(true);
+                      }}
+                      className="w-full py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-teal-400" />
+                      <span>Contact Supplier</span>
+                    </button>
                   </div>
                 ))}
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setRfqModalOpen(true)}
-              className="w-full py-2.5 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5"
-            >
-              Post Your RFQ Now 🚀
-            </button>
           </div>
 
-        </section>
+          {/* COLUMN 3: LATEST RFQS & TRADEX TV LIVE EXPO (Collapsible Sidebar) */}
+          {!rfqSidebarCollapsed && (
+            <div id="latest-rfq" className="lg:col-span-3 sticky top-[112px] self-start space-y-3 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs z-30 transition-all duration-300">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-extrabold text-slate-900">Demanded Products</h3>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-black border border-amber-300">
+                      Buyer Requests
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRfqSidebarCollapsed(true)}
+                    className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition"
+                    title="Collapse sidebar"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Sample Demanded Products Feed Cards */}
+                <div className="space-y-3">
+                  {[
+                    {
+                      id: "dem-1",
+                      title: "Fresh Avocado (Hass) Needed",
+                      quantity: "2 Containers (FCL)",
+                      country: "Rotterdam, Netherlands",
+                      image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+                      buyer: "European Agri Import GmbH",
+                      time: "10 mins ago",
+                    },
+                    {
+                      id: "dem-2",
+                      title: "Sidama Grade 4 Coffee Needed",
+                      quantity: "5 Containers",
+                      country: "Jebel Ali, UAE",
+                      image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/hgo2kdwl1i9/view?project=66fa8216001614a2f7cd",
+                      buyer: "Gulf Coffee Roasters FZ",
+                      time: "25 mins ago",
+                    },
+                    {
+                      id: "dem-3",
+                      title: "Lupini Beans 99% Cleaned",
+                      quantity: "1 Container (20ft)",
+                      country: "Marseille, France",
+                      image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/y6q1w5050n/view?project=66fa8216001614a2f7cd",
+                      buyer: "Medit Pulses Trade SAS",
+                      time: "1 hour ago",
+                    },
+                    {
+                      id: "dem-4",
+                      title: "Mareko Red Chile Pepper",
+                      quantity: "500 kg Air Freight",
+                      country: "London, UK",
+                      image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/iutvlxausfj/view?project=66fa8216001614a2f7cd",
+                      buyer: "Global Spices Direct Ltd",
+                      time: "2 hours ago",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.id}
+                      className="group relative p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-teal-400 hover:bg-white transition duration-200 space-y-2 shadow-2xs"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="relative h-12 w-12 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="h-full w-full object-cover group-hover:scale-105 transition"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = "/images/spices-bundle.png";
+                            }}
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-xs font-extrabold text-slate-900 truncate group-hover:text-[#0d9488] transition">
+                            {item.title}
+                          </h4>
+                          <div className="text-[10px] text-slate-500 font-medium">
+                            <span>Req: <strong className="text-slate-700">{item.quantity}</strong></span>
+                          </div>
+                          <div className="text-[9.5px] text-slate-400 font-medium flex items-center justify-between">
+                            <span>📍 {item.country}</span>
+                            <span>{item.time}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openRfqModalWithProduct(item.title, item.quantity)}
+                        className="w-full py-1.5 rounded-xl bg-[#0c244b] hover:bg-[#0d9488] text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                      >
+                        <Send className="w-3 h-3 text-teal-300" />
+                        <span>Message Buyer / Offer Quote</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openRfqModal}
+                  className="w-full py-2.5 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5"
+                >
+                  <span>Post Your Buying Demand 🚀</span>
+                </button>
+
+              {/* ETHIOPIAN EXPORT COMMODITY MARKET LIVE INDEX (Inspired by TradeEthiopia.com) */}
+              <div className="rounded-2xl bg-slate-900 p-3.5 text-white space-y-2.5 border border-slate-800 shadow-md">
+                <div className="flex items-center justify-between pb-1.5 border-b border-slate-800 text-xs">
+                  <span className="font-bold text-slate-200">Export Commodity Prices</span>
+                  <span className="text-[9px] font-extrabold text-[#2dd4bf] uppercase">LIVE</span>
+                </div>
+
+                <div className="space-y-1.5 text-[10px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">☕ Arabica Coffee</span>
+                    <span className="font-bold text-white">$2.45 / lb <span className="text-emerald-400 ml-1">▲ 2.4%</span></span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">🌱 Humera Sesame</span>
+                    <span className="font-bold text-white">$1,650 / Ton <span className="text-emerald-400 ml-1">▲ 1.8%</span></span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">🌸 Fresh Cut Flowers</span>
+                    <span className="font-bold text-white">$0.42 / stem <span className="text-[#2dd4bf] ml-1">★ Hot</span></span>
+                  </div>
+                </div>
+              </div>
+
+              {/* TRADEX TV - LIVE BUSINESS CHANNEL & ETHIO INTERNATIONAL TRADE EXPO CARD */}
+              <div className="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-3.5 space-y-3 text-slate-900">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-900 tracking-tight">
+                    TradEx TV – Live Business Channel
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-extrabold flex items-center gap-1 animate-pulse shadow-2xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                    LIVE
+                  </span>
+                </div>
+
+                {/* Stream Video Player Thumbnail with Centered Play Button (Links to TradEx YouTube Channel) */}
+                <a
+                  href="https://www.youtube.com/@TradeEthiopia"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="relative block w-full aspect-video rounded-xl overflow-hidden bg-slate-900 group cursor-pointer border border-slate-200/80 shadow-2xs"
+                >
+                  <Image
+                    src="/images/ethio-trade-expo-live-stream.png"
+                    alt="Ethio International Trade Expo Live Stream"
+                    fill
+                    className="object-cover group-hover:scale-105 transition duration-300 opacity-90"
+                  />
+                  <div className="absolute inset-0 bg-slate-950/20 group-hover:bg-slate-950/10 transition" />
+                  
+                  {/* Centered Play Icon Overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[#0c244b] shadow-xl group-hover:scale-110 group-hover:bg-white transition duration-300 pl-0.5">
+                      <div className="w-0 h-0 border-t-[7px] border-t-transparent border-l-[12px] border-l-[#0c244b] border-b-[7px] border-b-transparent" />
+                    </div>
+                  </div>
+
+                  <div className="absolute bottom-2 left-2 right-2 px-2 py-1 rounded-lg bg-slate-950/70 backdrop-blur-xs text-[9px] font-bold text-white flex justify-between items-center">
+                    <span>Millennium Hall Live</span>
+                    <span className="text-emerald-400">1,420 Watching</span>
+                  </div>
+                </a>
+
+                {/* Content Description */}
+                <div className="space-y-1 pt-0.5">
+                  <h4 className="text-xs font-bold text-slate-900 leading-snug">
+                    Live: Ethio-International Trade Expo 2026
+                  </h4>
+                  <p className="text-[10px] text-slate-500 font-medium">
+                    Ethiopian Coffee & Commodity Export Opportunities
+                  </p>
+                </div>
+
+                {/* Action Button (Opens TradEx YouTube Channel in New Tab) */}
+                <a
+                  href="https://www.youtube.com/@TradeEthiopia"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-[#0d9488] text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 active:scale-95"
+                >
+                  <span>Watch Live Now</span>
+                  <div className="w-0 h-0 border-t-[4px] border-t-transparent border-l-[7px] border-l-white border-b-[4px] border-b-transparent" />
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </section>
 
         {/* ═══════════════════════════════════════════════════════════
             BOTTOM 4 FEATURE VALUE PROPOSITION CARDS (3D ILLUSTRATIONS)
@@ -937,26 +1577,287 @@ export default function EnhancedB2BMarketplacePage() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════
-            FOOTER BRAND LOGOS BAR ("Trusted by businesses worldwide")
+            VERIFIED ETHIOPIAN EXPORT COMMODITIES CAROUSEL
+            (Authentic TradeEthiopia.com Direct Supplier Catalog)
             ═══════════════════════════════════════════════════════════ */}
-        <section className="pt-4 border-t border-slate-200/80 text-center space-y-3">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-            Trusted by businesses worldwide
-          </p>
+        <section id="global-sourcing-highlights" className="space-y-4 pt-2">
 
-          <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 opacity-70">
-            {BRAND_PARTNERS.map((brand) => (
-              <span key={brand} className="text-sm sm:text-base font-black text-slate-600 tracking-wider">
-                {brand}
-              </span>
+          {/* Header Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 p-5 rounded-3xl text-white shadow-lg border border-emerald-900/60">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-500/30 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                  Curated Global Picks
+                </span>
+                <span className="text-[10px] font-extrabold text-slate-400">Featured Across 12+ Industries</span>
+              </div>
+              <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                Global B2B Sourcing Highlights
+              </h3>
+              <p className="text-xs text-slate-300 max-w-2xl">
+                Hand-picked bulk commodities, machinery, and industrial supplies from top-rated global manufacturers. Compare tier pricing or request an instant quote.
+              </p>
+            </div>
+
+            {/* Scroll Navigation Buttons */}
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button
+                type="button"
+                onClick={() => scrollOldListings("left")}
+                className="h-10 w-10 rounded-full bg-slate-800/90 hover:bg-emerald-600 text-white flex items-center justify-center transition shadow-md active:scale-95 border border-slate-700"
+                aria-label="Scroll left"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollOldListings("right")}
+                className="h-10 w-10 rounded-full bg-slate-800/90 hover:bg-emerald-600 text-white flex items-center justify-center transition shadow-md active:scale-95 border border-slate-700"
+                aria-label="Scroll right"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Horizontal Scrolling Cards Container */}
+          <div
+            ref={oldListingsScrollRef}
+            className="flex gap-4 overflow-x-auto pb-4 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          >
+            {OLD_TRADETHIOPIA_LISTINGS.map((item) => (
+              <div
+                key={item.id}
+                className="group relative flex-shrink-0 w-[290px] sm:w-[320px] snap-start rounded-3xl bg-white p-4 border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 flex flex-col justify-between space-y-3"
+              >
+                <Link href={`/marketplace/b2b/listing/${item.id}`} className="block">
+                  {/* Top Image & Badge */}
+                  <div className="relative h-44 w-full rounded-2xl bg-slate-50 overflow-hidden border border-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.image}
+                      alt={item.productName}
+                      className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = item.productName.toLowerCase().includes("coffee")
+                          ? "/images/spices-bundle.png"
+                          : "/images/b2b-trade-assurance.png";
+                      }}
+                    />
+                    
+                    {/* Status & Approval Tag */}
+                    <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-black border border-emerald-700/50 flex items-center gap-1 shadow-sm">
+                      <ShieldCheck className="w-3 h-3 text-emerald-400" /> Approved Supplier Offer
+                    </div>
+
+                    {/* ID Tag */}
+                    <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-950/70 backdrop-blur-md text-slate-300 text-[9px] font-extrabold border border-slate-800">
+                      ID #{item.id}
+                    </div>
+                  </div>
+
+                  {/* Details Section */}
+                  <div className="space-y-1.5 flex-1 pt-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                        {item.quality || "Export Grade"}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-slate-400" />
+                        {item.location || "Ethiopia"}
+                      </span>
+                    </div>
+
+                    <h4 className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1">
+                      {item.productName}
+                    </h4>
+
+                    <div className="flex items-center gap-2 pt-1 text-xs text-slate-700 font-semibold">
+                      <span className="px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200/80 flex items-center gap-1 text-[11px] font-bold">
+                        <Package className="w-3.5 h-3.5 text-slate-500" />
+                        Available: <span className="text-slate-900 font-extrabold">{item.quantity}</span>
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Supplier Contact Info & Action Buttons */}
+                <div className="border-t border-slate-100 pt-3 space-y-2">
+                  <div className="text-[10.5px] text-slate-600 space-y-1">
+                    <div className="flex items-center gap-1.5 text-slate-700 font-medium truncate">
+                      <Mail className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">{item.email}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-slate-700 font-bold">
+                      <PhoneCall className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>{item.contact}</span>
+                    </div>
+                  </div>
+
+                  <Link
+                    href={`/marketplace/b2b/listing/${item.id}`}
+                    className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Detail</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
             ))}
+          </div>
+
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════
+            FEATURED B2B TRADE EXPO & GROUP ECOSYSTEM SHOWCASE SECTION
+            ═══════════════════════════════════════════════════════════ */}
+        <section id="trade-events" className="space-y-6 pt-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-extrabold tracking-widest text-[#0d9488] uppercase bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200">
+                OFFICIAL EVENTS & GROUP ECOSYSTEM
+              </span>
+              <h3 className="text-xl font-extrabold text-slate-900 mt-1">
+                TradeEthiopia International Expo & Ecosystem
+              </h3>
+            </div>
+            <Link href="#trade-events" className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-1">
+              View Event Calendar <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            {/* Banner 1: Grand Trade Summit & Expo 2026 (8 Cols) */}
+            <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c244b] via-slate-900 to-[#0d9488]/80 text-white border border-slate-800/80 shadow-xl p-6 md:p-8 flex flex-col justify-between min-h-[320px]">
+              {/* Background Graphic */}
+              <div className="absolute inset-0 z-0 opacity-30">
+                <Image src="/images/b2b-trade-summit-expo.png" alt="Trade Summit Expo" fill className="object-cover" />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0c244b] via-[#0c244b]/90 to-transparent z-10" />
+
+              {/* Content */}
+              <div className="relative z-20 max-w-xl space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 text-xs font-bold backdrop-blur-xs">
+                  <Sparkles className="h-3.5 w-3.5 text-teal-400" />
+                  <span>Flagship Event • Oct 24–27, 2026</span>
+                </div>
+                
+                <h4 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+                  Addis International <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-emerald-400">B2B Trade Summit</span> & Expo
+                </h4>
+
+                <p className="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed">
+                  Join over 500+ verified African and global exporters, manufacturers, and buyers at Millennium Hall, Addis Ababa & Live Virtual Hybrid Platform.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
+                  <div className="flex items-center gap-1.5 text-slate-300">
+                    <Building2 className="h-4 w-4 text-[#2dd4bf]" />
+                    <span>500+ Exhibitors</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-slate-300">
+                    <Globe className="h-4 w-4 text-[#2dd4bf]" />
+                    <span>45+ Export Countries</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="relative z-20 pt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={openRfqModal}
+                  className="px-5 py-2.5 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold text-xs shadow-lg transition-all active:scale-95 flex items-center gap-2"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Register as Exhibitor / Buyer
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openRfqModal}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 backdrop-blur-xs transition flex items-center gap-1.5"
+                >
+                  Watch Past Highlights 🎥
+                </button>
+              </div>
+            </div>
+
+            {/* Banner 2: Group Ecosystem Cards (Tesbinn & Tradex) (4 Cols) */}
+            <div className="lg:col-span-4 space-y-4 flex flex-col justify-between">
+              
+              {/* Card A: Tesbinn Logistics */}
+              <div className="relative overflow-hidden rounded-3xl bg-white p-5 border border-slate-200/80 shadow-2xs space-y-3 flex-1 flex flex-col justify-between group">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                    TESBINN LOGISTICS
+                  </span>
+                  <Truck className="h-4 w-4 text-blue-600" />
+                </div>
+                
+                <div>
+                  <h5 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition">
+                    Tesbinn Freight & Express Shipping
+                  </h5>
+                  <p className="text-xs text-slate-500 mt-1">
+                    End-to-end air freight, sea container shipping, and automated Ethiopian customs clearance engine.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openRfqModal}
+                  className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  Book Freight Quote <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+
+              {/* Card B: Tradex Commodity Exchange */}
+              <div className="relative overflow-hidden rounded-3xl bg-white p-5 border border-slate-200/80 shadow-2xs space-y-3 flex-1 flex flex-col justify-between group">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-extrabold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
+                    TRADEX EXCHANGE
+                  </span>
+                  <TrendingUp className="h-4 w-4 text-purple-600" />
+                </div>
+                
+                <div>
+                  <h5 className="text-sm font-bold text-slate-900 group-hover:text-purple-600 transition">
+                    Tradex B2B Commodity Exchange
+                  </h5>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Instant physical commodity contracts, escrow settlement, and Ethiopian coffee/sesame trading engine.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openRfqModal}
+                  className="text-xs font-bold text-purple-600 hover:underline flex items-center gap-1"
+                >
+                  Trade Commodities <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+
+            </div>
+
           </div>
         </section>
 
-      </main>
+        {/* OFFICIAL STRATEGIC PARTNERS & COLLABORATORS MARQUEE */}
+        <div className="pt-4">
+          <PartnersRow />
+        </div>
 
-      {/* MOBILE BOTTOM NAVIGATION BAR */}
-      <MobileBottomTabBar />
+      </main>
+      </div>
+
+      {/* WORLD-CLASS MARKETPLACE FOOTER */}
+      <MarketplaceFooter />
 
       {/* MODAL: POST RFQ (REQUEST FOR QUOTATION) */}
       {rfqModalOpen && (
@@ -1233,6 +2134,7 @@ export default function EnhancedB2BMarketplacePage() {
                         <button
                           type="button"
                           onClick={() => {
+                            if (!requireAuth()) return;
                             setAiModalOpen(false);
                             setSelectedSupplier(sup);
                             setSupplierModalOpen(true);
@@ -1254,6 +2156,59 @@ export default function EnhancedB2BMarketplacePage() {
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════
+          MOBILE CATEGORIES MODAL SHEET (B2B MOBILE APP VIEW)
+          ═══════════════════════════════════════════════════════════ */}
+      {mobileCatSheetOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
+          <div className="relative w-full max-w-lg rounded-t-[2.5rem] sm:rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5 animate-in slide-in-from-bottom duration-200">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Grid className="w-5 h-5 text-[#0d9488]" />
+                <h3 className="text-base font-extrabold text-slate-900">B2B Trade Categories</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileCatSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
+              {[
+                { title: "Coffee & Beverages", icon: "☕", count: "3,400+ Offers" },
+                { title: "Fresh Produce & Avocado", icon: "🥑", count: "1,200+ Offers" },
+                { title: "Pulses, Beans & Flour", icon: "🫘", count: "4,100+ Offers" },
+                { title: "Spices & Seasonings", icon: "🌶️", count: "2,800+ Offers" },
+                { title: "Frankincense & Resins", icon: "🌿", count: "950+ Offers" },
+                { title: "Machinery & Heavy Equipment", icon: "🚜", count: "987K+ Offers" },
+                { title: "Chemicals & Raw Materials", icon: "🧪", count: "456K+ Offers" },
+                { title: "Textile & Apparel", icon: "🧶", count: "320K+ Offers" },
+              ].map((cat, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    setMobileCatSheetOpen(false);
+                    router.push(`/marketplace/b2b/products?q=${encodeURIComponent(cat.title)}`);
+                  }}
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 hover:bg-teal-50 hover:border-teal-300 text-xs font-extrabold transition active:scale-95 text-slate-900"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">{cat.icon}</span>
+                    <span className="text-xs font-extrabold text-slate-900">{cat.title}</span>
+                  </div>
+                  <span className="text-xs text-[#0d9488] font-black">{cat.count}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>

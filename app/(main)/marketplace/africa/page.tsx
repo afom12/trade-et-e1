@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -43,11 +43,13 @@ import {
   MapPin,
   FileSpreadsheet,
   Search,
+  RefreshCw,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
+import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -104,7 +106,7 @@ const countries = [
   { name: "All 54 Countries", code: "all", flag: "🌍" },
 ];
 
-const topDeals: ProductItem[] = [
+const staticTopDeals: ProductItem[] = [
   {
     id: "deal-1",
     title: "Tractor 100HP",
@@ -195,7 +197,7 @@ const topDeals: ProductItem[] = [
   },
 ];
 
-const featuredProducts: ProductItem[] = [
+const staticFeaturedProducts: ProductItem[] = [
   {
     id: "feat-1",
     title: "Handwoven Basket",
@@ -377,14 +379,110 @@ const trustBadges = [
    MAIN COMPONENT
    ═══════════════════════════════════════════════════════════════ */
 
-export default function AfricaMarketplacePage() {
+export default function AfricaMarketplacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; q?: string }>;
+}) {
+  const resolvedParams = React.use(searchParams);
   const router = useRouter();
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(resolvedParams.category || null);
+  const [trackedCategoryParam, setTrackedCategoryParam] = useState(resolvedParams.category);
+  const searchQuery = resolvedParams.q || "";
+
+  if (resolvedParams.category !== trackedCategoryParam) {
+    setTrackedCategoryParam(resolvedParams.category);
+    setSelectedCategory(resolvedParams.category || null);
+  }
+
+  // Dynamic Scraped Listings & Sync States
+  const [listingsList, setListingsList] = useState<ProductItem[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const mapRawListings = (rawListings: any[]): ProductItem[] => {
+    return rawListings.map((item: any) => {
+      const cleanPrice = item.price.replace(/[^\d]/g, "");
+      const numericPrice = cleanPrice ? parseInt(cleanPrice) : 1200;
+      return {
+        id: item.id,
+        title: item.title,
+        subtitle: `${item.seller} • Verified Supplier`,
+        country: item.country,
+        countryCode: item.countryCode,
+        price: item.price,
+        numericPrice,
+        originalPrice: `ETB ${(numericPrice * 1.15).toFixed(0)}`,
+        discount: "-15%",
+        rating: 4.8,
+        reviews: 12 + (item.title.charCodeAt(0) % 30),
+        image: item.image,
+        category: item.category,
+        moq: item.moq || "10 units",
+        supplier: {
+          name: item.seller,
+          verified: true,
+          years: 3,
+          responseTime: "< 30 mins"
+        }
+      };
+    });
+  };
+
+  // Mount effect to fetch compiled listings database
+  useEffect(() => {
+    fetch("/api/marketplace/africa/sync")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.listings) {
+          setListingsList(mapRawListings(data.listings));
+        }
+      })
+      .catch((err) => console.error("Error loading Africa listings:", err));
+  }, []);
+
+  // Background search/category scraper execution trigger
+  useEffect(() => {
+    let url = `/api/marketplace/africa/sync`;
+    const params: string[] = [];
+    if (searchQuery) params.push(`q=${encodeURIComponent(searchQuery)}`);
+    if (selectedCategory && selectedCategory !== "All") params.push(`category=${encodeURIComponent(selectedCategory)}`);
+
+    if (params.length > 0) {
+      url += `?${params.join("&")}`;
+      setIsSyncing(true);
+      fetch(url, { method: "POST" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.newItemsScraped > 0) {
+            // Re-fetch listing database
+            fetch("/api/marketplace/africa/sync")
+              .then((r) => r.json())
+              .then((d) => {
+                if (d.success && d.listings) {
+                  setListingsList(mapRawListings(d.listings));
+                  showToast(`🔄 Synced ${data.newItemsScraped} new products from Anka Africa!`);
+                }
+              });
+          }
+        })
+        .catch((err) => console.error("Error in background sync:", err))
+        .finally(() => setIsSyncing(false));
+    }
+  }, [searchQuery, selectedCategory]);
+
+  const topDeals = useMemo(() => {
+    const dynamicDeals = listingsList.filter((p) => p.rating >= 4.8);
+    return [...dynamicDeals, ...staticTopDeals];
+  }, [listingsList]);
+
+  const featuredProducts = useMemo(() => {
+    return [...listingsList, ...staticFeaturedProducts];
+  }, [listingsList]);
 
   // Modals & Drawers state
   const [activeProduct, setActiveProduct] = useState<ProductItem | null>(null);
@@ -467,17 +565,21 @@ export default function AfricaMarketplacePage() {
   };
 
   // Filter products by country or category
-  const filteredDeals = topDeals.filter((deal) => {
-    if (selectedCountry && deal.country !== selectedCountry) return false;
-    if (selectedCategory && selectedCategory !== "All" && deal.category !== selectedCategory) return false;
-    return true;
-  });
+  const filteredDeals = useMemo(() => {
+    return topDeals.filter((deal) => {
+      if (selectedCountry && deal.country !== selectedCountry) return false;
+      if (selectedCategory && selectedCategory !== "All" && deal.category !== selectedCategory) return false;
+      return true;
+    }).slice(0, 8);
+  }, [topDeals, selectedCountry, selectedCategory]);
 
-  const filteredFeatured = featuredProducts.filter((prod) => {
-    if (selectedCountry && prod.country !== selectedCountry) return false;
-    if (selectedCategory && selectedCategory !== "All" && prod.category !== selectedCategory) return false;
-    return true;
-  });
+  const filteredFeatured = useMemo(() => {
+    return featuredProducts.filter((prod) => {
+      if (selectedCountry && prod.country !== selectedCountry) return false;
+      if (selectedCategory && selectedCategory !== "All" && prod.category !== selectedCategory) return false;
+      return true;
+    }).slice(0, 8);
+  }, [featuredProducts, selectedCountry, selectedCategory]);
 
   // Calculate cart total
   const cartTotalNumeric = cartItems.reduce(
@@ -530,7 +632,7 @@ export default function AfricaMarketplacePage() {
   };
 
   return (
-      <div className="min-h-screen bg-white pb-20 lg:pb-0">
+      <div className="min-h-screen bg-white pb-0">
 
         {/* Floating Cart Button (Desktop & Mobile) */}
         {totalCartCount > 0 && (
@@ -558,10 +660,10 @@ export default function AfricaMarketplacePage() {
         {/* ════════════════════════════════════════════════════════════
             MOBILE VIEW (lg:hidden) - EXACT MATCH FOR GLOBAL MARKETPLACE MOBILE VIEW
            ════════════════════════════════════════════════════════════ */}
-        <div className="lg:hidden bg-[#f4f6f8] min-h-screen pb-20 overflow-x-hidden w-full relative">
+        <div className="lg:hidden bg-[#f4f6f8] min-h-screen pb-20">
 
-          {/* 1. Mobile Search & Category Selector Bar (Identical Layout & Style as Global Marketplace Mobile View) */}
-          <div className="bg-white px-3 py-2.5 border-b border-slate-200/80 sticky top-[64px] z-30 shadow-2xs">
+          {/* 1. Mobile Search & Category Selector Bar */}
+          <div className="bg-white px-3 py-2.5 border-b border-slate-200/80 sticky top-[62px] z-30 shadow-2xs">
             <div className="flex items-center gap-2">
               <MarketplaceSwitcher />
 
@@ -575,26 +677,23 @@ export default function AfricaMarketplacePage() {
                 }}
                 className="relative flex-1 flex items-center"
               >
-                <div className="relative flex-1 flex items-center">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Search products, companies..."
-                    className="w-full h-9 pl-8 pr-9 rounded-xl border border-slate-200 bg-white text-xs placeholder-slate-400 focus:outline-none focus:border-[#15803d]"
-                  />
-                  <button
-                    type="submit"
-                    className="absolute right-0 top-0 h-9 w-9 bg-[#15803d] text-white rounded-r-xl flex items-center justify-center hover:bg-[#166534] active:scale-95 transition-all"
-                    aria-label="Search"
-                  >
-                    <Search className="w-4 h-4" />
-                  </button>
-                </div>
+                <input
+                  type="text"
+                  placeholder="Search products, companies..."
+                  className="w-full h-9 pl-3 pr-9 rounded-xl border border-slate-200 bg-white text-xs placeholder-slate-400 focus:outline-none focus:border-[#15803d]"
+                />
+                <button
+                  type="submit"
+                  className="absolute right-0 top-0 h-9 w-9 bg-[#15803d] text-white rounded-r-xl flex items-center justify-center hover:bg-[#166534] active:scale-95 transition-all"
+                  aria-label="Search"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
               </form>
             </div>
           </div>
 
-          {/* 2. Mobile Hero Banner (Identical Layout & Style as Global Marketplace Mobile View) */}
+          {/* 2. Mobile Hero Banner — Exact Match for Home Page / Global Marketplace Hero */}
           <div className="p-3">
             <div className="relative rounded-2xl overflow-hidden bg-[#042110] text-white p-5 shadow-lg border border-emerald-950/80 min-h-[195px]">
               <div className="absolute inset-0 z-0 select-none">
@@ -604,6 +703,7 @@ export default function AfricaMarketplacePage() {
                   fill
                   priority
                   className="object-cover opacity-95 object-right sm:object-center"
+                  unoptimized
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#042110] via-[#042110]/70 to-transparent z-10" />
               </div>
@@ -625,7 +725,7 @@ export default function AfricaMarketplacePage() {
 
                 <div className="flex items-center gap-2 pt-1">
                   <Link
-                    href="#explore"
+                    href="/marketplace/africa/products"
                     className="px-3.5 py-1.5 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white text-[11px] font-bold whitespace-nowrap shadow-md active:scale-95 transition-all"
                   >
                     Explore Products
@@ -639,7 +739,7 @@ export default function AfricaMarketplacePage() {
                 </div>
               </div>
 
-              {/* Carousel Pagination Indicator Dots (Centered at bottom) */}
+              {/* Carousel Pagination Indicator Dots */}
               <div className="relative z-20 flex items-center justify-center gap-1.5 pt-3.5">
                 <span className="w-5 h-1.5 rounded-full bg-[#15803d]" />
                 <span className="w-1.5 h-1.5 rounded-full bg-white/60" />
@@ -649,40 +749,82 @@ export default function AfricaMarketplacePage() {
             </div>
           </div>
 
-          {/* 3. Shop by Category (Single Row of 6 Items - Exact Match for Image 2) */}
-          <div className="bg-white py-4 px-3.5 border-b border-slate-100">
-            <div className="mb-3 flex items-center justify-between">
+          {/* 3. Shop by Category (Scrollable Row) */}
+          <div className="bg-white py-4 border-b border-slate-100">
+            <div className="mb-3 flex items-center justify-between px-3.5">
               <h3 className="text-sm font-extrabold text-slate-900">Shop by Category</h3>
-              <Link href="/categories" className="text-xs font-bold text-[#15803d] hover:underline">
-                View All
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-6 gap-1 sm:gap-2">
-              {categories.map((cat, idx) => (
+              <div className="flex items-center gap-3">
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setSelectedCategory(selectedCategory === cat.key ? null : cat.key)}
-                  className={`flex flex-col items-center justify-start text-center py-1.5 px-0.5 rounded-xl transition-all ${
-                    selectedCategory === cat.key
-                      ? "text-[#15803d] font-bold"
-                      : "text-slate-700 hover:text-[#15803d]"
+                  disabled={isSyncing}
+                  onClick={async () => {
+                    setIsSyncing(true);
+                    try {
+                      let url = `/api/marketplace/africa/sync`;
+                      if (selectedCategory && selectedCategory !== "All") {
+                        url += `?category=${encodeURIComponent(selectedCategory)}`;
+                      }
+                      const res = await fetch(url, { method: "POST" });
+                      const data = await res.json();
+                      if (data.success) {
+                        const r = await fetch("/api/marketplace/africa/sync");
+                        const d = await r.json();
+                        if (d.success && d.listings) {
+                          setListingsList(mapRawListings(d.listings));
+                          showToast(`🔄 Synced ${data.newItemsScraped} new products!`);
+                        }
+                      }
+                    } catch (e) {
+                      console.error(e);
+                    } finally {
+                      setIsSyncing(false);
+                    }
+                  }}
+                  className={`text-xs font-bold text-[#15803d] flex items-center gap-1 ${
+                    isSyncing ? "opacity-60 cursor-not-allowed" : "hover:underline"
                   }`}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center text-[#15803d] mb-1">
-                    <cat.icon className="h-6 w-6 stroke-[1.75]" />
-                  </div>
-                  <span className="text-[9px] sm:text-[10px] font-semibold leading-tight text-slate-800">
-                    {cat.label.split("\n").map((line, i) => (
-                      <React.Fragment key={i}>
-                        {i > 0 && <br />}
-                        {line}
-                      </React.Fragment>
-                    ))}
-                  </span>
+                  <RefreshCw className={`w-3 h-3 ${isSyncing ? "animate-spin" : ""}`} />
+                  {isSyncing ? "Syncing..." : "Sync"}
                 </button>
-              ))}
+                <span className="text-slate-300 text-xs">|</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory(null)}
+                  className="text-xs font-bold text-slate-500 hover:underline"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 overflow-x-auto px-3.5 pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+              {AFRICA_MARKETPLACE_CATEGORIES.map((cat) => {
+                const count =
+                  topDeals.filter((d) => d.category === cat.id).length +
+                  featuredProducts.filter((p) => p.category === cat.id).length;
+                const isSelected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(isSelected ? null : cat.id)}
+                    className={`flex w-[86px] flex-shrink-0 flex-col items-center gap-2 rounded-2xl border p-3 text-center transition active:scale-95 ${
+                      isSelected
+                        ? "bg-[#15803d] border-[#15803d] shadow-md"
+                        : "bg-white border-slate-200/80 shadow-2xs hover:border-emerald-300"
+                    }`}
+                  >
+                    <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${isSelected ? "bg-white/20 text-white" : "bg-emerald-50 text-[#15803d]"}`}>
+                      <cat.icon className="h-4.5 w-4.5" />
+                    </div>
+                    <div>
+                      <p className={`text-[10px] font-extrabold leading-tight ${isSelected ? "text-white" : "text-slate-800"}`}>{cat.label}</p>
+                      <p className={`text-[8.5px] font-bold mt-0.5 ${isSelected ? "text-white/70" : "text-slate-400"}`}>{count} listing{count === 1 ? "" : "s"}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -733,7 +875,7 @@ export default function AfricaMarketplacePage() {
           <div className="bg-white py-4 px-3.5 border-b border-slate-100 relative">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-slate-900">Top Deals in Africa</h3>
-              <Link href="#deals" className="text-xs font-bold text-[#15803d] hover:underline">
+              <Link href="/marketplace/africa/products" className="text-xs font-bold text-[#15803d] hover:underline">
                 View All Deals
               </Link>
             </div>
@@ -833,7 +975,7 @@ export default function AfricaMarketplacePage() {
           <div className="bg-white py-4 px-3.5 border-b border-slate-100 relative">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-slate-900">Featured Products</h3>
-              <Link href="#featured" className="text-xs font-bold text-[#15803d] hover:underline">
+              <Link href="/marketplace/africa/products" className="text-xs font-bold text-[#15803d] hover:underline">
                 View All
               </Link>
             </div>
@@ -886,7 +1028,6 @@ export default function AfricaMarketplacePage() {
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-
         </div>
 
         {/* ════════════════════════════════════════════════════════════
@@ -924,7 +1065,7 @@ export default function AfricaMarketplacePage() {
 
               <div className="mt-5 flex items-center gap-3 lg:mt-6">
                 <Link
-                  href="#explore"
+                  href="/marketplace/africa/products"
                   className="rounded-md bg-[#15803d] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#166534] sm:text-sm lg:px-6 lg:py-2.5"
                 >
                   Explore Products
@@ -967,28 +1108,60 @@ export default function AfricaMarketplacePage() {
                   <h3 className="text-xs font-black text-white uppercase tracking-wider">
                     Top Categories in Africa
                   </h3>
-                  <span className="w-2 h-2 rounded-full bg-[#22c55e] animate-pulse" />
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={async () => {
+                      setIsSyncing(true);
+                      try {
+                        let url = `/api/marketplace/africa/sync`;
+                        if (selectedCategory && selectedCategory !== "All") {
+                          url += `?category=${encodeURIComponent(selectedCategory)}`;
+                        }
+                        const res = await fetch(url, { method: "POST" });
+                        const data = await res.json();
+                        if (data.success) {
+                          const r = await fetch("/api/marketplace/africa/sync");
+                          const d = await r.json();
+                          if (d.success && d.listings) {
+                            setListingsList(mapRawListings(d.listings));
+                            showToast(`🔄 Synced ${data.newItemsScraped} new products!`);
+                          }
+                        }
+                      } catch (e) {
+                        console.error(e);
+                      } finally {
+                        setIsSyncing(false);
+                      }
+                    }}
+                    className={`text-[10px] font-black text-[#22c55e] flex items-center gap-1 bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded transition ${
+                      isSyncing ? "opacity-60 cursor-not-allowed" : ""
+                    }`}
+                  >
+                    <RefreshCw className={`w-2.5 h-2.5 ${isSyncing ? "animate-spin" : ""}`} />
+                    {isSyncing ? "Syncing..." : "Sync"}
+                  </button>
                 </div>
 
-                <ul className="space-y-0.5">
-                  {categories.map((cat) => (
-                    <li key={cat.label}>
+                <ul className="space-y-0.5 max-h-[340px] overflow-y-auto pr-0.5 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+                  {AFRICA_MARKETPLACE_CATEGORIES.map((cat) => (
+                    <li key={cat.id}>
                       <button
                         type="button"
                         onClick={() =>
                           setSelectedCategory(
-                            selectedCategory === cat.key ? null : cat.key
+                            selectedCategory === cat.id ? null : cat.id
                           )
                         }
                         className={`flex items-center justify-between w-full py-1.5 px-2 rounded-lg text-xs font-bold transition-all duration-200 group text-left ${
-                          selectedCategory === cat.key
+                          selectedCategory === cat.id
                             ? "bg-[#15803d]/40 text-[#22c55e] border border-[#22c55e]/30"
                             : "text-slate-100 hover:text-[#22c55e] hover:bg-white/15"
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
                           <cat.icon className="h-4 w-4 text-[#22c55e] flex-shrink-0 group-hover:scale-110 transition-transform" />
-                          <span className="group-hover:translate-x-0.5 transition-transform">{cat.label.replace("\n", " ")}</span>
+                          <span className="group-hover:translate-x-0.5 transition-transform">{cat.label}</span>
                         </div>
                         <ArrowRight className="h-3.5 w-3.5 text-[#22c55e] opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                       </button>
@@ -1076,42 +1249,38 @@ export default function AfricaMarketplacePage() {
         {/* ════════════════════════════════════════════════════════════
             SHOP BY CATEGORY (Mobile only)
            ════════════════════════════════════════════════════════════ */}
-        <section className="px-4 pt-6 lg:hidden">
-          <div className="flex items-center justify-between">
+        <section className="pt-6 lg:hidden">
+          <div className="flex items-center justify-between px-4">
             <h2 className="text-sm font-bold text-slate-900">Shop by Category</h2>
             <button
               type="button"
               onClick={() => setSelectedCategory(null)}
               className="text-xs font-semibold text-[#1a6b3c]"
             >
-              View All
+              Reset
             </button>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3 xs:grid-cols-4 sm:grid-cols-6">
-            {categories.map((cat) => (
-              <button
-                key={cat.label}
-                type="button"
-                onClick={() =>
-                  setSelectedCategory(
-                    selectedCategory === cat.key ? null : cat.key
-                  )
-                }
-                className={`flex flex-col items-center gap-2 text-center group rounded-xl p-1 transition ${
-                  selectedCategory === cat.key ? "ring-2 ring-[#15803d]" : ""
-                }`}
-              >
-                <div
-                  className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform group-hover:scale-105"
-                  style={{ backgroundColor: `${cat.color}12` }}
+          <div className="mt-4 flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+            {AFRICA_MARKETPLACE_CATEGORIES.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(isSelected ? null : cat.id)}
+                  className={`flex w-[78px] flex-shrink-0 flex-col items-center gap-2 text-center group rounded-2xl p-2 transition ${
+                    isSelected ? "ring-2 ring-[#15803d] bg-emerald-50/60" : ""
+                  }`}
                 >
-                  <cat.icon className="h-5 w-5" style={{ color: cat.color }} />
-                </div>
-                <span className="text-[10px] font-semibold leading-tight text-slate-700 whitespace-pre-line">
-                  {cat.label}
-                </span>
-              </button>
-            ))}
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 transition-transform group-hover:scale-105">
+                    <cat.icon className="h-5 w-5 text-[#15803d]" />
+                  </div>
+                  <span className="text-[10px] font-semibold leading-tight text-slate-700">
+                    {cat.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -1224,6 +1393,11 @@ export default function AfricaMarketplacePage() {
               />
             ))}
           </div>
+          {filteredDeals.length === 0 && (
+            <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white py-8 text-center">
+              <p className="text-xs font-bold text-slate-500">No deals in this category yet — check back soon.</p>
+            </div>
+          )}
         </section>
 
         {/* ════════════════════════════════════════════════════════════
@@ -1236,6 +1410,11 @@ export default function AfricaMarketplacePage() {
               {filteredFeatured.length} Products
             </span>
           </div>
+          {filteredFeatured.length === 0 && (
+            <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white py-8 text-center">
+              <p className="text-xs font-bold text-slate-500">No products in this category yet — check back soon.</p>
+            </div>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {filteredFeatured.map((product) => (
               <FeaturedCard
@@ -1457,6 +1636,9 @@ export default function AfricaMarketplacePage() {
             </div>
           </div>
         </section>
+
+        {/* WORLD-CLASS MARKETPLACE FOOTER */}
+        <MarketplaceFooter />
       </div>
 
       {/* ════════════════════════════════════════════════════════════
@@ -1481,6 +1663,7 @@ export default function AfricaMarketplacePage() {
                   alt={activeProduct.title}
                   fill
                   className="object-contain p-6"
+                  unoptimized
                 />
                 <span className="absolute top-3 left-3 rounded-md bg-[#15803d] px-2 py-1 text-[10px] font-bold text-white uppercase tracking-wider">
                   {activeProduct.category}
@@ -1810,6 +1993,7 @@ export default function AfricaMarketplacePage() {
                         alt={item.product.title}
                         fill
                         className="object-contain p-2"
+                        unoptimized
                       />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -1872,8 +2056,6 @@ export default function AfricaMarketplacePage() {
         </div>
       )}
 
-      {/* Mobile Bottom Tab Bar */}
-      <MobileBottomTabBar />
     </div>
   );
 }
@@ -1903,6 +2085,7 @@ function DealCard({
           alt={deal.title}
           fill
           className="object-contain p-3 transition-transform group-hover:scale-105"
+          unoptimized
         />
       </div>
       <div className="p-2.5">
@@ -1965,6 +2148,7 @@ function FeaturedCard({
           alt={product.title}
           fill
           className="object-contain p-4 transition-transform group-hover:scale-105"
+          unoptimized
         />
       </div>
       <div className="p-2.5">

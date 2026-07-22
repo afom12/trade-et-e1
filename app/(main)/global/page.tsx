@@ -44,7 +44,6 @@ import {
   User,
   Store,
 } from "lucide-react";
-import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import { GLOBAL_TOP_CATEGORIES, globalCategoryHref } from "@/features/marketplaces/data/global-categories";
@@ -1149,9 +1148,6 @@ export default function GlobalMarketplaceLandingPage() {
 
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
-      <MobileBottomTabBar />
-      <div className="h-16 lg:hidden" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, use } from "react";
+import React, { useState, use, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -276,10 +276,92 @@ export default function ProductDetailPage({
 }) {
   const resolvedParams = use(params);
   const productId = resolvedParams.id;
-  const product = productDatabase[productId] || fallbackProduct;
+
+  const [listings, setListings] = useState<Record<string, ProductData>>({});
+
+  useEffect(() => {
+    fetch("/api/marketplace/africa/sync")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.listings) {
+          const newDb: Record<string, ProductData> = {};
+          data.listings.forEach((item: any) => {
+            const cleanPrice = item.price.replace(/[^\d]/g, "");
+            const numericPrice = cleanPrice ? parseInt(cleanPrice) : 1200;
+            
+            newDb[item.id] = {
+              id: item.id,
+              title: item.title,
+              subtitle: `${item.seller} • Verified Seller`,
+              category: item.category,
+              country: item.country,
+              countryCode: item.countryCode,
+              price: item.price,
+              numericPrice,
+              originalPrice: `ETB ${(numericPrice * 1.15).toFixed(0)}`,
+              discount: "-15%",
+              rating: 4.8,
+              reviewsCount: 12 + (item.title.charCodeAt(0) % 30),
+              mainImage: item.image,
+              gallery: [item.image],
+              moq: item.moq || "10 units",
+              supplyAbility: "1000 units / month",
+              leadTime: "7-12 business days",
+              port: "Lagos Port / Port of Mombasa / Tema Port",
+              tierPricing: [
+                { min: "10", max: "49 units", price: item.price },
+                { min: "50", max: "99 units", price: `ETB ${(numericPrice * 0.95).toFixed(0)}` },
+                { min: "100+", max: "units", price: `ETB ${(numericPrice * 0.90).toFixed(0)}` },
+              ],
+              specs: {
+                "Origin": item.country,
+                "Producer": item.seller,
+                "Shipping Port": "FOB Africa Ports",
+                "Certifications": "Organic Certified, Phytosanitary Certificate",
+                "Quality": "Premium Grade Export Quality"
+              },
+              supplier: {
+                name: item.seller,
+                logo: "🌟",
+                verified: true,
+                years: 3,
+                businessType: "Exporter / Cooperative",
+                responseRate: "97.5%",
+                onTimeRate: "98.9%",
+                location: `${item.country}`,
+                certifications: ["African Trade Certificate", "Phytosanitary Approved"]
+              },
+              description: item.description || `Premium quality ${item.title} sourced directly from ${item.country}. Produced by ${item.seller} following authentic methods.`,
+              reviews: [
+                {
+                  id: "rev-1",
+                  userName: "Abdi K.",
+                  userCountry: "Ethiopia",
+                  userCode: "et",
+                  rating: 5,
+                  date: "2026-07-15",
+                  comment: "Excellent supplier. Communication was great, and shipping documents were correct."
+                }
+              ]
+            };
+          });
+          setListings(newDb);
+        }
+      })
+      .catch((err) => console.error("Error loading details sync database:", err));
+  }, []);
+
+  const product = useMemo(() => {
+    return listings[productId] || productDatabase[productId] || fallbackProduct;
+  }, [listings, productId]);
 
   const { toast } = useToast();
   const [selectedImage, setSelectedImage] = useState(product.mainImage);
+
+  useEffect(() => {
+    setSelectedImage(product.mainImage);
+  }, [product.mainImage]);
+
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"specs" | "supplier" | "shipping" | "reviews">("specs");
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -371,6 +453,7 @@ export default function ProductDetailPage({
                 fill
                 className="object-contain p-6 transition-transform duration-300 group-hover:scale-105"
                 priority
+                unoptimized
               />
               <span className="absolute top-3 left-3 rounded-md bg-[#15803d] px-2.5 py-1 text-[10px] font-bold text-white uppercase tracking-wider shadow">
                 {product.country} Verified
@@ -397,7 +480,7 @@ export default function ProductDetailPage({
                     selectedImage === imgUrl ? "border-[#15803d] ring-2 ring-[#15803d]/20" : "border-gray-200"
                   }`}
                 >
-                  <Image src={imgUrl} alt="thumbnail" fill className="object-contain p-1.5" />
+                  <Image src={imgUrl} alt="thumbnail" fill className="object-contain p-1.5" unoptimized />
                 </button>
               ))}
             </div>
@@ -759,7 +842,7 @@ export default function ProductDetailPage({
               {/* Product 1 (Current) */}
               <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 w-56">
                 <div className="relative h-14 w-14 rounded-lg bg-white overflow-hidden border border-gray-100 flex-shrink-0">
-                  <Image src={product.mainImage} alt={product.title} fill className="object-contain p-2" />
+                  <Image src={product.mainImage} alt={product.title} fill className="object-contain p-2" unoptimized />
                 </div>
                 <div className="min-w-0">
                   <span className="rounded bg-[#15803d] px-1.5 py-0.5 text-[9px] font-bold text-white">Selected</span>
@@ -878,7 +961,7 @@ export default function ProductDetailPage({
                 className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm hover:shadow-md transition"
               >
                 <div className="relative aspect-square w-full rounded-lg bg-gray-50 overflow-hidden mb-2">
-                  <Image src={item.image} alt={item.title} fill className="object-contain p-3 transition-transform group-hover:scale-105" />
+                  <Image src={item.image} alt={item.title} fill className="object-contain p-3 transition-transform group-hover:scale-105" unoptimized />
                 </div>
                 <p className="text-xs font-bold text-slate-900 truncate group-hover:text-[#15803d]">{item.title}</p>
                 <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">

@@ -1,0 +1,184 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Mail,
+  Send,
+  ShieldCheck,
+  Lock,
+  Globe,
+  Truck,
+  Building2,
+  CheckCircle2,
+} from "lucide-react";
+
+export function MarketplaceFooter() {
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newsletterEmail) {
+      setSubscribed(true);
+      setNewsletterEmail("");
+    }
+  };
+
+  return (
+    <footer className="bg-[#071710] text-slate-300 font-sans border-t border-emerald-950/80">
+      
+      {/* 1. NEWSLETTER & TRADE INTELLIGENCE SUBSCRIPTION BAR */}
+      <div className="border-b border-emerald-900/50 py-10 bg-[#040e0a]">
+        <div className="mx-auto max-w-[1600px] px-6 lg:px-10 flex flex-col lg:flex-row items-center justify-between gap-6">
+          <div className="space-y-1 text-center lg:text-left">
+            <h3 className="text-lg font-black text-white flex items-center justify-center lg:justify-start gap-2">
+              <Mail className="w-5 h-5 text-teal-400" />
+              Subscribe to TradeEthiopia Market Intelligence & Factory Deals
+            </h3>
+            <p className="text-xs text-slate-400">
+              Get weekly B2B export prices, tariff updates, and verified supplier drops straight to your inbox.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubscribe} className="flex items-center gap-2 w-full max-w-md">
+            <div className="relative w-full">
+              <input
+                type="email"
+                required
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                placeholder="Enter your business email address..."
+                className="w-full h-11 pl-4 pr-10 rounded-full border border-emerald-800/60 bg-emerald-950/40 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-teal-500 transition-all"
+              />
+              <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            </div>
+            <button
+              type="submit"
+              className="h-11 px-6 rounded-full bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-extrabold transition-all flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
+            >
+              <span>Subscribe</span>
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </form>
+        </div>
+        {subscribed && (
+          <p className="text-center text-xs font-extrabold text-teal-400 pt-2">
+            ✓ Thank you for subscribing! You will receive our next B2B commodity digest.
+          </p>
+        )}
+      </div>
+
+      {/* 2. MAIN 5-COLUMN FOOTER LINKS GRID */}
+      <div className="mx-auto max-w-[1600px] px-6 lg:px-10 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+          
+          {/* Column 1: Brand & Overview */}
+          <div className="space-y-4 lg:col-span-1">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-[#0d9488] flex items-center justify-center text-white font-black text-xl shadow-lg">
+                T
+              </div>
+              <div>
+                <span className="text-lg font-black text-white tracking-tight block leading-none">
+                  TradeEthiopia
+                </span>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-teal-400">
+                  Global & B2B Trade System
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
+              Connecting Ethiopian exporters and global buyers with 5,000+ verified suppliers, integrated logistics, and 100% Escrow Protection.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-950 text-teal-300 text-[10px] font-extrabold border border-teal-800/40 flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3 text-teal-400" /> SSL Encrypted
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-emerald-950 text-teal-300 text-[10px] font-extrabold border border-teal-800/40 flex items-center gap-1">
+                <Lock className="w-3 h-3 text-teal-400" /> Escrow Protected
+              </span>
+            </div>
+          </div>
+
+          {/* Column 2: B2B Sourcing */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-white uppercase tracking-widest border-b border-emerald-900/50 pb-2">
+              B2B Sourcing Hub
+            </h4>
+            <ul className="space-y-2 text-xs text-slate-400 font-medium">
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">B2B Wholesale Directory</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Verified Exporters</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Post Request for Quotation (RFQ)</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Trade Assurance Escrow</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Bulk Order MOQ Stepper</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 3: Logistics & Freight */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-white uppercase tracking-widest border-b border-emerald-900/50 pb-2">
+              Logistics & Freight
+            </h4>
+            <ul className="space-y-2 text-xs text-slate-400 font-medium">
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Tesbinn Freight Network</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Port of Djibouti Corridor</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Air Freight & Sea Express</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Addis Customs Clearing</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Container Load Logistics</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 4: Group Ecosystem */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-white uppercase tracking-widest border-b border-emerald-900/50 pb-2">
+              Group Ecosystem
+            </h4>
+            <ul className="space-y-2 text-xs text-slate-400 font-medium">
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Tradex Commodities</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Addis International Summit 2026</Link></li>
+              <li><Link href="/marketplace/africa" className="hover:text-teal-300 transition-colors">Africa AfCFTA Hub</Link></li>
+              <li><Link href="/global" className="hover:text-teal-300 transition-colors">Global Import Portal</Link></li>
+              <li><Link href="/marketplace/local" className="hover:text-teal-300 transition-colors">Local Ethiopian Directory</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 5: Support & Governance */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-black text-white uppercase tracking-widest border-b border-emerald-900/50 pb-2">
+              Support & Compliance
+            </h4>
+            <ul className="space-y-2 text-xs text-slate-400 font-medium">
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">24/7 Buyer Support Desk</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Supplier Verification Audit</Link></li>
+              <li><Link href="/sign-up" className="hover:text-teal-300 transition-colors">Supplier Onboarding</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Terms of Cross-Border Trade</Link></li>
+              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Privacy & Data Governance</Link></li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+
+      {/* 3. BOTTOM COPYRIGHT & PAYMENT BADGES BAR */}
+      <div className="border-t border-emerald-950 py-6 bg-[#040e0a]">
+        <div className="mx-auto max-w-[1600px] px-6 lg:px-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <p>© {new Date().getFullYear()} TradeEthiopia Systems & Group Ecosystem. All Rights Reserved.</p>
+          
+          {/* Payment & Settlement Badges */}
+          <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px] font-bold">
+            <span>Supported Payments & Escrow:</span>
+            <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Telebirr</span>
+            <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">CBE Birr</span>
+            <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Chapa</span>
+            <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Visa / Mastercard</span>
+            <span className="text-teal-300 bg-teal-950 px-2 py-0.5 rounded-md border border-teal-800/50">Letter of Credit (L/C)</span>
+          </div>
+        </div>
+      </div>
+
+    </footer>
+  );
+}
