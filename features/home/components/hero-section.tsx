@@ -40,18 +40,6 @@ const heroSlides = [
       { icon: Globe, label: "Air & Sea Cargo\nTracking" },
     ],
   },
-  {
-    title: "Digital Trade Network",
-    highlight: "Empowering Local Commerce",
-    subtitle: "Connect with certified regional suppliers.",
-    backgroundImage: "/images/hero-africa-map.png",
-    badges: [
-      { icon: ShieldCheck, label: "100% Certified\nGoods" },
-      { icon: Lock, label: "Verified Buyer\nChecks" },
-      { icon: Headphones, label: "Direct Support\n& Customs" },
-      { icon: Globe, label: "Regional Trade\nAgreements" },
-    ],
-  },
 ];
 
 const tradeLinks = [
