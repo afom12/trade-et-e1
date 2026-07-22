@@ -9,6 +9,9 @@ const adminUserIds = (process.env.BETTER_AUTH_ADMIN_USER_IDS ?? "")
   .map((id) => id.trim())
   .filter(Boolean);
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql", // or "mysql", "postgresql", ...etc
@@ -55,9 +58,9 @@ export const auth = betterAuth({
   },
   socialProviders: {
     google: {
-      enabled: true,
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      enabled: Boolean(googleClientId && googleClientSecret),
+      clientId: googleClientId as string,
+      clientSecret: googleClientSecret as string,
     },
   },
 });

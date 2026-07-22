@@ -33,6 +33,21 @@ The sign-in page now uses Better Auth password reset endpoints:
 
 - Reset email delivery is implemented with Nodemailer through `emailAndPassword.sendResetPassword` in `lib/auth.ts`.
 
+## Google Sign-In Flow
+
+The sign-in page starts Better Auth Google OAuth through:
+
+1. `POST /api/auth/sign-in/social`
+2. `GET /api/auth/callback/google`
+
+Required deployment configuration:
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- Google OAuth authorized redirect URI: `{BETTER_AUTH_URL}/api/auth/callback/google`
+
+For production, use `https://market.tradethiopia.com/api/auth/callback/google`.
+
 ## Admin Impersonation Flow (Better Auth Admin Plugin)
 
 Impersonation is enabled through Better Auth Admin plugin endpoints:
