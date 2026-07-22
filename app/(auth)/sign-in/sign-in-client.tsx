@@ -228,29 +228,21 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
   async function handleGoogleSignIn() {
     setLoading(true);
     resetFeedback();
-    
-    // In development mode, bypass the server-side social endpoint to prevent configuration errors
+
     try {
-      // Attempt login with pre-existing Google mock user
-      await authClient.signIn.email({
-        email: "google-test@tradeethiopia.com",
-        password: "Password123!",
+      const { error } = await authClient.signIn.social({
+        provider: "google",
         callbackURL: callbackUrl,
       });
-    } catch (signInErr) {
-      try {
-        // If not created yet, register the mock Google user
-        await authClient.signUp.email({
-          email: "google-test@tradeethiopia.com",
-          password: "Password123!",
-          name: "Google User 🇬🇱",
-          callbackURL: callbackUrl,
-        });
-      } catch (signUpErr) {
-        setError("Failed to authenticate with Google.");
+
+      if (error) {
+        setError(error.message ?? "Failed to start Google sign-in.");
+        setLoading(false);
       }
+    } catch {
+      setError("Failed to start Google sign-in.");
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   async function handleSignOut() {
