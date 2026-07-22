@@ -79,6 +79,7 @@ export function LatestProductsSection() {
                 fill
                 className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
                 sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 15vw"
+                unoptimized
               />
               <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0d9488] text-white text-[8px] font-extrabold uppercase tracking-wide shadow-sm">
                 <ShieldCheck className="h-2.5 w-2.5" />
