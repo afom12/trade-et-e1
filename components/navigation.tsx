@@ -34,6 +34,9 @@ import {
   Bell,
   MessageCircle,
   Heart,
+  UserCheck,
+  FileText,
+  MapPin,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -48,7 +51,7 @@ const ecosystemLinks = [
   { icon: Store, label: "Local Marketplace", href: "/marketplace/local" },
   { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
   { icon: Globe, label: "Global Marketplace", href: "/global" },
-  { icon: Handshake, label: "B2B Trade", href: "/b2b" },
+  { icon: Handshake, label: "B2B Trade", href: "/marketplace/b2b" },
   { icon: Package, label: "Import Export", href: "/import-export" },
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
@@ -92,7 +95,7 @@ const globalMarketplaceLinks = [
 
 /* ─── Africa Marketplace secondary nav (in-marketplace section links) ─── */
 const africaMarketplaceLinks = [
-  { label: "Products", href: "/marketplace/africa#explore" },
+  { label: "Products", href: "/marketplace/africa/products" },
   { label: "Companies", href: "/marketplace/africa" },
   { label: "Deals", href: "/marketplace/africa" },
   { label: "B2B Trade", href: "/b2b" },
@@ -109,21 +112,25 @@ export function Navigation() {
   const [mobileMegaModal, setMobileMegaModal] = useState<"seller" | "service" | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchLocation, setSearchLocation] = useState("All Locations");
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!searchQuery.trim()) return;
-    const target = isLocalMarketplace
-      ? "/marketplace/local"
-      : isAfricaMarketplace
-        ? "/marketplace/africa"
-        : "/global/products";
-    router.push(`${target}?q=${encodeURIComponent(searchQuery.trim())}`);
+    const isLocal = pathname?.startsWith("/marketplace/local");
+    const isAfrica = pathname?.startsWith("/marketplace/africa");
+    if (isLocal) {
+      router.push(`/marketplace/local/products?q=${encodeURIComponent(searchQuery.trim())}&location=${encodeURIComponent(searchLocation)}`);
+    } else {
+      if (!searchQuery.trim()) return;
+      const target = isAfrica ? "/marketplace/africa" : "/global/products";
+      router.push(`${target}?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
   };
 
   const isLocalMarketplace = pathname?.startsWith("/marketplace/local");
   const isAfricaMarketplace = pathname?.startsWith("/marketplace/africa");
   const isB2BMarketplace = pathname?.startsWith("/marketplace/b2b") || pathname?.startsWith("/b2b");
+  const showMobileNavSearch = !(pathname?.startsWith("/marketplace") || pathname?.startsWith("/global") || pathname?.startsWith("/china"));
 
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "User";
   const isAdmin = (session?.user as { role?: string | null } | undefined)?.role?.toLowerCase() === "admin";
@@ -141,99 +148,301 @@ export function Navigation() {
     router.refresh();
   };
 
+  const scrollToB2BSection = (id: string, e: React.MouseEvent) => {
+    if (pathname === "/marketplace/b2b") {
+      e.preventDefault();
+      const el = document.getElementById(id);
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY - 110;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
+    }
+  };
+
   if (isB2BMarketplace) {
     return (
-      <header className="fixed top-0 inset-x-0 z-50 bg-white border-b border-slate-200/80 shadow-2xs">
-        <div className="mx-auto w-full max-w-[1600px] h-[64px] px-4 sm:px-6 flex items-center justify-between gap-4">
+      <>
+        <header className="fixed top-0 inset-x-0 z-50 bg-white border-b border-slate-200/80 shadow-2xs">
+        <div className="mx-auto w-full max-w-[1600px]">
           
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0d9488] text-white font-black">
-              <Globe className="h-5 w-5" />
-            </div>
-            <div className="block">
-              <span className="text-lg font-extrabold text-[#0c244b] tracking-tight">
-                Trade<span className="text-[#0d9488]">Ethiopia</span>
-              </span>
-              <p className="text-[8.5px] text-slate-500 leading-none -mt-0.5 font-medium">
-                Gateway to Ethiopia, Bridge to the World
-              </p>
-            </div>
-          </Link>
+          {/* --- TOP BAR (Row 1 for Mobile & Desktop) --- */}
+          <div className="flex h-[60px] md:h-[64px] items-center justify-between gap-3 px-3 sm:px-6">
+            
+            {/* Left: Hamburger Menu + Logo */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="p-1 rounded-lg text-slate-700 hover:bg-slate-100 md:hidden"
+                aria-label="Open mobile menu"
+              >
+                <Menu className="h-6 w-6" />
+              </button>
 
-          {/* All Categories Button & Links */}
-          <div className="hidden lg:flex items-center gap-6">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-white font-black shadow-2xs">
+                  <Globe className="h-5 w-5" />
+                </div>
+                <div className="block">
+                  <span className="text-base sm:text-lg font-extrabold text-[#0c244b] tracking-tight leading-none">
+                    Trade<span className="text-emerald-700">Ethiopia</span>
+                  </span>
+                  <p className="text-[8px] sm:text-[8.5px] text-slate-500 leading-none mt-0.5 font-medium">
+                    Gateway to Global Digital Trade
+                  </p>
+                </div>
+              </Link>
+
+              {/* B2B Marketplace Switcher Pill (Desktop) */}
+              <div className="hidden md:block border-l border-slate-200 pl-4">
+                <MarketplaceSwitcher />
+              </div>
+            </div>
+
+            {/* Center Search Input Bar (Desktop) */}
+            <div className="hidden lg:flex flex-1 max-w-xl items-center">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const inputEl = e.currentTarget.querySelector("input");
+                  if (inputEl && inputEl.value.trim()) {
+                    router.push(`/marketplace/b2b?q=${encodeURIComponent(inputEl.value.trim())}`);
+                  }
+                }}
+                className="relative w-full flex items-center"
+              >
+                <input
+                  type="text"
+                  placeholder="Search products, suppliers, companies, RFQs..."
+                  className="w-full h-10 pl-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/50 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0d9488] transition"
+                />
                 <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0c244b] px-4 py-2 text-xs font-bold text-white hover:bg-[#113264] transition-all shadow-2xs"
+                  type="submit"
+                  className="absolute right-1 top-1 h-8 w-10 bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-lg flex items-center justify-center transition shadow-2xs"
+                  aria-label="Search"
                 >
-                  <Menu className="h-4 w-4" />
-                  All Categories
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <Search className="w-4 h-4" />
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56 rounded-2xl p-2 border-slate-200 shadow-xl">
-                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Agriculture & Food</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Machinery & Equipment</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Chemicals & Raw Materials</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Textile & Apparel</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push("/marketplace/b2b#top-categories")} className="cursor-pointer rounded-lg text-xs font-bold">Construction & Building</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </form>
+            </div>
 
-            <nav className="flex items-center gap-5 text-xs font-semibold text-slate-600">
-              <Link href="/marketplace/b2b" className="text-[#0d9488] font-bold">Marketplace</Link>
-              <Link href="/marketplace/b2b#verified-suppliers" className="hover:text-slate-900 transition">Suppliers</Link>
-              <Link href="/marketplace/b2b#featured-products" className="hover:text-slate-900 transition">Products</Link>
-              <Link href="/marketplace/b2b#latest-rfq" className="hover:text-slate-900 transition">RFQ</Link>
-              <Link href="/marketplace/b2b#b2b-services" className="hover:text-slate-900 transition">Services</Link>
-              <Link href="/marketplace/b2b#resources" className="hover:text-slate-900 transition">Resources</Link>
-            </nav>
+            {/* Right: Bell & Bag Badges (Matching Screenshot) */}
+            <div className="flex items-center gap-2 sm:gap-3 text-xs">
+              
+              {/* Notification Bell with red badge 3 */}
+              <button
+                type="button"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition"
+                aria-label="Notifications"
+              >
+                <Bell className="h-5 w-5" />
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white">
+                  3
+                </span>
+              </button>
+
+              {/* Shopping Bag with green badge 2 */}
+              <Link
+                href="/cart"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition"
+                aria-label="Cart"
+              >
+                <ShoppingBag className="h-5 w-5" />
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-extrabold text-white">
+                  2
+                </span>
+              </Link>
+            </div>
+
           </div>
 
-          {/* Right Utilities */}
-          <div className="flex items-center gap-3 text-xs">
-            <div className="hidden sm:flex items-center gap-1.5 text-slate-600 font-medium bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+          {/* --- MOBILE SUB-BAR (Row 2 for Mobile Screens Only - Exact match to user screenshot) --- */}
+          <div className="flex md:hidden items-center gap-2 px-3 pb-2.5 pt-1 border-t border-slate-100">
+            {/* Left Pill: Marketplace Switcher */}
+            <div className="shrink-0">
+              <MarketplaceSwitcher />
+            </div>
+
+            {/* Right Search Input Bar with Dark Navy Rounded Search Button */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const inputEl = e.currentTarget.querySelector("input");
+                if (inputEl && inputEl.value.trim()) {
+                  router.push(`/marketplace/b2b/products?q=${encodeURIComponent(inputEl.value.trim())}`);
+                }
+              }}
+              className="flex-1 flex items-center rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs"
+            >
+              <input
+                type="text"
+                placeholder="Search products, compa..."
+                className="w-full py-1.5 px-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 bg-[#0c244b] text-white flex items-center justify-center shrink-0 hover:bg-emerald-700 transition"
+                aria-label="Search"
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+
+          {/* --- SECONDARY NAVIGATION BAR (Row 2) --- */}
+          <div className="hidden md:flex h-10 items-center justify-between border-t border-slate-100 px-4 sm:px-6">
+            <nav className="flex items-center gap-5 text-xs font-extrabold text-slate-700">
+              <Link
+                href="/marketplace/b2b/products"
+                className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+              >
+                <Package className="w-3.5 h-3.5 text-[#0d9488]" />
+                <span>Products</span>
+              </Link>
+              <Link
+                href="/marketplace/b2b/suppliers"
+                className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+              >
+                <UserCheck className="w-3.5 h-3.5 text-blue-600" />
+                <span>Suppliers</span>
+              </Link>
+              <Link
+                href="/marketplace/b2b#latest-rfq"
+                onClick={(e) => scrollToB2BSection("latest-rfq", e)}
+                className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+              >
+                <FileText className="w-3.5 h-3.5 text-purple-600" />
+                <span>RFQs</span>
+              </Link>
+              <Link
+                href="/marketplace/b2b#b2b-services"
+                onClick={(e) => scrollToB2BSection("b2b-services", e)}
+                className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+              >
+                <Briefcase className="w-3.5 h-3.5 text-amber-600" />
+                <span>B2B Services</span>
+              </Link>
+              <Link
+                href="/marketplace/b2b#b2b-services"
+                onClick={(e) => scrollToB2BSection("b2b-services", e)}
+                className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Trade Assurance</span>
+              </Link>
+              <Link href="/import-export" className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1">
+                <Plane className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Import/Export</span>
+              </Link>
+              <Link
+                href="/marketplace/b2b#resources"
+                onClick={(e) => scrollToB2BSection("resources", e)}
+                className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+              >
+                <Compass className="w-3.5 h-3.5 text-teal-600" />
+                <span>Resources</span>
+              </Link>
+            </nav>
+
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
               <span>Ship to</span>
               <span className="text-sm">🇺🇸</span>
               <span className="font-bold text-slate-800">EN</span>
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
             </div>
-
-            <button type="button" className="p-2 text-slate-600 hover:text-slate-900" aria-label="Messages">
-              <MessageCircle className="h-4.5 w-4.5" />
-            </button>
-
-            <Link href="/wishlist" className="p-2 text-slate-600 hover:text-slate-900" aria-label="Favorites">
-              <Heart className="h-4.5 w-4.5" />
-            </Link>
-
-            {session ? (
-              <Link
-                href="/mydashboard"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0c244b] text-xs font-bold text-white"
-              >
-                {avatarText}
-              </Link>
-            ) : (
-              <>
-                <Link href="/sign-in" className="font-bold text-slate-700 hover:text-slate-900 px-2">
-                  Login
-                </Link>
-                <Link
-                  href="/sign-up"
-                  className="inline-flex items-center rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0f766e] transition-all"
-                >
-                  Register
-                </Link>
-              </>
-            )}
           </div>
 
         </div>
       </header>
+
+      {/* Mobile Drawer Overlay for B2B Marketplace */}
+      <div
+        className={`fixed inset-0 top-0 z-[60] transition-all duration-200 lg:hidden ${
+          mobileMenuOpen ? "pointer-events-auto bg-black/45 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+        }`}
+        onClick={() => setMobileMenuOpen(false)}
+      >
+        <aside
+          className={`absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white p-5 shadow-2xl transition-transform duration-250 ${
+            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between mb-6">
+            <Link href="/marketplace/b2b" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0d9488] text-white font-black">
+                <Globe className="h-4 w-4" />
+              </div>
+              <div className="block">
+                <span className="text-base font-extrabold text-[#0c244b]">
+                  Trade<span className="text-[#0d9488]">Ethiopia</span>
+                </span>
+                <p className="text-[8px] text-slate-500 font-medium">B2B Trade Platform</p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+              aria-label="Close menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="space-y-6">
+            <div>
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">
+                B2B Navigation
+              </p>
+              <div className="space-y-1">
+                {[
+                  { label: "Products Catalog", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]" },
+                  { label: "Verified Suppliers", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
+                  { label: "Buying RFQs", href: "/marketplace/b2b#latest-rfq", icon: FileText, color: "text-purple-600" },
+                  { label: "B2B Services", href: "/marketplace/b2b#b2b-services", icon: Briefcase, color: "text-teal-600" },
+                  { label: "Trade Assurance", href: "/marketplace/b2b#b2b-services", icon: ShieldAlert, color: "text-emerald-600" },
+                  { label: "Import & Export", href: "/import-export", icon: Plane, color: "text-indigo-600" },
+                ].map((item) => (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    <item.icon className={`h-4 w-4 ${item.color}`} />
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">
+                Switch Marketplace
+              </p>
+              <div className="space-y-1">
+                {ecosystemLinks.map((link) => (
+                  <Link
+                    key={link.label}
+                    href={link.href}
+                    target={link.external ? "_blank" : undefined}
+                    rel={link.external ? "noopener noreferrer" : undefined}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold hover:bg-slate-50 ${
+                      link.href === "/marketplace/b2b" ? "text-[#0d9488] bg-teal-50" : "text-slate-700"
+                    }`}
+                  >
+                    <link.icon className="h-4 w-4 text-[#0d9488]" />
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </>
     );
   }
 
@@ -280,21 +489,62 @@ export function Navigation() {
 
               {/* Center Search Bar (Desktop) */}
               <div className="hidden flex-1 max-w-xl lg:flex items-center">
-                <form onSubmit={handleSearchSubmit} className="flex w-full rounded-xl border border-gray-200 overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c] shadow-sm transition">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, categories, companies..."
-                    className="flex-1 px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="flex items-center justify-center bg-[#1a6b3c] px-6 py-2.5 text-white transition hover:bg-[#15572f]"
-                  >
-                    <Search className="h-4.5 w-4.5" />
-                  </button>
-                </form>
+                {isLocalMarketplace ? (
+                  <form onSubmit={handleSearchSubmit} className="flex w-full items-center rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c] shadow-sm transition">
+                    <div className="flex-1 flex items-center gap-2 px-3.5">
+                      <Search className="h-4 w-4 text-gray-400 shrink-0" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search products, categories..."
+                        className="w-full py-2.5 text-xs font-semibold text-gray-700 placeholder:text-gray-400 outline-none bg-transparent"
+                      />
+                    </div>
+                    <div className="w-px h-6 bg-gray-200" />
+                    <div className="flex items-center gap-1.5 px-3 select-none cursor-pointer relative shrink-0">
+                      <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                      <select
+                        value={searchLocation}
+                        onChange={(e) => setSearchLocation(e.target.value)}
+                        className="text-xs font-black text-gray-700 outline-none bg-transparent appearance-none pr-5 cursor-pointer py-1.5"
+                      >
+                        <option value="All Locations">All Locations</option>
+                        <option value="Bole">Bole</option>
+                        <option value="CMC">CMC</option>
+                        <option value="Summit">Summit</option>
+                        <option value="Lebu">Lebu</option>
+                        <option value="Megenagna">Megenagna</option>
+                        <option value="Piassa">Piassa</option>
+                        <option value="Adama">Adama</option>
+                        <option value="Hawassa">Hawassa</option>
+                      </select>
+                      <ChevronDown className="w-3.5 h-3.5 text-gray-400 pointer-events-none absolute right-2" />
+                    </div>
+                    <button
+                      type="submit"
+                      className="flex items-center justify-center bg-[#1a6b3c] px-5 py-2.5 text-white transition hover:bg-[#15572f] shrink-0 font-bold text-xs cursor-pointer"
+                    >
+                      Search
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleSearchSubmit} className="flex w-full rounded-xl border border-gray-200 overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c] shadow-sm transition">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search products, categories, companies..."
+                      className="flex-1 px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="flex items-center justify-center bg-[#1a6b3c] px-6 py-2.5 text-white transition hover:bg-[#15572f]"
+                    >
+                      <Search className="h-4.5 w-4.5" />
+                    </button>
+                  </form>
+                )}
               </div>
 
               {/* Right Side Links & Icons */}
@@ -442,7 +692,6 @@ export function Navigation() {
                 </svg>
               </button>
             </div>
-
             {/* --- SECONDARY NAVIGATION BAR (Desktop Category + Links) --- */}
             <div className="relative hidden border-t border-gray-100 lg:block">
               <div className="flex h-11 items-center justify-between px-4 sm:px-6">
@@ -474,7 +723,7 @@ export function Navigation() {
                   {/* Specific navigation links matching CEO mockup */}
                   <div className="flex items-center gap-1.5 ml-4">
                     {[
-                      { label: "Products", href: "#featured-products" },
+                      { label: "Products", href: "/marketplace/local/products" },
                       { label: "Services", href: "#explore-services" },
                       { label: "Companies", href: "#local-brands" },
                       { label: "Deals", href: "#promo-cards" },
@@ -562,7 +811,7 @@ export function Navigation() {
                 </p>
                 <div className="space-y-1">
                   {[
-                    { label: "Products", href: "#featured-products" },
+                    { label: "Products", href: "/marketplace/local/products" },
                     { label: "Services", href: "#explore-services" },
                     { label: "Companies", href: "#local-brands" },
                     { label: "Deals", href: "#promo-cards" },
@@ -1499,23 +1748,25 @@ export function Navigation() {
           </div>
 
           {/* ═══ Mobile Search Bar (hidden on marketplace pages that provide their own search bar) ═══ */}
-          {!(pathname?.startsWith("/marketplace") || pathname?.startsWith("/global") || pathname?.startsWith("/china")) && (
-            <div className="flex items-center gap-2 px-4 pb-3 lg:hidden">
+          {showMobileNavSearch && (
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 px-4 pb-3 lg:hidden">
               <div className="flex flex-1 items-center rounded-full border border-gray-300 bg-white overflow-hidden focus-within:border-[#1a6b3c]">
                 <Search className="h-4 w-4 text-gray-400 ml-4 flex-shrink-0" />
                 <input
                   type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search products, companies, services..."
                   className="flex-1 px-3 py-2.5 text-xs text-gray-700 placeholder:text-gray-400 outline-none"
                 />
               </div>
               <button
-                type="button"
+                type="submit"
                 className="flex-shrink-0 rounded-full bg-[#1a6b3c] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#15572f]"
               >
                 Search
               </button>
-            </div>
+            </form>
           )}
 
           {/* ═══ SECONDARY NAVIGATION BAR (Desktop) ═══ */}
@@ -1569,7 +1820,7 @@ export function Navigation() {
       </nav>
 
       {/* Spacer for fixed nav */}
-      <div className="h-[64px] bg-white lg:h-[108px]" />
+      <div className={`${showMobileNavSearch ? "h-[118px]" : "h-[64px]"} bg-white lg:h-[108px]`} />
 
       {/* ═══ Mobile Drawer ═══ */}
       <div

@@ -22,6 +22,7 @@ import {
   ThumbsUp,
   Tag,
   PhoneCall,
+  Phone,
   CheckCircle2,
   ArrowRight,
   ChevronRight,
@@ -32,12 +33,16 @@ import {
   Handshake,
   GraduationCap,
   Ship,
-  Coffee,
-  MoreHorizontal,
   MapPin,
   PackageCheck,
+  X,
+  ShieldAlert,
+  Coffee,
+  MoreHorizontal,
 } from "lucide-react";
-import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
+import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import jijiProductsJson from "@/files/jiji-ethiopia-products.json";
+import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
 // Types
 interface Product {
@@ -52,25 +57,16 @@ interface Product {
   category: string;
   location?: string;
   stock?: string;
+  isJiji?: boolean;
+  contact?: string;
+  description?: string;
+  condition?: string;
 }
 
 interface Brand {
   name: string;
   icon: string;
 }
-
-// Data matching CEO's design
-const categories = [
-  { label: "Agriculture", icon: Sprout, href: "#agriculture" },
-  { label: "Food & Beverages", icon: ShoppingCart, href: "#food" },
-  { label: "Fashion & Apparel", icon: Shirt, href: "#fashion" },
-  { label: "Beauty & Personal Care", icon: Sparkles, href: "#beauty" },
-  { label: "Home & Living", icon: Home, href: "#home-living" },
-  { label: "Electronics", icon: Tv, href: "#electronics" },
-  { label: "Machinery & Equipment", icon: Settings, href: "#machinery" },
-  { label: "Cars & Vehicles", icon: Car, href: "#vehicles" },
-  { label: "More Categories", icon: Grid, href: "#all-categories" },
-];
 
 const promoCards = [
   {
@@ -290,10 +286,59 @@ const services = [
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];
 
+function mapJijiCategoryId(raw: string): string {
+  if (raw === "Vehicles") return "Vehicles";
+  if (raw === "Mobile Phones" || raw === "Electronics") return "Electronics";
+  if (raw === "Real Estate") return "Real Estate";
+  if (raw === "Furniture") return "Furniture & Decor";
+  if (raw === "Fashion") return "Fashion & Apparel";
+  return "Electronics";
+}
+
+const LOCAL_CATEGORY_COUNTS: Record<string, number> = jijiProductsJson.reduce((acc: Record<string, number>, item) => {
+  const id = mapJijiCategoryId(item.category);
+  acc[id] = (acc[id] || 0) + 1;
+  return acc;
+}, {});
+
+const formatPhoneNumber = (num?: string) => {
+  if (!num) return "";
+  if (num.startsWith("+251") && num.length === 13) {
+    return `${num.slice(0, 4)} ${num.slice(4, 6)} ${num.slice(6, 9)} ${num.slice(9)}`;
+  }
+  return num;
+};
+
 export default function LocalMarketplacePage() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [hoveredProduct, setHoveredProduct] = useState<string | null>(null);
+  const [activeListingTab, setActiveListingTab] = useState<"all" | "jiji" | "artisans">("all");
+  const [selectedJijiProduct, setSelectedJijiProduct] = useState<Product | null>(null);
+
+  const jijiMappedProducts: Product[] = jijiProductsJson.map((item) => ({
+    id: item.id,
+    title: item.title,
+    subtitle: `${item.condition} • ${item.location}`,
+    brand: "Classified Ad",
+    price: item.price,
+    rating: 4.7,
+    reviews: 12 + (item.title.charCodeAt(0) % 25),
+    imageUrl: item.image,
+    category: item.category,
+    location: item.location.split(",")[0],
+    stock: item.condition,
+    isJiji: true,
+    contact: item.contact,
+    description: item.description,
+    condition: item.condition
+  }));
+
+  const displayProducts = (activeListingTab === "all"
+    ? [...jijiMappedProducts, ...featuredProducts]
+    : activeListingTab === "jiji"
+      ? jijiMappedProducts
+      : featuredProducts).slice(0, 50);
 
   const totalSlides = 3;
 
@@ -395,6 +440,39 @@ export default function LocalMarketplacePage() {
           </div>
         </div>
 
+        {/* 2b. Mobile Shop by Category (Scrollable) */}
+        <div className="bg-white border-b border-gray-150 px-3 py-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-[#0c244b]">Shop by Category</h2>
+            <Link
+              href="/marketplace/local/products"
+              className="text-[11px] font-bold text-[#0e622e] hover:underline flex items-center gap-0.5"
+            >
+              View All <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+            {LOCAL_MARKETPLACE_CATEGORIES.map((cat) => {
+              const count = LOCAL_CATEGORY_COUNTS[cat.id] || 0;
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/marketplace/local/products?category=${encodeURIComponent(cat.id)}`}
+                  className="flex w-[86px] flex-shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-[#fafbfc]/60 p-3 text-center active:scale-95 hover:border-[#0e622e]/30 hover:bg-white transition"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#0e622e]">
+                    <cat.icon className="h-4.5 w-4.5" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-extrabold leading-tight text-slate-800">{cat.label}</p>
+                    <p className="text-[8.5px] font-bold mt-0.5 text-slate-400">{count} listing{count === 1 ? "" : "s"}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 3. Become a Seller Mobile Banner */}
         <div className="bg-white py-3 animate-fade-in">
           <div className="px-3 sm:px-5">
@@ -429,16 +507,45 @@ export default function LocalMarketplacePage() {
           <div className="px-3 sm:px-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-extrabold text-[#0c244b]">Featured Products</h2>
-              <Link href="/products" className="text-[11px] font-bold text-[#16a34a] hover:underline flex items-center gap-0.5">
+              <Link href="/marketplace/local/products" className="text-[11px] font-bold text-[#16a34a] hover:underline flex items-center gap-0.5">
                 View All <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
+
+            {/* Mobile Tab Pills */}
+            <div className="flex gap-2 mb-4 overflow-x-auto no-scrollbar pb-1">
+              {[
+                { id: "all", label: "All Listings" },
+                { id: "jiji", label: "Local Classified Ads 🇪🇹" },
+                { id: "artisans", label: "Artisans & Farmers" }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveListingTab(tab.id as any)}
+                  className={`px-3 py-1.5 rounded-full text-[10px] font-extrabold transition-all shrink-0 ${
+                    activeListingTab === tab.id
+                      ? "bg-[#0e622e] text-white shadow-xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
             
             <div className="flex overflow-x-auto gap-3.5 pb-3 scrollbar-none">
-              {featuredProducts.map((prod) => (
+              {displayProducts.map((prod) => (
                 <div
                   key={prod.id}
-                  className="flex w-[160px] flex-shrink-0 flex-col rounded-2xl bg-white border border-slate-100 shadow-sm overflow-hidden"
+                  onClick={() => {
+                    if (prod.isJiji) {
+                      setSelectedJijiProduct(prod);
+                    }
+                  }}
+                  className={`flex w-[160px] flex-shrink-0 flex-col rounded-2xl bg-white border border-slate-100 shadow-sm overflow-hidden ${
+                    prod.isJiji ? "cursor-pointer hover:shadow-md hover:border-emerald-500/40 transition-all duration-300" : ""
+                  }`}
                 >
                   <div className="relative h-32 w-full bg-white flex items-center justify-center p-2">
                     <Image
@@ -448,10 +555,22 @@ export default function LocalMarketplacePage() {
                       className="object-contain p-2"
                       unoptimized
                     />
+                    {prod.isJiji && (
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase">
+                        Classified Ad
+                      </span>
+                    )}
                   </div>
                   <div className="p-3 flex-1 flex flex-col justify-between">
                     <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{prod.brand}</p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{prod.brand}</p>
+                        {prod.isJiji && (
+                          <span className="text-[8px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-extrabold">
+                            {prod.condition}
+                          </span>
+                        )}
+                      </div>
                       <h3 className="text-[11px] font-bold text-slate-800 line-clamp-1 leading-tight">{prod.title}</h3>
                       {prod.subtitle && (
                         <p className="text-[9px] text-slate-400 font-medium line-clamp-1">{prod.subtitle}</p>
@@ -459,7 +578,13 @@ export default function LocalMarketplacePage() {
                     </div>
                     <div className="mt-2 space-y-1">
                       <p className="text-xs font-extrabold text-[#0e622e]">{prod.price}</p>
-                      <div className="flex items-center justify-between text-[9px] text-slate-500">
+                      {prod.isJiji && prod.contact && (
+                        <p className="text-[9.5px] font-bold text-slate-600 flex items-center gap-1">
+                          <Phone className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                          <span>{formatPhoneNumber(prod.contact)}</span>
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between text-[9px] text-slate-500 font-medium">
                         <div className="flex items-center gap-1">
                           <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
                           <span className="font-bold text-slate-700">{prod.rating}</span>
@@ -475,6 +600,18 @@ export default function LocalMarketplacePage() {
                   </div>
                 </div>
               ))}
+
+              {/* Final CTA Card in Scroll */}
+              <Link
+                href="/marketplace/local/products"
+                className="flex w-[160px] flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-50/50 border border-dashed border-emerald-300 p-4 text-center cursor-pointer hover:bg-emerald-100/50 transition-all duration-300 group select-none min-h-[180px] h-full"
+              >
+                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-xs text-emerald-600 mb-3 group-hover:scale-110 transition-transform">
+                  <ArrowRight className="w-5 h-5 text-emerald-600" />
+                </div>
+                <span className="text-xs font-black text-emerald-800 uppercase tracking-wider">View All</span>
+                <span className="text-[10px] text-emerald-600 font-bold mt-1">Classified Ads</span>
+              </Link>
             </div>
           </div>
         </div>
@@ -487,42 +624,9 @@ export default function LocalMarketplacePage() {
       {/*               DESKTOP VIEW (hidden lg:block)   */}
       {/* ══════════════════════════════════════════════ */}
       <div className="hidden lg:block">
-        
-        {/* DESKTOP IN-MARKETPLACE SUB-NAVIGATION BAR (Match Reference Mockup) */}
-        <div className="border-b border-slate-200/80 bg-white sticky top-[64px] z-30 shadow-2xs">
-          <div className="mx-auto max-w-[1600px] px-6 lg:px-10 py-2.5 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-6">
-              <Link
-                href="#all-categories"
-                className="px-4 py-2 rounded-lg bg-[#008751] hover:bg-[#007043] text-white text-xs font-extrabold flex items-center gap-2 shadow-xs transition-all active:scale-95"
-              >
-                <Grid className="w-4 h-4" />
-                <span>All Categories</span>
-              </Link>
-
-              <nav className="flex items-center gap-6 text-xs font-extrabold text-slate-700">
-                <Link href="#featured-products" className="hover:text-[#008751] transition-colors">Products</Link>
-                <Link href="#explore-services" className="hover:text-[#008751] transition-colors">Services</Link>
-                <Link href="#local-brands" className="hover:text-[#008751] transition-colors">Companies</Link>
-                <Link href="#promo-cards" className="hover:text-[#008751] transition-colors">Deals</Link>
-                <Link href="#featured-products" className="hover:text-[#008751] transition-colors">New Arrivals</Link>
-                <Link href="#why-buy-local" className="hover:text-[#008751] transition-colors flex items-center gap-1.5 text-[#008751]">
-                  <span>Made in Ethiopia</span>
-                </Link>
-              </nav>
-            </div>
-
-            <Link
-              href="/onboarding/local-ecommerce"
-              className="text-xs font-extrabold text-[#008751] hover:underline"
-            >
-              Sell on TradeEthiopia
-            </Link>
-          </div>
-        </div>
 
         {/* 1. HERO SECTION */}
-        <section className="relative overflow-hidden border-b border-gray-100 py-16 lg:py-24 min-h-[420px] lg:min-h-[520px] flex items-center bg-[#fafbfc]">
+        <section className="relative mx-3 mt-3 overflow-hidden rounded-2xl lg:mx-6 lg:mt-4 lg:rounded-2xl shadow-sm border border-slate-100 bg-[#fafbfc]">
           <div className="absolute inset-0 z-0 select-none pointer-events-none">
             <Image
               src="/local_marketplace_hero_bg.png?v=4"
@@ -534,81 +638,78 @@ export default function LocalMarketplacePage() {
             />
           </div>
 
-          <div className="mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-10 z-10 relative">
-            <div className="grid gap-12 lg:grid-cols-2 items-center">
-              
-              <div className="space-y-8 max-w-xl">
-                <div className="space-y-4">
-                  <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#0c244b] tracking-tight leading-tight sm:leading-none">
-                    Discover. Buy Local.<br />
-                    <span className="text-[#0e622e] relative inline-block mt-2">
-                      Grow Ethiopia.
-                    </span>
-                  </h1>
-                  <p className="text-sm sm:text-base text-slate-600 max-w-xl">
-                    Find quality products and services from verified Ethiopian businesses.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
-                  <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="h-5 w-5 text-[#0e622e] flex-shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800 leading-tight">Verified Sellers</h4>
-                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">Trusted & Verified</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
-                    <Lock className="h-5 w-5 text-[#0e622e] flex-shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800 leading-tight">Secure Payments</h4>
-                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">100% Safe Transactions</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
-                    <Truck className="h-5 w-5 text-[#0e622e] flex-shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800 leading-tight">Fast Delivery</h4>
-                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">Across Ethiopia</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4">
-                  <Link
-                    href="#featured-products"
-                    className="rounded-xl bg-[#0e622e] px-8 py-3 text-sm font-bold text-white shadow-md hover:bg-[#0a4822] hover:translate-y-[-1px] transition-all"
-                  >
-                    Shop Products
-                  </Link>
-                  <Link
-                    href="#explore-services"
-                    className="rounded-xl border border-slate-200 bg-white px-8 py-3 text-sm font-bold text-[#0e622e] hover:bg-slate-50 hover:translate-y-[-1px] transition-all shadow-sm"
-                  >
-                    Explore Services
-                  </Link>
-                </div>
-
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between px-6 py-8 sm:px-10 lg:py-10 lg:px-12 w-full max-w-[1600px] mx-auto gap-8">
+            <div className="lg:max-w-[62%] space-y-4">
+              <div className="space-y-2">
+                <h1 className="text-2xl font-bold tracking-tight text-[#0c244b] sm:text-3xl lg:text-[2.25rem] lg:leading-tight">
+                  Discover. Buy Local.<br />
+                  <span className="text-[#0e622e] relative inline-block mt-1">
+                    Grow Ethiopia.
+                  </span>
+                </h1>
+                <p className="text-xs leading-relaxed text-slate-500 sm:text-sm lg:text-[13.5px] lg:leading-normal max-w-xl">
+                  Find quality products and services from verified Ethiopian businesses.
+                </p>
               </div>
 
-              <div className="relative h-[250px] sm:h-[350px] lg:h-[450px] flex items-center justify-start lg:justify-center">
-                <button
-                  type="button"
-                  className="absolute bottom-[10%] left-[8%] lg:left-[5%] z-20 flex items-center gap-2.5 rounded-2xl bg-[#0e622e] px-5 py-3 text-white shadow-lg shadow-emerald-950/20 hover:bg-[#0a4822] hover:scale-[1.02] transition-all duration-300 group"
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="#featured-products"
+                  className="rounded-lg bg-[#0e622e] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#0a4822] hover:translate-y-[-1px] transition-all"
                 >
-                  <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-white/10 overflow-hidden border border-white/20">
-                    <span className="text-base select-none leading-none">🇪🇹</span>
-                  </span>
-                  <div className="text-left leading-tight">
-                    <p className="text-[10px] font-medium text-emerald-100">Support Local</p>
-                    <p className="text-xs font-bold text-white">Businesses</p>
+                  Shop Products
+                </Link>
+                <Link
+                  href="#explore-services"
+                  className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-[#0e622e] hover:bg-slate-50 hover:translate-y-[-1px] transition-all shadow-sm"
+                >
+                  Explore Services
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-6 pt-4 border-t border-slate-100/50">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-5 w-5 text-[#0e622e] flex-shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-800 leading-tight">Verified Sellers</h4>
+                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">Trusted & Verified</p>
                   </div>
-                </button>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Lock className="h-5 w-5 text-[#0e622e] flex-shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-800 leading-tight">Secure Payments</h4>
+                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">100% Safe Transactions</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Truck className="h-5 w-5 text-[#0e622e] flex-shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-800 leading-tight">Fast Delivery</h4>
+                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">Across Ethiopia</p>
+                  </div>
+                </div>
               </div>
 
             </div>
+
+            <div className="relative w-full lg:w-[32%] h-[150px] lg:h-[220px] flex items-center justify-center lg:justify-end">
+              <button
+                type="button"
+                className="flex items-center gap-2.5 rounded-2xl bg-[#0e622e] px-5 py-3 text-white shadow-lg shadow-emerald-950/20 hover:bg-[#0a4822] hover:scale-[1.02] transition-all duration-300 group"
+              >
+                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-white/10 overflow-hidden border border-white/20">
+                  <span className="text-base select-none leading-none">🇪🇹</span>
+                </span>
+                <div className="text-left leading-tight">
+                  <p className="text-[10px] font-medium text-emerald-100">Support Local</p>
+                  <p className="text-xs font-bold text-white">Businesses</p>
+                </div>
+              </button>
+            </div>
+
           </div>
 
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-30">
@@ -632,7 +733,7 @@ export default function LocalMarketplacePage() {
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-xl sm:text-2xl font-bold text-[#0c244b]">Shop by Category</h2>
               <Link
-                href="/categories"
+                href="/marketplace/local/products"
                 className="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#008751] hover:underline"
               >
                 View All Categories <ArrowRight className="h-4 w-4" />
@@ -640,10 +741,10 @@ export default function LocalMarketplacePage() {
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9 lg:gap-3">
-              {categories.map((cat, idx) => (
+              {LOCAL_MARKETPLACE_CATEGORIES.map((cat) => (
                 <Link
-                  key={idx}
-                  href={cat.href}
+                  key={cat.id}
+                  href={`/marketplace/local/products?category=${encodeURIComponent(cat.id)}`}
                   className="flex flex-col items-center text-center p-3.5 rounded-2xl border border-slate-100 bg-[#fafbfc]/50 hover:bg-white hover:border-[#008751]/30 hover:shadow-md transition group"
                 >
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50/70 border border-emerald-100/60 shadow-2xs text-[#008751] group-hover:bg-[#008751] group-hover:text-white transition-all">
@@ -689,32 +790,58 @@ export default function LocalMarketplacePage() {
         {/* 4. EXPANDED FEATURED PRODUCTS (12 UNIQUE ITEMS WITH DETAILED INFO) */}
         <section id="featured-products" className="bg-[#fafbfc] py-10 border-b border-slate-200/80">
           <div className="mx-auto max-w-[1600px] px-3 sm:px-5">
-            <div className="mb-6 flex items-center justify-between">
+            <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
                 <h2 className="text-xl sm:text-2xl font-black text-[#0c244b]">Featured Ethiopian Products</h2>
-                <p className="text-xs text-slate-500 font-medium">Authentic, verified products sourced directly from local Ethiopian producers</p>
+                <p className="text-xs text-slate-500 font-medium">Authentic local items & verified local classified listings</p>
               </div>
-              <Link
-                href="/products"
-                className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-[#008751] hover:underline"
-              >
-                View All <ArrowRight className="h-4 w-4" />
-              </Link>
+
+              {/* Segmented Control Filter Tabs */}
+              <div className="flex bg-slate-100 p-1 rounded-xl items-center gap-1 self-start md:self-auto border border-slate-200">
+                {[
+                  { id: "all", label: "All Listings" },
+                  { id: "jiji", label: "Local Classified Ads 🇪🇹" },
+                  { id: "artisans", label: "Artisans & Farmers" }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveListingTab(tab.id as any)}
+                    className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                      activeListingTab === tab.id
+                        ? "bg-white text-[#0e622e] shadow-xs"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="relative">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                {featuredProducts.map((prod) => {
+                {displayProducts.map((prod) => {
                   const isWishlisted = wishlist.includes(prod.id);
                   return (
                     <div
                       key={prod.id}
-                      className="group relative flex flex-col justify-between rounded-2xl bg-white border border-slate-200/80 p-3 shadow-2xs hover:shadow-xl hover:border-[#008751]/40 transition-all duration-300 overflow-hidden"
+                      className={`group relative flex flex-col justify-between rounded-2xl bg-white border border-slate-200/80 p-3 shadow-2xs hover:shadow-xl hover:border-[#008751]/40 transition-all duration-300 overflow-hidden h-full ${
+                        prod.isJiji ? "cursor-pointer" : ""
+                      }`}
+                      onClick={() => {
+                        if (prod.isJiji) {
+                          setSelectedJijiProduct(prod);
+                        }
+                      }}
                       onMouseEnter={() => setHoveredProduct(prod.id)}
                       onMouseLeave={() => setHoveredProduct(null)}
                     >
                       <button
-                        onClick={() => toggleWishlist(prod.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlist(prod.id);
+                        }}
                         className="absolute top-2.5 right-2.5 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:scale-105 active:scale-95 transition-all shadow-2xs"
                         aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
                       >
@@ -729,13 +856,24 @@ export default function LocalMarketplacePage() {
                           className="object-contain p-2 transition duration-500 group-hover:scale-105"
                           unoptimized
                         />
+                        {prod.isJiji && (
+                          <span className="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase">
+                            Classified Ad
+                          </span>
+                        )}
                         {hoveredProduct === prod.id && (
                           <div className="absolute inset-0 bg-black/10 flex items-end justify-center p-2.5 animate-fade-in">
                             <button
                               type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (prod.isJiji) {
+                                  setSelectedJijiProduct(prod);
+                                }
+                              }}
                               className="w-full bg-[#008751] text-white py-2 rounded-xl text-xs font-extrabold shadow-md hover:bg-[#007043] transition"
                             >
-                              Add to Cart
+                              {prod.isJiji ? "Contact Seller" : "Add to Cart"}
                             </button>
                           </div>
                         )}
@@ -751,6 +889,12 @@ export default function LocalMarketplacePage() {
                               </span>
                             )}
                           </div>
+                          {prod.isJiji && prod.contact && (
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-600 pt-1 border-t border-slate-100 mt-1">
+                              <Phone className="w-3 h-3 text-emerald-600 shrink-0" />
+                              <span>{formatPhoneNumber(prod.contact)}</span>
+                            </div>
+                          )}
                           <h3 className="text-xs font-bold text-slate-900 line-clamp-1 leading-tight group-hover:text-[#008751] transition-colors">{prod.title}</h3>
                           {prod.subtitle && (
                             <p className="text-[10px] text-slate-400 font-medium line-clamp-1">{prod.subtitle}</p>
@@ -778,6 +922,16 @@ export default function LocalMarketplacePage() {
                 })}
               </div>
 
+              <div className="flex justify-center mt-10">
+                <Link
+                  href="/marketplace/local/products"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#008751] to-[#0e622e] px-8 py-3.5 text-xs font-bold text-white shadow-md hover:shadow-lg active:scale-95 transition-all"
+                >
+                  View All Products & Classified Ads ({jijiMappedProducts.length + featuredProducts.length}+ Items)
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+
               {/* Floating Right Pagination Arrow Button */}
               <button
                 type="button"
@@ -785,6 +939,43 @@ export default function LocalMarketplacePage() {
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
+            </div>
+          </div>
+        </section>
+
+        {/* EXPLORE SERVICES SECTION */}
+        <section id="explore-services" className="bg-[#f8fafc] py-12 border-b border-slate-200/80">
+          <div className="mx-auto max-w-[1600px] px-3 sm:px-5">
+            <div className="mb-8">
+              <h2 className="text-xl sm:text-2xl font-black text-[#0c244b]">Explore Trade Services</h2>
+              <p className="text-xs text-slate-500 font-medium">Access specialized services across the TradeEthiopia ecosystem</p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-5">
+              {services.map((srv, idx) => {
+                const Icon = srv.icon;
+                return (
+                  <Link
+                    key={idx}
+                    href={srv.href}
+                    className="flex flex-col items-center justify-between p-5 rounded-2xl bg-white border border-slate-200 hover:border-[#0e622e]/40 hover:shadow-lg transition-all duration-300 group text-center"
+                  >
+                    <div
+                      className="flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 shadow-2xs"
+                      style={{ backgroundColor: `${srv.color}15`, color: srv.color }}
+                    >
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <div className="mt-4 flex-1 flex flex-col justify-between">
+                      <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider whitespace-pre-line leading-snug">
+                        {srv.label}
+                      </h4>
+                      <span className="text-[10px] font-bold text-[#0e622e] group-hover:underline mt-3 block">
+                        Open Desk →
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -946,11 +1137,124 @@ export default function LocalMarketplacePage() {
 
       </div>
 
-      {/* ── Mobile Bottom Tab Bar ── */}
-      <MobileBottomTabBar />
+      {/* WORLD-CLASS MARKETPLACE FOOTER */}
+      <MarketplaceFooter />
 
-      {/* Bottom padding for mobile tab bar */}
-      <div className="h-16 lg:hidden" />
+      {/* ═══════════════════════════════════════════════════════════
+          JIJI ETHIOPIA CLASSIFIED AD DETAILS MODAL
+          ═══════════════════════════════════════════════════════════ */}
+      {selectedJijiProduct && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="relative w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200 space-y-6">
+            
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 px-2.5 items-center justify-center rounded-lg bg-emerald-600 text-white text-[10px] font-black tracking-wider uppercase">
+                  Classified Ads 🇪🇹
+                </span>
+                <span className="text-xs font-extrabold text-slate-500">Local Listing Details</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedJijiProduct(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content Grid */}
+            <div className="space-y-4">
+              {/* Product Image */}
+              <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-slate-50 border border-slate-150">
+                <Image
+                  src={selectedJijiProduct.imageUrl}
+                  alt={selectedJijiProduct.title}
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              </div>
+
+              {/* Title & Price */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-200">
+                    {selectedJijiProduct.condition}
+                  </span>
+                  <span className="text-xs text-slate-500 font-extrabold">
+                    📍 {selectedJijiProduct.location}
+                  </span>
+                </div>
+                <h3 className="text-lg font-black text-slate-900 leading-tight">
+                  {selectedJijiProduct.title}
+                </h3>
+                <p className="text-xl font-black text-[#0e622e]">
+                  {selectedJijiProduct.price}
+                </p>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-1 bg-slate-50 p-4.5 rounded-2xl border border-slate-200/60">
+                <h4 className="text-xs font-extrabold text-slate-700">Listing Description</h4>
+                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                  {selectedJijiProduct.description}
+                </p>
+              </div>
+
+              {/* Seller Contact & Location Metadata (Highly structured & Professional) */}
+              <div className="grid grid-cols-2 gap-3.5 pt-1">
+                <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                    <MapPin className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Item Location</p>
+                    <p className="text-xs font-extrabold text-slate-800">{selectedJijiProduct.location || "Addis Ababa"}</p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50/80 p-3.5 border border-slate-100 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Phone className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Contact Number</p>
+                    <p className="text-xs font-extrabold text-slate-800">{formatPhoneNumber(selectedJijiProduct.contact)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Call Action */}
+              <div className="space-y-2.5 pt-1">
+                <a
+                  href={`tel:${selectedJijiProduct.contact}`}
+                  className="w-full flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-md shadow-emerald-950/10 transition hover:bg-emerald-700 hover:scale-[1.01] active:scale-95"
+                >
+                  <PhoneCall className="w-4.5 h-4.5 fill-white" />
+                  <span>Call Seller ({formatPhoneNumber(selectedJijiProduct.contact)})</span>
+                </a>
+
+                {/* Safety Alerts */}
+                <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/50 flex items-start gap-3">
+                  <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black text-amber-800 uppercase tracking-wider">Classifieds Safety Guidelines</p>
+                    <ul className="list-disc pl-3.5 text-[9px] text-amber-700 font-bold space-y-1 leading-normal">
+                      <li>Never pay in advance or send deposits before inspection.</li>
+                      <li>Meet the advertiser in a highly public place (e.g. Bole Medhanialem cafe).</li>
+                      <li>Double check the condition of the items before handing over money.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      )}
 
     </div>
   );

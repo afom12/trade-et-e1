@@ -3,12 +3,12 @@ import { EcosystemTiles } from "@/features/home/components/ecosystem-tiles";
 import { TradexTvSection } from "@/features/home/components/tradex-tv-section";
 import { LatestProductsSection } from "@/features/home/components/latest-products-section";
 import { VerifiedSuppliersSection } from "@/features/home/components/verified-suppliers-section";
+import { B2BShowcaseSection } from "@/features/home/components/b2b-showcase-section";
 import { StatsBar } from "@/features/home/components/stats-bar";
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MobileServiceGrid } from "@/features/home/components/mobile-service-grid";
 import { MobileTradexBanner } from "@/features/home/components/mobile-tradex-banner";
-import { MobileBottomTabBar } from "@/features/home/components/mobile-bottom-tab-bar";
-import Link from "next/link";
+import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 
 export default function LandingPage() {
   return (
@@ -45,6 +45,9 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── B2B Wholesale Showcase (Gateway to B2B Marketplace) ── */}
+      <B2BShowcaseSection />
+
       {/* ── Statistics Bar ── */}
       <div className="hidden lg:block">
         <StatsBar />
@@ -61,33 +64,7 @@ export default function LandingPage() {
       </div>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-gray-200 bg-white px-4 py-6 sm:px-6 lg:px-10">
-        <div className="mx-auto max-w-[1500px] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
-          <span>
-            © {new Date().getFullYear()} TradeEthiopia. All rights reserved.
-          </span>
-          <div className="flex gap-4">
-            <Link href="#" className="hover:text-gray-600 transition-colors">
-              Privacy
-            </Link>
-            <Link href="#" className="hover:text-gray-600 transition-colors">
-              Terms
-            </Link>
-            <Link
-              href="/sign-in"
-              className="hover:text-gray-600 transition-colors"
-            >
-              Sign In | Register
-            </Link>
-          </div>
-        </div>
-      </footer>
-
-      {/* ── Mobile Bottom Tab Bar ── */}
-      <MobileBottomTabBar />
-
-      {/* Bottom padding for mobile tab bar */}
-      <div className="h-16 lg:hidden" />
+      <MarketplaceFooter />
     </main>
   );
 }
