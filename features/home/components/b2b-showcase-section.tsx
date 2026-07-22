@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, Package, CheckCircle2 } from "lucide-react";
+import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
 import b2bProductsJson from "@/files/b2b-products.json";
 
 interface RawB2BProduct {
@@ -27,7 +27,7 @@ function getCategoryName(name: string): string {
 }
 
 function getSupplierName(email?: string | null): string {
-  if (!email) return "Verified Ethiopian Supplier";
+  if (!email) return "Verified Ethiopian Exporter";
   if (email.includes("sajoet")) return "Sajoet Trading LLC";
   if (email.includes("eferata")) return "Eferata Import & Export PLC";
   if (email.includes("kaliabu")) return "Kali Coffee Exporters";
@@ -40,9 +40,9 @@ function getSupplierName(email?: string | null): string {
 const b2bDeals = (b2bProductsJson as RawB2BProduct[]).slice(0, 10).map((prod) => {
   const cleanName = prod.productName?.trim() || "Export Commodity";
   const qualityTag = prod.quality?.trim() || "Export Grade";
-  const priceDisplay = prod.price?.trim() ? prod.price.trim() : "Bulk Price on Request";
+  const priceDisplay = prod.price?.trim() ? prod.price.trim() : "Inquire Bulk Price";
 
-  // Clean double MOQ formatting
+  // Clean double MOQ formatting cleanly
   let rawMoq = prod.quantity?.trim() || "1 Container";
   if (rawMoq.toLowerCase().startsWith("moq:")) {
     rawMoq = rawMoq.substring(4).trim();
@@ -64,109 +64,116 @@ const b2bDeals = (b2bProductsJson as RawB2BProduct[]).slice(0, 10).map((prod) =>
 
 export function B2BShowcaseSection() {
   return (
-    <section className="mx-auto max-w-[1500px] px-3 py-6 sm:px-6 lg:px-10">
-      <div className="rounded-3xl border border-teal-900/60 bg-gradient-to-br from-[#061826] via-[#082233] to-[#04121d] p-4 sm:p-6 lg:p-8 overflow-hidden relative shadow-2xl">
+    <section className="mx-auto max-w-[1500px] px-0 sm:px-6 lg:px-10 py-4 sm:py-6">
+      {/* Edge-to-edge container on mobile (rounded-none, border-x-0) with light background */}
+      <div className="rounded-none sm:rounded-2xl border-y sm:border border-slate-200/90 bg-[#f8fafc] p-4 sm:p-6 lg:p-8 overflow-hidden relative shadow-2xs">
         
-        {/* Subtle Ambient Background Glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
         {/* Header */}
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-400/30 text-[#2dd4bf] text-[10px] font-extrabold uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0d9488] text-[9.5px] font-extrabold uppercase tracking-widest">
               <Globe className="h-3 w-3" />
               Global B2B Wholesale Trade
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
               Featured B2B Wholesale Deals
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl font-medium">
-              Source verified bulk commodities, coffee, pulses, and agricultural supplies directly from certified Ethiopian exporters.
+            <p className="text-xs sm:text-sm text-slate-600 max-w-xl font-medium leading-relaxed">
+              Source certified Ethiopian coffee, pulses, spices, and export commodities directly from verified manufacturers.
             </p>
           </div>
 
           <Link
             href="/marketplace/b2b/products"
-            className="inline-flex items-center gap-2 self-start sm:self-center px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-[#0f766e] text-white text-xs font-extrabold shadow-lg transition-all whitespace-nowrap active:scale-95 border border-teal-400/30"
+            className="inline-flex items-center gap-2 self-start sm:self-center px-4 py-2 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap active:scale-95"
           >
             Explore B2B Catalog <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        {/* Horizontal Scrolling Product Strip (Mobile & Desktop) */}
+        {/* Horizontal Scrolling Product Strip */}
         <div 
-          className="relative z-10 flex gap-3.5 sm:gap-4 overflow-x-auto pb-4 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar" 
+          className="relative z-10 flex gap-3 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar" 
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {b2bDeals.map((prod) => (
-            <Link
+            <div
               key={prod.id}
-              href={`/marketplace/b2b/product/${prod.id}`}
-              className="group flex-shrink-0 w-[215px] sm:w-[240px] snap-start rounded-2xl bg-[#0b2434] border border-slate-700/80 hover:border-teal-400/80 shadow-xl transition-all duration-300 overflow-hidden flex flex-col justify-between active:scale-[0.98]"
+              className="group flex-shrink-0 w-[205px] sm:w-[225px] snap-start rounded-2xl bg-white border border-slate-200/90 hover:border-[#0d9488]/70 shadow-xs hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col justify-between"
             >
-              <div>
-                {/* Product Image Box */}
-                <div className="relative w-full h-36 bg-slate-900/60 border-b border-slate-800/80 flex items-center justify-center p-3">
+              <Link href={`/marketplace/b2b/product/${prod.id}`} className="block flex-1 flex flex-col">
+                {/* Image Container with Cover Framing */}
+                <div className="relative w-full h-36 bg-white border-b border-slate-100 flex items-center justify-center overflow-hidden">
                   <Image
                     src={prod.image}
                     alt={prod.title}
                     fill
-                    className="object-contain p-3 group-hover:scale-105 transition duration-300"
-                    sizes="240px"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    sizes="225px"
                     unoptimized
                   />
                   {prod.badge && (
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[9px] font-black uppercase tracking-wider shadow-md border border-teal-300/30">
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#0d9488] text-white text-[8.5px] font-extrabold uppercase tracking-wider shadow-2xs">
                       {prod.badge}
                     </span>
                   )}
-                  <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-950/85 text-teal-300 text-[8.5px] font-extrabold backdrop-blur-xs flex items-center gap-1 border border-teal-500/30">
-                    <CheckCircle2 className="w-3 h-3 text-teal-400" /> Verified
+                  <span className="absolute bottom-2.5 right-2.5 px-1.5 py-0.5 rounded-md bg-slate-900/80 text-white text-[8px] font-bold backdrop-blur-xs flex items-center gap-1">
+                    <CheckCircle2 className="w-2.5 h-2.5 text-teal-400" /> Verified
                   </span>
                 </div>
 
-                {/* Card Content */}
-                <div className="p-3.5 space-y-1.5">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[9.5px] font-black uppercase tracking-wider text-emerald-700 truncate">
+                {/* Card Information Body */}
+                <div className="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#0d9488] block truncate">
                       {prod.category}
                     </span>
+
+                    <h3 className="text-xs font-bold text-slate-900 line-clamp-2 leading-snug mt-0.5 group-hover:text-[#0d9488] transition-colors">
+                      {prod.title}
+                    </h3>
+
+                    <p className="text-[10px] text-slate-500 font-semibold truncate flex items-center gap-1 mt-1">
+                      <Building2 className="h-3 w-3 shrink-0 text-slate-400" /> {prod.supplier}
+                    </p>
                   </div>
 
-                  <h3 className="text-xs sm:text-sm font-black text-white line-clamp-2 leading-snug group-hover:text-emerald-700 transition">
-                    {prod.title}
-                  </h3>
-
-                  <p className="text-[10px] text-slate-400 font-bold truncate flex items-center gap-1">
-                    <Building2 className="h-3 w-3 shrink-0 text-teal-400/80" /> {prod.supplier}
-                  </p>
+                  {/* Price and MOQ */}
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5 mt-2">
+                    <span className="text-xs font-extrabold text-slate-900 truncate">
+                      {prod.price}
+                    </span>
+                    <span className="text-[8.5px] font-extrabold text-[#0d9488] bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded-md truncate max-w-[85px]">
+                      {prod.moq}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              </Link>
 
-              {/* Price & MOQ Footer */}
-              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 bg-slate-950/40 mt-1">
-                <span className="text-xs font-black text-teal-300 truncate">
-                  {prod.price}
-                </span>
-                <span className="text-[9px] font-black text-slate-200 bg-teal-950/80 text-teal-200 px-2 py-0.5 rounded-md border border-teal-500/30 truncate">
-                  {prod.moq}
-                </span>
+              {/* Functional Request Quote Button */}
+              <div className="p-2.5 pt-0">
+                <Link
+                  href={`/marketplace/b2b/product/${prod.id}`}
+                  className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white py-1.5 text-[10.5px] font-bold border border-teal-200 transition-colors shadow-2xs"
+                >
+                  <Send className="h-3 w-3" />
+                  Get Quote
+                </Link>
               </div>
-            </Link>
+            </div>
           ))}
         </div>
 
         {/* Trust Indicators Footer */}
-        <div className="relative z-10 mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-300 font-bold">
+        <div className="relative z-10 mt-4 pt-3.5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-600 font-bold">
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-teal-400" /> Verified Ethiopian Exporters
+            <ShieldCheck className="h-3.5 w-3.5 text-[#0d9488]" /> Verified Exporters Only
           </span>
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-teal-400" /> AI Smart Supplier Matching
+            <Sparkles className="h-3.5 w-3.5 text-[#0d9488]" /> AI Smart Supplier Matching
           </span>
           <span className="flex items-center gap-1.5">
-            <Globe className="h-4 w-4 text-teal-400" /> Escrow Trade Protection in 200+ Countries
+            <Globe className="h-3.5 w-3.5 text-[#0d9488]" /> Escrow Trade Assurance in 200+ Countries
           </span>
         </div>
 
