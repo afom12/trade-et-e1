@@ -20,24 +20,12 @@ const heroSlides = [
     title: "Ethiopia's All-in-One",
     highlight: "Digital Trade Ecosystem",
     subtitle: "Buy. Sell. Connect. Learn. Grow.",
-    backgroundImage: "/images/hero-slide-1.png",
+    backgroundImage: "/images/hero-images/global-market-bg.avif",
     badges: [
       { icon: ShieldCheck, label: "Verified\nBusinesses" },
       { icon: Lock, label: "Secure Trade\nAssurance" },
       { icon: Headphones, label: "AI Support\n& Call Center" },
       { icon: Globe, label: "Local, Africa &\nGlobal Markets" },
-    ],
-  },
-  {
-    title: "Global Logistics & Trade",
-    highlight: "Seamless Cargo Connectivity",
-    subtitle: "Air, Sea, and Land Transport Solutions.",
-    backgroundImage: "/images/hero-slide-2.jpg",
-    badges: [
-      { icon: ShieldCheck, label: "Global Shipping\nNetwork" },
-      { icon: Lock, label: "Escrow Payment\nProtection" },
-      { icon: Headphones, label: "24/7 Dedicated\nSupport" },
-      { icon: Globe, label: "Air & Sea Cargo\nTracking" },
     ],
   },
 ];
@@ -207,46 +195,48 @@ export function HeroSection() {
           </div>
 
           {/* Slide navigation dots + arrows */}
-          <div className="mt-6 flex items-center justify-between lg:justify-start lg:gap-4">
-            <button
-              onClick={() =>
-                setCurrentSlide((p) =>
-                  p === 0 ? heroSlides.length - 1 : p - 1
-                )
-              }
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/10 text-white transition hover:bg-white/20 hover:scale-105 active:scale-95 duration-200"
-              aria-label="Previous slide"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+          {heroSlides.length > 1 && (
+            <div className="mt-6 flex items-center justify-between lg:justify-start lg:gap-4">
+              <button
+                onClick={() =>
+                  setCurrentSlide((p) =>
+                    p === 0 ? heroSlides.length - 1 : p - 1
+                  )
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/10 text-white transition hover:bg-white/20 hover:scale-105 active:scale-95 duration-200"
+                aria-label="Previous slide"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
 
-            <div className="flex gap-2">
-              {heroSlides.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setCurrentSlide(i)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === currentSlide
-                      ? "w-6 bg-green-400"
-                      : "w-1.5 bg-white/30 hover:bg-white/60"
-                  }`}
-                  aria-label={`Go to slide ${i + 1}`}
-                />
-              ))}
+              <div className="flex gap-2">
+                {heroSlides.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setCurrentSlide(i)}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === currentSlide
+                        ? "w-6 bg-green-400"
+                        : "w-1.5 bg-white/30 hover:bg-white/60"
+                    }`}
+                    aria-label={`Go to slide ${i + 1}`}
+                  />
+                ))}
+              </div>
+
+              <button
+                onClick={() =>
+                  setCurrentSlide((p) =>
+                    p === heroSlides.length - 1 ? 0 : p + 1
+                  )
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/10 text-white transition hover:bg-white/20 hover:scale-105 active:scale-95 duration-200"
+                aria-label="Next slide"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
-
-            <button
-              onClick={() =>
-                setCurrentSlide((p) =>
-                  p === heroSlides.length - 1 ? 0 : p + 1
-                )
-              }
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/10 text-white transition hover:bg-white/20 hover:scale-105 active:scale-95 duration-200"
-              aria-label="Next slide"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          )}
         </div>
       </section>
 
@@ -313,16 +303,18 @@ export function HeroSection() {
           </div>
 
           {/* Carousel Pagination Indicator Dots (Centered at bottom) */}
-          <div className="relative z-20 flex items-center justify-center gap-1.5 pt-3.5">
-            {heroSlides.map((_, i) => (
-              <span
-                key={i}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === currentSlide ? "w-5 bg-[#2563eb]" : "w-1.5 bg-white/60"
-                }`}
-              />
-            ))}
-          </div>
+          {heroSlides.length > 1 && (
+            <div className="relative z-20 flex items-center justify-center gap-1.5 pt-3.5">
+              {heroSlides.map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === currentSlide ? "w-5 bg-[#2563eb]" : "w-1.5 bg-white/60"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>
