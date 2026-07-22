@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -65,6 +65,8 @@ const panelSlides = {
 
 export default function SignInClient({ resetToken }: SignInClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams?.get("callbackUrl") || "/";
   const passwordResetClient = authClient as unknown as PasswordResetClient;
 
   const { data: session, isPending } = authClient.useSession();
@@ -289,14 +291,21 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
             }}
           />
 
-          {/* ── Back to website ── */}
-          <Link
-            href="/"
-            className="absolute left-8 top-8 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-medium text-white backdrop-blur-md transition-all hover:bg-white/15"
+          {/* ── Back to page / website ── */}
+          <button
+            type="button"
+            onClick={() => {
+              if (callbackUrl && callbackUrl !== "/") {
+                router.push(callbackUrl);
+              } else {
+                router.back();
+              }
+            }}
+            className="absolute left-8 top-8 z-30 flex items-center gap-2 rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-medium text-white backdrop-blur-md transition-all hover:bg-white/15 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to website
-          </Link>
+            Back to page
+          </button>
 
           {/* ── Overlay content — animates per tab ── */}
           <div className="relative z-20 mt-auto p-10 pb-12 space-y-6">
@@ -410,12 +419,28 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
           <div className="w-full max-w-[420px] space-y-5">
             {/* Header */}
             <div className="space-y-1.5">
-              {/* Mobile-only logo */}
-              <div className="flex items-center gap-2 mb-5 lg:hidden">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16a34a]">
-                  <Globe2 className="h-4 w-4 text-white" />
+              {/* Mobile-only header with Back to Page button */}
+              <div className="flex items-center justify-between gap-2 mb-5 lg:hidden">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16a34a]">
+                    <Globe2 className="h-4 w-4 text-white" />
+                  </div>
+                  <span className="text-sm font-bold text-[#16a34a]">TradeEthiopia</span>
                 </div>
-                <span className="text-sm font-bold text-[#16a34a]">TradeEthiopia</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (callbackUrl && callbackUrl !== "/") {
+                      router.push(callbackUrl);
+                    } else {
+                      router.back();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 text-[#16a34a]" />
+                  <span>Back to page</span>
+                </button>
               </div>
 
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">

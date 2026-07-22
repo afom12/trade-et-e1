@@ -109,11 +109,21 @@ export default async function InternationalB2BDashboardLayout({
 
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Pipeline</p>
           <div className="space-y-1">
-            <SideStatic icon={<LayoutDashboard className="h-4 w-4" />}>Overview</SideStatic>
-            <SideStatic icon={<FileText className="h-4 w-4" />}>RFQs</SideStatic>
-            <SideStatic icon={<ShoppingCart className="h-4 w-4" />}>Trade Leads</SideStatic>
-            <SideStatic icon={<Users className="h-4 w-4" />}>Buyers</SideStatic>
-            <SideStatic icon={<CircleDollarSign className="h-4 w-4" />}>Settlements</SideStatic>
+            <SideLink href={`/mydashboard/international-b2b${companyQuery}`} icon={<LayoutDashboard className="h-4 w-4" />}>
+              Overview
+            </SideLink>
+            <SideLink href={`/mydashboard/international-b2b?tab=rfqs&companyId=${activeCompanyId}`} icon={<FileText className="h-4 w-4" />}>
+              RFQs
+            </SideLink>
+            <SideLink href={`/mydashboard/international-b2b?tab=trade-leads&companyId=${activeCompanyId}`} icon={<ShoppingCart className="h-4 w-4" />}>
+              Trade Leads
+            </SideLink>
+            <SideLink href={`/mydashboard/international-b2b?tab=buyers&companyId=${activeCompanyId}`} icon={<Users className="h-4 w-4" />}>
+              Buyers
+            </SideLink>
+            <SideLink href={`/mydashboard/international-b2b?tab=settlements&companyId=${activeCompanyId}`} icon={<CircleDollarSign className="h-4 w-4" />}>
+              Settlements
+            </SideLink>
           </div>
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Company</p>

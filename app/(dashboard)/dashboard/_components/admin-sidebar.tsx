@@ -71,12 +71,42 @@ export function AdminSidebar() {
           label="Company Verification"
           active={pathname === "/dashboard/company-verifications"}
         />
-        <SideItem icon={<Package className="h-4 w-4" />} label="Products" trailing={<ChevronDown className="h-4 w-4" />} />
-        <SideItem icon={<Tag className="h-4 w-4" />} label="Flash Sales" />
-        <SideItem icon={<Users className="h-4 w-4" />} label="Customers" />
-        <SideItem icon={<ShoppingCart className="h-4 w-4" />} label="Order List" />
-        <SideItem icon={<BarChart3 className="h-4 w-4" />} label="Report" />
-        <SideItem icon={<Settings className="h-4 w-4" />} label="Settings" />
+        <SideItem
+          href="/dashboard?tab=products"
+          icon={<Package className="h-4 w-4" />}
+          label="Products"
+          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=products")}
+        />
+        <SideItem
+          href="/dashboard?tab=flash-sales"
+          icon={<Tag className="h-4 w-4" />}
+          label="Flash Sales"
+          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=flash-sales")}
+        />
+        <SideItem
+          href="/dashboard?tab=customers"
+          icon={<Users className="h-4 w-4" />}
+          label="Customers"
+          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=customers")}
+        />
+        <SideItem
+          href="/dashboard?tab=orders"
+          icon={<ShoppingCart className="h-4 w-4" />}
+          label="Order List"
+          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=orders")}
+        />
+        <SideItem
+          href="/dashboard?tab=reports"
+          icon={<BarChart3 className="h-4 w-4" />}
+          label="Report"
+          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=reports")}
+        />
+        <SideItem
+          href="/dashboard?tab=settings"
+          icon={<Settings className="h-4 w-4" />}
+          label="Settings"
+          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=settings")}
+        />
 
         <div className="pt-4 border-t border-slate-300/70 dark:border-white/10 mt-4 space-y-1">
           <li className="list-none">

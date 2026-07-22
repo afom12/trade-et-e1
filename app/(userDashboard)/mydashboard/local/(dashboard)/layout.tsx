@@ -109,11 +109,21 @@ export default async function LocalDashboardLayout({
 
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Menu</p>
           <div className="space-y-1">
-            <SideStatic icon={<LayoutDashboard className="h-4 w-4" />}>Dashboard</SideStatic>
-            <SideStatic icon={<MessageSquare className="h-4 w-4" />}>Messages</SideStatic>
-            <SideStatic icon={<ShoppingCart className="h-4 w-4" />}>Orders</SideStatic>
-            <SideStatic icon={<Users className="h-4 w-4" />}>Customers</SideStatic>
-            <SideStatic icon={<CircleDollarSign className="h-4 w-4" />}>Income</SideStatic>
+            <SideLink href={`/mydashboard/local${companyQuery}`} icon={<LayoutDashboard className="h-4 w-4" />}>
+              Dashboard
+            </SideLink>
+            <SideLink href={`/mydashboard/local?tab=messages&companyId=${activeCompanyId}`} icon={<MessageSquare className="h-4 w-4" />}>
+              Messages
+            </SideLink>
+            <SideLink href={`/mydashboard/local?tab=orders&companyId=${activeCompanyId}`} icon={<ShoppingCart className="h-4 w-4" />}>
+              Orders
+            </SideLink>
+            <SideLink href={`/mydashboard/local?tab=customers&companyId=${activeCompanyId}`} icon={<Users className="h-4 w-4" />}>
+              Customers
+            </SideLink>
+            <SideLink href={`/mydashboard/local?tab=income&companyId=${activeCompanyId}`} icon={<CircleDollarSign className="h-4 w-4" />}>
+              Income
+            </SideLink>
           </div>
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Company</p>
