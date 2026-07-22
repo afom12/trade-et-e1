@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { Suspense, useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,17 +10,11 @@ import {
   Grid,
   List,
   ShieldCheck,
-  Package,
-  ArrowRight,
   Heart,
   X,
   SlidersHorizontal,
-  MapPin,
-  Phone,
-  PhoneCall,
   Star,
   ShieldAlert,
-  ChevronDown,
   ArrowLeft,
   LayoutGrid,
   RefreshCw,
@@ -127,6 +121,14 @@ const AFRICA_COUNTRIES = [
 ];
 
 export default function AfricaProductsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <AfricaProductsContent />
+    </Suspense>
+  );
+}
+
+function AfricaProductsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session } = authClient.useSession();
@@ -146,8 +148,8 @@ export default function AfricaProductsPage() {
   const [listingsList, setListingsList] = useState<DisplayProduct[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const mapRawListings = (rawListings: any[]): DisplayProduct[] => {
-    return rawListings.map((item: any) => {
+  const mapRawListings = (rawListings: RawProduct[]): DisplayProduct[] => {
+    return rawListings.map((item) => {
       const cleanPrice = item.price.replace(/[^\d]/g, "");
       const priceNum = cleanPrice ? parseInt(cleanPrice) : 1200;
       return {
@@ -523,7 +525,7 @@ export default function AfricaProductsPage() {
                 </div>
                 <h3 className="text-sm font-extrabold text-slate-800 mb-1">No Listings Found</h3>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                  We couldn't find matches for your active filters. Try searching for other terms or click the Sync button to fetch fresh data.
+                  We couldn&apos;t find matches for your active filters. Try searching for other terms or click the Sync button to fetch fresh data.
                 </p>
                 <button
                   onClick={triggerManualSync}
