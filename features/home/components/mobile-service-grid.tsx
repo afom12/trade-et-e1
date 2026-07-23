@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  Store,
   Globe,
   Handshake,
   GraduationCap,
@@ -19,10 +18,10 @@ const services = [
   { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa", color: "#2563eb" },
   { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
   { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
-  { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
+  { icon: GraduationCap, label: "TESBINN\nTraining", href: "https://tesbinn.com", color: "#16a34a" },
   { icon: Tv, label: "TradeEx TV\nMedia", href: "/tradex-tv", color: "#ef4444" },
-  { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },
-  { icon: Ship, label: "Import/Export\nDeals", href: "/import-export", color: "#2563eb" },
+  { icon: Users, label: "Enisra\nJobs", href: "https://enisra.com", color: "#16a34a" },
+  { icon: Ship, label: "Import/Export\nDeals", href: "/marketplace/b2b", color: "#2563eb" },
   { icon: Coffee, label: "BunaTale\nCoffee", href: "/bunatale", color: "#854d0e" },
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];

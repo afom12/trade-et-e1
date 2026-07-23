@@ -10,7 +10,7 @@ const ecosystemServices = [
     title: "Ethio-International Expo",
     subtitle: "Join global buyers & exhibitors",
     cta: "Learn More",
-    href: "/expo",
+    href: "http://ethiointernationalexpo.com/",
     color: "#1a6b3c",
   },
   {
@@ -18,7 +18,7 @@ const ecosystemServices = [
     title: "TESBINN Training",
     subtitle: "Build Skills. Grow Business",
     cta: "Explore Courses",
-    href: "/tesbinn",
+    href: "https://tesbinn.com",
     color: "#1a6b3c",
   },
   {
@@ -26,7 +26,7 @@ const ecosystemServices = [
     title: "Enisra Jobs",
     subtitle: "Find Jobs, Hire Talent.",
     cta: "Find Jobs",
-    href: "/enisra",
+    href: "https://enisra.com",
     color: "#1a6b3c",
   },
   {
@@ -34,7 +34,7 @@ const ecosystemServices = [
     title: "Import Export Deals",
     subtitle: "Discover Verified Trade Deals",
     cta: "View Deals",
-    href: "/import-export",
+    href: "/marketplace/b2b",
     color: "#1a6b3c",
   },
   {
@@ -42,7 +42,7 @@ const ecosystemServices = [
     title: "TEM E-Commerce",
     subtitle: "B2C Digital Marketplace",
     cta: "Shop Now",
-    href: "/marketplace",
+    href: "/marketplace/local",
     color: "#1a6b3c",
   },
 ];
