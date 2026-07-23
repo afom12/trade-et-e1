@@ -172,6 +172,14 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [selectedProduct, setSelectedProduct] = useState<DisplayProduct | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 480);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const [listings, setListings] = useState<RawProduct[]>(jijiProductsJson as RawProduct[]);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -360,7 +368,9 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
         selectedDistrict === "All Locations" ||
         item.location.toLowerCase().includes(selectedDistrict.toLowerCase());
 
-      return matchesSearch && matchesCategory && matchesLocation;
+      const matchesVerified = !verifiedOnly || item.verified;
+
+      return matchesSearch && matchesCategory && matchesLocation && matchesVerified;
     });
 
     // Sort
@@ -373,21 +383,27 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
     }
 
     return result;
-  }, [masterProducts, searchQuery, selectedCategory, selectedDistrict, sortBy]);
+  }, [masterProducts, searchQuery, selectedCategory, selectedDistrict, sortBy, verifiedOnly]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 36;
 
-  const [trackedFilters, setTrackedFilters] = useState({ searchQuery, selectedCategory, selectedDistrict, sortBy });
+  const [trackedFilters, setTrackedFilters] = useState({ searchQuery, selectedCategory, selectedDistrict, sortBy, verifiedOnly });
   if (
     searchQuery !== trackedFilters.searchQuery ||
     selectedCategory !== trackedFilters.selectedCategory ||
     selectedDistrict !== trackedFilters.selectedDistrict ||
-    sortBy !== trackedFilters.sortBy
+    sortBy !== trackedFilters.sortBy ||
+    verifiedOnly !== trackedFilters.verifiedOnly
   ) {
-    setTrackedFilters({ searchQuery, selectedCategory, selectedDistrict, sortBy });
+    setTrackedFilters({ searchQuery, selectedCategory, selectedDistrict, sortBy, verifiedOnly });
     setCurrentPage(1);
   }
+
+  const activeFilterCount =
+    (selectedCategory !== "All" ? 1 : 0) +
+    (selectedDistrict !== "All Locations" ? 1 : 0) +
+    (verifiedOnly ? 1 : 0);
 
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
 
@@ -449,7 +465,7 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
       <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 space-y-6 pb-6">
 
         {/* ── MAIN LAYOUT WRAPPER ── */}
-        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+        <div className="grid grid-cols-1 min-w-0 gap-6 lg:grid-cols-[280px_1fr]">
           
           {/* 1. SIDEBAR FILTER OPTIONS (Desktop only) */}
           <aside className="hidden lg:block space-y-5 sticky top-[126px] self-start max-h-[calc(100vh-160px)] overflow-y-auto pr-1 pb-4 no-scrollbar">
@@ -500,10 +516,45 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
           </aside>
 
           {/* 2. PRODUCTS GRID / CONTENT LISTINGS */}
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             
+            {/* Mobile App-style Search Bar (Mobile only) */}
+            <div className="lg:hidden flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search classifieds, brands, categories..."
+                  className="w-full rounded-2xl border border-slate-200/80 bg-white pl-10 pr-9 py-3 text-xs font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium shadow-2xs outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full bg-slate-100 text-slate-500 active:scale-90 transition-transform"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(true)}
+                className="relative shrink-0 flex items-center justify-center w-11 h-11 rounded-2xl bg-[#008751] text-white shadow-md shadow-emerald-900/10 active:scale-95 transition-transform"
+              >
+                <SlidersHorizontal className="w-4.5 h-4.5" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-[9px] font-black text-slate-900 border-2 border-[#f4f6f8]">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
             {/* Scrollable Categories Strip (Mobile only) */}
-            <div className="lg:hidden flex gap-2 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory -mx-4 px-4">
+            <div className="lg:hidden flex gap-2 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory -mx-4 px-4">
               {LOCAL_CATEGORIES.map((cat) => {
                 const Icon = cat.icon;
                 const isSelected = selectedCategory === cat.id;
@@ -512,61 +563,116 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                     key={cat.id}
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all whitespace-nowrap snap-start ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-black transition-all whitespace-nowrap snap-start active:scale-95 ${
                       isSelected
-                        ? "bg-[#008751] text-white shadow-sm animate-fade-in"
-                        : "bg-white border border-slate-200/80 text-slate-600 hover:text-slate-900"
+                        ? "bg-[#008751] text-white shadow-md shadow-emerald-900/15"
+                        : "bg-white border border-slate-200/80 text-slate-600"
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-white" : "text-emerald-600"}`} />
                     {cat.label}
                   </button>
                 );
               })}
             </div>
 
-            {/* Filter toolbar showing search results status */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="space-y-0.5">
-                <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
-                  Classified listings
-                </p>
-                <p className="text-[10.5px] text-slate-500 font-medium">
-                  Showing {filteredProducts.length} listings in {selectedDistrict} ({selectedCategory})
-                </p>
+            {/* Active Filter Chips (Mobile only) */}
+            {activeFilterCount > 0 && (
+              <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4">
+                {selectedCategory !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory("All")}
+                    className="flex items-center gap-1 shrink-0 pl-3 pr-2 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#008751] text-[10px] font-bold whitespace-nowrap"
+                  >
+                    {selectedCategory} <X className="w-3 h-3" />
+                  </button>
+                )}
+                {selectedDistrict !== "All Locations" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDistrict("All Locations")}
+                    className="flex items-center gap-1 shrink-0 pl-3 pr-2 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#008751] text-[10px] font-bold whitespace-nowrap"
+                  >
+                    <MapPin className="w-3 h-3" /> {selectedDistrict} <X className="w-3 h-3" />
+                  </button>
+                )}
+                {verifiedOnly && (
+                  <button
+                    type="button"
+                    onClick={() => setVerifiedOnly(false)}
+                    className="flex items-center gap-1 shrink-0 pl-3 pr-2 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#008751] text-[10px] font-bold whitespace-nowrap"
+                  >
+                    <ShieldCheck className="w-3 h-3" /> Verified only <X className="w-3 h-3" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory("All");
+                    setSelectedDistrict("All Locations");
+                    setVerifiedOnly(false);
+                  }}
+                  className="shrink-0 px-2.5 py-1.5 rounded-full text-[10px] font-black text-slate-400 whitespace-nowrap"
+                >
+                  Clear all
+                </button>
               </div>
+            )}
 
-              {/* Toolbar Controls */}
-              <div className="flex flex-wrap items-center gap-3">
-                
-                {/* Sync Button */}
+            {/* Filter toolbar showing search results status */}
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+              <div className="space-y-0.5 flex items-center justify-between sm:block">
+                <div>
+                  <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+                    Classified listings
+                  </p>
+                  <p className="text-[10.5px] text-slate-500 font-medium">
+                    <span className="text-[#008751] font-black">{filteredProducts.length}</span> listings in {selectedDistrict} ({selectedCategory})
+                  </p>
+                </div>
+                {/* Sync Button — icon only on mobile */}
                 <button
                   type="button"
                   onClick={handleSyncListings}
                   disabled={isSyncing}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 transition-all px-3.5 py-2 text-xs font-bold text-slate-700 disabled:opacity-50 shrink-0"
+                  className="sm:hidden flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white active:scale-90 transition-all disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncing ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+
+              {/* Toolbar Controls */}
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+
+                {/* Sync Button — full label on tablet/desktop */}
+                <button
+                  type="button"
+                  onClick={handleSyncListings}
+                  disabled={isSyncing}
+                  className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 transition-all px-3.5 py-2 text-xs font-bold text-slate-700 disabled:opacity-50 shrink-0"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncing ? "animate-spin" : ""}`} />
                   {isSyncing ? "Syncing..." : "Sync"}
                 </button>
 
-                {/* Mobile Filter Button */}
+                {/* Mobile Filter Button (tablet only — phones use the search-row icon) */}
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(true)}
-                  className="flex lg:hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 active:scale-95 transition-all"
+                  className="hidden sm:flex lg:hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 active:scale-95 transition-all"
                 >
                   <SlidersHorizontal className="w-4 h-4 text-emerald-600" />
                   Filters
                 </button>
 
                 {/* Sort Option */}
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
                   <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider hidden sm:inline">Sort:</span>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as "newest" | "price-asc" | "price-desc")}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none cursor-pointer focus:border-[#008751]"
+                    className="flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none cursor-pointer focus:border-[#008751]"
                   >
                     <option value="newest">Most Active</option>
                     <option value="price-asc">Price: Low to High</option>
@@ -630,71 +736,85 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                 </button>
               </div>
             ) : viewMode === "grid" ? (
-              /* GRID VIEW MATCHING JIJI BRANDING */
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              /* GRID VIEW — MOBILE APP STYLE PRODUCT CARDS */
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4">
                 {paginatedProducts.map((prod) => {
                   const isWishlisted = !!wishlist[prod.id];
                   return (
                     <div
                       key={prod.id}
                       onClick={() => handleProductClick(prod)}
-                      className="group relative flex flex-col justify-between rounded-2xl bg-white border border-slate-200/80 p-3 shadow-2xs hover:shadow-xl hover:border-[#008751]/40 transition-all duration-300 overflow-hidden cursor-pointer h-full"
+                      className="group relative flex flex-col justify-between rounded-[20px] bg-white border border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.06)] hover:shadow-xl hover:border-[#008751]/40 active:scale-[0.98] transition-all duration-200 overflow-hidden cursor-pointer h-full"
                     >
-                      <button
-                        onClick={(e) => handleWishlistClick(e, prod.id)}
-                        className="absolute top-2.5 right-2.5 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:scale-105 active:scale-95 transition-all shadow-2xs"
-                      >
-                        <Heart className={`h-4 w-4 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-                      </button>
-
                       {/* Image block */}
-                      <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 mb-2.5 flex items-center justify-center p-2">
+                      <div className="relative aspect-square w-full overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100 flex items-center justify-center">
                         <Image
                           src={prod.image}
                           alt={prod.title}
                           fill
-                          className="object-contain p-2 transition duration-500 group-hover:scale-105"
+                          className="object-contain p-3 transition duration-500 group-hover:scale-105"
                           unoptimized
                         />
-                        {prod.isJiji && (
-                          <span className="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase">
-                            Classified Ad
-                          </span>
-                        )}
+
+                        {/* Top badges row */}
+                        <div className="absolute top-2 left-2 right-2 flex items-start justify-between">
+                          <div className="flex flex-col gap-1">
+                            {prod.isJiji && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-[#008751] text-white text-[7.5px] font-black tracking-wider uppercase shadow-sm w-fit">
+                                Classified
+                              </span>
+                            )}
+                            {prod.verified && (
+                              <span className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/95 backdrop-blur-sm text-emerald-700 text-[7.5px] font-black uppercase shadow-sm w-fit">
+                                <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                              </span>
+                            )}
+                          </div>
+
+                          <button
+                            onClick={(e) => handleWishlistClick(e, prod.id)}
+                            className="p-1.5 rounded-full bg-white/90 backdrop-blur-sm border border-slate-100 text-slate-400 hover:text-red-500 active:scale-90 transition-all shadow-2xs shrink-0"
+                          >
+                            <Heart className={`h-3.5 w-3.5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
+                          </button>
+                        </div>
+
+                        {/* Condition ribbon bottom-left of image */}
+                        <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-amber-50/95 backdrop-blur-sm text-amber-800 text-[7.5px] font-extrabold border border-amber-200/60 shadow-sm">
+                          {prod.condition}
+                        </span>
                       </div>
 
                       {/* Content block */}
-                      <div className="flex-1 flex flex-col justify-between space-y-2">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black text-[#008751] uppercase tracking-wider">{prod.brand}</span>
-                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-extrabold border border-amber-200/50">
-                              {prod.condition}
-                            </span>
-                          </div>
-                          {prod.contact && (
-                            <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-500 pt-1 border-t border-slate-100/60 mt-1">
-                              <Phone className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                              <span>{formatPhoneNumber(prod.contact)}</span>
-                            </div>
-                          )}
-                          <h3 className="text-xs font-bold text-slate-900 line-clamp-1 leading-tight group-hover:text-[#008751] transition-colors">{prod.title}</h3>
-                          {prod.subtitle && (
-                            <p className="text-[10px] text-slate-400 font-medium line-clamp-1">{prod.subtitle}</p>
-                          )}
+                      <div className="flex-1 flex flex-col justify-between gap-1.5 p-2.5 sm:p-3">
+                        <div className="space-y-0.5">
+                          <span className="text-[8.5px] font-black text-[#008751] uppercase tracking-wider line-clamp-1">{prod.brand}</span>
+                          <h3 className="text-[12px] sm:text-xs font-bold text-slate-900 line-clamp-2 leading-snug min-h-[2.2em] group-hover:text-[#008751] transition-colors">{prod.title}</h3>
                         </div>
 
-                        <div className="space-y-1.5 pt-1">
-                          <p className="text-sm font-black text-[#008751]">{prod.price}</p>
-                          <div className="flex items-center justify-between text-[10px] text-slate-500">
-                            <div className="flex items-center gap-1">
+                        <div className="space-y-1.5">
+                          <div className="flex items-end justify-between gap-1">
+                            <p className="text-sm sm:text-base font-black text-[#008751] leading-none">{prod.price}</p>
+                            <div className="flex items-center gap-0.5 shrink-0">
                               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                              <span className="font-bold text-slate-800">{prod.rating.toFixed(1)}</span>
+                              <span className="text-[10px] font-bold text-slate-700">{prod.rating.toFixed(1)}</span>
                             </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-100">
                             {prod.location && (
-                              <span className="flex items-center gap-0.5 text-slate-400 font-bold">
-                                <MapPin className="w-2.5 h-2.5 text-emerald-600" /> {prod.location.split(",")[0]}
+                              <span className="flex items-center gap-0.5 text-[9.5px] text-slate-400 font-bold truncate">
+                                <MapPin className="w-2.5 h-2.5 text-emerald-600 shrink-0" /> <span className="truncate">{prod.location.split(",")[0]}</span>
                               </span>
+                            )}
+                            {prod.contact && (
+                              <a
+                                href={`tel:${prod.contact}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 active:scale-90 transition-transform shrink-0"
+                              >
+                                <Phone className="w-3 h-3" />
+                              </a>
                             )}
                           </div>
                         </div>
@@ -704,18 +824,18 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                 })}
               </div>
             ) : (
-              /* LIST VIEW MATCHING JIJI BRANDING */
-              <div className="space-y-3.5">
+              /* LIST VIEW — MOBILE APP STYLE ROW CARDS */
+              <div className="space-y-3">
                 {paginatedProducts.map((prod) => {
                   const isWishlisted = !!wishlist[prod.id];
                   return (
                     <div
                       key={prod.id}
                       onClick={() => handleProductClick(prod)}
-                      className="group bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs hover:shadow-lg hover:border-[#008751]/30 transition-all duration-300 flex gap-4 cursor-pointer"
+                      className="group bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_3px_rgba(15,23,42,0.06)] hover:shadow-lg hover:border-[#008751]/30 active:scale-[0.99] transition-all duration-200 flex gap-3 p-2.5 sm:p-4 cursor-pointer"
                     >
                       {/* Image column */}
-                      <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-xl overflow-hidden bg-slate-50 flex-shrink-0 flex items-center justify-center p-2 border border-slate-100">
+                      <div className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100 flex-shrink-0 flex items-center justify-center p-2 border border-slate-100">
                         <Image
                           src={prod.image}
                           alt={prod.title}
@@ -724,61 +844,73 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                           unoptimized
                         />
                         {prod.isJiji && (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase">
-                            Classified Ad
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#008751] text-white text-[7px] sm:text-[8px] font-black tracking-wider uppercase shadow-sm">
+                            Classified
                           </span>
                         )}
                       </div>
 
                       {/* Content column */}
-                      <div className="flex-1 flex flex-col justify-between">
-                        <div className="space-y-1">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-[9.5px] font-black text-[#008751] uppercase tracking-wider">{prod.brand}</span>
-                                <span className="text-[8.5px] px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200/40 font-extrabold">
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div className="space-y-0.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[9px] sm:text-[9.5px] font-black text-[#008751] uppercase tracking-wider">{prod.brand}</span>
+                                <span className="text-[8px] sm:text-[8.5px] px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200/40 font-extrabold">
                                   {prod.condition}
                                 </span>
+                                {prod.verified && (
+                                  <span className="hidden sm:flex items-center gap-0.5 text-[8.5px] px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/50 font-extrabold">
+                                    <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                                  </span>
+                                )}
                               </div>
-                              <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#008751] transition-colors mt-0.5 leading-tight">{prod.title}</h3>
-                              <p className="text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">{prod.subtitle}</p>
+                              <h3 className="text-[13px] sm:text-base font-bold text-slate-900 group-hover:text-[#008751] transition-colors mt-0.5 leading-tight line-clamp-2 sm:line-clamp-1">{prod.title}</h3>
+                              <p className="hidden sm:block text-xs text-slate-500 font-medium line-clamp-1 mt-0.5">{prod.subtitle}</p>
+                              {prod.location && (
+                                <span className="sm:hidden flex items-center gap-0.5 text-[9.5px] text-slate-400 font-bold mt-0.5">
+                                  <MapPin className="w-2.5 h-2.5 text-emerald-600 shrink-0" /> <span className="truncate">{prod.location}</span>
+                                </span>
+                              )}
                             </div>
                             <button
                               onClick={(e) => handleWishlistClick(e, prod.id)}
-                              className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-red-500 transition-all shrink-0"
+                              className="p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-red-500 active:scale-90 transition-all shrink-0"
                             >
-                              <Heart className={`h-4.5 w-4.5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
+                              <Heart className={`h-4 w-4 sm:h-4.5 sm:w-4.5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
                             </button>
                           </div>
-                          
-                          <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed pt-1.5 font-medium">
+
+                          <p className="hidden sm:block text-xs text-slate-600 line-clamp-2 leading-relaxed pt-1.5 font-medium">
                             {prod.description}
                           </p>
                         </div>
 
                         {/* Bottom Row */}
-                        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-100/80">
-                          <div className="flex items-center gap-4">
-                            <span className="text-base font-black text-[#008751]">{prod.price}</span>
-                            {prod.contact && (
-                              <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                                <Phone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                <span>{formatPhoneNumber(prod.contact)}</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-3 text-xs text-slate-500">
-                            <div className="flex items-center gap-1">
-                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 sm:pt-3 mt-1 border-t border-slate-100/80">
+                          <div className="flex items-center gap-2.5 sm:gap-4">
+                            <span className="text-sm sm:text-base font-black text-[#008751]">{prod.price}</span>
+                            <div className="flex items-center gap-1 text-[10px] sm:text-xs text-slate-500">
+                              <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-amber-400 text-amber-400" />
                               <span className="font-extrabold text-slate-800">{prod.rating.toFixed(1)}</span>
                             </div>
                             {prod.location && (
-                              <span className="flex items-center gap-0.5 font-bold">
+                              <span className="hidden sm:flex items-center gap-0.5 text-xs text-slate-500 font-bold">
                                 <MapPin className="w-3 h-3 text-emerald-600" /> {prod.location}
                               </span>
                             )}
                           </div>
+                          {prod.contact && (
+                            <a
+                              href={`tel:${prod.contact}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-1 text-[10px] font-bold active:scale-95 transition-transform shrink-0"
+                            >
+                              <Phone className="w-3 h-3" />
+                              <span className="hidden xs:inline sm:inline">{formatPhoneNumber(prod.contact)}</span>
+                            </a>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -789,48 +921,60 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 pt-6">
+              <div className="flex items-center justify-between sm:justify-center gap-2 pt-6">
                 <button
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 transition"
+                  className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white h-10 w-10 sm:h-auto sm:w-auto sm:px-4 sm:py-2 text-xs font-black text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 hover:bg-slate-50 transition"
                 >
-                  Previous
+                  <ArrowLeft className="w-3.5 h-3.5 sm:hidden" />
+                  <span className="hidden sm:inline">Previous</span>
                 </button>
-                {getPageNumbers().map((page, index) => {
-                  if (page === "...") {
+
+                {/* Compact "Page X of Y" — mobile only */}
+                <span className="sm:hidden text-xs font-black text-slate-600">
+                  Page {currentPage} <span className="text-slate-300 font-medium">of</span> {totalPages}
+                </span>
+
+                {/* Numbered pages — tablet/desktop only */}
+                <div className="hidden sm:flex items-center gap-2">
+                  {getPageNumbers().map((page, index) => {
+                    if (page === "...") {
+                      return (
+                        <span
+                          key={`ellipsis-${index}`}
+                          className="h-9 px-2 flex items-center justify-center text-xs font-bold text-slate-400 select-none"
+                        >
+                          ...
+                        </span>
+                      );
+                    }
                     return (
-                      <span
-                        key={`ellipsis-${index}`}
-                        className="h-9 px-2 flex items-center justify-center text-xs font-bold text-slate-400 select-none"
+                      <button
+                        key={`page-${page}`}
+                        type="button"
+                        onClick={() => setCurrentPage(page as number)}
+                        className={`h-9 w-9 rounded-xl text-xs font-black transition ${
+                          currentPage === page
+                            ? "bg-[#008751] text-white"
+                            : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
                       >
-                        ...
-                      </span>
+                        {page}
+                      </button>
                     );
-                  }
-                  return (
-                    <button
-                      key={`page-${page}`}
-                      type="button"
-                      onClick={() => setCurrentPage(page as number)}
-                      className={`h-9 w-9 rounded-xl text-xs font-black transition ${
-                        currentPage === page
-                          ? "bg-[#008751] text-white"
-                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  );
-                })}
+                  })}
+                </div>
+
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 transition"
+                  className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white h-10 w-10 sm:h-auto sm:w-auto sm:px-4 sm:py-2 text-xs font-black text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 hover:bg-slate-50 transition"
                 >
-                  Next
+                  <span className="hidden sm:inline">Next</span>
+                  <ArrowRight className="w-3.5 h-3.5 sm:hidden" />
                 </button>
               </div>
             )}
@@ -841,58 +985,162 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
 
       {/* ── MOBILE SLIDING FILTERS MODAL Drawer ── */}
       {mobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 lg:hidden">
-          <div className="relative w-full bg-white rounded-t-3xl p-5 space-y-6 animate-in slide-in-from-bottom duration-250">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] lg:hidden"
+          onClick={() => setMobileFilterOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-h-[86vh] flex flex-col bg-white rounded-t-[28px] shadow-2xl animate-in slide-in-from-bottom duration-250"
+          >
+            {/* Drag handle */}
+            <div className="flex justify-center pt-3 pb-1 shrink-0">
+              <div className="h-1.5 w-10 rounded-full bg-slate-200" />
+            </div>
+
+            <div className="flex items-center justify-between px-5 pt-1 pb-3 border-b border-slate-100 shrink-0">
               <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">Filter Classifieds</h3>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
-                className="p-1 rounded-full hover:bg-slate-100 text-slate-500"
+                className="p-1.5 rounded-full hover:bg-slate-100 active:scale-90 text-slate-500 transition"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Categories */}
-            <div className="space-y-2">
-              <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Select Category</h4>
-              <div className="grid grid-cols-2 gap-2 max-h-[280px] overflow-y-auto pr-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-                {LOCAL_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory(cat.id);
-                      setMobileFilterOpen(false);
-                    }}
-                    className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition text-left ${
-                      selectedCategory === cat.id
-                        ? "bg-emerald-50 border border-emerald-300 text-[#008751]"
-                        : "bg-slate-50 border border-slate-100 text-slate-600"
-                    }`}
-                  >
-                    <cat.icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{cat.label}</span>
-                  </button>
-                ))}
+            {/* Scrollable filter body */}
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+
+              {/* Categories */}
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Category</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {LOCAL_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition text-left active:scale-95 ${
+                        selectedCategory === cat.id
+                          ? "bg-emerald-50 border border-emerald-300 text-[#008751]"
+                          : "bg-slate-50 border border-slate-100 text-slate-600"
+                      }`}
+                    >
+                      <cat.icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{cat.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {/* Location */}
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Location</h4>
+                <div className="flex flex-wrap gap-2">
+                  {DISTRICTS_ADDIS.map((district) => (
+                    <button
+                      key={district}
+                      type="button"
+                      onClick={() => setSelectedDistrict(district)}
+                      className={`flex items-center gap-1 px-3 py-2 rounded-full text-xs font-bold transition active:scale-95 ${
+                        selectedDistrict === district
+                          ? "bg-[#008751] text-white shadow-sm"
+                          : "bg-slate-50 border border-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {district !== "All Locations" && <MapPin className="w-3 h-3 shrink-0" />}
+                      {district}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Sort */}
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Sort By</h4>
+                <div className="grid grid-cols-1 gap-2">
+                  {[
+                    { id: "newest", label: "Most Active" },
+                    { id: "price-asc", label: "Price: Low to High" },
+                    { id: "price-desc", label: "Price: High to Low" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setSortBy(opt.id as "newest" | "price-asc" | "price-desc")}
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition active:scale-[0.98] ${
+                        sortBy === opt.id
+                          ? "bg-emerald-50 border border-emerald-300 text-[#008751]"
+                          : "bg-slate-50 border border-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {opt.label}
+                      {sortBy === opt.id && <span className="w-2 h-2 rounded-full bg-[#008751]" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Verified sellers toggle */}
+              <button
+                type="button"
+                onClick={() => setVerifiedOnly((prev) => !prev)}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70 active:scale-[0.98] transition"
+              >
+                <span className="flex items-center gap-2.5 text-left">
+                  <ShieldCheck className="w-4.5 h-4.5 text-emerald-700 shrink-0" />
+                  <span>
+                    <span className="block text-xs font-black text-slate-800">Verified sellers only</span>
+                    <span className="block text-[10px] text-slate-500 font-medium">Checked by TradeEthiopia</span>
+                  </span>
+                </span>
+                <span
+                  className={`relative shrink-0 w-9 h-5 rounded-full transition-colors ${verifiedOnly ? "bg-[#008751]" : "bg-slate-300"}`}
+                >
+                  <span
+                    className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${verifiedOnly ? "translate-x-4" : ""}`}
+                  />
+                </span>
+              </button>
             </div>
 
-            {/* Reset button */}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory("All");
-                setSelectedDistrict("All Locations");
-                setMobileFilterOpen(false);
-              }}
-              className="w-full text-center py-3 bg-[#008751] hover:bg-[#007043] text-white text-xs font-black rounded-xl shadow-md transition"
-            >
-              Reset Filters
-            </button>
+            {/* Sticky footer actions */}
+            <div className="shrink-0 flex items-center gap-3 px-5 pt-3 border-t border-slate-100" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory("All");
+                  setSelectedDistrict("All Locations");
+                  setVerifiedOnly(false);
+                  setSortBy("newest");
+                }}
+                className="flex-1 text-center py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition active:scale-[0.98]"
+              >
+                Reset All
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="flex-[1.4] text-center py-3 bg-[#008751] hover:bg-[#007043] text-white text-xs font-black rounded-xl shadow-md transition active:scale-[0.98]"
+              >
+                Show {filteredProducts.length} Results
+              </button>
+            </div>
           </div>
         </div>
+      )}
+
+      {/* Floating scroll-to-top button (Mobile only) */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          className="lg:hidden fixed right-4 z-40 flex items-center justify-center w-11 h-11 rounded-full bg-white text-[#008751] border border-slate-200 shadow-lg active:scale-90 transition-transform animate-in fade-in"
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 76px)" }}
+        >
+          <ChevronDown className="w-5 h-5 rotate-180" />
+        </button>
       )}
 
       {/* World-Class footer */}
