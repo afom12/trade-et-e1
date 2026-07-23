@@ -17,6 +17,7 @@ import {
   Scale,
   Search,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Store,
   User,
@@ -200,7 +201,7 @@ export function Navigation() {
             </div>
 
             {/* Center Search Input Bar (Desktop) */}
-            <div className="hidden lg:flex flex-1 max-w-xl items-center">
+            <div className="hidden lg:flex flex-1 max-w-xl items-center gap-3">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -209,7 +210,7 @@ export function Navigation() {
                     router.push(`/marketplace/b2b?q=${encodeURIComponent(inputEl.value.trim())}`);
                   }
                 }}
-                className="relative w-full flex items-center"
+                className="relative flex-1 flex items-center"
               >
                 <input
                   type="text"
@@ -224,6 +225,19 @@ export function Navigation() {
                   <Search className="w-4 h-4" />
                 </button>
               </form>
+
+              {/* Highly Attractive Service Packages CTA Button Beside Search Bar */}
+              <Link
+                href="/packages"
+                className="shrink-0 group relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5 border border-amber-400/30"
+              >
+                <ShieldCheck className="w-4 h-4 text-amber-100 group-hover:scale-110 transition-transform" />
+                <span className="tracking-wide">Packages</span>
+                <span className="flex h-2 w-2 relative">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                </span>
+              </Link>
             </div>
 
             {/* Right: Bell & Bag Badges (Matching Screenshot) */}
@@ -291,7 +305,7 @@ export function Navigation() {
 
           {/* --- SECONDARY NAVIGATION BAR (Row 2) --- */}
           <div className="hidden md:flex h-10 items-center justify-between border-t border-slate-100 px-4 sm:px-6">
-            <nav className="flex items-center gap-5 text-xs font-extrabold text-slate-700">
+            <nav className="flex items-center gap-5 text-xs font-medium text-slate-600">
               <Link
                 href="/marketplace/b2b/products"
                 className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"

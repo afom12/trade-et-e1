@@ -11,13 +11,14 @@ import {
   MoreHorizontal,
   Tv,
   Coffee,
+  Package,
 } from "lucide-react";
 
 const services = [
-  { icon: Store, label: "Local\nMarketplace", href: "/marketplace/local", color: "#16a34a" },
+  { icon: Package, label: "Local\nProducts", href: "/marketplace/local/products", color: "#16a34a" },
   { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa", color: "#2563eb" },
   { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
-  { icon: Handshake, label: "B2B\nTrade", href: "/b2b", color: "#7c3aed" },
+  { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
   { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
   { icon: Tv, label: "TradeEx TV\nMedia", href: "/tradex-tv", color: "#ef4444" },
   { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },

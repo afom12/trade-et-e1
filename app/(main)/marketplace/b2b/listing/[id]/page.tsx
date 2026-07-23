@@ -62,7 +62,7 @@ export default function B2BListingDetailPage({ params }: { params: Promise<{ id:
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20 pt-[64px] md:pt-[104px]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-0 pt-[64px] md:pt-[104px]">
 
       {/* Top Header Navigation */}
       <div className="bg-white border-b border-slate-200 py-3 shadow-2xs">

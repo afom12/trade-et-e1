@@ -33,6 +33,7 @@ import {
   Anchor,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 
 /* ═══════════════════════════════════════════════════════════════
    PRODUCT DATABASE FOR AFRICA MARKETPLACE
@@ -371,6 +372,7 @@ export default function ProductDetailPage({
 
   // RFQ Modal State
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
+  const [rfqQuantity, setRfqQuantity] = useState("1 units");
   const [rfqMessage, setRfqMessage] = useState("");
   const [rfqSubmitted, setRfqSubmitted] = useState(false);
 
@@ -425,7 +427,7 @@ export default function ProductDetailPage({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/70 pb-20 pt-4 lg:pt-6">
+    <div className="min-h-screen bg-slate-50/70 pb-0 pt-4 lg:pt-6">
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
 
         {/* ── Breadcrumb Bar ── */}
@@ -979,6 +981,8 @@ export default function ProductDetailPage({
 
       </div>
 
+      <MarketplaceFooter />
+
       {/* ════════════════════════════════════════════════════════════
           REQUEST FOR QUOTE (RFQ) MODAL
          ════════════════════════════════════════════════════════════ */}
@@ -1006,8 +1010,9 @@ export default function ProductDetailPage({
                 <input
                   type="text"
                   readOnly
+                  tabIndex={-1}
                   value={product.title}
-                  className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-bold text-slate-800"
+                  className="w-full rounded-lg border border-gray-200 bg-gray-50/80 px-3 py-2 text-xs font-bold text-slate-800 cursor-not-allowed select-none outline-none"
                 />
               </div>
 
@@ -1017,8 +1022,10 @@ export default function ProductDetailPage({
                   <input
                     type="text"
                     required
-                    defaultValue={`${quantity} units`}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-slate-900"
+                    value={rfqQuantity}
+                    onChange={(e) => setRfqQuantity(e.target.value)}
+                    placeholder="1 units"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#15803d] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1026,8 +1033,9 @@ export default function ProductDetailPage({
                   <input
                     type="text"
                     readOnly
-                    value={destinationCountry}
-                    className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-slate-800"
+                    tabIndex={-1}
+                    value="Ethiopia"
+                    className="w-full rounded-lg border border-gray-200 bg-gray-50/80 px-3 py-2 text-xs font-semibold text-slate-800 cursor-not-allowed select-none outline-none"
                   />
                 </div>
               </div>
@@ -1047,7 +1055,7 @@ export default function ProductDetailPage({
               <button
                 type="submit"
                 disabled={rfqSubmitted}
-                className="w-full rounded-lg bg-[#15803d] py-3 text-xs font-bold text-white shadow hover:bg-[#166534]"
+                className="w-full rounded-lg bg-[#15803d] py-3 text-xs font-bold text-white shadow hover:bg-[#166534] disabled:opacity-50 transition-all"
               >
                 {rfqSubmitted ? "Submitting Request..." : "Send RFQ Inquiry →"}
               </button>

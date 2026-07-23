@@ -496,6 +496,9 @@ export default function AfricaMarketplacePage({
   const [toastNotification, setToastNotification] = useState<string | null>(null);
 
   // RFQ Form state
+  const [rfqName, setRfqName] = useState("");
+  const [rfqPhone, setRfqPhone] = useState("");
+  const [rfqEmail, setRfqEmail] = useState("");
   const [rfqQuantity, setRfqQuantity] = useState("100");
   const [rfqMessage, setRfqMessage] = useState("");
   const [rfqSubmitted, setRfqSubmitted] = useState(false);
@@ -621,9 +624,26 @@ export default function AfricaMarketplacePage({
     }, 1200);
   };
 
-  const handleRfqSubmit = (e: React.FormEvent) => {
+  const handleRfqSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRfqSubmitted(true);
+    try {
+      await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: rfqName || session?.user?.name || "Pan-African Buyer",
+          phone: rfqPhone,
+          email: rfqEmail || session?.user?.email || undefined,
+          itemRequested: rfqModalProduct?.title || "Pan-African RFQ",
+          requestedAmount: rfqQuantity || "100",
+          notes: rfqMessage,
+          source: "PRODUCT_INQUIRY",
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to post Africa RFQ lead:", err);
+    }
     setTimeout(() => {
       setRfqSubmitted(false);
       setRfqModalProduct(null);
@@ -660,7 +680,7 @@ export default function AfricaMarketplacePage({
         {/* ════════════════════════════════════════════════════════════
             MOBILE VIEW (lg:hidden) - EXACT MATCH FOR GLOBAL MARKETPLACE MOBILE VIEW
            ════════════════════════════════════════════════════════════ */}
-        <div className="lg:hidden bg-[#f4f6f8] min-h-screen pb-20">
+        <div className="lg:hidden bg-[#f4f6f8] min-h-screen pb-0">
 
           {/* 1. Mobile Search & Category Selector Bar */}
           <div className="bg-white px-3 py-2.5 border-b border-slate-200/80 sticky top-[62px] z-30 shadow-2xs">
@@ -1812,10 +1832,10 @@ export default function AfricaMarketplacePage({
             </button>
 
             <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <FileSpreadsheet className="h-5 w-5 text-[#15803d]" /> B2B Request for Quote (RFQ)
+              <FileSpreadsheet className="h-5 w-5 text-[#15803d]" /> Pan-African RFQ Quote Request
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Send a direct quotation request to <strong>{rfqModalProduct.supplier.name}</strong>
+              Send formal quotation inquiry to <strong>{rfqModalProduct.supplier.name}</strong>
             </p>
 
             <form onSubmit={handleRfqSubmit} className="mt-4 space-y-3">
@@ -1824,53 +1844,54 @@ export default function AfricaMarketplacePage({
                 <input
                   type="text"
                   readOnly
-                  value={`${rfqModalProduct.title} (${rfqModalProduct.country})`}
-                  className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-slate-800 font-semibold"
+                  tabIndex={-1}
+                  value={rfqModalProduct.title}
+                  className="w-full rounded-lg border border-gray-200 bg-gray-50/80 px-3 py-2 text-xs font-bold text-slate-800 cursor-not-allowed select-none outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700">Target Quantity</label>
+                  <label className="text-[11px] font-bold text-slate-700">Order Quantity</label>
                   <input
-                    type="number"
+                    type="text"
                     required
                     value={rfqQuantity}
                     onChange={(e) => setRfqQuantity(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs text-slate-900 focus:border-[#15803d] focus:outline-none"
+                    placeholder="1 units"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#15803d] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700">Destination Country</label>
-                  <select className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs text-slate-900 focus:border-[#15803d] focus:outline-none">
-                    <option>Ethiopia</option>
-                    <option>Kenya</option>
-                    <option>Nigeria</option>
-                    <option>Ghana</option>
-                    <option>South Africa</option>
-                    <option>Egypt</option>
-                  </select>
+                  <label className="text-[11px] font-bold text-slate-700">Destination Port</label>
+                  <input
+                    type="text"
+                    readOnly
+                    tabIndex={-1}
+                    value="Ethiopia"
+                    className="w-full rounded-lg border border-gray-200 bg-gray-50/80 px-3 py-2 text-xs font-semibold text-slate-800 cursor-not-allowed select-none outline-none"
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700">Message & Specifications</label>
+                <label className="text-[11px] font-bold text-slate-700">Specific Requirements / Notes</label>
                 <textarea
                   rows={3}
                   required
-                  placeholder="Specify packaging requirements, port of delivery, or target price..."
+                  placeholder="State target delivery date, custom packaging, or tariff preferences..."
                   value={rfqMessage}
                   onChange={(e) => setRfqMessage(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs text-slate-900 focus:border-[#15803d] focus:outline-none"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs focus:border-[#15803d] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={rfqSubmitted}
-                className="w-full rounded-lg bg-[#15803d] py-2.5 text-xs font-bold text-white shadow hover:bg-[#166534] disabled:opacity-50"
+                className="w-full rounded-lg bg-[#15803d] py-3 text-xs font-bold text-white shadow hover:bg-[#166534] disabled:opacity-50 transition-all"
               >
-                {rfqSubmitted ? "Submitting RFQ..." : "Submit Quotation Request →"}
+                {rfqSubmitted ? "Submitting Request..." : "Send RFQ Inquiry →"}
               </button>
             </form>
           </div>

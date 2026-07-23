@@ -13,6 +13,7 @@ import {
   Play,
   Package,
   MapPin,
+  Building2,
 } from "lucide-react";
 
 const heroSlides = [
@@ -31,6 +32,12 @@ const heroSlides = [
 ];
 
 const tradeLinks = [
+  {
+    icon: Building2,
+    title: "B2B Wholesale Market",
+    subtitle: "Wholesale & Factory RFQs",
+    href: "/marketplace/b2b",
+  },
   {
     icon: Package,
     title: "Local Products",
@@ -142,7 +149,7 @@ export function HeroSection() {
               {/* CTA buttons with high-end hover effects and shimmers */}
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
-                  href="/marketplace"
+                  href="/marketplace/b2b"
                   className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#f37920] to-[#e06a10] px-6 py-3 text-xs font-bold text-white shadow-[0_4px_14px_rgba(243,121,32,0.4)] transition duration-300 hover:shadow-[0_6px_20px_rgba(243,121,32,0.6)] hover:scale-[1.03] active:scale-95 animate-shimmer"
                 >
                   Explore Marketplace
@@ -288,7 +295,7 @@ export function HeroSection() {
 
             <div className="flex items-center gap-2 pt-1">
               <Link
-                href="/marketplace"
+                href="/marketplace/b2b"
                 className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-[11px] font-bold whitespace-nowrap shadow-md active:scale-95 transition-all"
               >
                 Explore Marketplace

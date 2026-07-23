@@ -44,7 +44,7 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f6f8] pb-24 lg:pb-16 font-sans">
+    <div className="min-h-screen bg-[#f5f6f8] pb-0 font-sans">
       <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 space-y-5">
         {/* Header */}
         <div>
