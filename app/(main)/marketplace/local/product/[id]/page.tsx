@@ -271,8 +271,8 @@ export default function LocalProductDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans pb-16 lg:pb-0 pt-6">
-      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-6 pb-12 md:pb-16 lg:pb-24">
+    <div className="min-h-screen bg-white text-slate-900 font-sans pb-0 pt-6">
+      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-6 pb-6">
         
         {/* Navigation Breadcrumb Row (Ubuy Style) */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs border-b border-slate-100 pb-3">

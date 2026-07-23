@@ -46,9 +46,12 @@ import {
   PhoneCall,
   Briefcase,
   Grid,
+  MessageCircle,
 } from "lucide-react";
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,6 +84,41 @@ interface RFQItem {
   timeAgo: string;
   status: "Active" | "Quoted" | "Pending";
 }
+
+const RECOMMENDED_PACKAGES = [
+  {
+    id: "pkg-1",
+    name: "Package 1: Starter B2B",
+    price: "15,900",
+    description: "Essential package for verified supplier listing & basic leads.",
+    popular: false,
+    highlights: ["12 Verified Buyer Leads/yr", "Directory Listing", "Basic Contact Support"],
+  },
+  {
+    id: "pkg-2",
+    name: "Package 2: Standard Exporter",
+    price: "35,000",
+    description: "Most popular for growing exporters and wholesalers.",
+    popular: true,
+    highlights: ["20 Direct Buyer Connections/yr", "Physical Expo Invitation", "Verified Audit Badge"],
+  },
+  {
+    id: "pkg-3",
+    name: "Package 3: Premium Partner",
+    price: "75,000",
+    description: "Maximum visibility & physical booth access.",
+    popular: false,
+    highlights: ["Unlimited Profile Unlocks", "Physical Booth Space", "Video Promo & Sourcing Desk"],
+  },
+  {
+    id: "pkg-4",
+    name: "Package 4: Enterprise",
+    price: "120,000",
+    description: "Enterprise tier for large international trade houses.",
+    popular: false,
+    highlights: ["Priority Matchmaking", "Trade History Audits", "Custom Escrow Support"],
+  },
+];
 
 const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
   {
@@ -288,6 +326,11 @@ export default function EnhancedB2BMarketplacePage({
   const [rfqList, setRfqList] = useState<RFQItem[]>(INITIAL_RFQS);
   const [rfqSuccess, setRfqSuccess] = useState(false);
   const [supplierMsgSuccess, setSupplierMsgSuccess] = useState(false);
+  const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
+  const [selectedSupplierForGating, setSelectedSupplierForGating] = useState<VerifiedSupplier | null>(null);
+  const [leadModalOpen, setLeadModalOpen] = useState(false);
+  const [selectedSupplierForLead, setSelectedSupplierForLead] = useState<VerifiedSupplier | null>(null);
+  const [selectedPkgForLead, setSelectedPkgForLead] = useState<any>(null);
   const [liveStats, setLiveStats] = useState({
     rfqs: 12450,
     products: 8950,
@@ -369,12 +412,35 @@ export default function EnhancedB2BMarketplacePage({
     setRfqModalOpen(true);
   };
 
-  const handleRfqSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRfqSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const name = formData.get("name") as string;
+    const phone = formData.get("phone") as string;
+    const email = formData.get("email") as string;
     const title = formData.get("title") as string;
     const quantity = formData.get("quantity") as string;
     const country = formData.get("country") as string;
+    const specs = formData.get("specs") as string;
+
+    try {
+      await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name || "Anonymous Buyer",
+          phone,
+          email: email || undefined,
+          itemRequested: title || "Bulk Purchase Order",
+          requestedAmount: quantity || "100 Units",
+          budget: country,
+          notes: specs,
+          source: "SERVICE_REQUEST",
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to persist RFQ lead:", err);
+    }
 
     const newRfq: RFQItem = {
       id: `rfq-${Date.now()}`,
@@ -425,7 +491,7 @@ export default function EnhancedB2BMarketplacePage({
       {/* ═══════════════════════════════════════════════════════════
           MOBILE APPLICATION B2B VIEW (ONLY DISPLAYED ON MOBILE SCREENS)
           ═══════════════════════════════════════════════════════════ */}
-      <div className="block md:hidden bg-[#f4f6f8] text-slate-900 pb-24 space-y-6">
+      <div className="block md:hidden bg-[#f4f6f8] text-slate-900 pb-0 space-y-6">
 
         {/* 1. MOBILE HERO BANNER */}
         <section className="relative w-full bg-[#0c244b] text-white pt-6 pb-8 px-4 rounded-b-[2.5rem] shadow-xl overflow-hidden">
@@ -1240,37 +1306,55 @@ export default function EnhancedB2BMarketplacePage({
                 {VERIFIED_SUPPLIERS_DATABASE.map((sup) => (
                   <div
                     key={sup.id}
-                    className="group relative flex flex-col justify-between rounded-2xl bg-white p-4 border border-slate-200/80 shadow-2xs hover:shadow-lg hover:border-emerald-500/40 transition-all duration-300 space-y-3"
+                    className="group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 p-4 border border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 space-y-3"
                   >
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <div className={`h-10 w-10 rounded-xl ${sup.logoBg} flex items-center justify-center font-black text-xs shadow-xs`}>
-                          {sup.logoText}
+                      <div className="flex items-center justify-between gap-2">
+                        <div
+                          onClick={() => {
+                            setSelectedSupplierForGating(sup);
+                            setProfileGatingModalOpen(true);
+                          }}
+                          className={`h-11 w-11 rounded-full ${sup.logoBg} flex items-center justify-center font-extrabold text-xs shadow-sm ring-2 ring-emerald-500/20 shrink-0 cursor-pointer hover:scale-105 transition-transform tracking-wider`}
+                        >
+                          {sup.logoText.slice(0, 3).toUpperCase()}
                         </div>
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> {sup.badge}
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[9.5px] font-black flex items-center gap-1 shrink-0 whitespace-nowrap">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Verified
                         </span>
                       </div>
 
-                      <div>
-                        <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
-                          {sup.name}
-                        </h4>
-                        <p className="text-[10.5px] text-slate-500 font-medium">{sup.category}</p>
+                      <div
+                        className="cursor-pointer space-y-0.5"
+                        onClick={() => {
+                          setSelectedSupplierForGating(sup);
+                          setProfileGatingModalOpen(true);
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 transition blur-[3.5px] select-none">
+                            {sup.name}
+                          </h4>
+                          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        </div>
+                        <p className="text-[9.5px] font-extrabold text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                          <span>🔒 Contact Sales / Package Required</span>
+                        </p>
+                        <p className="text-[10.5px] text-slate-500 font-medium line-clamp-1">{sup.badge} • {sup.category}</p>
                       </div>
 
-                      <div className="space-y-1 text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                      <div className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 pt-1.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-2 rounded-xl">
                         <div className="flex justify-between">
                           <span className="text-slate-400 font-medium">Origin</span>
-                          <span className="font-bold text-slate-900">📍 {sup.country}</span>
+                          <span className="font-bold text-slate-900 dark:text-white">📍 {sup.country}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400 font-medium">Response</span>
-                          <span className="font-bold text-emerald-700">{sup.responseTime}</span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">{sup.responseTime}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-400 font-medium">MOQ</span>
-                          <span className="font-bold text-slate-900">{sup.moq}</span>
+                          <span className="font-bold text-slate-900 dark:text-white">{sup.moq}</span>
                         </div>
                       </div>
                     </div>
@@ -1278,10 +1362,11 @@ export default function EnhancedB2BMarketplacePage({
                     <button
                       type="button"
                       onClick={() => {
-                        setSelectedSupplier(sup);
-                        setSupplierModalOpen(true);
+                        setSelectedSupplierForLead(sup);
+                        setSelectedPkgForLead(null);
+                        setLeadModalOpen(true);
                       }}
-                      className="w-full py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                      className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-md active:scale-95"
                     >
                       <MessageSquare className="w-3.5 h-3.5 text-teal-400" />
                       <span>Contact Supplier</span>
@@ -1856,6 +1941,129 @@ export default function EnhancedB2BMarketplacePage({
       </main>
       </div>
 
+      {/* Supplier Profile Package Required Gating Popup Modal */}
+      {profileGatingModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in">
+          <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6">
+            <button
+              type="button"
+              onClick={() => setProfileGatingModalOpen(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            {/* Header Banner */}
+            <div className="text-center max-w-xl mx-auto space-y-2">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-extrabold uppercase tracking-wider">
+                <Lock className="w-3.5 h-3.5" /> Premium Gated Feature
+              </div>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                Supplier Profile & Name Access Requires a Package
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Full supplier company names, direct mobile numbers, factory registration certificates, and trade history for{" "}
+                <strong>{selectedSupplierForGating?.name || "Verified B2B Suppliers"}</strong> are available to TradeEthiopia B2B Membership subscribers.
+              </p>
+            </div>
+
+            {/* Recommended Packages Grid */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-500" /> Recommended B2B Packages
+                </h4>
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Unlock Profiles Instantly</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {RECOMMENDED_PACKAGES.map((pkg) => (
+                  <div
+                    key={pkg.id}
+                    className={`relative flex flex-col justify-between rounded-2xl p-4 border transition-all ${
+                      pkg.popular
+                        ? "bg-gradient-to-b from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/40 dark:to-slate-900 border-emerald-500/50 shadow-md"
+                        : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
+                    }`}
+                  >
+                    {pkg.popular && (
+                      <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold text-[9px] uppercase tracking-wider">
+                        Most Popular
+                      </span>
+                    )}
+
+                    <div className="space-y-2">
+                      <h5 className="font-extrabold text-slate-900 dark:text-white text-sm">{pkg.name}</h5>
+                      <div className="text-lg font-black text-emerald-700 dark:text-emerald-400">
+                        {pkg.price} <span className="text-[10px] text-slate-500 font-normal">ETB/Yr</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">{pkg.description}</p>
+
+                      <ul className="space-y-1 pt-1 text-[10.5px] text-slate-600 dark:text-slate-400">
+                        {pkg.highlights.map((h, i) => (
+                          <li key={i} className="flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setProfileGatingModalOpen(false);
+                        setSelectedPkgForLead(pkg);
+                        setLeadModalOpen(true);
+                      }}
+                      className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl py-2 shadow-xs"
+                    >
+                      Select Package & Contact Sales
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer / Direct WhatsApp Option */}
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl">
+              <div className="text-center sm:text-left">
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Need immediate help unlocking a supplier profile?</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Speak directly with our Trade Desk sourcing representative.</p>
+              </div>
+
+              <a
+                href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20want%20to%20unlock%20supplier%20profiles%20and%20subscribe%20to%20a%20B2B%20package."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow hover:bg-emerald-500 transition shrink-0"
+              >
+                <MessageCircle className="w-4 h-4" /> WhatsApp (+251 904 944 444)
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contact Supplier Smart Lead Modal */}
+      <SmartLeadModal
+        isOpen={leadModalOpen}
+        onClose={() => {
+          setLeadModalOpen(false);
+          setSelectedSupplierForLead(null);
+          setSelectedPkgForLead(null);
+        }}
+        defaultItemRequested={
+          selectedPkgForLead
+            ? `Subscription Request for ${selectedPkgForLead.name}`
+            : selectedSupplierForLead
+            ? `Direct Supplier Contact Request for ${selectedSupplierForLead.name}`
+            : "Direct Supplier Inquiry"
+        }
+        defaultAmount={selectedPkgForLead ? `${selectedPkgForLead.price} ETB / Year` : ""}
+        source={selectedPkgForLead ? "PACKAGE_UPGRADE" : "DIRECT_CONTACT"}
+      />
+
       {/* WORLD-CLASS MARKETPLACE FOOTER */}
       <MarketplaceFooter />
 
@@ -1898,9 +2106,48 @@ export default function EnhancedB2BMarketplacePage({
                 </div>
 
                 <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Your Full Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        name="name"
+                        type="text"
+                        placeholder="e.g. Abebe Bikila"
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Contact Phone <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        name="phone"
+                        type="text"
+                        placeholder="+251 911 223 344"
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Product / Sourcing Title
+                      Email Address (Optional)
+                    </label>
+                    <input
+                      name="email"
+                      type="email"
+                      placeholder="name@company.com"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Product / Sourcing Title <span className="text-red-500">*</span>
                     </label>
                     <input
                       name="title"
@@ -1915,7 +2162,7 @@ export default function EnhancedB2BMarketplacePage({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Quantity
+                        Quantity <span className="text-red-500">*</span>
                       </label>
                       <input
                         name="quantity"

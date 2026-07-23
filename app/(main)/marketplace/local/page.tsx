@@ -33,6 +33,7 @@ import {
   Handshake,
   GraduationCap,
   Ship,
+  Package,
   MapPin,
   PackageCheck,
   X,
@@ -274,10 +275,10 @@ const brands: Brand[] = [
 ];
 
 const services = [
-  { icon: Store, label: "Local\nMarketplace", href: "/marketplace/local", color: "#16a34a" },
+  { icon: Package, label: "Local\nProducts", href: "/marketplace/local/products", color: "#16a34a" },
   { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa", color: "#2563eb" },
   { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
-  { icon: Handshake, label: "B2B\nTrade", href: "/b2b", color: "#7c3aed" },
+  { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
   { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
   { icon: Tv, label: "TradeEx TV\nMedia", href: "/tradex-tv", color: "#ef4444" },
   { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },
@@ -356,12 +357,12 @@ export default function LocalMarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafbfc] text-slate-900 pb-6 font-sans">
+    <div className="min-h-screen bg-[#fafbfc] text-slate-900 pb-0 font-sans">
       
       {/* ══════════════════════════════════════════════ */}
       {/*               MOBILE VIEW (lg:hidden)          */}
       {/* ══════════════════════════════════════════════ */}
-      <div className="lg:hidden bg-[#f5f6f8] min-h-screen pb-16">
+      <div className="lg:hidden bg-[#f5f6f8] min-h-screen pb-0">
         
         {/* 1. Mobile Hero Section */}
         <div className="px-3 py-3 animate-fade-in">

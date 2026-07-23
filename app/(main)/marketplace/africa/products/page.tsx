@@ -26,6 +26,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
@@ -141,6 +142,7 @@ export default function AfricaProductsPage() {
   const [sortBy, setSortBy] = useState("default");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   // Scraper dynamic items
   const [listingsList, setListingsList] = useState<DisplayProduct[]>([]);
@@ -388,6 +390,15 @@ export default function AfricaProductsPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Mobile Filter Button */}
+            <button
+              onClick={() => setMobileFilterOpen(true)}
+              className="lg:hidden flex items-center gap-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#15803d]" />
+              <span>Filters</span>
+            </button>
+
             <button
               onClick={triggerManualSync}
               disabled={isSyncing}
@@ -424,8 +435,8 @@ export default function AfricaProductsPage() {
       {/* Main Body Grid */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-          {/* Desktop Filters Sidebar */}
-          <div className="hidden lg:block space-y-6">
+          {/* Desktop Sticky Filters Sidebar */}
+          <aside className="hidden lg:block space-y-6 sticky top-[116px] self-start max-h-[calc(100vh-140px)] overflow-y-auto pr-1 pb-4 no-scrollbar">
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                 <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
@@ -489,7 +500,7 @@ export default function AfricaProductsPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </aside>
 
           {/* Listings Display Area */}
           <div className="space-y-6">
@@ -722,6 +733,84 @@ export default function AfricaProductsPage() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Filter Drawer Overlay */}
+      {mobileFilterOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden bg-slate-900/60 backdrop-blur-xs">
+          <div className="relative w-full max-w-xs bg-white h-full p-5 overflow-y-auto space-y-6 animate-in slide-in-from-left duration-300">
+            <div className="flex items-center justify-between border-b pb-3">
+              <span className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                <SlidersHorizontal className="w-4 h-4 text-[#15803d]" />
+                Filter Products
+              </span>
+              <button
+                onClick={() => setMobileFilterOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Country Selection */}
+            <div>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-2">
+                Country of Origin
+              </label>
+              <div className="space-y-1">
+                {AFRICA_COUNTRIES.map((country) => (
+                  <button
+                    key={country}
+                    onClick={() => {
+                      setSelectedCountry(country);
+                      setMobileFilterOpen(false);
+                    }}
+                    className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition text-left ${
+                      selectedCountry === country
+                        ? "bg-emerald-50 text-[#15803d] border border-emerald-100"
+                        : "text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    {country}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Category Filter */}
+            <div>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-2">
+                Sector/Category
+              </label>
+              <div className="space-y-1">
+                {AFRICA_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      setSelectedCategory(cat.id);
+                      setMobileFilterOpen(false);
+                    }}
+                    className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition text-left flex items-center gap-2 ${
+                      selectedCategory === cat.id
+                        ? "bg-emerald-50 text-[#15803d] border border-emerald-100"
+                        : "text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    <cat.icon className="w-4 h-4" />
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <Button
+              onClick={() => setMobileFilterOpen(false)}
+              className="w-full bg-[#15803d] text-white text-xs font-bold py-3 rounded-xl mt-4"
+            >
+              Apply Filters
+            </Button>
+          </div>
+        </div>
+      )}
 
       <MarketplaceFooter />
     </div>

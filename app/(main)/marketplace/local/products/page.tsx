@@ -445,8 +445,8 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6f8] text-slate-900 font-sans pb-16 lg:pb-0 pt-6">
-      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 space-y-6 pb-12 md:pb-16 lg:pb-24">
+    <div className="min-h-screen bg-[#f4f6f8] text-slate-900 font-sans pb-0 pt-6">
+      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10 space-y-6 pb-6">
 
         {/* ── MAIN LAYOUT WRAPPER ── */}
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
