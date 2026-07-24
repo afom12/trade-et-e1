@@ -29,9 +29,9 @@ export default function LandingPage() {
 
       {/* ── Three-Column Dashboard Content ── */}
       <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-10">
-        <div className="grid gap-6 lg:grid-cols-[240px_1fr_280px]">
+        <div className="grid gap-6 items-stretch lg:grid-cols-[240px_1fr_280px]">
           {/* Column 1: TradEx TV (Desktop only) */}
-          <div className="hidden lg:block">
+          <div className="hidden lg:block h-full">
             <TradexTvSection />
           </div>
 
@@ -39,7 +39,7 @@ export default function LandingPage() {
           <LatestProductsSection />
 
           {/* Column 3: Verified Suppliers (Desktop only) */}
-          <div className="hidden lg:block">
+          <div className="hidden lg:block h-full">
             <VerifiedSuppliersSection />
           </div>
         </div>

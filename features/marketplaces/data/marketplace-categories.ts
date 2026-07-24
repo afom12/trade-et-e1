@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { GLOBAL_TOP_CATEGORIES, globalCategoryHref } from "@/features/marketplaces/data/global-categories";
 
-export type MarketplaceKey = "local" | "b2b" | "africa" | "global";
+export type MarketplaceKey = "local" | "local_b2b" | "b2b" | "africa" | "global";
 
 export interface MarketplaceCategory {
   /** Matches the real `category` field on that marketplace's product data (or search term for Global). */
@@ -98,6 +98,7 @@ export function getMarketplaceCategories(key: MarketplaceKey): MarketplaceCatego
   switch (key) {
     case "local":
       return LOCAL_MARKETPLACE_CATEGORIES;
+    case "local_b2b":
     case "b2b":
       return B2B_MARKETPLACE_CATEGORIES;
     case "africa":
@@ -111,6 +112,8 @@ export function getCategoryHref(key: MarketplaceKey, categoryId: string): string
   switch (key) {
     case "local":
       return `/marketplace/local/products?category=${encodeURIComponent(categoryId)}`;
+    case "local_b2b":
+      return `/marketplace/b2b?scope=local&category=${encodeURIComponent(categoryId)}#featured-products`;
     case "b2b":
       return `/marketplace/b2b?category=${encodeURIComponent(categoryId)}#featured-products`;
     case "africa":
@@ -125,7 +128,8 @@ export const MARKETPLACE_META: Record<
   { label: string; rootHref: string; allHref: string; accent: string }
 > = {
   local: { label: "Local Marketplace", rootHref: "/marketplace/local", allHref: "/marketplace/local/products", accent: "#0e622e" },
-  b2b: { label: "B2B Trade", rootHref: "/marketplace/b2b", allHref: "/marketplace/b2b/products", accent: "#0d9488" },
+  local_b2b: { label: "Local B2B Wholesale", rootHref: "/marketplace/b2b?scope=local", allHref: "/marketplace/b2b?scope=local", accent: "#0d9488" },
+  b2b: { label: "Intl B2B Trade", rootHref: "/marketplace/b2b", allHref: "/marketplace/b2b/products", accent: "#7c3aed" },
   africa: { label: "Africa Marketplace", rootHref: "/marketplace/africa", allHref: "/marketplace/africa", accent: "#15803d" },
   global: { label: "Global Marketplace", rootHref: "/global", allHref: "/global/products", accent: "#ea580c" },
 };

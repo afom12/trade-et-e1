@@ -249,6 +249,7 @@ export default function GlobalMarketplaceLandingPage() {
                 fill
                 priority
                 className="object-cover opacity-95 object-right sm:object-center"
+                unoptimized
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#051329] via-[#051329]/70 to-transparent z-10" />
             </div>
@@ -530,6 +531,7 @@ export default function GlobalMarketplaceLandingPage() {
               fill
               priority
               className="object-cover object-right lg:object-center opacity-95"
+              unoptimized
             />
             {/* Smooth gradient fade-out to the right exposing glowing Earth graphics */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#03140e] via-[#03140e]/60 to-transparent" />

@@ -86,7 +86,7 @@ export function DashboardProfileMenu({
           </span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn("w-72", contentClassName)}>
+      <DropdownMenuContent side="top" align="start" sideOffset={8} className={cn("w-72 shadow-xl", contentClassName)}>
         <DropdownMenuLabel className="pb-3">
           <p className="truncate text-sm font-semibold">{userName}</p>
           <p className="truncate text-xs font-normal text-slate-500">{userEmail}</p>

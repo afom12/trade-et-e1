@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Globe, MapPin, Compass, Package, ChevronDown, Lock, Handshake } from "lucide-react";
+import { Globe, MapPin, Compass, Package, ChevronDown, Lock, Handshake, Building2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export type MarketplaceScope = "local" | "africa" | "global" | "b2b" | "china";
+export type MarketplaceScope = "local" | "local_b2b" | "b2b" | "africa" | "global" | "china";
 
 const scopes: {
   key: MarketplaceScope;
@@ -28,8 +28,15 @@ const scopes: {
     href: "/marketplace/local",
   },
   {
+    key: "local_b2b",
+    label: "Local B2B Wholesale",
+    icon: Building2,
+    color: "text-teal-600 bg-teal-500/10",
+    href: "/marketplace/b2b?scope=local",
+  },
+  {
     key: "b2b",
-    label: "B2B Trade",
+    label: "International B2B",
     icon: Handshake,
     color: "text-purple-500 bg-purple-500/10",
     href: "/marketplace/b2b",
@@ -61,6 +68,7 @@ const scopes: {
 /** Determine the marketplace scope implied by the current route, if any. */
 function scopeFromPathname(pathname: string | null): MarketplaceScope | null {
   if (!pathname) return null;
+  if (typeof window !== "undefined" && window.location.search.includes("scope=local")) return "local_b2b";
   if (pathname.startsWith("/marketplace/local")) return "local";
   if (pathname.startsWith("/marketplace/b2b") || pathname.startsWith("/b2b")) return "b2b";
   if (pathname.startsWith("/marketplace/africa")) return "africa";

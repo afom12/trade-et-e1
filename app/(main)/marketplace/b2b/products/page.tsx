@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -101,13 +101,37 @@ export default function B2BProductsListingPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedFilterChip, setSelectedFilterChip] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("featured");
+  const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
 
-  // Master Unified Products database strictly from files/b2b-products.json
+  const [liveProducts, setLiveProducts] = useState<RawB2BProduct[]>([]);
+
+  useEffect(() => {
+    async function loadLiveApproved() {
+      try {
+        const res = await fetch("/api/admin/products?status=Approved");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.products && data.products.length > 0) {
+            setLiveProducts(data.products);
+          }
+        }
+      } catch (err) {
+        console.warn("Live fetch error:", err);
+      }
+    }
+    loadLiveApproved();
+  }, []);
+
+  // Master Unified Products database strictly filtering for APPROVED status
   const masterProducts: B2BProductItem[] = useMemo(() => {
-    return (b2bProductsJson as RawB2BProduct[]).map((raw) => {
+    const dataSource = liveProducts.length > 0 ? liveProducts : (b2bProductsJson as RawB2BProduct[]);
+    const approvedOnly = dataSource.filter(
+      (raw) => !raw.status || raw.status.toLowerCase() === "approved"
+    );
+
+    return approvedOnly.map((raw) => {
       const cleanName = raw.productName ? raw.productName.trim() : "Export Commodity";
       const cleanQuality = raw.quality && raw.quality.trim() ? raw.quality.trim() : "Export Quality";
       const cat = getCategoryForProduct(cleanName);
@@ -118,9 +142,9 @@ export default function B2BProductsListingPage() {
         subtitle: cleanQuality,
         category: cat,
         price: raw.price && raw.price.trim() ? raw.price.trim() : "Inquire Bulk Price",
-        priceNum: raw.id,
+        priceNum: typeof raw.id === "number" ? raw.id : 999,
         moq: raw.quantity && raw.quantity.trim() ? raw.quantity.trim() : "1 Container",
-        image: raw.image,
+        image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
         supplier: raw.email ? raw.email.split("@")[0] : "Verified Ethiopian Exporter",
         contact: raw.contact || "+251904944444",
         email: raw.email || "info@tradethiopia.com",
@@ -130,7 +154,7 @@ export default function B2BProductsListingPage() {
         detailUrl: `/marketplace/b2b/product/${raw.id}`,
       };
     });
-  }, []);
+  }, [liveProducts]);
 
   // Filtering & Sorting Logic
   const filteredProducts = useMemo(() => {
@@ -164,7 +188,7 @@ export default function B2BProductsListingPage() {
     }).sort((a, b) => {
       if (sortBy === "id-desc") return Number(b.id) - Number(a.id);
       if (sortBy === "id-asc") return Number(a.id) - Number(b.id);
-      return 0;
+      return Number(b.id) - Number(a.id);
     });
   }, [masterProducts, selectedCategory, selectedFilterChip, searchQuery, sortBy]);
 

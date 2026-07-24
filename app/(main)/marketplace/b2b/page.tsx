@@ -337,21 +337,44 @@ export default function EnhancedB2BMarketplacePage({
     buyers: 53000,
     online: 1892,
   });
+  const [dbB2bProducts, setDbB2bProducts] = useState<any[]>([]);
+
+  React.useEffect(() => {
+    async function fetchLiveB2bProducts() {
+      try {
+        const res = await fetch("/api/admin/products?status=Approved");
+        const data = await res.json();
+        if (res.ok && data.products && data.products.length > 0) {
+          const approvedOnly = data.products.filter(
+            (p: any) => !p.status || p.status.toLowerCase() === "approved"
+          );
+          setDbB2bProducts(approvedOnly);
+        }
+      } catch (err) {
+        console.error("Failed to fetch live B2B products:", err);
+      }
+    }
+    fetchLiveB2bProducts();
+  }, []);
+
+  const activeListings = (dbB2bProducts.length > 0 ? dbB2bProducts : OLD_TRADETHIOPIA_LISTINGS).filter(
+    (p: any) => !p.status || p.status.toLowerCase() === "approved"
+  );
 
   // Unified B2B Products List (Combining real TradeEthiopia listings & Verified Wholesale Offers)
   const UNIFIED_B2B_PRODUCTS = [
-    ...OLD_TRADETHIOPIA_LISTINGS.map((item) => ({
+    ...activeListings.map((item: any) => ({
       id: String(item.id),
-      title: item.productName,
-      subtitle: item.quality,
+      title: item.productName || item.title,
+      subtitle: item.quality || item.subtitle,
       category: item.category || "Agriculture & Food",
-      price: "Inquire Bulk Price",
-      moq: item.quantity,
-      image: item.image,
-      supplier: item.email.split("@")[0] || "Ethiopian Supplier",
+      price: item.price || "Inquire Bulk Price",
+      moq: item.quantity || item.moq || "1 container",
+      image: item.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+      supplier: (item.email ? item.email.split("@")[0] : "Ethiopian Supplier"),
       location: item.location || "Ethiopia",
       country: "Ethiopia",
-      badge: "Approved",
+      badge: item.status || "Approved",
       badgeColor: "bg-emerald-700 text-white",
       detailUrl: `/marketplace/b2b/product/${item.id}`,
     })),

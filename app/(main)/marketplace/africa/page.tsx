@@ -1064,6 +1064,7 @@ export default function AfricaMarketplacePage({
               fill
               className="object-cover object-right sm:object-center opacity-100"
               priority
+              unoptimized
             />
             {/* Soft subtle green tone fading out to the right */}
             <div className="absolute inset-y-0 left-0 w-[55%] bg-gradient-to-r from-[#042412]/75 via-[#042412]/35 to-transparent z-10 pointer-events-none" />

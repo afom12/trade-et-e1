@@ -84,9 +84,8 @@ export function HeroSection() {
           {heroSlides.map((s, idx) => (
             <div
               key={s.backgroundImage}
-              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                idx === currentSlide ? "opacity-100" : "opacity-0"
-              }`}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${idx === currentSlide ? "opacity-100" : "opacity-0"
+                }`}
             >
               <div className={`w-full h-full relative ${idx === currentSlide ? "animate-ken-burns" : ""}`}>
                 <Image
@@ -95,6 +94,7 @@ export function HeroSection() {
                   fill
                   className="object-cover object-center"
                   priority={idx === 0}
+                  unoptimized
                 />
               </div>
             </div>
@@ -221,11 +221,10 @@ export function HeroSection() {
                   <button
                     key={i}
                     onClick={() => setCurrentSlide(i)}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      i === currentSlide
+                    className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide
                         ? "w-6 bg-green-400"
                         : "w-1.5 bg-white/30 hover:bg-white/60"
-                    }`}
+                      }`}
                     aria-label={`Go to slide ${i + 1}`}
                   />
                 ))}
@@ -258,9 +257,8 @@ export function HeroSection() {
             {heroSlides.map((s, idx) => (
               <div
                 key={`mobile-${s.backgroundImage}`}
-                className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                  idx === currentSlide ? "opacity-100" : "opacity-0"
-                }`}
+                className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${idx === currentSlide ? "opacity-100" : "opacity-0"
+                  }`}
               >
                 <Image
                   src={s.backgroundImage}
@@ -315,9 +313,8 @@ export function HeroSection() {
               {heroSlides.map((_, i) => (
                 <span
                   key={i}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === currentSlide ? "w-5 bg-[#2563eb]" : "w-1.5 bg-white/60"
-                  }`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${i === currentSlide ? "w-5 bg-[#2563eb]" : "w-1.5 bg-white/60"
+                    }`}
                 />
               ))}
             </div>

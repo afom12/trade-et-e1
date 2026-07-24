@@ -17,7 +17,8 @@ The top secondary navbar and mobile menu link directly to TradeEthiopia's sister
 ### 3. Wayfinding & Breadcrumbs
 - Shared `Breadcrumbs` component (`components/breadcrumbs.tsx`) provides location awareness and single-click return navigation across product detail pages, company verification reviews, and user/admin dashboards.
 
-### 4. Dashboard & Ecosystem Interactivity
-- Admin sidebar items (`Products`, `Flash Sales`, `Customers`, `Order List`, `Report`, `Settings`) map to active query tabs (`/dashboard?tab=...`).
-- User vendor dashboard items for Local and International B2B map directly to active views and tabs.
-- Internal ecosystem routes (`/marketplace/africa`, `/b2b`, `/import-export`, `/expo`, `/shebalandtour`, `/bunatale`) render interactive ecosystem feature modules instead of 404 dead ends.
+### 5. Live Category Dropdown Menu
+- "All Categories" button across all navigation headers (Main Home, Local, Africa, Global) features live hover and touch interaction.
+- On desktop, hovering or touching the "All Categories" button triggers an instant, dual-column live mega-dropdown featuring categorized shortcuts for Local & Consumer marketplace items alongside B2B & Global Trade categories with direct icons and links.
+
+## Notes
