@@ -14,11 +14,22 @@ import {
   ShoppingCart,
   Users,
   Tag,
+  PhoneCall,
+  X,
+  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
+import { ModeToggle } from "@/components/mode-toggle";
+import { cn } from "@/lib/utils";
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  onClose?: () => void;
+  className?: string;
+}
+
+export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
   const pathname = usePathname();
   const usersMenuOpen = pathname.startsWith("/dashboard/users");
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
@@ -40,127 +51,229 @@ export function AdminSidebar() {
     getStatus();
   }, []);
 
-  const callbackUrl = typeof window !== "undefined" 
-    ? `${window.location.origin}/api/ae/callback` 
-    : "https://tradethiopia.com/api/ae/callback";
+  const callbackUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/api/ae/callback`
+      : "https://tradethiopia.com/api/ae/callback";
 
   return (
-    <aside className="flex h-full flex-col border-b border-slate-300/70 bg-[#f8f8fa] p-5 md:border-b-0 md:border-r dark:border-white/10 dark:bg-[#111827]">
-      <Link href="/" className="mb-8 flex items-center gap-2 hover:opacity-80 transition-opacity">
-        <div className="rounded-lg bg-violet-600 px-2 py-1 text-xs font-bold text-white">TE</div>
-        <p className="text-2xl font-bold tracking-tight text-violet-700 dark:text-violet-300">Home</p>
-      </Link>
-
-      <nav className="space-y-1">
-        <SideItem href="/dashboard" icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" active={pathname === "/dashboard"} />
-        <SideItem
-          href="/dashboard/users"
-          icon={<Users className="h-4 w-4" />}
-          label="Users"
-          trailing={<ChevronDown className={`h-4 w-4 transition-transform ${usersMenuOpen ? "rotate-180" : ""}`} />}
-          active={pathname === "/dashboard/users" || pathname.startsWith("/dashboard/users/")}
-        />
-        {usersMenuOpen ? (
-          <div className="ml-5 border-l border-slate-300/70 pl-3 dark:border-white/10">
-            <SideItem href="/dashboard/users/roles" label="Roles" active={pathname === "/dashboard/users/roles"} compact />
+    <aside
+      className={cn(
+        "flex h-full w-full flex-col bg-[#f8f8fa] px-4 py-4 dark:bg-[#111827]",
+        className
+      )}
+    >
+      {/* ── Header ── */}
+      <div className="flex shrink-0 items-center justify-between pb-4 border-b border-slate-200/80 dark:border-slate-800">
+        <Link
+          href="/"
+          onClick={onClose}
+          className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
+        >
+          <div className="rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 px-2.5 py-1 text-xs font-black text-white shadow-sm">
+            TE
           </div>
-        ) : null}
-        <SideItem
-          href="/dashboard/company-verifications"
-          icon={<ShieldCheck className="h-4 w-4" />}
-          label="Company Verification"
-          active={pathname === "/dashboard/company-verifications"}
-        />
-        <SideItem
-          href="/dashboard?tab=products"
-          icon={<Package className="h-4 w-4" />}
-          label="Products"
-          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=products")}
-        />
-        <SideItem
-          href="/dashboard?tab=flash-sales"
-          icon={<Tag className="h-4 w-4" />}
-          label="Flash Sales"
-          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=flash-sales")}
-        />
-        <SideItem
-          href="/dashboard?tab=customers"
-          icon={<Users className="h-4 w-4" />}
-          label="Customers"
-          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=customers")}
-        />
-        <SideItem
-          href="/dashboard?tab=orders"
-          icon={<ShoppingCart className="h-4 w-4" />}
-          label="Order List"
-          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=orders")}
-        />
-        <SideItem
-          href="/dashboard?tab=reports"
-          icon={<BarChart3 className="h-4 w-4" />}
-          label="Report"
-          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=reports")}
-        />
-        <SideItem
-          href="/dashboard?tab=settings"
-          icon={<Settings className="h-4 w-4" />}
-          label="Settings"
-          active={pathname === "/dashboard" && typeof window !== "undefined" && window.location.search.includes("tab=settings")}
-        />
-
-        <div className="pt-4 border-t border-slate-300/70 dark:border-white/10 mt-4 space-y-1">
-          <li className="list-none">
-            <a
-              href={`https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=${encodeURIComponent(callbackUrl)}&client_id=${process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY || '503202'}`}
-              className="flex items-center p-2 text-base font-normal text-gray-900 rounded-lg transition duration-75 hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-white group"
+          <div>
+            <p className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
+              TradeEthiopia
+            </p>
+            <p className="text-[10.5px] font-semibold text-violet-600 dark:text-violet-400 mt-0.5">
+              Admin Portal
+            </p>
+          </div>
+        </Link>
+        <div className="flex items-center gap-1.5">
+          <ModeToggle />
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800"
+              aria-label="Close sidebar"
             >
-              <svg
-                aria-hidden="true"
-                className="flex-shrink-0 w-6 h-6 text-gray-400 transition duration-75 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"></path>
-              </svg>
-              <span className="ml-3">
-                AE Authorize{' '}
-                <span className="text-red-500">
-                  {timeRemaining.toFixed(2)} hrs
-                </span>
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ── Scrollable Navigation Body ── */}
+      <div className="flex-1 overflow-y-auto py-4 space-y-5 pr-0.5 select-none scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800">
+        {/* Section 1: Overview */}
+        <div className="space-y-1">
+          <p className="px-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Overview
+          </p>
+          <SideItem
+            href="/dashboard"
+            icon={<LayoutDashboard className="h-4 w-4 text-violet-500" />}
+            label="Dashboard"
+            active={pathname === "/dashboard"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/leads"
+            icon={<PhoneCall className="h-4 w-4 text-emerald-500" />}
+            label="Sourcing Leads & RFQs"
+            active={pathname === "/dashboard/leads"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard?tab=flash-sales"
+            icon={<Tag className="h-4 w-4 text-amber-500" />}
+            label="Flash Sales"
+            active={
+              pathname === "/dashboard" &&
+              typeof window !== "undefined" &&
+              window.location.search.includes("tab=flash-sales")
+            }
+            onClick={onClose}
+          />
+        </div>
+
+        {/* Section 2: Management */}
+        <div className="space-y-1">
+          <p className="px-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Management
+          </p>
+          <SideItem
+            href="/dashboard/users"
+            icon={<Users className="h-4 w-4 text-blue-500" />}
+            label="Users"
+            trailing={
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${
+                  usersMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            }
+            active={
+              pathname === "/dashboard/users" ||
+              pathname.startsWith("/dashboard/users/")
+            }
+            onClick={onClose}
+          />
+          {usersMenuOpen ? (
+            <div className="ml-5 border-l-2 border-violet-500/40 pl-3 space-y-1">
+              <SideItem
+                href="/dashboard/users/roles"
+                label="Roles & Permissions"
+                active={pathname === "/dashboard/users/roles"}
+                compact
+                onClick={onClose}
+              />
+            </div>
+          ) : null}
+          <SideItem
+            href="/dashboard/company-verifications"
+            icon={<ShieldCheck className="h-4 w-4 text-teal-500" />}
+            label="Company Verification"
+            active={pathname === "/dashboard/company-verifications"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/products"
+            icon={<Package className="h-4 w-4 text-emerald-500" />}
+            label="B2B Products Catalog"
+            active={
+              pathname === "/dashboard/products" ||
+              pathname.startsWith("/dashboard/products")
+            }
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard?tab=customers"
+            icon={<Users className="h-4 w-4 text-sky-500" />}
+            label="Customers"
+            active={
+              pathname === "/dashboard" &&
+              typeof window !== "undefined" &&
+              window.location.search.includes("tab=customers")
+            }
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard?tab=orders"
+            icon={<ShoppingCart className="h-4 w-4 text-orange-500" />}
+            label="Order List"
+            active={
+              pathname === "/dashboard" &&
+              typeof window !== "undefined" &&
+              window.location.search.includes("tab=orders")
+            }
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard?tab=reports"
+            icon={<BarChart3 className="h-4 w-4 text-indigo-500" />}
+            label="Reports & Analytics"
+            active={
+              pathname === "/dashboard" &&
+              typeof window !== "undefined" &&
+              window.location.search.includes("tab=reports")
+            }
+            onClick={onClose}
+          />
+        </div>
+
+        {/* Section 3: Integrations & System */}
+        <div className="space-y-2">
+          <p className="px-3 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Integrations & System
+          </p>
+
+          <SideItem
+            href="/dashboard?tab=settings"
+            icon={<Settings className="h-4 w-4 text-slate-500" />}
+            label="Settings"
+            active={
+              pathname === "/dashboard" &&
+              typeof window !== "undefined" &&
+              window.location.search.includes("tab=settings")
+            }
+            onClick={onClose}
+          />
+
+          {/* AliExpress Token Status Cards */}
+          <div className="space-y-1.5 pt-1 px-1">
+            <a
+              href={`https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=${encodeURIComponent(
+                callbackUrl
+              )}&client_id=${
+                process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY || "503202"
+              }`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-violet-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <ExternalLink className="h-3.5 w-3.5 text-violet-500 shrink-0" />
+                <span className="truncate text-[11.5px]">AE Authorize</span>
+              </div>
+              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md dark:bg-emerald-500/20 dark:text-emerald-400 shrink-0">
+                {timeRemaining > 0 ? `${timeRemaining.toFixed(1)}h` : "Expired"}
               </span>
             </a>
-          </li>
-          <li className="list-none">
+
             <a
               href="/api/ae/refresh-access-token?from=dashboard"
-              className="flex items-center p-2 text-base font-normal text-gray-900 rounded-lg transition duration-75 hover:bg-gray-100 dark:hover:bg-gray-700 dark:text-white group"
+              className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
             >
-              <svg
-                aria-hidden="true"
-                className="flex-shrink-0 w-6 h-6 text-gray-400 transition duration-75 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-2 0c0 .993-.241 1.929-.668 2.754l-1.524-1.525a3.997 3.997 0 00.078-2.183l1.562-1.562C15.802 8.249 16 9.1 16 10zm-5.165 3.913l1.58 1.58A5.98 5.98 0 0110 16a5.976 5.976 0 01-2.516-.552l1.562-1.562a4.006 4.006 0 001.789.027zm-4.677-2.796a4.002 4.002 0 01-.041-2.08l-.08.08-1.53-1.533A5.98 5.98 0 004 10c0 .954.223 1.856.619 2.657l1.54-1.54zm1.088-6.45A5.974 5.974 0 0110 4c.954 0 1.856.223 2.657.619l-1.54 1.54a4.002 4.002 0 00-2.346.033L7.246 4.668zM12 10a2 2 0 11-4 0 2 2 0 014 0z"
-                  clipRule="evenodd"
-                ></path>
-              </svg>
-              <span className="ml-3">
-                AE Refresh{' '}
-                <span className="text-red-500">
-                  {refreshTimeRemaining.toFixed(2)} hrs
-                </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <RefreshCw className="h-3.5 w-3.5 text-emerald-500 shrink-0 group-hover:rotate-180 transition-transform duration-500" />
+                <span className="truncate text-[11.5px]">AE Refresh</span>
+              </div>
+              <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-md dark:bg-amber-500/20 dark:text-amber-400 shrink-0">
+                {refreshTimeRemaining > 0
+                  ? `${refreshTimeRemaining.toFixed(1)}h`
+                  : "Expired"}
               </span>
             </a>
-          </li>
+          </div>
         </div>
-      </nav>
+      </div>
 
-      <div className="mt-auto pt-6">
+      {/* ── Fixed Pinned Profile Menu Footer ── */}
+      <div className="shrink-0 pt-3 border-t border-slate-200/80 dark:border-slate-800">
         <DashboardProfileMenu />
       </div>
     </aside>
@@ -174,6 +287,7 @@ function SideItem({
   trailing,
   href,
   compact = false,
+  onClick,
 }: {
   icon?: ReactNode;
   label: string;
@@ -181,18 +295,21 @@ function SideItem({
   trailing?: ReactNode;
   href?: string;
   compact?: boolean;
+  onClick?: () => void;
 }) {
-  const className = `flex w-full items-center justify-between rounded-xl ${compact ? "px-2.5 py-2 text-xs" : "px-3 py-2.5 text-sm"} transition-colors ${
+  const className = `flex w-full items-center justify-between rounded-xl ${
+    compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 text-sm"
+  } transition-all duration-150 ${
     active
-      ? "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
-      : "text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
+      ? "bg-violet-600 text-white font-semibold shadow-sm dark:bg-violet-600 dark:text-white"
+      : "text-slate-600 font-medium hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
   }`;
 
   const content = (
     <>
-      <span className="flex items-center gap-2">
-        {icon ? icon : null}
-        {label}
+      <span className="flex items-center gap-2.5 truncate">
+        {icon ? <span className={cn(active && "text-white")}>{icon}</span> : null}
+        <span className="truncate">{label}</span>
       </span>
       {trailing}
     </>
@@ -200,11 +317,15 @@ function SideItem({
 
   if (href) {
     return (
-      <Link className={className} href={href}>
+      <Link className={className} href={href} onClick={onClick}>
         {content}
       </Link>
     );
   }
 
-  return <button className={className}>{content}</button>;
+  return (
+    <button className={className} onClick={onClick}>
+      {content}
+    </button>
+  );
 }

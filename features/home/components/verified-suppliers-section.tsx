@@ -1,87 +1,92 @@
 import Link from "next/link";
-import { MapPin, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 const suppliers = [
   {
     id: "1",
-    name: "Ethio Green Exporters PLC",
+    name: "Ethio Green Exp...",
+    fullName: "Ethio Green Exporters PLC",
     type: "Coffee Exporter",
     location: "Addis Ababa, Ethiopia",
+    initials: "EG",
     verified: true,
   },
   {
     id: "2",
-    name: "Habesha Manufacturing",
+    name: "Habesha Manufa...",
+    fullName: "Habesha Manufacturing PLC",
     type: "Textile & Apparel",
     location: "Dire Dawa, Ethiopia",
+    initials: "HM",
     verified: true,
   },
   {
     id: "3",
-    name: "Ethio Construction Materials",
+    name: "Ethio Constructi...",
+    fullName: "Ethio Construction Materials",
     type: "Building & Construction",
     location: "Adama, Ethiopia",
+    initials: "EC",
     verified: true,
   },
   {
     id: "4",
-    name: "Abyssinia Trading PLC",
+    name: "Abyssinia Tradin...",
+    fullName: "Abyssinia Trading PLC",
     type: "General Trading",
     location: "Mekelle, Ethiopia",
+    initials: "AT",
     verified: true,
   },
 ];
 
 export function VerifiedSuppliersSection() {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white overflow-hidden h-full flex flex-col">
+    <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden h-full flex flex-col shadow-2xs">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-        <h3 className="text-sm font-bold text-gray-900">Verified Suppliers</h3>
+      <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
+        <h3 className="text-xs font-bold text-slate-900">Verified Suppliers</h3>
         <Link
           href="/suppliers"
-          className="text-xs font-semibold text-[#1a6b3c] hover:underline"
+          className="text-xs font-bold text-[#15803d] hover:underline"
         >
-          View All →
+          View All &rarr;
         </Link>
       </div>
 
-      {/* Supplier list */}
-      <div className="flex-1 divide-y divide-gray-50">
+      {/* Supplier List: Stacked at Top with Extra Whitespace at Bottom matching Image 2 */}
+      <div className="flex-1 divide-y divide-slate-100/70 flex flex-col justify-start">
         {suppliers.map((supplier) => (
           <Link
             key={supplier.id}
             href={`/supplier/${supplier.id}`}
-            className="flex items-start gap-3 px-4 py-3.5 transition hover:bg-gray-50"
+            className="flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-slate-50/80 group"
           >
-            {/* Logo placeholder */}
-            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-[#e8f5ed] text-[#1a6b3c] text-sm font-bold">
-              {supplier.name
-                .split(" ")
-                .slice(0, 2)
-                .map((w) => w[0])
-                .join("")}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 truncate">
-                    {supplier.name}
-                  </p>
-                  <p className="text-xs text-gray-500">{supplier.type}</p>
-                </div>
-                {supplier.verified && (
-                  <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-[#e8f5ed] px-2 py-0.5 text-[10px] font-semibold text-[#1a6b3c]">
-                    <ShieldCheck className="h-3 w-3" />
-                    Verified
-                  </span>
-                )}
+            <div className="flex items-center gap-3 min-w-0">
+              {/* Initials Avatar */}
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f4ea] text-[#15803d] text-xs font-extrabold border border-[#15803d]/20 group-hover:scale-105 transition-transform">
+                {supplier.initials}
               </div>
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-gray-400">
-                <MapPin className="h-3 w-3" />
-                {supplier.location}
-              </p>
+
+              {/* Information */}
+              <div className="min-w-0">
+                <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-[#15803d] transition-colors">
+                  {supplier.name}
+                </h4>
+                <p className="text-[10px] text-slate-500 font-medium truncate">
+                  {supplier.type}
+                </p>
+                <p className="text-[9.5px] text-slate-400 font-normal truncate">
+                  {supplier.location}
+                </p>
+              </div>
             </div>
+
+            {/* Verified Badge */}
+            <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] border border-[#15803d]/20 px-2 py-0.5 text-[9px] font-extrabold text-[#15803d]">
+              <ShieldCheck className="h-3 w-3 text-[#15803d]" />
+              Verified
+            </span>
           </Link>
         ))}
       </div>

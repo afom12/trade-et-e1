@@ -44,9 +44,11 @@ model User {
   aeTokens               AeAccessToken[]        @relation("UserAeTokens")
   aeOrders               AeOrder[]              @relation("UserAeOrders")
 
-  // Package & Lead back-relations
+  // Package, Lead, B2B & Local Product back-relations
   leads                  Lead[]                 @relation("UserLeads")
   subscriptions          UserSubscription[]     @relation("UserSubscriptions")
+  b2bProducts            B2bProduct[]           @relation("UserB2bProducts")
+  localProducts          LocalProduct[]         @relation("UserLocalProducts")
 
   @@unique([email])
   @@map("user")
@@ -206,6 +208,8 @@ model Company {
   members      CompanyMember[]
   documents    CompanyDocument[]
   verification CompanyVerification?
+  b2bProducts  B2bProduct[]        @relation("CompanyB2bProducts")
+  localProducts LocalProduct[]     @relation("CompanyLocalProducts")
 
   @@unique([registrationNo])
   @@unique([tinNumber])
@@ -441,4 +445,123 @@ model UserSubscription {
 
   @@index([userId, status])
   @@map("user_subscriptions")
+}
+
+// -------------------- B2B Product Management --------------------
+
+enum B2bProductStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum B2bTransactionType {
+  SELLER_LISTING
+  BUYER_RFQ
+  LEASING
+}
+
+model B2bProduct {
+  id             String             @id @default(cuid())
+  legacyId       Int?               @unique
+  slug           String?            @unique
+  productName    String
+  description    String?
+  quality        String?            // e.g., Grade 1, Hass, Sidama Grade 4, Ethiopian
+  transaction    B2bTransactionType @default(SELLER_LISTING)
+  categoryId     Int?
+  price          String?
+  currency       String             @default("ETB")
+  quantity       String?            // e.g., "1 container", "100 kg"
+  destination    String?            // Destination port / city
+  location       String?            @default("Addis Ababa, Ethiopia")
+  images         Json               @default("[]")
+  image          String?            // Primary image thumbnail
+  paymentTerm    String?            // "LC / Escrow", "TT"
+  contact        String             // Verified Supplier Phone
+  email          String?            // Supplier Email
+  isVerified     Boolean            @default(true)
+  isFeatured     Boolean            @default(false)
+  packageTier    String             @default("FREE")
+  status         B2bProductStatus   @default(APPROVED)
+
+  // Relations
+  userId         String?
+  companyId      String?
+
+  user           User?              @relation("UserB2bProducts", fields: [userId], references: [id], onDelete: SetNull)
+  company        Company?           @relation("CompanyB2bProducts", fields: [companyId], references: [id], onDelete: SetNull)
+
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([categoryId, status])
+  @@index([isFeatured, status])
+  @@index([userId])
+  @@index([companyId])
+  @@index([contact])
+  @@map("b2b_products")
+}
+
+// -------------------- Local Marketplace Management --------------------
+
+enum LocalMarketTrack {
+  B2C_RETAIL       // Retail Classifieds & Consumer Goods
+  B2B_WHOLESALE    // Domestic Ethiopian Wholesale & Bulk Factory Goods
+}
+
+enum LocalProductStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+model LocalProduct {
+  id             String             @id @default(cuid())
+  legacyId       Int?               @unique
+  slug           String?            @unique
+  track          LocalMarketTrack   @default(B2C_RETAIL)
+  title          String
+  subtitle       String?
+  description    String?
+  brand          String?
+  category       String             // "Vehicles", "Electronics", "Farming Tools", "Bulk Grains", etc.
+  district       String?            // "Bole", "Mercato", "Kality", "Adama", "Hawassa"
+  city           String             @default("Addis Ababa")
+  region         String?            @default("Addis Ababa")
+  condition      String?            @default("Brand New") // "Brand New", "Like New", "Refurbished", "Used"
+  price          String             // ETB Price or "Inquire Bulk Quote"
+  currency       String             @default("ETB")
+  moq            String?            // e.g. "10 quintals", "50 cartons" for B2B Wholesale
+  unit           String?            // "QUINTAL", "CARTON", "PIECE", "SET", "KG"
+  image          String             // Primary thumbnail URL
+  images         Json               @default("[]")
+  contact        String             // Mandatory Seller Phone Number
+  email          String?            // Seller Email
+  sellerCompany  String?            // Business / Merchant Name
+  isVerified     Boolean            @default(false)
+  status         LocalProductStatus @default(APPROVED)
+
+  // Relations
+  userId         String?
+  companyId      String?
+
+  user           User?              @relation("UserLocalProducts", fields: [userId], references: [id], onDelete: SetNull)
+  company        Company?           @relation("CompanyLocalProducts", fields: [companyId], references: [id], onDelete: SetNull)
+
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([track, status, createdAt])
+  @@index([category, track, status])
+  @@index([district, status])
+  @@index([userId])
+  @@index([companyId])
+  @@index([contact])
+  @@map("local_products")
 }

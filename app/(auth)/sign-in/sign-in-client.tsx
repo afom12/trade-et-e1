@@ -267,22 +267,20 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
               src="/images/auth-signin.png"
               alt="Sign in — Welcome back to TradeEthiopia"
               fill
-              className={`object-cover object-center transition-all duration-1000 ease-in-out ${
-                tab === "signin" 
-                  ? "opacity-100 scale-100" 
+              className={`object-cover object-center transition-all duration-1000 ease-in-out ${tab === "signin"
+                  ? "opacity-100 scale-100"
                   : "opacity-0 scale-105 pointer-events-none"
-              }`}
+                }`}
               priority
             />
             <Image
               src="/images/auth-signup.png"
               alt="Sign up — Start your journey on TradeEthiopia"
               fill
-              className={`object-cover object-center transition-all duration-1000 ease-in-out ${
-                tab === "signup" 
-                  ? "opacity-100 scale-100" 
+              className={`object-cover object-center transition-all duration-1000 ease-in-out ${tab === "signup"
+                  ? "opacity-100 scale-100"
                   : "opacity-0 scale-105 pointer-events-none"
-              }`}
+                }`}
               priority
             />
           </div>
@@ -319,11 +317,10 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
 
           {/* ── Overlay content — animates per tab ── */}
           <div className="relative z-20 mt-auto p-10 pb-12 space-y-6">
-            <div 
-              key={tab} 
-              className={`transition-all duration-700 ease-out ${
-                isTransitioning ? "opacity-0 translate-y-4" : "opacity-100 translate-y-0"
-              }`}
+            <div
+              key={tab}
+              className={`transition-all duration-700 ease-out ${isTransitioning ? "opacity-0 translate-y-4" : "opacity-100 translate-y-0"
+                }`}
             >
               {/* Tab-contextual icon badge */}
               <div className="flex items-center gap-2 mb-4">
@@ -354,10 +351,9 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
             </div>
 
             {/* Trust stats row */}
-            <div 
-              className={`flex gap-4 xl:gap-6 transition-all duration-700 ease-out ${
-                isTransitioning ? "opacity-0 translate-y-4" : "opacity-100 translate-y-0"
-              }`} 
+            <div
+              className={`flex gap-4 xl:gap-6 transition-all duration-700 ease-out ${isTransitioning ? "opacity-0 translate-y-4" : "opacity-100 translate-y-0"
+                }`}
               key={`stats-${tab}`}
             >
               <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur-sm">
@@ -412,11 +408,11 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
         {/* ══════════════════════════════════════════════════════════
          *  RIGHT PANEL — Auth Form with 3D morph
          * ══════════════════════════════════════════════════════════ */}
-        <div 
+        <div
           className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10 lg:p-14 transition-all duration-500 ease-out"
           style={{
-            transform: isTransitioning 
-              ? "rotateY(8deg) scale(0.95) translateZ(-60px)" 
+            transform: isTransitioning
+              ? "rotateY(8deg) scale(0.95) translateZ(-60px)"
               : "rotateY(0deg) scale(1) translateZ(0px)",
             opacity: isTransitioning ? 0 : 1,
             transformStyle: "preserve-3d"
@@ -457,12 +453,12 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 {session
                   ? "Welcome back"
                   : activeMode === "forgot"
-                  ? "Reset password"
-                  : activeMode === "reset"
-                  ? "Set new password"
-                  : tab === "signin"
-                  ? "Sign in"
-                  : "Create account"}
+                    ? "Reset password"
+                    : activeMode === "reset"
+                      ? "Set new password"
+                      : tab === "signin"
+                        ? "Sign in"
+                        : "Create account"}
               </h1>
               {!session && activeMode === "auth" && (
                 <p className="text-slate-500 dark:text-gray-400 text-sm">
@@ -496,21 +492,19 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
               <div className="grid w-full grid-cols-2 rounded-2xl bg-slate-100/80 p-1.5 dark:bg-white/[0.04]">
                 <button
                   onClick={() => switchTab("signin")}
-                  className={`rounded-xl py-2.5 text-sm font-semibold transition-all duration-300 ${
-                    tab === "signin"
+                  className={`rounded-xl py-2.5 text-sm font-semibold transition-all duration-300 ${tab === "signin"
                       ? "bg-white text-[#16a34a] shadow-sm dark:bg-[#10141f] dark:text-green-400"
                       : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   Sign In
                 </button>
                 <button
                   onClick={() => switchTab("signup")}
-                  className={`rounded-xl py-2.5 text-sm font-semibold transition-all duration-300 ${
-                    tab === "signup"
+                  className={`rounded-xl py-2.5 text-sm font-semibold transition-all duration-300 ${tab === "signup"
                       ? "bg-white text-[#16a34a] shadow-sm dark:bg-[#10141f] dark:text-green-400"
                       : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   Create Account
                 </button>
@@ -524,7 +518,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 <p className="text-sm text-slate-500 dark:text-gray-400">Verifying session...</p>
               </div>
 
-            /* ── State: Already signed in ── */
+              /* ── State: Already signed in ── */
             ) : session ? (
               <div className="space-y-6">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
@@ -554,7 +548,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 </Link>
               </div>
 
-            /* ── State: Forgot password ── */
+              /* ── State: Forgot password ── */
             ) : activeMode === "forgot" ? (
               <form onSubmit={handleForgotPassword} className="space-y-5">
                 <div className="space-y-2">
@@ -592,7 +586,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 </Button>
               </form>
 
-            /* ── State: Reset password ── */
+              /* ── State: Reset password ── */
             ) : activeMode === "reset" ? (
               <form onSubmit={handleResetPassword} className="space-y-5">
                 <div className="space-y-2">
@@ -633,7 +627,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 </Button>
               </form>
 
-            /* ── State: Sign In / Sign Up ── */
+              /* ── State: Sign In / Sign Up ── */
             ) : (
               <div className="space-y-5">
 

@@ -973,10 +973,75 @@ const b2bDatabase: Record<string, B2BProductDetail> = {
 export default function B2BProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const productId = resolvedParams.id;
-  
-  const product = useMemo(() => {
+  const [liveProduct, setLiveProduct] = useState<B2BProductDetail | null>(null);
+
+  React.useEffect(() => {
+    async function fetchLiveProduct() {
+      try {
+        const res = await fetch("/api/admin/products?status=Approved");
+        if (res.ok) {
+          const data = await res.json();
+          const found = (data.products || []).find((p: any) => String(p.id) === String(productId));
+          if (found && (!found.status || found.status.toLowerCase() === "approved")) {
+            const cleanTitle = found.productName || found.title || "Export Commodity";
+            const cleanQuality = found.quality || found.subtitle || "Export Quality";
+            const img = found.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd";
+            
+            setLiveProduct({
+              id: String(found.id),
+              title: cleanTitle,
+              subtitle: cleanQuality,
+              category: "Agriculture & Food",
+              country: found.location || "Ethiopia",
+              price: found.price || "Inquire for Bulk Price",
+              moq: found.quantity || "1 Container",
+              leadTime: "7 - 14 Days",
+              port: found.destination || "Djibouti Port / Air Freight",
+              paymentTerms: found.paymentTerm || "L/C, T/T, Escrow",
+              badge: found.status || "Approved",
+              badgeColor: "bg-emerald-700 text-white",
+              mainImage: img,
+              gallery: [img],
+              tierPricing: [
+                { quantity: found.quantity || "1 Container", price: found.price || "Market Rate" },
+                { quantity: "2+ Containers", price: "Wholesale Rate" },
+              ],
+              specs: {
+                "Product Title": cleanTitle,
+                "Grade / Quality": cleanQuality,
+                "Transaction Role": found.transaction || "Seller",
+                "Destination Port": found.destination || "Djibouti Port",
+                "Payment Term": found.paymentTerm || "Negotiable",
+                "Contact Phone": found.contact || "+251904944444",
+                "Contact Email": found.email || "info@tradethiopia.com",
+                "Origin": found.location || "Ethiopia",
+              },
+              supplier: {
+                name: found.email ? found.email.split("@")[0] : "Verified Ethiopian Supplier",
+                verified: true,
+                years: 8,
+                businessType: "Exporter & Wholesale Supplier",
+                responseRate: "98.0%",
+                location: found.location || "Ethiopia",
+                certifications: ["Phytosanitary Certified", "Export License"],
+              },
+              description: found.description || `Official export-grade listing for ${cleanTitle} (${cleanQuality}). Harvested and processed according to international export standards.`,
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Live product fetch error:", err);
+      }
+    }
+    fetchLiveProduct();
+  }, [productId]);
+
+  const fallbackProduct = useMemo(() => {
+    const foundJson = (b2bProductsJson as any[]).find((p: any) => String(p.id) === String(productId));
+    if (foundJson && foundJson.status && foundJson.status.toLowerCase() !== "approved") {
+      return b2bDatabase["b2b-1"];
+    }
     if (b2bDatabase[productId]) return b2bDatabase[productId];
-    const foundJson = b2bProductsJson.find((p: any) => String(p.id) === String(productId));
     if (foundJson) {
       const cleanName = foundJson.productName ? foundJson.productName.trim() : "Export Commodity";
       const cleanQuality = foundJson.quality && foundJson.quality.trim() ? foundJson.quality.trim() : "Export Quality";
@@ -1021,7 +1086,10 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
     return b2bDatabase["b2b-1"];
   }, [productId]);
 
-  const [selectedImage, setSelectedImage] = useState(product.mainImage);
+  const product = liveProduct || fallbackProduct;
+
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const currentImage = selectedImage || product.mainImage;
   const router = useRouter();
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
@@ -1111,7 +1179,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
             <div className="relative w-full aspect-4/3 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={selectedImage}
+                src={currentImage}
                 alt={product.title}
                 className="h-full w-full object-cover"
                 onError={(e) => {

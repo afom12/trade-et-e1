@@ -1,12 +1,13 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
 import b2bProductsJson from "@/files/b2b-products.json";
 
 interface RawB2BProduct {
-  id: number;
+  id: number | string;
   productName: string;
   quality?: string | null;
   price?: string | null;
@@ -14,6 +15,7 @@ interface RawB2BProduct {
   image: string;
   email?: string | null;
   contact?: string | null;
+  status?: string | null;
 }
 
 function getCategoryName(name: string): string {
@@ -36,13 +38,26 @@ function getSupplierName(email?: string | null): string {
   return "TradeEthiopia Verified Exporter";
 }
 
-// Map real B2B products directly from files/b2b-products.json
-const b2bDeals = (b2bProductsJson as RawB2BProduct[]).slice(0, 10).map((prod) => {
+function deduplicateProducts(items: RawB2BProduct[]): RawB2BProduct[] {
+  const seenNames = new Set<string>();
+  const uniqueList: RawB2BProduct[] = [];
+
+  for (const item of items) {
+    const normName = item.productName?.trim().toLowerCase();
+    if (normName && !seenNames.has(normName)) {
+      seenNames.add(normName);
+      uniqueList.push(item);
+    }
+  }
+
+  return uniqueList;
+}
+
+function formatB2BDeal(prod: RawB2BProduct) {
   const cleanName = prod.productName?.trim() || "Export Commodity";
   const qualityTag = prod.quality?.trim() || "Export Grade";
-  const priceDisplay = prod.price?.trim() ? prod.price.trim() : "Inquire Bulk Price";
+  const priceDisplay = prod.price?.trim() && prod.price?.trim() !== "0" ? prod.price.trim() : "Inquire Bulk Price";
 
-  // Clean double MOQ formatting cleanly
   let rawMoq = prod.quantity?.trim() || "1 Container";
   if (rawMoq.toLowerCase().startsWith("moq:")) {
     rawMoq = rawMoq.substring(4).trim();
@@ -57,17 +72,69 @@ const b2bDeals = (b2bProductsJson as RawB2BProduct[]).slice(0, 10).map((prod) =>
     price: priceDisplay,
     moq: moqDisplay,
     badge: qualityTag,
-    image: prod.image,
+    image: prod.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
     supplier: getSupplierName(prod.email),
   };
-});
+}
 
 export function B2BShowcaseSection() {
+  const [b2bDeals, setB2bDeals] = useState<any[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchApprovedDeals() {
+      try {
+        const res = await fetch("/api/admin/products?status=Approved&featured=true");
+        if (res.ok) {
+          const data = await res.json();
+          const items: RawB2BProduct[] = data.products || [];
+
+          // STRICT FILTER: REMOVE REJECTED / PENDING PRODUCTS FROM FEATURED B2B DEALS
+          const approvedOnly = items.filter(
+            (p) => !p.status || p.status.toLowerCase() === "approved"
+          );
+
+          const sortedApproved = [...approvedOnly].sort((a, b) => {
+            const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
+            const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
+            return numB - numA;
+          });
+
+          const uniqueApproved = deduplicateProducts(sortedApproved);
+          const formatted = uniqueApproved.slice(0, 10).map(formatB2BDeal);
+
+          if (isMounted && formatted.length > 0) {
+            setB2bDeals(formatted);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Featured B2B Deals fetch error:", err);
+      }
+
+      // Fallback: Strictly filter out rejected products from b2b-products.json
+      if (isMounted) {
+        const fallbackApproved = (b2bProductsJson as RawB2BProduct[]).filter(
+          (p) => !p.status || p.status.toLowerCase() === "approved"
+        );
+        const uniqueFallback = deduplicateProducts(fallbackApproved);
+        const fallbackFormatted = uniqueFallback.slice(0, 10).map(formatB2BDeal);
+        setB2bDeals(fallbackFormatted);
+      }
+    }
+
+    fetchApprovedDeals();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <section className="mx-auto max-w-[1500px] px-0 sm:px-6 lg:px-10 py-4 sm:py-6">
       {/* Edge-to-edge container on mobile (rounded-none, border-x-0) with light background */}
       <div className="rounded-none sm:rounded-2xl border-y sm:border border-slate-200/90 bg-[#f8fafc] p-4 sm:p-6 lg:p-8 overflow-hidden relative shadow-2xs">
-        
+
         {/* Header */}
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div className="space-y-1.5">
@@ -92,8 +159,8 @@ export function B2BShowcaseSection() {
         </div>
 
         {/* Horizontal Scrolling Product Strip */}
-        <div 
-          className="relative z-10 flex gap-3 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar" 
+        <div
+          className="relative z-10 flex gap-3 sm:gap-4 overflow-x-auto pb-3 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {b2bDeals.map((prod) => (

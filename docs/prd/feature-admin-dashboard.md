@@ -65,9 +65,11 @@ Access is restricted to authenticated admin users.
 - Clean, light-first enterprise dashboard inspired by the provided visual reference
 - Dark mode compatibility using existing theme classes and `ModeToggle`
 - Responsive behavior:
-  - Sidebar and content stack on small screens
-  - Table area supports horizontal scroll on narrow viewports
-  - Dashboard shell uses a viewport-fixed height with independent content scrolling so sidebar profile controls remain visible
+  - Mobile screens (< md) render a sticky top header bar with a hamburger toggle button opening a slide-over mobile sidebar drawer.
+  - Desktop screens (md+) render a fixed 64-wide sidebar column with independent navigation scrolling.
+  - Sidebar layout uses internal vertical scrolling (`flex-1 overflow-y-auto min-h-0`) so menu items never push the bottom account profile menu (`DashboardProfileMenu`) off-screen.
+  - Navigation items are structured into logical groups (`Overview`, `Management`, `Integrations & System`).
+  - Table area supports horizontal scroll on narrow viewports.
 
 ## Notes
 

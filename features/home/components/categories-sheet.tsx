@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { X, Store, Globe, Handshake, ChevronRight, ArrowUpRight } from "lucide-react";
+import { X, Store, Globe, Handshake, ChevronRight, ArrowUpRight, Building2 } from "lucide-react";
 import {
   type MarketplaceKey,
   getMarketplaceCategories,
@@ -17,13 +17,15 @@ import { OLD_TRADETHIOPIA_LISTINGS } from "@/features/marketplaces/data/tradethi
 
 const MARKETPLACE_TABS: { key: MarketplaceKey; label: string; icon: LucideIcon }[] = [
   { key: "local", label: "Local", icon: Store },
+  { key: "local_b2b", label: "Local B2B", icon: Building2 },
   { key: "africa", label: "Africa", icon: Globe },
   { key: "global", label: "Global", icon: Globe },
-  { key: "b2b", label: "B2B", icon: Handshake },
+  { key: "b2b", label: "Intl B2B", icon: Handshake },
 ];
 
 function detectMarketplace(pathname: string | null): MarketplaceKey {
   if (!pathname) return "local";
+  if (typeof window !== "undefined" && window.location.search.includes("scope=local")) return "local_b2b";
   if (pathname.startsWith("/marketplace/b2b") || pathname.startsWith("/b2b")) return "b2b";
   if (pathname.startsWith("/marketplace/africa")) return "africa";
   if (pathname.startsWith("/global")) return "global";
