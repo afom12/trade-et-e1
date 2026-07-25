@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 
 import { UserRowActions } from "./_components/user-row-actions";
@@ -44,7 +45,20 @@ export default async function DashboardUsersPage({ searchParams }: UsersPageProp
       }
     : {};
 
-  const [users, roleOptions, totalUsers, verifiedUsers, usersWithRoles, adminUsers] = await Promise.all([
+  const searchCondition = q
+    ? Prisma.sql`(
+        u.name ILIKE ${`%${q}%`}
+        OR u.email ILIKE ${`%${q}%`}
+        OR EXISTS (
+          SELECT 1 FROM "UserRole" ur
+          JOIN "Role" r ON r.id = ur."roleId"
+          WHERE ur."userId" = u.id
+            AND (r.name ILIKE ${`%${q}%`} OR r.code ILIKE ${`%${q}%`})
+        )
+      )`
+    : Prisma.sql`TRUE`;
+
+  const [users, roleOptions, counts] = await Promise.all([
     prisma.user.findMany({
       where,
       skip,
@@ -55,6 +69,7 @@ export default async function DashboardUsersPage({ searchParams }: UsersPageProp
         name: true,
         email: true,
         emailVerified: true,
+        banned: true,
         createdAt: true,
         roles: {
           select: {
@@ -82,34 +97,24 @@ export default async function DashboardUsersPage({ searchParams }: UsersPageProp
         name: true,
       },
     }),
-    prisma.user.count({ where }),
-    prisma.user.count({
-      where: {
-        ...where,
-        emailVerified: true,
-      },
-    }),
-    prisma.user.count({
-      where: {
-        ...where,
-        roles: {
-          some: {},
-        },
-      },
-    }),
-    prisma.user.count({
-      where: {
-        ...where,
-        roles: {
-          some: {
-            role: {
-              code: "ADMIN",
-            },
-          },
-        },
-      },
-    }),
+    prisma.$queryRaw<{ total: bigint; verified: bigint; with_roles: bigint; admins: bigint }[]>`
+      SELECT
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE u."emailVerified" = true) AS verified,
+        COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM "UserRole" ur WHERE ur."userId" = u.id)) AS with_roles,
+        COUNT(*) FILTER (WHERE EXISTS (
+          SELECT 1 FROM "UserRole" ur JOIN "Role" r ON r.id = ur."roleId"
+          WHERE ur."userId" = u.id AND r.code = 'ADMIN'
+        )) AS admins
+      FROM "user" u
+      WHERE ${searchCondition}
+    `,
   ]);
+
+  const totalUsers = Number(counts[0]?.total ?? 0);
+  const verifiedUsers = Number(counts[0]?.verified ?? 0);
+  const usersWithRoles = Number(counts[0]?.with_roles ?? 0);
+  const adminUsers = Number(counts[0]?.admins ?? 0);
 
   const totalPages = Math.max(1, Math.ceil(totalUsers / USERS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -184,6 +189,11 @@ export default async function DashboardUsersPage({ searchParams }: UsersPageProp
                           >
                             {user.emailVerified ? "Verified" : "Pending"}
                           </span>
+                          {user.banned ? (
+                            <span className="ml-1 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-500/20 dark:text-red-300">
+                              Deactivated
+                            </span>
+                          ) : null}
                         </TableCell>
                         <TableCell>
                           {rolesLabel}
@@ -192,12 +202,14 @@ export default async function DashboardUsersPage({ searchParams }: UsersPageProp
                         <TableCell>{formatDate(user.createdAt)}</TableCell>
                         <TableCell className="pr-6 text-right">
                           <UserRowActions
+                            banned={user.banned}
                             currentRoles={user.roles.map((entry) => ({
                               id: entry.role.id,
                               code: entry.role.code,
                               name: entry.role.name,
                             }))}
                             roles={roleOptions}
+                            userEmail={user.email}
                             userId={user.id}
                             userName={user.name}
                           />

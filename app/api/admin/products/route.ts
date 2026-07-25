@@ -1,9 +1,12 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import fs from "fs";
-import path from "path";
+import { getSession, isAdminUser, requireAdminApi } from "@/lib/require-admin";
+import {
+  getPageInfo,
+  getPublicProductCacheHeaders,
+  parseProductPageQuery,
+} from "@/lib/validation/product-query";
+import { b2bProductPatchSchema } from "@/lib/validation/product-mutation";
 
 export interface B2BProductItem {
   id: number | string;
@@ -29,31 +32,6 @@ export interface B2BProductItem {
   marketplace?: string;
 }
 
-const JSON_FILE_PATH = path.join(process.cwd(), "files", "b2b-products.json");
-
-function loadFallbackProducts(): B2BProductItem[] {
-  try {
-    if (fs.existsSync(JSON_FILE_PATH)) {
-      const fileData = fs.readFileSync(JSON_FILE_PATH, "utf-8");
-      const data = JSON.parse(fileData);
-      return Array.isArray(data) ? data : [];
-    }
-  } catch (err) {
-    console.error("Error reading b2b-products.json fallback:", err);
-  }
-  return [];
-}
-
-function saveFallbackProducts(products: B2BProductItem[]): boolean {
-  try {
-    fs.writeFileSync(JSON_FILE_PATH, JSON.stringify(products, null, 2), "utf-8");
-    return true;
-  } catch (err) {
-    console.error("Error writing b2b-products.json fallback:", err);
-    return false;
-  }
-}
-
 function deduplicateProducts<T extends { productName?: string | null; quality?: string | null; email?: string | null }>(items: T[]): T[] {
   const seen = new Set<string>();
   const result: T[] = [];
@@ -72,33 +50,34 @@ function deduplicateProducts<T extends { productName?: string | null; quality?: 
 
 export async function GET(request: Request) {
   try {
-    const isDev = process.env.NODE_ENV === "development";
-
-    let session = null;
-    try {
-      const requestHeaders = await headers();
-      session = await auth.api.getSession({
-        headers: requestHeaders,
-      });
-    } catch (authErr) {
-      console.warn("Auth getSession timeout in GET /api/admin/products:", authErr);
-    }
-
     const { searchParams } = new URL(request.url);
+    const parsedPage = parseProductPageQuery(searchParams);
+    if (!parsedPage.success) {
+      return NextResponse.json(
+        { error: "Invalid product query", details: parsedPage.error.flatten() },
+        { status: 400 },
+      );
+    }
+    const { id: idParam, cursor, limit, search: parsedSearch, category: parsedCategory } = parsedPage.data;
     const categoryParam = searchParams.get("category");
     const statusParam = searchParams.get("status");
     const featuredParam = searchParams.get("featured");
-    const searchParam = searchParams.get("search")?.toLowerCase().trim();
+    const searchParam = parsedSearch?.toLowerCase();
 
     const isPublicQuery = !statusParam || statusParam.toUpperCase() === "APPROVED" || statusParam === "Approved";
 
-    if (!session?.user?.id && !isDev && !isPublicQuery) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!isPublicQuery) {
+      const authResult = await requireAdminApi();
+      if ("error" in authResult) return authResult.error;
     }
 
     // 1. Query PostgreSQL first
     try {
       const whereClause: Record<string, unknown> = {};
+
+      if (idParam) {
+        whereClause.id = idParam;
+      }
 
       if (statusParam && statusParam !== "ALL") {
         whereClause.status = statusParam.toUpperCase();
@@ -115,7 +94,7 @@ export async function GET(request: Request) {
       }
 
       if (categoryParam && categoryParam !== "ALL" && categoryParam !== "0") {
-        whereClause.categoryId = Number(categoryParam);
+        whereClause.categoryId = Number(parsedCategory);
       }
 
       if (searchParam) {
@@ -129,18 +108,46 @@ export async function GET(request: Request) {
 
       const dbProducts = await prisma.b2bProduct.findMany({
         where: whereClause,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        cursor: cursor && !idParam ? { id: cursor } : undefined,
+        skip: cursor && !idParam ? 1 : 0,
+        take: idParam ? 1 : limit + 1,
+        select: {
+          id: true,
+          companyId: true,
+          productName: true,
+          description: true,
+          quality: true,
+          transaction: true,
+          categoryId: true,
+          price: true,
+          quantity: true,
+          destination: true,
+          location: true,
+          image: true,
+          paymentTerm: true,
+          contact: true,
+          email: true,
+          isFeatured: true,
+          packageTier: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       });
 
-      if (dbProducts.length > 0) {
-        const formatted = dbProducts.map((p) => ({
+      const { page, pagination } = getPageInfo(dbProducts, idParam ? 1 : limit);
+      const formatted = page.map((p) => ({
           id: p.id,
+          companyId: p.companyId,
           productName: p.productName,
+          description: p.description,
           quality: p.quality,
           transaction: p.transaction === "BUYER_RFQ" ? "Buyer" : "Seller",
           categoryId: p.categoryId,
           price: p.price,
           quantity: p.quantity,
+          destination: p.destination,
           location: p.location,
           image: p.image,
           paymentTerm: p.paymentTerm,
@@ -153,41 +160,25 @@ export async function GET(request: Request) {
           updatedAt: p.updatedAt.toISOString(),
           marketplace: "b2b",
         }));
-        const deduplicatedDB = deduplicateProducts(formatted);
-        return NextResponse.json({ products: deduplicatedDB, total: deduplicatedDB.length, source: "DATABASE" }, { status: 200 });
-      }
-    } catch (dbErr) {
-      console.warn("PostgreSQL query fallback to JSON file:", dbErr);
-    }
-
-    // 2. Fallback to JSON file dataset if DB table is unpopulated
-    let products = loadFallbackProducts();
-
-    if (categoryParam && categoryParam !== "ALL" && categoryParam !== "0") {
-      products = products.filter((p) => String(p.categoryId) === String(categoryParam));
-    }
-
-    if (statusParam && statusParam !== "ALL") {
-      products = products.filter((p) => p.status.toLowerCase() === statusParam.toLowerCase());
-    }
-
-    if (featuredParam === "true") {
-      products = products.filter((p) => p.isFeatured || (p.packageTier && ["GOLD", "PLATINUM"].includes(p.packageTier.toUpperCase())));
-    }
-
-    if (searchParam) {
-      products = products.filter(
-        (p) =>
-          p.productName.toLowerCase().includes(searchParam) ||
-          (p.quality && p.quality.toLowerCase().includes(searchParam)) ||
-          (p.contact && p.contact.toLowerCase().includes(searchParam)) ||
-          (p.email && p.email.toLowerCase().includes(searchParam))
+      const deduplicatedDB = deduplicateProducts(formatted);
+      return NextResponse.json(
+        {
+          products: deduplicatedDB,
+          total: deduplicatedDB.length,
+          pagination: idParam
+            ? { limit: 1, hasMore: false, nextCursor: null }
+            : pagination,
+          source: "DATABASE",
+        },
+        {
+          status: 200,
+          headers: isPublicQuery ? getPublicProductCacheHeaders(parsedPage.data) : undefined,
+        },
       );
+    } catch (dbErr) {
+      console.error("PostgreSQL B2B product query failed:", dbErr);
+      return NextResponse.json({ error: "Unable to load products from the database" }, { status: 503 });
     }
-
-    const sortedProducts = [...products].sort((a, b) => Number(b.id) - Number(a.id));
-    const deduplicatedJSON = deduplicateProducts(sortedProducts);
-    return NextResponse.json({ products: deduplicatedJSON, total: deduplicatedJSON.length, source: "JSON_FILE" }, { status: 200 });
   } catch (err) {
     console.error("Error in GET /api/admin/products:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
@@ -196,29 +187,22 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const isDev = process.env.NODE_ENV === "development";
-
-    let session = null;
-    try {
-      const requestHeaders = await headers();
-      session = await auth.api.getSession({
-        headers: requestHeaders,
-      });
-    } catch (authErr) {
-      console.warn("Auth getSession timeout in POST /api/admin/products:", authErr);
-    }
-
-    if (!session?.user?.id && !isDev) {
+    const session = await getSession();
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const isAdmin = isAdminUser(session.user as { id: string; role?: string | null });
 
     const body = await request.json();
     if (!body.productName || !body.contact) {
       return NextResponse.json({ error: "Product name and contact phone are required" }, { status: 400 });
     }
 
-    // Save to PostgreSQL if available
     try {
+      // Only admins may publish pre-approved / featured listings directly.
+      // Everyone else's submissions go through moderation as PENDING.
+      const requestedStatus = String(body.status || "APPROVED").toUpperCase();
+      const normalizedStatus = isAdmin ? requestedStatus : "PENDING";
       const txType =
         body.transaction === "Buyer"
           ? "BUYER_RFQ"
@@ -240,46 +224,29 @@ export async function POST(request: Request) {
           paymentTerm: body.paymentTerm || "LC / Escrow",
           contact: body.contact.trim(),
           email: body.email || "customerservice@tradethiopia.com",
-          isFeatured: Boolean(body.isFeatured),
-          packageTier: body.packageTier || "FREE",
-          status: body.status === "Pending" ? "PENDING" : body.status === "Rejected" ? "REJECTED" : "APPROVED",
-          userId: session?.user?.id || null,
+          isFeatured: isAdmin ? Boolean(body.isFeatured) : false,
+          packageTier: isAdmin ? body.packageTier || "FREE" : "FREE",
+          status:
+            normalizedStatus === "PENDING"
+              ? "PENDING"
+              : normalizedStatus === "REJECTED"
+                ? "REJECTED"
+                : "APPROVED",
+          userId: session.user.id,
         },
       });
 
-      return NextResponse.json({ product: created, message: "Product created in Database" }, { status: 201 });
+      return NextResponse.json(
+        {
+          product: { ...created, legacyId: created.legacyId?.toString() ?? null },
+          message: "Product created in Database",
+        },
+        { status: 201 },
+      );
     } catch (dbErr) {
-      console.warn("DB Create fallback to JSON file:", dbErr);
+      console.error("Database B2B product create failed:", dbErr);
+      return NextResponse.json({ error: "Unable to create product in the database" }, { status: 503 });
     }
-
-    // Fallback JSON File write
-    const products = loadFallbackProducts();
-    const newId = Date.now();
-    const nowIso = new Date().toISOString();
-
-    const newProduct: B2BProductItem = {
-      id: newId,
-      productName: body.productName.trim(),
-      quality: body.quality || "Standard",
-      transaction: body.transaction || "Seller",
-      categoryId: body.categoryId ? Number(body.categoryId) : 1,
-      price: body.price || "",
-      quantity: body.quantity || "1 container",
-      location: body.location || "Addis Ababa, Ethiopia",
-      image: body.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-      contact: body.contact.trim(),
-      email: body.email || "customerservice@tradethiopia.com",
-      isFeatured: Boolean(body.isFeatured),
-      packageTier: body.packageTier || "FREE",
-      status: body.status || "Approved",
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    products.unshift(newProduct);
-    saveFallbackProducts(products);
-
-    return NextResponse.json({ product: newProduct, message: "Product created successfully" }, { status: 201 });
   } catch (err) {
     console.error("Error in POST /api/admin/products:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
@@ -288,36 +255,24 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const isDev = process.env.NODE_ENV === "development";
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
 
-    let session = null;
-    try {
-      const requestHeaders = await headers();
-      session = await auth.api.getSession({
-        headers: requestHeaders,
-      });
-    } catch (authErr) {
-      console.warn("Auth getSession timeout in PATCH /api/admin/products:", authErr);
+    const parsedBody = b2bProductPatchSchema.safeParse(await request.json());
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: "Invalid product update", details: parsedBody.error.flatten() },
+        { status: 400 },
+      );
     }
-
-    if (!session?.user?.id && !isDev) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, packageTier } = body;
-
-    if (!id) {
-      return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
-    }
+    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, packageTier } = parsedBody.data;
 
     // Try updating DB first
     try {
-      const dbStatus = status === "Approved" ? "APPROVED" : status === "Pending" ? "PENDING" : status === "Rejected" ? "REJECTED" : undefined;
       const updated = await prisma.b2bProduct.update({
-        where: { id: String(id) },
+        where: { id },
         data: {
-          ...(dbStatus && { status: dbStatus }),
+          ...(status && { status }),
           ...(productName && { productName }),
           ...(quality !== undefined && { quality }),
           ...(quantity && { quantity }),
@@ -326,38 +281,27 @@ export async function PATCH(request: Request) {
           ...(isFeatured !== undefined && { isFeatured: Boolean(isFeatured) }),
           ...(packageTier && { packageTier }),
           ...(categoryId && { categoryId: Number(categoryId) }),
-          ...(transaction && { transaction: transaction === "Buyer" ? "BUYER_RFQ" : "SELLER_LISTING" }),
+          ...(transaction && {
+            transaction:
+              transaction === "Buyer"
+                ? "BUYER_RFQ"
+                : transaction === "Leasing"
+                  ? "LEASING"
+                  : "SELLER_LISTING",
+          }),
         },
       });
-      return NextResponse.json({ product: updated, message: "Product updated in DB" }, { status: 200 });
+      return NextResponse.json(
+        {
+          product: { ...updated, legacyId: updated.legacyId?.toString() ?? null },
+          message: "Product updated in DB",
+        },
+        { status: 200 },
+      );
     } catch (dbErr) {
-      console.warn("DB Update fallback to JSON file:", dbErr);
+      console.error("Database B2B product update failed:", dbErr);
+      return NextResponse.json({ error: "Unable to update product in the database" }, { status: 503 });
     }
-
-    // JSON File update fallback
-    let products = loadFallbackProducts();
-    const index = products.findIndex((p) => String(p.id) === String(id));
-
-    if (index !== -1) {
-      products[index] = {
-        ...products[index],
-        ...(status && { status }),
-        ...(productName && { productName }),
-        ...(quality !== undefined && { quality }),
-        ...(quantity && { quantity }),
-        ...(contact && { contact }),
-        ...(email && { email }),
-        ...(isFeatured !== undefined && { isFeatured: Boolean(isFeatured) }),
-        ...(packageTier && { packageTier }),
-        ...(categoryId && { categoryId: Number(categoryId) }),
-        ...(transaction && { transaction }),
-        updatedAt: new Date().toISOString(),
-      };
-      saveFallbackProducts(products);
-      return NextResponse.json({ product: products[index], message: "Product updated in fallback" }, { status: 200 });
-    }
-
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
   } catch (err) {
     console.error("Error in PATCH /api/admin/products:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
@@ -366,21 +310,8 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const isDev = process.env.NODE_ENV === "development";
-
-    let session = null;
-    try {
-      const requestHeaders = await headers();
-      session = await auth.api.getSession({
-        headers: requestHeaders,
-      });
-    } catch (authErr) {
-      console.warn("Auth getSession timeout in DELETE /api/admin/products:", authErr);
-    }
-
-    if (!session?.user?.id && !isDev) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
@@ -395,14 +326,9 @@ export async function DELETE(request: Request) {
       });
       return NextResponse.json({ message: "Product deleted from Database" }, { status: 200 });
     } catch (dbErr) {
-      console.warn("DB Delete fallback to JSON file:", dbErr);
+      console.error("Database B2B product delete failed:", dbErr);
+      return NextResponse.json({ error: "Unable to delete product from the database" }, { status: 503 });
     }
-
-    let products = loadFallbackProducts();
-    products = products.filter((p) => String(p.id) !== String(id));
-    saveFallbackProducts(products);
-
-    return NextResponse.json({ message: "Product deleted successfully" }, { status: 200 });
   } catch (err) {
     console.error("Error in DELETE /api/admin/products:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

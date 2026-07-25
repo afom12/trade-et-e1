@@ -32,6 +32,10 @@ export async function POST(request: Request) {
         notes: parsed.data.notes,
         source: parsed.data.source,
         userId: session?.user?.id || null,
+        requesterCompanyId: parsed.data.requesterCompanyId,
+        targetCompanyId: parsed.data.targetCompanyId,
+        b2bProductId: parsed.data.b2bProductId,
+        localProductId: parsed.data.localProductId,
       },
       select: {
         id: true,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -16,6 +16,7 @@ import {
   Settings,
   Car,
   Grid,
+  LayoutGrid,
   Star,
   Heart,
   Medal,
@@ -26,6 +27,7 @@ import {
   CheckCircle2,
   ArrowRight,
   ChevronRight,
+  ChevronLeft,
   Store,
   Users,
   TrendingUp,
@@ -42,8 +44,51 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
-import jijiProductsJson from "@/files/jiji-ethiopia-products.json";
+import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
+
+const localB2BProductsData = [
+  {
+    id: "b2b-prod-1",
+    title: "Sidamo Coffee Beans",
+    subtitle: "Grade 1 • Washed • 100% Arabica",
+    price: "$4.20 / kg",
+    location: "Sidama, Ethiopia",
+    image: "/ethiopian_coffee.png",
+    verified: true,
+    actionType: "details",
+  },
+  {
+    id: "b2b-prod-2",
+    title: "Hass Avocado",
+    subtitle: "Premium Quality • Export Grade",
+    price: "$1.80 / kg",
+    location: "Oromia, Ethiopia",
+    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+    verified: true,
+    actionType: "inquiry",
+  },
+  {
+    id: "b2b-prod-3",
+    title: "Fresh Mango",
+    subtitle: "Kent Variety • Premium Grade",
+    price: "$1.30 / kg",
+    location: "Amhara, Ethiopia",
+    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+    verified: true,
+    actionType: "inquiry",
+  },
+  {
+    id: "b2b-prod-4",
+    title: "White Sesame Seeds",
+    subtitle: "Premium Quality • Cleaned",
+    price: "$2.10 / kg",
+    location: "Tigray, Ethiopia",
+    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+    verified: true,
+    actionType: "inquiry",
+  },
+];
 
 // Types
 interface Product {
@@ -296,12 +341,6 @@ function mapJijiCategoryId(raw: string): string {
   return "Electronics";
 }
 
-const LOCAL_CATEGORY_COUNTS: Record<string, number> = jijiProductsJson.reduce((acc: Record<string, number>, item) => {
-  const id = mapJijiCategoryId(item.category);
-  acc[id] = (acc[id] || 0) + 1;
-  return acc;
-}, {});
-
 const formatPhoneNumber = (num?: string) => {
   if (!num) return "";
   if (num.startsWith("+251") && num.length === 13) {
@@ -316,8 +355,32 @@ export default function LocalMarketplacePage() {
   const [hoveredProduct, setHoveredProduct] = useState<string | null>(null);
   const [activeListingTab, setActiveListingTab] = useState<"all" | "jiji" | "artisans">("all");
   const [selectedJijiProduct, setSelectedJijiProduct] = useState<Product | null>(null);
+  const [databaseListings, setDatabaseListings] = useState<any[]>([]);
 
-  const jijiMappedProducts: Product[] = jijiProductsJson.map((item) => ({
+  const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
+  const [leadProductTitle, setLeadProductTitle] = useState("");
+
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollCategories = (direction: "left" | "right") => {
+    if (categoryScrollRef.current) {
+      const scrollAmount = direction === "left" ? -350 : 350;
+      categoryScrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    fetch("/api/marketplace/local/sync")
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.listings)) {
+          setDatabaseListings(data.listings);
+        }
+      })
+      .catch((error) => console.error("Unable to load local database products:", error));
+  }, []);
+
+  const jijiMappedProducts: Product[] = databaseListings.map((item) => ({
     id: item.id,
     title: item.title,
     subtitle: `${item.condition} • ${item.location}`,
@@ -335,11 +398,20 @@ export default function LocalMarketplacePage() {
     condition: item.condition
   }));
 
+  const localCategoryCounts = useMemo(
+    () => databaseListings.reduce((acc: Record<string, number>, item) => {
+      const id = mapJijiCategoryId(item.category);
+      acc[id] = (acc[id] || 0) + 1;
+      return acc;
+    }, {}),
+    [databaseListings],
+  );
+
   const displayProducts = (activeListingTab === "all"
-    ? [...jijiMappedProducts, ...featuredProducts]
+    ? jijiMappedProducts
     : activeListingTab === "jiji"
       ? jijiMappedProducts
-      : featuredProducts).slice(0, 50);
+      : []).slice(0, 50);
 
   const totalSlides = 3;
 
@@ -454,7 +526,7 @@ export default function LocalMarketplacePage() {
           </div>
           <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
             {LOCAL_MARKETPLACE_CATEGORIES.map((cat) => {
-              const count = LOCAL_CATEGORY_COUNTS[cat.id] || 0;
+              const count = localCategoryCounts[cat.id] || 0;
               return (
                 <Link
                   key={cat.id}
@@ -728,62 +800,244 @@ export default function LocalMarketplacePage() {
           </div>
         </section>
 
-        {/* 2. CATEGORIES SECTION */}
-        <section id="all-categories" className="bg-white py-8 sm:py-9 border-b border-slate-100">
-          <div className="mx-auto max-w-[1600px] px-3 sm:px-5">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0c244b]">Shop by Category</h2>
+        {/* 2. SHOP BY CATEGORY SECTION (Single Card Full Width, No Scrollbar, Pixel-Perfect to Image) */}
+        <section id="all-categories" className="mx-auto max-w-[1600px] px-3 sm:px-5 mt-6">
+          <div className="rounded-[24px] border border-slate-100 bg-white p-5 sm:p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)]">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100/60">
+                  <LayoutGrid className="h-5 w-5 text-emerald-600" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 leading-tight">
+                    Shop by Category
+                  </h2>
+                  <p className="text-xs text-slate-400 font-normal mt-0.5">
+                    Explore top categories and find exactly what you need.
+                  </p>
+                </div>
+              </div>
+
               <Link
                 href="/marketplace/local/products"
-                className="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#008751] hover:underline"
+                className="flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:underline transition"
               >
-                View All Categories <ArrowRight className="h-4 w-4" />
+                <span>View All Categories</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9 lg:gap-3">
-              {LOCAL_MARKETPLACE_CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.id}
-                  href={`/marketplace/local/products?category=${encodeURIComponent(cat.id)}`}
-                  className="flex flex-col items-center text-center p-3.5 rounded-2xl border border-slate-100 bg-[#fafbfc]/50 hover:bg-white hover:border-[#008751]/30 hover:shadow-md transition group"
+            <div className="relative flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollCategories("left")}
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 shadow-xs hover:bg-slate-50 hover:scale-105 active:scale-95 transition z-10"
+                aria-label="Scroll left"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+
+              <div
+                ref={categoryScrollRef}
+                className="flex items-center gap-3 overflow-x-auto scroll-smooth py-1 flex-1 no-scrollbar select-none"
+                style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+              >
+                {LOCAL_MARKETPLACE_CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/marketplace/local/products?category=${encodeURIComponent(cat.id)}`}
+                    className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-2.5 shadow-2xs hover:shadow-md hover:border-emerald-500/40 transition shrink-0 group"
+                  >
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition duration-300">
+                      <cat.icon className="h-4 w-4" />
+                    </div>
+                    <span className="text-xs font-bold text-slate-800 whitespace-nowrap group-hover:text-emerald-600 transition">
+                      {cat.label}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollCategories("right")}
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-500 shadow-xs hover:bg-slate-50 hover:scale-105 active:scale-95 transition z-10"
+                aria-label="Scroll right"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. LOCAL B2B PRODUCTS SECTION (Single Card Full Width, Pixel-Perfect to Image) */}
+        <section id="local-b2b-section" className="mx-auto max-w-[1600px] px-3 sm:px-5 mt-6">
+          <div className="rounded-[24px] border border-slate-100 bg-white p-5 sm:p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)]">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100/60">
+                  <ShieldCheck className="h-5 w-5 text-emerald-600" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 leading-tight">
+                    Local B2B Products
+                  </h2>
+                  <p className="text-xs text-slate-400 font-normal mt-0.5">
+                    Quality products from verified Ethiopian suppliers.
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/marketplace/local/wholesale"
+                className="flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:underline transition"
+              >
+                <span>View All Products</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {localB2BProductsData.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3.5 p-3 rounded-2xl border border-slate-100 bg-white shadow-2xs hover:shadow-md hover:border-emerald-500/30 transition group overflow-hidden"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50/70 border border-emerald-100/60 shadow-2xs text-[#008751] group-hover:bg-[#008751] group-hover:text-white transition-all">
-                    <cat.icon className="h-5 w-5" />
+                  <div className="relative h-24 w-24 sm:h-28 sm:w-28 flex-shrink-0 rounded-2xl overflow-hidden bg-slate-50">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      className="object-cover transition duration-300 group-hover:scale-105"
+                      unoptimized
+                    />
                   </div>
-                  <span className="text-[10px] sm:text-xs font-extrabold text-slate-800 mt-3 group-hover:text-[#008751] transition-colors leading-tight">
-                    {cat.label}
-                  </span>
-                </Link>
+
+                  <div className="flex flex-1 flex-col justify-between h-full min-w-0 py-0.5">
+                    <div>
+                      <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-700 mb-1">
+                        <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                        <span>Verified Supplier</span>
+                      </div>
+
+                      <h3 className="text-xs font-extrabold text-slate-900 line-clamp-1 group-hover:text-emerald-600 transition leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-[10px] text-slate-400 font-normal line-clamp-1 mt-0.5">
+                        {item.subtitle}
+                      </p>
+                      <p className="text-xs font-black text-emerald-600 mt-1">
+                        {item.price}
+                      </p>
+                      <p className="flex items-center gap-1 text-[9.5px] text-slate-400 font-medium mt-0.5">
+                        <MapPin className="h-3 w-3 text-slate-400" />
+                        <span>{item.location}</span>
+                      </p>
+                    </div>
+
+                    {item.actionType === "details" ? (
+                      <Link
+                        href="/marketplace/local/wholesale"
+                        className="mt-2 w-full rounded-xl border border-emerald-600 py-1.5 text-center text-[11px] font-bold text-emerald-600 hover:bg-emerald-50 transition block"
+                      >
+                        View Details
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLeadProductTitle(item.title);
+                          setIsLeadModalOpen(true);
+                        }}
+                        className="mt-2 w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 py-1.5 text-center text-[11px] font-bold text-white transition shadow-xs cursor-pointer"
+                      >
+                        Send Inquiry
+                      </button>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 3. PROMO CARDS SECTION */}
-        <section id="promo-cards" className="bg-white py-6 border-b border-slate-100">
-          <div className="mx-auto max-w-[1600px] px-3 sm:px-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {promoCards.map((promo, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-4 p-5 rounded-2xl border border-slate-200/80 bg-slate-50/40 hover:bg-white hover:shadow-md hover:border-[#008751]/20 transition duration-300"
+        {/* 4. FEATURE PROMO CARDS SECTION */}
+        <section id="promo-cards" className="mx-auto max-w-[1600px] px-3 sm:px-5 mt-6 mb-8">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-start gap-3.5 p-5 rounded-[24px] border border-slate-100 bg-white hover:shadow-md transition duration-300 shadow-2xs">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                <Medal className="h-5.5 w-5.5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold text-slate-900">Made in Ethiopia</h3>
+                <p className="text-[11px] text-slate-400 font-normal leading-relaxed">
+                  Buy quality local products made with pride and support local businesses.
+                </p>
+                <Link
+                  href="/marketplace/local/wholesale"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline pt-1"
                 >
-                  <div className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl ${promo.iconColor}`}>
-                    <promo.icon className="h-5 w-5" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-black text-[#0c244b]">{promo.title}</h3>
-                    <p className="text-xs text-slate-500 font-medium leading-relaxed">{promo.description}</p>
-                    <Link
-                      href={promo.href}
-                      className="inline-flex items-center text-xs font-extrabold text-[#008751] hover:underline pt-2"
-                    >
-                      {promo.linkText}
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                  <span>Shop Now</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 p-5 rounded-[24px] border border-slate-100 bg-white hover:shadow-md transition duration-300 shadow-2xs">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <ThumbsUp className="h-5.5 w-5.5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold text-slate-900">Top Rated Sellers</h3>
+                <p className="text-[11px] text-slate-400 font-normal leading-relaxed">
+                  Trusted sellers with great customer feedback and high quality products.
+                </p>
+                <Link
+                  href="#local-brands"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline pt-1"
+                >
+                  <span>View Sellers</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 p-5 rounded-[24px] border border-slate-100 bg-white hover:shadow-md transition duration-300 shadow-2xs">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                <Tag className="h-5.5 w-5.5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold text-slate-900">Special Offers</h3>
+                <p className="text-[11px] text-slate-400 font-normal leading-relaxed">
+                  Exclusive deals & discounts on top products. Don't miss out!
+                </p>
+                <Link
+                  href="#promo-cards"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline pt-1"
+                >
+                  <span>Shop Deals</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5 p-5 rounded-[24px] border border-slate-100 bg-white hover:shadow-md transition duration-300 shadow-2xs">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-purple-50 text-purple-600">
+                <PhoneCall className="h-5.5 w-5.5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold text-slate-900">Need Something?</h3>
+                <p className="text-[11px] text-slate-400 font-normal leading-relaxed">
+                  We help you find the right product or service you're looking for.
+                </p>
+                <Link
+                  href="#explore-services"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline pt-1"
+                >
+                  <span>Request Now</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -928,7 +1182,7 @@ export default function LocalMarketplacePage() {
                   href="/marketplace/local/products"
                   className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#008751] to-[#0e622e] px-8 py-3.5 text-xs font-bold text-white shadow-md hover:shadow-lg active:scale-95 transition-all"
                 >
-                  View All Products & Classified Ads ({jijiMappedProducts.length + featuredProducts.length}+ Items)
+                  View All Products & Classified Ads ({jijiMappedProducts.length}+ Items)
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -1256,6 +1510,13 @@ export default function LocalMarketplacePage() {
           </div>
         </div>
       )}
+
+      {/* Lead Inquiry Modal */}
+      <SmartLeadModal
+        isOpen={isLeadModalOpen}
+        onClose={() => setIsLeadModalOpen(false)}
+        defaultItemRequested={leadProductTitle || "Local B2B Product"}
+      />
 
     </div>
   );

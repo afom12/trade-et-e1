@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode, useState, useEffect, useRef } from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +23,7 @@ import {
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { ModeToggle } from "@/components/mode-toggle";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
 
 interface AdminSidebarProps {
   onClose?: () => void;
@@ -34,6 +35,8 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
   const usersMenuOpen = pathname.startsWith("/dashboard/users");
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [refreshTimeRemaining, setRefreshTimeRemaining] = useState<number>(0);
+  const [pendingProducts, setPendingProducts] = useState<number>(0);
+  const knownPendingCount = useRef<number | null>(null);
 
   useEffect(() => {
     async function getStatus() {
@@ -49,6 +52,35 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
       }
     }
     getStatus();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function getPendingCounts() {
+      try {
+        const res = await fetch("/api/admin/pending-counts");
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          const count = data.products || 0;
+          if (knownPendingCount.current !== null && count > knownPendingCount.current) {
+            toast({
+              title: "New product awaiting approval",
+              description: `${count} product listing${count === 1 ? "" : "s"} now pending review.`,
+            });
+          }
+          knownPendingCount.current = count;
+          setPendingProducts(count);
+        }
+      } catch (e) {
+        console.error("Failed to fetch pending counts", e);
+      }
+    }
+    getPendingCounts();
+    const interval = setInterval(getPendingCounts, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   const callbackUrl =
@@ -174,10 +206,38 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             href="/dashboard/products"
             icon={<Package className="h-4 w-4 text-emerald-500" />}
             label="B2B Products Catalog"
+            trailing={
+              pendingProducts > 0 ? (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                  {pendingProducts > 99 ? "99+" : pendingProducts}
+                </span>
+              ) : undefined
+            }
             active={
               pathname === "/dashboard/products" ||
               pathname.startsWith("/dashboard/products")
             }
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/service-packages"
+            icon={<Tag className="h-4 w-4 text-violet-500" />}
+            label="Service Packages"
+            active={pathname === "/dashboard/service-packages"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/packages"
+            icon={<Tag className="h-4 w-4 text-fuchsia-500" />}
+            label="Package Requests"
+            active={pathname === "/dashboard/packages"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/supplier-access"
+            icon={<ShieldCheck className="h-4 w-4 text-cyan-500" />}
+            label="Supplier Access"
+            active={pathname === "/dashboard/supplier-access"}
             onClick={onClose}
           />
           <SideItem
@@ -238,9 +298,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             <a
               href={`https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=${encodeURIComponent(
                 callbackUrl
-              )}&client_id=${
-                process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY || "503202"
-              }`}
+              )}&client_id=${process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY}`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-violet-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
@@ -273,7 +331,14 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
       </div>
 
       {/* ── Fixed Pinned Profile Menu Footer ── */}
-      <div className="shrink-0 pt-3 border-t border-slate-200/80 dark:border-slate-800">
+      <div className="shrink-0 pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+        <Link
+          href="/"
+          onClick={onClose}
+          className="flex items-center justify-center rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:border-slate-300 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+        >
+          Back to Home
+        </Link>
         <DashboardProfileMenu />
       </div>
     </aside>

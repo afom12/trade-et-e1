@@ -28,9 +28,6 @@ import {
   HelpCircle,
 } from "lucide-react";
 
-// Directly import products from files/jiji-ethiopia-products.json
-import jijiProductsJson from "@/files/jiji-ethiopia-products.json";
-
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 
 interface RawProduct {
@@ -147,10 +144,10 @@ export default function LocalProductDetailPage() {
   const { data: session, isPending } = authClient.useSession();
   const [wishlisted, setWishlisted] = useState(false);
   const [showNumber, setShowNumber] = useState(false);
-  const [listings, setListings] = useState<RawProduct[]>(jijiProductsJson as RawProduct[]);
+  const [listings, setListings] = useState<RawProduct[]>([]);
 
   useEffect(() => {
-    fetch("/api/marketplace/local/sync")
+    fetch(`/api/marketplace/local/sync?id=${encodeURIComponent(id)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.listings) {
@@ -158,7 +155,7 @@ export default function LocalProductDetailPage() {
         }
       })
       .catch((err) => console.error("Error loading Jiji items:", err));
-  }, []);
+  }, [id]);
 
   // Auth Redirect Guard
   useEffect(() => {
@@ -201,31 +198,7 @@ export default function LocalProductDetailPage() {
       };
     });
 
-    const mappedLocalItems = localMarketplaceItems.map((item) => {
-      const cleanPrice = item.price.replace(/[^\d]/g, "");
-      const priceNum = cleanPrice ? parseInt(cleanPrice) : 0;
-
-      return {
-        id: item.id,
-        title: item.title,
-        subtitle: item.subtitle,
-        category: item.category,
-        price: item.price,
-        priceNum,
-        image: item.image,
-        brand: item.brand,
-        contact: item.contact,
-        location: item.location,
-        condition: item.condition,
-        verified: item.verifiedSeller,
-        description: item.description,
-        rating: item.rating,
-        reviews: item.reviews,
-        isJiji: false,
-      };
-    });
-
-    return [...rawListings, ...mappedLocalItems];
+    return rawListings;
   }, [listings]);
 
   const product = useMemo(() => {

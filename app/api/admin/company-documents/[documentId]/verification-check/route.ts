@@ -1,14 +1,8 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/require-admin";
 import { createDocumentVerificationCheckSchema } from "@/lib/validation/admin-document-verification-check";
-
-const adminUserIds = (process.env.BETTER_AUTH_ADMIN_USER_IDS ?? "")
-  .split(",")
-  .map((id) => id.trim())
-  .filter(Boolean);
 
 type RouteContext = {
   params: Promise<{
@@ -20,20 +14,8 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const { documentId } = await context.params;
 
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const user = session.user as { id: string; role?: string | null };
-    const isAdmin = user.role?.toLowerCase() === "admin" || adminUserIds.includes(user.id);
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
 
     const body = await request.json().catch(() => null);
     const parsed = createDocumentVerificationCheckSchema.safeParse({

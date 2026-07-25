@@ -67,15 +67,20 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams?.get("callbackUrl") || "/";
+  // Where to land after auth succeeds: resume whatever the user was doing
+  // (e.g. submitting an RFQ) if we know it, otherwise route into the
+  // dashboard resolver so returning users land on their appropriate
+  // dashboard instead of the homepage.
+  const postAuthRedirect = callbackUrl && callbackUrl !== "/" ? callbackUrl : "/mydashboard";
   const passwordResetClient = authClient as unknown as PasswordResetClient;
 
   const { data: session, isPending } = authClient.useSession();
 
   useEffect(() => {
     if (session && !isPending) {
-      router.push("/");
+      router.push(postAuthRedirect);
     }
-  }, [session, isPending, router]);
+  }, [session, isPending, router, postAuthRedirect]);
 
   const [tab, setTab] = useState<Tab>("signin");
   const [authMode, setAuthMode] = useState<AuthMode>("auth");
@@ -92,6 +97,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
   const [forgotEmail, setForgotEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,8 +149,8 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
     setLoading(false);
     if (error) setError(error.message ?? "Sign-up failed");
     else {
-      setSuccess("Account created! Setting up your experience...");
-      setTimeout(() => router.push("/mydashboard"), 1200);
+      setSuccess("Welcome! Taking you to your account setup...");
+      setTimeout(() => router.push("/mydashboard"), 600);
     }
   }
 
@@ -159,7 +165,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
     if (error) setError(error.message ?? "Sign-in failed");
     else {
       setSuccess("Signed in successfully!");
-      router.push("/");
+      router.push(postAuthRedirect);
     }
   }
 
@@ -212,11 +218,11 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
       if (result.error) {
         setError(result.error.message ?? "Password reset failed.");
       } else {
-        setSuccess("Password reset successful. You can sign in now.");
+        setSuccess("Password reset successful. Redirecting you to sign in...");
         setAuthMode("auth");
         setNewPassword("");
         setConfirmPassword("");
-        window.history.replaceState({}, "", "/sign-in");
+        setTimeout(() => router.push("/sign-in"), 1200);
       }
     } catch {
       setError("Password reset failed.");
@@ -232,7 +238,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: callbackUrl,
+        callbackURL: postAuthRedirect,
       });
 
       if (error) {
@@ -541,7 +547,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                   {loading ? "Signing out..." : "Sign Out"}
                 </Button>
                 <Link
-                  href="/"
+                  href="/mydashboard"
                   className="block w-full text-center text-sm text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-4 transition-colors"
                 >
                   Go to Dashboard
@@ -593,29 +599,47 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                   <Label htmlFor="reset-new-password" className="text-sm text-slate-600 dark:text-gray-400">
                     New Password
                   </Label>
-                  <Input
-                    id="reset-new-password"
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    minLength={8}
-                    required
-                    className="h-12 border-slate-200 bg-slate-50 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="reset-new-password"
+                      type={showResetPassword ? "text" : "password"}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      minLength={8}
+                      required
+                      className="h-12 border-slate-200 bg-slate-50 pr-12 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPassword(!showResetPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+                    >
+                      {showResetPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="reset-confirm-password" className="text-sm text-slate-600 dark:text-gray-400">
                     Confirm Password
                   </Label>
-                  <Input
-                    id="reset-confirm-password"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    minLength={8}
-                    required
-                    className="h-12 border-slate-200 bg-slate-50 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="reset-confirm-password"
+                      type={showResetPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      minLength={8}
+                      required
+                      className="h-12 border-slate-200 bg-slate-50 pr-12 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPassword(!showResetPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors"
+                    >
+                      {showResetPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
                 </div>
                 <FeedbackAlerts error={error} success={success} />
                 <Button

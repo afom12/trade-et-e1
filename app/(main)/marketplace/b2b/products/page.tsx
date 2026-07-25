@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -14,10 +14,19 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
-// Directly import products from files/b2b-products.json
-import b2bProductsJson from "@/files/b2b-products.json";
-
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const ProductCardSkeleton = () => (
+  <div className="rounded-3xl bg-white p-3.5 border border-slate-200/80 shadow-2xs space-y-3">
+    <Skeleton className="w-full h-44 rounded-2xl" />
+    <div className="space-y-2">
+      <Skeleton className="h-3.5 w-4/5" />
+      <Skeleton className="h-3.5 w-2/5" />
+      <Skeleton className="h-4 w-1/2" />
+    </div>
+  </div>
+);
 
 interface RawB2BProduct {
   id: number;
@@ -80,7 +89,7 @@ function getCategoryForProduct(name: string): string {
 }
 
 const B2B_CATEGORIES_CONFIG = [
-  { id: "All", label: "All Categories", icon: "🌐", count: `${b2bProductsJson.length} Verified` },
+  { id: "All", label: "All Categories", icon: "🌐" },
   { id: "Coffee & Beverages", label: "Coffee & Beverages", icon: "☕" },
   { id: "Fresh Produce", label: "Fresh Produce & Avocado", icon: "🥑" },
   { id: "Pulses & Legumes", label: "Pulses, Beans & Flour", icon: "🫘" },
@@ -106,28 +115,41 @@ export default function B2BProductsListingPage() {
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
 
   const [liveProducts, setLiveProducts] = useState<RawB2BProduct[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingPage, setIsLoadingPage] = useState(true);
+
+  const loadDatabasePage = useCallback(async (cursor?: string, append = false) => {
+    setIsLoadingPage(true);
+    try {
+      const url = new URL("/api/admin/products", window.location.origin);
+      url.searchParams.set("status", "Approved");
+      url.searchParams.set("limit", "30");
+      if (cursor) url.searchParams.set("cursor", cursor);
+      if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
+
+      const response = await fetch(url.toString());
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to load B2B products");
+
+      setLiveProducts((current) => append ? [...current, ...data.products] : data.products);
+      setNextCursor(data.pagination?.nextCursor ?? null);
+      setHasMore(Boolean(data.pagination?.hasMore));
+    } catch (error) {
+      console.warn("B2B database fetch error:", error);
+    } finally {
+      setIsLoadingPage(false);
+    }
+  }, [searchQuery]);
 
   useEffect(() => {
-    async function loadLiveApproved() {
-      try {
-        const res = await fetch("/api/admin/products?status=Approved");
-        if (res.ok) {
-          const data = await res.json();
-          if (data.products && data.products.length > 0) {
-            setLiveProducts(data.products);
-          }
-        }
-      } catch (err) {
-        console.warn("Live fetch error:", err);
-      }
-    }
-    loadLiveApproved();
-  }, []);
+    const timeout = setTimeout(() => void loadDatabasePage(), 300);
+    return () => clearTimeout(timeout);
+  }, [loadDatabasePage]);
 
   // Master Unified Products database strictly filtering for APPROVED status
   const masterProducts: B2BProductItem[] = useMemo(() => {
-    const dataSource = liveProducts.length > 0 ? liveProducts : (b2bProductsJson as RawB2BProduct[]);
-    const approvedOnly = dataSource.filter(
+    const approvedOnly = liveProducts.filter(
       (raw) => !raw.status || raw.status.toLowerCase() === "approved"
     );
 
@@ -377,7 +399,13 @@ export default function B2BProductsListingPage() {
             </div>
 
             {/* PRODUCTS GRID / LIST DISPLAY */}
-            {filteredProducts.length === 0 ? (
+            {isLoadingPage && filteredProducts.length === 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <ProductCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
                 <div className="mx-auto h-16 w-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
                   <Package className="w-8 h-8" />
@@ -502,6 +530,19 @@ export default function B2BProductsListingPage() {
                     </Link>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {hasMore && nextCursor && (
+              <div className="flex justify-center pt-7">
+                <button
+                  type="button"
+                  disabled={isLoadingPage}
+                  onClick={() => void loadDatabasePage(nextCursor, true)}
+                  className="rounded-xl bg-[#0d9488] px-6 py-3 text-sm font-black text-white transition hover:bg-[#0f766e] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {isLoadingPage ? "Loading products…" : "Load 30 more products"}
+                </button>
               </div>
             )}
 

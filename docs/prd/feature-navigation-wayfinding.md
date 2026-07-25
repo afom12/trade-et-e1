@@ -17,8 +17,17 @@ The top secondary navbar and mobile menu link directly to TradeEthiopia's sister
 ### 3. Wayfinding & Breadcrumbs
 - Shared `Breadcrumbs` component (`components/breadcrumbs.tsx`) provides location awareness and single-click return navigation across product detail pages, company verification reviews, and user/admin dashboards.
 
-### 5. Live Category Dropdown Menu
+### 5. Live Category Dropdown Menu & Local B2B Routing
 - "All Categories" button across all navigation headers (Main Home, Local, Africa, Global) features live hover and touch interaction.
 - On desktop, hovering or touching the "All Categories" button triggers an instant, dual-column live mega-dropdown featuring categorized shortcuts for Local & Consumer marketplace items alongside B2B & Global Trade categories with direct icons and links.
+- **Local B2B Wholesale Routing**: Re-homed under the Local Marketplace route tree at `/marketplace/local/wholesale`. The "Local B2B" links in the secondary navbar and scope switcher point directly to `/marketplace/local/wholesale`.
 
 ## Notes
+
+### 6. Auth CTA in Navbar (Updated)
+- The **Register/Sign Up button has been removed** from all navbar variants (Home, Local, Africa, Global, B2B, and mobile drawer).
+- A single **Login button** is now displayed in each nav when no session is active.
+  - Desktop: styled as a bordered pill with the track's accent color (teal for B2B, green for others).
+  - Mobile drawer: full-width green "Login to Your Account" CTA button.
+- Users who need to register are guided through the unified `/sign-in` page which contains both Login and Sign Up tabs.
+- **Rationale**: Reduces cognitive load and visual clutter in the navbar. The sign-in page already contains a prominent Sign Up tab, so a duplicate Register button in the nav is redundant.

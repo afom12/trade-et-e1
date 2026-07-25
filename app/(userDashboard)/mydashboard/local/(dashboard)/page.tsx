@@ -1,114 +1,78 @@
-import { Bell, Search } from "lucide-react";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { Bell, CheckCircle2, Clock, FileText, Inbox, Package, ShoppingCart, Tag } from "lucide-react";
 
-const monthly = [15, 8, 20, 5, 30, 45, 10, 22, 35, 7, 32, 27];
-const maxValue = Math.max(...monthly);
+import { auth } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { resolveActiveCompanyId } from "@/lib/resolve-active-company";
+import { getActiveCompanyMemberUserIds } from "@/lib/company-membership";
 
-export default function LocalDashboardHomePage() {
+type PageProps = { searchParams?: Promise<{ companyId?: string }> };
+
+export default async function LocalDashboardHomePage({ searchParams }: PageProps) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) redirect("/sign-in");
+
+  const params = await searchParams;
+  const companyId = await resolveActiveCompanyId(session.user.id, "local_ecommerce", params?.companyId);
+
+  const [company, listingCounts, newLeadsCount, myRequestsCount, subscription] = await Promise.all([
+    prisma.company.findUnique({ where: { id: companyId }, select: { displayName: true } }),
+    prisma.localProduct.groupBy({ by: ["status"], where: { companyId, track: "B2B_WHOLESALE" }, _count: true }),
+    prisma.lead.count({ where: { targetCompanyId: companyId, status: "NEW" } }),
+    (async () => {
+      const memberUserIds = await getActiveCompanyMemberUserIds(companyId);
+      return prisma.lead.count({ where: { OR: [{ requesterCompanyId: companyId }, { userId: { in: memberUserIds } }] } });
+    })(),
+    prisma.userSubscription.findFirst({
+      where: { companyId, status: { in: ["ACTIVE", "PENDING"] } },
+      include: { package: true },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  const activeListings = listingCounts.find((c) => c.status === "APPROVED")?._count ?? 0;
+  const pendingListings = listingCounts.find((c) => c.status === "PENDING")?._count ?? 0;
+
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef1f5] px-5 py-4 dark:border-white/10 md:px-8">
         <div>
-          <p className="text-sm text-[#6b7280] dark:text-slate-400">Good morning, Local Seller</p>
-          <h1 className="text-xl font-bold">Local Marketplace Dashboard</h1>
+          <p className="text-sm text-[#6b7280] dark:text-slate-400">Welcome back</p>
+          <h1 className="text-xl font-bold">{company?.displayName ?? "Local B2B Dashboard"}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex h-11 items-center gap-2 rounded-full border border-[#e5e7eb] px-4 text-sm text-[#6b7280] dark:border-white/10 dark:text-slate-400">
-            <Search className="h-4 w-4" />
-            Search...
-          </div>
-          <button className="relative rounded-full border border-[#e5e7eb] p-2 dark:border-white/10">
+          <Link
+            href={`/mydashboard/local/leads-inbox?companyId=${companyId}`}
+            className="relative rounded-full border border-[#e5e7eb] p-2 dark:border-white/10"
+          >
             <Bell className="h-4 w-4" />
-            <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
-          </button>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-200 to-fuchsia-200 text-xs font-bold text-[#3b1d2f] dark:from-pink-500/30 dark:to-fuchsia-500/30 dark:text-pink-100">
-            LS
-          </div>
+            {newLeadsCount > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />}
+          </Link>
         </div>
       </header>
 
-      <div className="grid gap-4 p-5 md:grid-cols-[1fr_320px] md:p-8">
-        <div className="space-y-4">
-          <p className="text-sm text-[#6b7280] dark:text-slate-400">Domestic customer trends and product performance</p>
+      <div className="space-y-6 p-5 md:p-8">
+        <p className="text-sm text-[#6b7280] dark:text-slate-400">Domestic wholesale inquiries and bulk order pipeline</p>
 
-          <div className="grid gap-3 md:grid-cols-3">
-            <StatCard title="Customers" value="45,000" trend="+7%" />
-            <StatCard title="Total Sales" value="$45,000" trend="+7%" />
-            <StatCard title="Total Orders" value="65,000" trend="-3.5%" down />
-          </div>
-
-          <div className="rounded-2xl border border-[#e8edf3] p-4 dark:border-white/10">
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-2xl font-bold">Sales Revenue</p>
-              <div className="rounded-full bg-[#f3f4f6] px-3 py-1 text-xs font-semibold dark:bg-white/10">1Y</div>
-            </div>
-            <div className="flex h-56 items-end gap-2">
-              {monthly.map((value, index) => (
-                <div key={`${value}-${index}`} className="flex flex-1 flex-col items-center gap-2">
-                  <div
-                    className="w-full rounded-t-lg bg-gradient-to-t from-[#3b82f6] to-[#60a5fa]"
-                    style={{ height: `${Math.max((value / maxValue) * 100, 8)}%` }}
-                  />
-                  <span className="text-[10px] font-semibold text-[#6b7280] dark:text-slate-400">
-                    {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][index]}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard icon={<Package className="h-4 w-4 text-blue-500" />} title="Active Listings" value={String(activeListings)} sub={`${pendingListings} pending review`} />
+          <StatCard icon={<Inbox className="h-4 w-4 text-blue-500" />} title="New Leads" value={String(newLeadsCount)} sub="Waiting for your response" href={`/mydashboard/local/leads-inbox?companyId=${companyId}`} />
+          <StatCard icon={<ShoppingCart className="h-4 w-4 text-purple-500" />} title="My Requests" value={String(myRequestsCount)} sub="Sent to other suppliers" href={`/mydashboard/local/my-requests?companyId=${companyId}`} />
+          <StatCard
+            icon={subscription?.status === "ACTIVE" ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <Clock className="h-4 w-4 text-amber-500" />}
+            title="Package"
+            value={subscription ? subscription.package.name : "None"}
+            sub={subscription ? (subscription.status === "PENDING" ? "Pending approval" : "Active") : "Request a package"}
+            href={`/mydashboard/local/packages?companyId=${companyId}`}
+          />
         </div>
 
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-[#e8edf3] p-4 dark:border-white/10">
-            <p className="mb-3 text-2xl font-bold">Customers Statistics</p>
-            <div className="mx-auto mb-4 h-48 w-48 rounded-full bg-[conic-gradient(#3b82f6_0_62%,#bfdbfe_62%_100%)] p-6">
-              <div className="flex h-full w-full items-center justify-center rounded-full bg-white text-center dark:bg-[#101827]">
-                <div>
-                  <p className="text-lg font-bold">100%</p>
-                  <p className="text-xs text-[#6b7280] dark:text-slate-400">Total Customers</p>
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <p className="text-[#6b7280] dark:text-slate-400">Male</p>
-                <p className="text-3xl font-bold">942</p>
-              </div>
-              <div>
-                <p className="text-[#6b7280] dark:text-slate-400">Female</p>
-                <p className="text-3xl font-bold">2,452</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-[#e8edf3] p-4 dark:border-white/10">
-            <p className="mb-3 text-2xl font-bold">Top Products</p>
-            <table className="w-full text-left text-sm">
-              <thead className="text-[#6b7280] dark:text-slate-400">
-                <tr>
-                  <th className="pb-2">No</th>
-                  <th className="pb-2">Product</th>
-                  <th className="pb-2">Review</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-t border-[#eef1f5] dark:border-white/10">
-                  <td className="py-2">1</td>
-                  <td className="py-2 font-medium">Coffee Beans Premium</td>
-                  <td className="py-2">★ 4.8</td>
-                </tr>
-                <tr className="border-t border-[#eef1f5] dark:border-white/10">
-                  <td className="py-2">2</td>
-                  <td className="py-2 font-medium">Organic Honey Jar</td>
-                  <td className="py-2">★ 4.6</td>
-                </tr>
-                <tr className="border-t border-[#eef1f5] dark:border-white/10">
-                  <td className="py-2">3</td>
-                  <td className="py-2 font-medium">Handmade Basket</td>
-                  <td className="py-2">★ 4.4</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <QuickLink href={`/mydashboard/local/listings?companyId=${companyId}`} icon={<Package className="h-5 w-5" />} label="Manage Listings" />
+          <QuickLink href={`/mydashboard/local/leads-inbox?companyId=${companyId}`} icon={<FileText className="h-5 w-5" />} label="View Leads Inbox" />
+          <QuickLink href={`/mydashboard/local/packages?companyId=${companyId}`} icon={<Tag className="h-5 w-5" />} label="Browse Packages" />
         </div>
       </div>
     </>
@@ -116,21 +80,41 @@ export default function LocalDashboardHomePage() {
 }
 
 function StatCard({
+  icon,
   title,
   value,
-  trend,
-  down = false,
+  sub,
+  href,
 }: {
+  icon: React.ReactNode;
   title: string;
   value: string;
-  trend: string;
-  down?: boolean;
+  sub: string;
+  href?: string;
 }) {
-  return (
-    <div className="rounded-2xl border border-[#e8edf3] p-4 dark:border-white/10">
-      <p className="text-sm text-[#6b7280] dark:text-slate-400">{title}</p>
-      <p className="mt-1 text-3xl font-bold">{value}</p>
-      <p className={`mt-1 text-xs font-semibold ${down ? "text-red-500" : "text-emerald-500"}`}>{trend} vs previous month</p>
+  const content = (
+    <div className="rounded-2xl border border-[#e8edf3] p-4 transition-colors hover:border-blue-200 dark:border-white/10 dark:hover:border-blue-800">
+      <div className="flex items-center gap-2 text-sm text-[#6b7280] dark:text-slate-400">
+        {icon}
+        {title}
+      </div>
+      <p className="mt-1 truncate text-2xl font-bold">{value}</p>
+      <p className="mt-1 text-xs font-semibold text-[#94a3b8] dark:text-slate-500">{sub}</p>
     </div>
+  );
+  return href ? <Link href={href}>{content}</Link> : content;
+}
+
+function QuickLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3 rounded-2xl border border-[#e8edf3] p-4 text-sm font-semibold transition-colors hover:border-blue-300 hover:bg-blue-50/50 dark:border-white/10 dark:hover:border-blue-800 dark:hover:bg-blue-950/20"
+    >
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+        {icon}
+      </span>
+      {label}
+    </Link>
   );
 }

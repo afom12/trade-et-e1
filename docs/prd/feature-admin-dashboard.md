@@ -60,6 +60,15 @@ Access is restricted to authenticated admin users.
     - Decision controls for changing verification status (In Review, Approved, Rejected, Escalated, Not Submitted)
     - Approval guard enforces that all uploaded documents must have latest check result `PASS` before company can be approved
 
+- **Product Management View (`/dashboard/products`)**:
+  - Structured into dedicated tabs: "All Marketplaces", "Global B2B Exports" (`/api/admin/products`), "Local B2B Wholesale" (`/api/admin/local-products?track=B2B_WHOLESALE`), and "Retail B2C" (`/api/admin/local-products?track=B2C_RETAIL`).
+  - Full Admin moderation: Approve, Reject, Edit, Delete, Bulk Action, and MOQ/Unit editing for local wholesale items.
+  - The "All" status explicitly requests every moderation state; it does not inherit the public approved-only API default.
+  - Product status mutations accept the UI labels consistently for B2B and local products, while the server normalizes and validates them before writing PostgreSQL.
+  - B2B products can be featured or unfeatured directly from the table, with optimistic feedback and rollback when the database update fails.
+  - The first 40 records per selected product source load immediately. Additional records use cursor-based "Load 40 more" pagination instead of fetching the full catalog.
+  - Long product names are truncated within a fixed table layout. Lower-priority price and contact columns progressively hide on narrower screens while horizontal scrolling keeps moderation controls reachable.
+
 ## Design Direction
 
 - Clean, light-first enterprise dashboard inspired by the provided visual reference

@@ -16,7 +16,20 @@ High-performance product posting and admin B2B product moderation workflow. Engi
   - **Live Preview Card**: Renders real-time visual representation of how the listing appears on TradeEthiopia B2B Marketplace.
   - **Optimistic State Feedback**: Provides immediate submit state transitions without full-page reloads.
 
-### 2. Admin B2B Product Management (`/dashboard/products`)
+### 2. Supplier Dashboard: Post Product Wizard (`/mydashboard/international-b2b/post-product`)
+- **Location**: `app/(userDashboard)/mydashboard/international-b2b/(dashboard)/post-product/`
+- **Access**: Requires authenticated supplier with active International B2B company membership
+- **Capabilities**:
+  - **4-Step Wizard Flow**: Product Details → Pricing & Logistics → Images & Contact → Review & Submit
+  - **Step 1 — Product Details**: Product name, description, quality grade selector (Grade 1/2/3, Premium, Standard, Organic Certified), category dropdown (Coffee, Oilseeds, Pulses, Spices, Leather, Textiles, Minerals, Machinery, etc.)
+  - **Step 2 — Pricing & Logistics**: Price with USD/ETB/EUR currency selector, supply quantity, payment terms (LC, TT, Escrow, CAD, Negotiable), destination port/city, origin location
+  - **Step 3 — Images & Contact**: Drag-and-drop image upload via `/api/upload` (Appwrite Storage), contact phone (required), contact email (optional)
+  - **Step 4 — Review & Submit**: Full marketplace preview card showing how the product will appear, submission to `/api/company/b2b-products`, success state with "Post Another" / "View Listings" CTAs
+  - **Validation**: Inline field-level validation with error states per step
+  - **Responsive**: Full-width stacked layout on mobile, 2-column grids on desktop
+  - **Theme**: Emerald/green B2B accent colors, glassmorphic card containers, progress stepper with connecting lines
+
+### 3. Admin B2B Product Management (`/dashboard/products`)
 - **Location**: `app/(dashboard)/dashboard/products/page.tsx`
 - **Capabilities**:
   - **Zero-Latency Optimistic UI**: Status toggles (`Approve`, `Reject`, `Delete`) update the table and KPI counters instantly (0ms lag) before background network requests complete.
@@ -29,7 +42,13 @@ High-performance product posting and admin B2B product moderation workflow. Engi
 
 ## API Integration
 
-- `POST /api/admin/products`: Handles product posting and database insertion into PostgreSQL `B2bProduct` with JSON fallback.
-- `GET /api/admin/products`: Retrieves B2B product listings with category, status, and search filters.
-- `PATCH /api/admin/products`: Updates product status (`APPROVED`, `PENDING`, `REJECTED`) or product attributes.
-- `DELETE /api/admin/products?id=<id>`: Removes product listing from database.
+- `POST /api/company/b2b-products`: Supplier-side product creation with company membership validation, listing cap enforcement, and PENDING status default.
+- `GET /api/company/b2b-products`: Retrieves company's B2B product listings.
+- `PATCH /api/company/b2b-products`: Updates product attributes, re-sets status to PENDING on approved listing edits.
+- `DELETE /api/company/b2b-products`: Removes product listing (requires company manager role).
+- `POST /api/upload`: Image upload to Appwrite Storage with fallback placeholder.
+- `POST /api/admin/products`: Admin-side product posting and database insertion.
+- `GET /api/admin/products`: Admin retrieval with category, status, and search filters.
+- `PATCH /api/admin/products`: Admin status updates (`APPROVED`, `PENDING`, `REJECTED`).
+- `DELETE /api/admin/products?id=<id>`: Admin product deletion.
+

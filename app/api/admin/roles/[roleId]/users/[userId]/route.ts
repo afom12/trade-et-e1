@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/require-admin";
 
 type RouteContext = {
   params: Promise<{
@@ -15,18 +14,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const { roleId, userId } = await context.params;
 
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    if (session.user.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden. Admin access required." }, { status: 403 });
-    }
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
 
     const existing = await prisma.userRole.findUnique({
       where: {

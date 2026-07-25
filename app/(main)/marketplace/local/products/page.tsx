@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,14 +23,11 @@ import {
   ChevronDown,
   ArrowLeft,
   LayoutGrid,
-  RefreshCw,
 } from "lucide-react";
-
-// Directly import products from files/jiji-ethiopia-products.json
-import jijiProductsJson from "@/files/jiji-ethiopia-products.json";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface RawProduct {
   id: string;
@@ -149,6 +146,17 @@ const DISTRICTS_ADDIS = [
   "Hawassa",
 ];
 
+const ProductCardSkeleton = () => (
+  <div className="rounded-2xl bg-white border border-slate-200/80 overflow-hidden h-full">
+    <Skeleton className="aspect-square w-full rounded-none" />
+    <div className="p-3 space-y-2">
+      <Skeleton className="h-3.5 w-4/5" />
+      <Skeleton className="h-3.5 w-2/5" />
+      <Skeleton className="h-4 w-1/2" />
+    </div>
+  </div>
+);
+
 const formatPhoneNumber = (num?: string) => {
   if (!num) return "";
   if (num.startsWith("+251") && num.length === 13) {
@@ -181,46 +189,35 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const [listings, setListings] = useState<RawProduct[]>(jijiProductsJson as RawProduct[]);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [listings, setListings] = useState<RawProduct[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingPage, setIsLoadingPage] = useState(true);
 
-  useEffect(() => {
-    // Initial fetch to load any new items since static build
-    fetch("/api/marketplace/local/sync")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.listings) {
-          setListings(data.listings);
-        }
-      })
-      .catch((err) => console.error("Error loading synced listings:", err));
-  }, []);
-
-  const handleSyncListings = async () => {
-    setIsSyncing(true);
+  const loadDatabasePage = useCallback(async (cursor?: string, append = false) => {
+    setIsLoadingPage(true);
     try {
-      const res = await fetch("/api/marketplace/local/sync", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
-        setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new listings.`);
-        
-        const getRes = await fetch("/api/marketplace/local/sync");
-        const getData = await getRes.json();
-        if (getData.success && getData.listings) {
-          setListings(getData.listings);
-        }
-        
-        setTimeout(() => setSyncStatus(null), 5000);
-      } else {
-        setSyncStatus(`Sync issue: ${data.error}`);
-      }
-    } catch (err: any) {
-      setSyncStatus(`Sync error: ${err.message}`);
+      const url = new URL("/api/marketplace/local/sync", window.location.origin);
+      url.searchParams.set("limit", "30");
+      if (cursor) url.searchParams.set("cursor", cursor);
+      if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
+      if (selectedCategory !== "All") url.searchParams.set("category", selectedCategory);
+      if (selectedDistrict !== "All Locations") url.searchParams.set("city", selectedDistrict);
+
+      const response = await fetch(url.toString());
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Unable to load products");
+
+      setListings((current) => append ? [...current, ...data.listings] : data.listings);
+      setNextCursor(data.pagination?.nextCursor ?? null);
+      setHasMore(Boolean(data.pagination?.hasMore));
+      if (!append) setCurrentPage(1);
+    } catch (error) {
+      console.error("Error loading database listings:", error);
     } finally {
-      setIsSyncing(false);
+      setIsLoadingPage(false);
     }
-  };
+  }, [searchQuery, selectedCategory, selectedDistrict]);
 
   const [trackedSearchParams, setTrackedSearchParams] = useState({
     q: resolvedParams.q,
@@ -244,46 +241,11 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
     }
   }
 
-  // Background sync for selected category or search query
+  // Debounced PostgreSQL filtering; searches never download the full catalog.
   useEffect(() => {
-    if (!searchQuery && selectedCategory === "All") return;
-
-    const controller = new AbortController();
-    const triggerBgSync = async () => {
-      try {
-        const url = new URL("/api/marketplace/local/sync", window.location.origin);
-        if (selectedCategory !== "All") {
-          url.searchParams.set("category", selectedCategory);
-        }
-        if (searchQuery) {
-          url.searchParams.set("q", searchQuery);
-        }
-
-        const res = await fetch(url.toString(), {
-          method: "POST",
-          signal: controller.signal,
-        });
-        const data = await res.json();
-        if (data.success && data.newItemsScraped > 0) {
-          const getRes = await fetch("/api/marketplace/local/sync");
-          const getData = await getRes.json();
-          if (getData.success && getData.listings) {
-            setListings(getData.listings);
-          }
-        }
-      } catch (err: any) {
-        if (err.name !== "AbortError") {
-          console.error("Background sync error:", err);
-        }
-      }
-    };
-
-    const timeout = setTimeout(triggerBgSync, 1200);
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [searchQuery, selectedCategory]);
+    const timeout = setTimeout(() => void loadDatabasePage(), 300);
+    return () => clearTimeout(timeout);
+  }, [loadDatabasePage]);
 
   // Construct master unified database
   const masterProducts: DisplayProduct[] = useMemo(() => {
@@ -321,33 +283,8 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
       };
     });
 
-    // 2. Map standard marketplace items
-    const mappedLocalItems = localMarketplaceItems.map((item) => {
-      const cleanPrice = item.price.replace(/[^\d]/g, "");
-      const priceNum = cleanPrice ? parseInt(cleanPrice) : 0;
-
-      return {
-        id: item.id,
-        title: item.title,
-        subtitle: item.subtitle,
-        category: item.category,
-        price: item.price,
-        priceNum,
-        image: item.image,
-        brand: item.brand,
-        contact: item.contact,
-        location: item.location,
-        condition: item.condition,
-        verified: item.verifiedSeller,
-        description: item.description,
-        rating: item.rating,
-        reviews: item.reviews,
-        isJiji: false,
-      };
-    });
-
     const newestRawListings = [...rawListingsings].reverse();
-    return [...newestRawListings, ...mappedLocalItems];
+    return newestRawListings;
   }, [listings]);
 
   // Filter & Sort Logic
@@ -639,30 +576,10 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                     <span className="text-[#008751] font-black">{filteredProducts.length}</span> listings in {selectedDistrict} ({selectedCategory})
                   </p>
                 </div>
-                {/* Sync Button — icon only on mobile */}
-                <button
-                  type="button"
-                  onClick={handleSyncListings}
-                  disabled={isSyncing}
-                  className="sm:hidden flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white active:scale-90 transition-all disabled:opacity-50 shrink-0"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncing ? "animate-spin" : ""}`} />
-                </button>
               </div>
 
               {/* Toolbar Controls */}
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-
-                {/* Sync Button — full label on tablet/desktop */}
-                <button
-                  type="button"
-                  onClick={handleSyncListings}
-                  disabled={isSyncing}
-                  className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 transition-all px-3.5 py-2 text-xs font-bold text-slate-700 disabled:opacity-50 shrink-0"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncing ? "animate-spin" : ""}`} />
-                  {isSyncing ? "Syncing..." : "Sync"}
-                </button>
 
                 {/* Mobile Filter Button (tablet only — phones use the search-row icon) */}
                 <button
@@ -714,15 +631,14 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
               </div>
             </div>
 
-            {syncStatus && (
-              <div className="bg-emerald-50/90 backdrop-blur-xs border border-emerald-200/80 text-emerald-800 text-xs font-bold px-4 py-3 rounded-2xl flex items-center gap-2.5 animate-fade-in shadow-2xs">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
-                {syncStatus}
-              </div>
-            )}
-
             {/* Product card Grid / List container */}
-            {filteredProducts.length === 0 ? (
+            {isLoadingPage && filteredProducts.length === 0 ? (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <ProductCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center max-w-lg mx-auto space-y-3.5">
                 <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                   <Search className="w-6 h-6" />
@@ -968,6 +884,19 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                 >
                   <span className="hidden sm:inline">Next</span>
                   <ArrowRight className="w-3.5 h-3.5 sm:hidden" />
+                </button>
+              </div>
+            )}
+
+            {hasMore && nextCursor && (
+              <div className="flex justify-center pt-6">
+                <button
+                  type="button"
+                  disabled={isLoadingPage}
+                  onClick={() => void loadDatabasePage(nextCursor, true)}
+                  className="rounded-xl bg-[#008751] px-6 py-3 text-sm font-black text-white transition hover:bg-[#006f43] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {isLoadingPage ? "Loading products…" : "Load 30 more products"}
                 </button>
               </div>
             )}

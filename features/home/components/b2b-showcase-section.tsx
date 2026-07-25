@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
-import b2bProductsJson from "@/files/b2b-products.json";
 
 interface RawB2BProduct {
   id: number | string;
@@ -113,15 +112,7 @@ export function B2BShowcaseSection() {
         console.warn("Featured B2B Deals fetch error:", err);
       }
 
-      // Fallback: Strictly filter out rejected products from b2b-products.json
-      if (isMounted) {
-        const fallbackApproved = (b2bProductsJson as RawB2BProduct[]).filter(
-          (p) => !p.status || p.status.toLowerCase() === "approved"
-        );
-        const uniqueFallback = deduplicateProducts(fallbackApproved);
-        const fallbackFormatted = uniqueFallback.slice(0, 10).map(formatB2BDeal);
-        setB2bDeals(fallbackFormatted);
-      }
+      if (isMounted) setB2bDeals([]);
     }
 
     fetchApprovedDeals();

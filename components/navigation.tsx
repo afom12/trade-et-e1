@@ -282,6 +282,85 @@ export function Navigation() {
                     2
                   </span>
                 </Link>
+
+                <div className="hidden h-4 w-px bg-slate-200 sm:block" />
+
+                {/* User/Auth */}
+                {session ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0d9488] to-[#0c244b] text-xs font-bold text-white transition hover:opacity-90 shadow-2xs"
+                        aria-label="Open profile menu"
+                      >
+                        {avatarText}
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-72 rounded-2xl border border-gray-200 bg-white p-2 shadow-xl"
+                    >
+                      <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#0d9488] to-[#0c244b] text-xs font-bold text-white">
+                          {avatarText}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-gray-900">
+                            {userDisplayName}
+                          </p>
+                          <p className="truncate text-xs text-gray-500">
+                            {session.user.email}
+                          </p>
+                        </div>
+                      </div>
+                      <DropdownMenuSeparator className="mx-1 my-2" />
+                      {isAdmin && (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() => router.push("/dashboard/products")}
+                            className="cursor-pointer rounded-lg px-3 py-2 text-sm font-bold text-[#0d9488]"
+                          >
+                            <LayoutDashboard className="h-4 w-4 text-[#0d9488]" />
+                            B2B Products & Moderation
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => router.push("/dashboard")}
+                            className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-gray-900"
+                          >
+                            <LayoutDashboard className="h-4 w-4" />
+                            Admin Dashboard
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator className="mx-1 my-2" />
+                        </>
+                      )}
+                      <DropdownMenuItem
+                        onClick={() => router.push("/mydashboard")}
+                        className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-gray-900"
+                      >
+                        <LayoutDashboard className="h-4 w-4" />
+                        My Dashboard
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="mx-1 my-2" />
+                      <DropdownMenuItem
+                        onClick={handleSignOut}
+                        disabled={loading || isPending}
+                        className="cursor-pointer rounded-lg px-3 py-2 text-sm font-medium text-gray-900"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        {loading ? "Signing out..." : "Sign Out"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Link
+                    href="/sign-in"
+                    className="hidden lg:flex items-center gap-1.5 rounded-xl border border-[#0d9488]/30 bg-[#0d9488]/10 px-4 py-2 text-sm font-semibold text-[#0d9488] hover:bg-[#0d9488]/20 transition-colors"
+                  >
+                    <User className="h-4 w-4" />
+                    Login
+                  </Link>
+                )}
               </div>
 
             </div>
@@ -687,25 +766,21 @@ export function Navigation() {
                   </DropdownMenu>
                 ) : (
                   <>
-                    <Link
-                      href="/admin/login"
-                      className="hidden sm:flex items-center gap-1.5 rounded-xl border border-[#1a6b3c]/30 bg-[#1a6b3c]/10 px-3.5 py-1.5 text-xs font-black text-[#1a6b3c] hover:bg-[#1a6b3c]/20 transition-all"
-                    >
-                      <LayoutDashboard className="h-3.5 w-3.5" />
-                      Admin Portal
-                    </Link>
+                    {!isLocalMarketplace && (
+                      <Link
+                        href="/admin/login"
+                        className="hidden sm:flex items-center gap-1.5 rounded-xl border border-[#1a6b3c]/30 bg-[#1a6b3c]/10 px-3.5 py-1.5 text-xs font-black text-[#1a6b3c] hover:bg-[#1a6b3c]/20 transition-all"
+                      >
+                        <LayoutDashboard className="h-3.5 w-3.5" />
+                        Admin Portal
+                      </Link>
+                    )}
                     <Link
                       href="/sign-in"
-                      className="hidden lg:flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                      className="hidden lg:flex items-center gap-1.5 rounded-xl border border-[#1a6b3c]/30 bg-[#1a6b3c]/10 px-4 py-2 text-sm font-semibold text-[#1a6b3c] hover:bg-[#1a6b3c]/20 transition-colors"
                     >
                       <User className="h-4 w-4" />
                       Login
-                    </Link>
-                    <Link
-                      href="/sign-up"
-                      className="hidden lg:flex items-center justify-center rounded-xl bg-[#1a6b3c] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#15572f]"
-                    >
-                      Register
                     </Link>
                   </>
                 )}
@@ -740,7 +815,7 @@ export function Navigation() {
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
                     { label: "Services", href: "#explore-services" },
-                    { label: "Local B2B", href: "/marketplace/b2b?scope=local" },
+                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
                     { label: "Deals", href: "#promo-cards" },
                     { label: "New Arrivals", href: "#featured-products" },
                     { label: "Made in Ethiopia", href: "#why-buy-local" },
@@ -824,7 +899,7 @@ export function Navigation() {
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
                     { label: "Services", href: "#explore-services" },
-                    { label: "Local B2B", href: "/marketplace/b2b?scope=local" },
+                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
                     { label: "Deals", href: "#promo-cards" },
                     { label: "New Arrivals", href: "#featured-products" },
                     { label: "Made in Ethiopia", href: "#why-buy-local" },
@@ -1006,21 +1081,13 @@ export function Navigation() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
-                  <>
-                    <Link
-                      href="/sign-in"
-                      className="hidden lg:flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      <User className="h-4 w-4" />
-                      Login
-                    </Link>
-                    <Link
-                      href="/sign-up"
-                      className="hidden lg:flex items-center justify-center rounded-xl bg-[#1a6b3c] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#15572f]"
-                    >
-                      Register
-                    </Link>
-                  </>
+                  <Link
+                    href="/sign-in"
+                    className="hidden lg:flex items-center gap-1.5 rounded-xl border border-[#1a6b3c]/30 bg-[#1a6b3c]/10 px-4 py-2 text-sm font-semibold text-[#1a6b3c] hover:bg-[#1a6b3c]/20 transition-colors"
+                  >
+                    <User className="h-4 w-4" />
+                    Login
+                  </Link>
                 )}
               </div>
 
@@ -1317,21 +1384,13 @@ export function Navigation() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : (
-                  <>
-                    <Link
-                      href="/sign-in"
-                      className="hidden lg:flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                    >
-                      <User className="h-4 w-4" />
-                      Login
-                    </Link>
-                    <Link
-                      href="/sign-up"
-                      className="hidden lg:flex items-center justify-center rounded-xl bg-[#1a6b3c] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#15572f]"
-                    >
-                      Register
-                    </Link>
-                  </>
+                  <Link
+                    href="/sign-in"
+                    className="hidden lg:flex items-center gap-1.5 rounded-xl border border-[#1a6b3c]/30 bg-[#1a6b3c]/10 px-4 py-2 text-sm font-semibold text-[#1a6b3c] hover:bg-[#1a6b3c]/20 transition-colors"
+                  >
+                    <User className="h-4 w-4" />
+                    Login
+                  </Link>
                 )}
               </div>
 
@@ -1488,20 +1547,14 @@ export function Navigation() {
               </div>
 
               {!session ? (
-                <div className="flex gap-2 pt-2">
+                <div className="pt-2">
                   <Link
                     href="/sign-in"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-center text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1a6b3c] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#15572f]"
                   >
-                    Login
-                  </Link>
-                  <Link
-                    href="/sign-up"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex-1 rounded-lg bg-[#1a6b3c] px-3 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#15572f]"
-                  >
-                    Register
+                    <User className="h-4 w-4" />
+                    Login to Your Account
                   </Link>
                 </div>
               ) : (
@@ -1748,21 +1801,13 @@ export function Navigation() {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <>
-                  <Link
-                    href="/sign-in"
-                    className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 lg:flex"
-                  >
-                    <User className="h-4 w-4" />
-                    Login
-                  </Link>
-                  <Link
-                    href="/sign-up"
-                    className="hidden items-center gap-1.5 rounded-lg bg-[#1a6b3c] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#15572f] lg:flex"
-                  >
-                    Register
-                  </Link>
-                </>
+                <Link
+                  href="/sign-in"
+                  className="hidden items-center gap-1.5 rounded-xl border border-[#1a6b3c]/30 bg-[#1a6b3c]/10 px-4 py-2 text-sm font-semibold text-[#1a6b3c] hover:bg-[#1a6b3c]/20 transition-colors lg:flex"
+                >
+                  <User className="h-4 w-4" />
+                  Login
+                </Link>
               )}
             </div>
           </div>
@@ -2030,20 +2075,14 @@ export function Navigation() {
             </div>
 
             {!session ? (
-              <div className="flex gap-2 pt-2">
+              <div className="pt-2">
                 <Link
                   href="/sign-in"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-center text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1a6b3c] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#15572f]"
                 >
-                  Login
-                </Link>
-                <Link
-                  href="/sign-up"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 rounded-lg bg-[#1a6b3c] px-3 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#15572f]"
-                >
-                  Register
+                  <User className="h-4 w-4" />
+                  Login to Your Account
                 </Link>
               </div>
             ) : (

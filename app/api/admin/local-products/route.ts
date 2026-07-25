@@ -1,28 +1,42 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { getSession, isAdminUser, requireAdminApi } from "@/lib/require-admin";
+import { getPageInfo, parseProductPageQuery } from "@/lib/validation/product-query";
+import { localProductPatchSchema } from "@/lib/validation/product-mutation";
 
 export async function GET(request: Request) {
   try {
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
+    const { searchParams } = new URL(request.url);
+    const parsedPage = parseProductPageQuery(searchParams);
+    if (!parsedPage.success) {
+      return NextResponse.json(
+        { error: "Invalid product query", details: parsedPage.error.flatten() },
+        { status: 400 },
+      );
+    }
+    const {
+      id: idParam,
+      cursor,
+      limit,
+      search: parsedSearch,
+      category: parsedCategory,
+    } = parsedPage.data;
+    const trackParam = searchParams.get("track"); // "B2B_WHOLESALE" or "B2C_RETAIL"
+    const categoryParam = parsedCategory;
+    const statusParam = searchParams.get("status");
+    const searchParam = parsedSearch?.toLowerCase();
+    const isPublicQuery = !statusParam || statusParam.toUpperCase() === "APPROVED";
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (!session?.user?.id && !isDev) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!isPublicQuery) {
+      const authResult = await requireAdminApi();
+      if ("error" in authResult) return authResult.error;
     }
 
-    const { searchParams } = new URL(request.url);
-    const trackParam = searchParams.get("track"); // "B2B_WHOLESALE" or "B2C_RETAIL"
-    const categoryParam = searchParams.get("category");
-    const statusParam = searchParams.get("status");
-    const searchParam = searchParams.get("search")?.toLowerCase().trim();
-
     const whereClause: Record<string, unknown> = {};
+
+    if (idParam) {
+      whereClause.id = idParam;
+    }
 
     if (trackParam && trackParam !== "ALL") {
       whereClause.track = trackParam.toUpperCase() === "B2B" ? "B2B_WHOLESALE" : trackParam.toUpperCase() === "B2C" ? "B2C_RETAIL" : trackParam.toUpperCase();
@@ -52,10 +66,55 @@ export async function GET(request: Request) {
     try {
       const products = await prisma.localProduct.findMany({
         where: whereClause,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        cursor: cursor && !idParam ? { id: cursor } : undefined,
+        skip: cursor && !idParam ? 1 : 0,
+        take: idParam ? 1 : limit + 1,
+        select: {
+          id: true,
+          legacyId: true,
+          companyId: true,
+          title: true,
+          subtitle: true,
+          description: true,
+          track: true,
+          brand: true,
+          category: true,
+          district: true,
+          city: true,
+          region: true,
+          condition: true,
+          price: true,
+          currency: true,
+          moq: true,
+          unit: true,
+          image: true,
+          contact: true,
+          email: true,
+          sellerCompany: true,
+          isVerified: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       });
 
-      return NextResponse.json({ products, total: products.length, source: "DATABASE" }, { status: 200 });
+      const { page, pagination } = getPageInfo(products, idParam ? 1 : limit);
+      const serializedProducts = page.map((product) => ({
+        ...product,
+        legacyId: product.legacyId?.toString() ?? null,
+      }));
+      return NextResponse.json(
+        {
+          products: serializedProducts,
+          total: serializedProducts.length,
+          pagination: idParam
+            ? { limit: 1, hasMore: false, nextCursor: null }
+            : pagination,
+          source: "DATABASE",
+        },
+        { status: 200 },
+      );
     } catch (dbErr) {
       console.warn("LocalProduct DB Query Error:", dbErr);
       return NextResponse.json({ products: [], total: 0, source: "DATABASE_EMPTY" }, { status: 200 });
@@ -68,81 +127,90 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (!session?.user?.id && !isDev) {
+    const session = await getSession();
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const isAdmin = isAdminUser(session.user as { id: string; role?: string | null });
 
     const body = await request.json();
+    // Only admins may publish pre-approved listings directly; everyone
+    // else's submissions go through moderation as PENDING.
+    const requestedStatus = String(body.status || "APPROVED").toUpperCase();
+    const normalizedStatus = isAdmin ? requestedStatus : "PENDING";
 
-    if (!body.title || !body.contact) {
-      return NextResponse.json({ error: "Title and contact phone are required" }, { status: 400 });
+    const title = (body.title || body.productName || "").trim();
+    const contact = (body.contact || "+251911000000").trim();
+    const price = body.price || "Contact for Price";
+
+    if (!title) {
+      return NextResponse.json({ error: "Product Title is required" }, { status: 400 });
     }
 
     const created = await prisma.localProduct.create({
       data: {
-        title: body.title.trim(),
-        subtitle: body.subtitle || null,
+        title,
+        subtitle: body.subtitle || body.description || null,
+        description: body.description || body.subtitle || null,
         track: body.track === "B2B_WHOLESALE" || body.track === "b2b" ? "B2B_WHOLESALE" : "B2C_RETAIL",
         brand: body.brand || null,
-        category: body.category || "Electronics",
-        district: body.district || "Bole",
+        category: body.category || "General",
+        district: body.district || body.destination || "Bole",
         city: body.city || "Addis Ababa",
         condition: body.condition || "Brand New",
-        price: body.price || "Contact for Price",
+        price,
         currency: body.currency || "ETB",
         moq: body.moq || (body.track === "B2B_WHOLESALE" ? "10 quintals" : null),
         unit: body.unit || null,
-        image: body.image || "/placeholder.png",
-        contact: body.contact.trim(),
+        image: body.image || body.imageUrl || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+        contact,
         email: body.email || null,
-        sellerCompany: body.sellerCompany || null,
-        status: body.status === "Pending" ? "PENDING" : body.status === "Rejected" ? "REJECTED" : "APPROVED",
-        userId: session?.user?.id || null,
+        sellerCompany: body.sellerCompany || "Verified Supplier",
+        status:
+          normalizedStatus === "PENDING"
+            ? "PENDING"
+            : normalizedStatus === "REJECTED"
+              ? "REJECTED"
+              : "APPROVED",
+        userId: session.user.id,
       },
     });
 
-    return NextResponse.json({ product: created, message: "Local Product created successfully" }, { status: 201 });
-  } catch (err) {
+    return NextResponse.json(
+      {
+        product: { ...created, legacyId: created.legacyId?.toString() ?? null },
+        message: "Local Product created successfully",
+      },
+      { status: 201 },
+    );
+  } catch (err: unknown) {
     console.error("Error in POST /api/admin/local-products:", err);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Internal Server Error" },
+      { status: 500 },
+    );
   }
 }
 
 export async function PATCH(request: Request) {
   try {
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (!session?.user?.id && !isDev) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const parsedBody = localProductPatchSchema.safeParse(await request.json());
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        { error: "Invalid local product update", details: parsedBody.error.flatten() },
+        { status: 400 },
+      );
     }
-
-    const body = await request.json();
-    const { id, status, title, price, moq, track, contact, category, district } = body;
-
-    if (!id) {
-      return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
-    }
-
-    const dbStatus = status === "Approved" ? "APPROVED" : status === "Pending" ? "PENDING" : status === "Rejected" ? "REJECTED" : undefined;
-    const dbTrack = track === "B2B_WHOLESALE" ? "B2B_WHOLESALE" : track === "B2C_RETAIL" ? "B2C_RETAIL" : undefined;
+    const { id, status, title, price, moq, track, contact, category, district } = parsedBody.data;
 
     const updated = await prisma.localProduct.update({
-      where: { id: String(id) },
+      where: { id },
       data: {
-        ...(dbStatus && { status: dbStatus }),
-        ...(dbTrack && { track: dbTrack }),
+        ...(status && { status }),
+        ...(track && { track }),
         ...(title && { title }),
         ...(price && { price }),
         ...(moq !== undefined && { moq }),
@@ -152,7 +220,13 @@ export async function PATCH(request: Request) {
       },
     });
 
-    return NextResponse.json({ product: updated, message: "Local product updated" }, { status: 200 });
+    return NextResponse.json(
+      {
+        product: { ...updated, legacyId: updated.legacyId?.toString() ?? null },
+        message: "Local product updated",
+      },
+      { status: 200 },
+    );
   } catch (err) {
     console.error("Error in PATCH /api/admin/local-products:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
@@ -161,16 +235,8 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (!session?.user?.id && !isDev) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

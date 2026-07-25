@@ -49,8 +49,12 @@ model User {
   subscriptions          UserSubscription[]     @relation("UserSubscriptions")
   b2bProducts            B2bProduct[]           @relation("UserB2bProducts")
   localProducts          LocalProduct[]         @relation("UserLocalProducts")
+  savedProducts          SavedProduct[]         @relation("UserSavedProducts")
+  supplierGrantsReceived SupplierAccessGrant[]  @relation("BuyerSupplierGrants")
+  supplierGrantsIssued   SupplierAccessGrant[]  @relation("SupplierGrantsGivenByAdmin")
 
   @@unique([email])
+  @@index([createdAt])
   @@map("user")
 }
 
@@ -210,6 +214,10 @@ model Company {
   verification CompanyVerification?
   b2bProducts  B2bProduct[]        @relation("CompanyB2bProducts")
   localProducts LocalProduct[]     @relation("CompanyLocalProducts")
+  subscriptions   UserSubscription[] @relation("CompanySubscriptions")
+  requestedLeads  Lead[]             @relation("LeadRequesterCompany")
+  targetedLeads   Lead[]             @relation("LeadTargetCompany")
+  supplierAccessGrants SupplierAccessGrant[] @relation("CompanySupplierGrants")
 
   @@unique([registrationNo])
   @@unique([tinNumber])
@@ -390,16 +398,50 @@ model Lead {
   status          LeadStatus    @default(NEW)
   source          LeadSource    @default(PRODUCT_INQUIRY)
   notes           String?
+  pinned          Boolean       @default(false)
   userId          String?
+
+  // Routing: which company workspace requested this (buyer side, if acting as a company)
+  // and which company/listing this RFQ is directed at (seller side, for their leads inbox).
+  requesterCompanyId String?
+  targetCompanyId    String?
+  b2bProductId       String?
+  localProductId     String?
+
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  user User? @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
+  user             User?       @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
+  requesterCompany Company?    @relation("LeadRequesterCompany", fields: [requesterCompanyId], references: [id], onDelete: SetNull)
+  targetCompany    Company?    @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
+  b2bProduct       B2bProduct? @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
+  localProduct     LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([userId])
   @@index([createdAt])
+  @@index([requesterCompanyId])
+  @@index([targetCompanyId, status])
+  @@index([b2bProductId])
+  @@index([localProductId])
   @@map("leads")
+}
+
+model SavedProduct {
+  id             String   @id @default(cuid())
+  userId         String
+  b2bProductId   String?
+  localProductId String?
+  createdAt      DateTime @default(now())
+
+  user         User          @relation("UserSavedProducts", fields: [userId], references: [id], onDelete: Cascade)
+  b2bProduct   B2bProduct?   @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
+  localProduct LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, b2bProductId])
+  @@unique([userId, localProductId])
+  @@index([userId])
+  @@map("saved_products")
 }
 
 enum SubscriptionStatus {
@@ -409,42 +451,79 @@ enum SubscriptionStatus {
   PENDING
 }
 
+enum PackageTrack {
+  INTERNATIONAL_B2B
+  LOCAL_B2B
+}
+
+enum PackageAudience {
+  SELLER
+  BUYER
+}
+
 model ServicePackage {
-  id           String   @id @default(cuid())
-  slug         String   @unique
+  id           String          @id @default(cuid())
+  slug         String          @unique
   name         String
   description  String
-  price        Decimal  @db.Decimal(10, 2)
-  currency     String   @default("ETB")
-  durationDays Int      @default(30)
-  maxRequests  Int      @default(10)
-  features     Json     @default("[]")
-  isPopular    Boolean  @default(false)
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  price        Decimal         @db.Decimal(10, 2)
+  currency     String          @default("ETB")
+  durationDays Int             @default(30)
+  maxRequests  Int             @default(10)
+  features     Json            @default("[]")
+  track        PackageTrack
+  audience     PackageAudience @default(SELLER)
+  isPopular    Boolean         @default(false)
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   subscriptions UserSubscription[]
 
+  @@index([track, audience, isActive])
   @@map("service_packages")
 }
 
 model UserSubscription {
   id                String             @id @default(cuid())
   userId            String
+  companyId         String?
   packageId         String
   status            SubscriptionStatus @default(ACTIVE)
   startDate         DateTime           @default(now())
   endDate           DateTime
   requestsRemaining Int
+  // Sales-side record of how payment was confirmed offline (no payment
+  // gateway exists yet — admin approval IS the payment gate; this is just
+  // an audit note, e.g. "Paid via Telebirr, ref #4471").
+  paymentReference  String?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
   user    User           @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  company Company?       @relation("CompanySubscriptions", fields: [companyId], references: [id], onDelete: SetNull)
   package ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
+  @@index([companyId, status])
   @@map("user_subscriptions")
+}
+
+model SupplierAccessGrant {
+  id              String   @id @default(cuid())
+  userId          String
+  companyId       String
+  grantedByUserId String?
+  createdAt       DateTime @default(now())
+
+  user          User    @relation("BuyerSupplierGrants", fields: [userId], references: [id], onDelete: Cascade)
+  company       Company @relation("CompanySupplierGrants", fields: [companyId], references: [id], onDelete: Cascade)
+  grantedByUser User?   @relation("SupplierGrantsGivenByAdmin", fields: [grantedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, companyId])
+  @@index([userId])
+  @@index([companyId])
+  @@map("supplier_access_grants")
 }
 
 // -------------------- B2B Product Management --------------------
@@ -465,7 +544,7 @@ enum B2bTransactionType {
 
 model B2bProduct {
   id             String             @id @default(cuid())
-  legacyId       Int?               @unique
+  legacyId       BigInt?            @unique
   slug           String?            @unique
   productName    String
   description    String?
@@ -493,6 +572,8 @@ model B2bProduct {
 
   user           User?              @relation("UserB2bProducts", fields: [userId], references: [id], onDelete: SetNull)
   company        Company?           @relation("CompanyB2bProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  leads          Lead[]
+  savedBy        SavedProduct[]
 
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
@@ -523,7 +604,7 @@ enum LocalProductStatus {
 
 model LocalProduct {
   id             String             @id @default(cuid())
-  legacyId       Int?               @unique
+  legacyId       BigInt?            @unique
   slug           String?            @unique
   track          LocalMarketTrack   @default(B2C_RETAIL)
   title          String
@@ -553,6 +634,8 @@ model LocalProduct {
 
   user           User?              @relation("UserLocalProducts", fields: [userId], references: [id], onDelete: SetNull)
   company        Company?           @relation("CompanyLocalProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  leads          Lead[]
+  savedBy        SavedProduct[]
 
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
@@ -564,4 +647,28 @@ model LocalProduct {
   @@index([companyId])
   @@index([contact])
   @@map("local_products")
+}
+
+model AfricaProduct {
+  id          String   @id @default(cuid())
+  legacyId    String?  @unique
+  title       String
+  price       String
+  category    String
+  country     String
+  countryCode String
+  flag        String?
+  image       String
+  seller      String
+  productUrl  String?
+  moq         String?
+  description String?
+  status      LocalProductStatus @default(APPROVED)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([category, status])
+  @@index([countryCode, status])
+  @@map("africa_products")
 }
