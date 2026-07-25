@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Building2, CircleAlert, CircleCheck, C
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { CompanyVerificationSearchControls } from "./_components/company-verification-search-controls";
 
@@ -38,42 +39,12 @@ export default async function CompanyVerificationsPage({ searchParams }: Company
       }
     : {};
 
-  const [companies, totalCompanies] = await Promise.all([
-    prisma.company.findMany({
-      where,
-      orderBy: getOrderBy(sort, dir),
-      skip,
-      take: COMPANIES_PER_PAGE,
-      select: {
-        id: true,
-        legalName: true,
-        displayName: true,
-        businessTrack: true,
-        createdAt: true,
-        city: true,
-        countryCode: true,
-        _count: {
-          select: {
-            documents: true,
-          },
-        },
-        verification: {
-          select: {
-            status: true,
-            riskScore: true,
-            submittedAt: true,
-            updatedAt: true,
-            reviewedBy: {
-              select: {
-                name: true,
-              },
-            },
-          },
-        },
-      },
-    }),
-    prisma.company.count({ where }),
-  ]);
+  const companyData = await getCompanyVerificationPageData({ where, sort, dir, skip });
+  if (!companyData.ok) {
+    return <DatabaseUnavailableState />;
+  }
+
+  const { companies, totalCompanies } = companyData;
 
   const totalPages = Math.max(1, Math.ceil(totalCompanies / COMPANIES_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -232,6 +203,103 @@ export default async function CompanyVerificationsPage({ searchParams }: Company
                 </PaginationLink>
               </div>
             </div>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+async function getCompanyVerificationPageData({
+  where,
+  sort,
+  dir,
+  skip,
+}: {
+  where: Prisma.CompanyWhereInput;
+  sort: SortKey;
+  dir: SortDirection;
+  skip: number;
+}) {
+  try {
+    const [companies, totalCompanies] = await Promise.all([
+      prisma.company.findMany({
+        where,
+        orderBy: getOrderBy(sort, dir),
+        skip,
+        take: COMPANIES_PER_PAGE,
+        select: {
+          id: true,
+          legalName: true,
+          displayName: true,
+          businessTrack: true,
+          createdAt: true,
+          city: true,
+          countryCode: true,
+          _count: {
+            select: {
+              documents: true,
+            },
+          },
+          verification: {
+            select: {
+              status: true,
+              riskScore: true,
+              submittedAt: true,
+              updatedAt: true,
+              reviewedBy: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      prisma.company.count({ where }),
+    ]);
+
+    return { ok: true as const, companies, totalCompanies };
+  } catch (error) {
+    if (isDatabaseUnavailableError(error)) {
+      console.error("Company verification database is unavailable:", error);
+      return { ok: false as const };
+    }
+
+    throw error;
+  }
+}
+
+function isDatabaseUnavailableError(error: unknown) {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P1001"
+  );
+}
+
+function DatabaseUnavailableState() {
+  return (
+    <>
+      <header className="border-b border-slate-300/70 px-4 py-5 dark:border-white/10 md:px-8">
+        <h1 className="text-3xl font-bold tracking-tight">Company Verification</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Review onboarding submissions and keep trusted suppliers visible.</p>
+      </header>
+
+      <div className="p-4 md:p-6">
+        <Card className="border-amber-300/80 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CircleAlert className="h-5 w-5" />
+              Database connection unavailable
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            <p>
+              Company verification data cannot be loaded because the application cannot reach the configured database server.
+            </p>
+            <Button asChild variant="outline">
+              <Link href="/dashboard/company-verifications">Retry</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
