@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 
+type PackageTrack = "INTERNATIONAL_B2B" | "LOCAL_B2B";
+type PackageAudience = "SELLER" | "BUYER";
+
 interface PackageItem {
   id: string;
   slug: string;
@@ -18,15 +21,30 @@ interface PackageItem {
   currency: string;
   durationDays: number;
   maxRequests: number;
-  track: "INTERNATIONAL_B2B" | "LOCAL_B2B";
-  audience: "SELLER" | "BUYER";
+  track: PackageTrack;
+  audience: PackageAudience;
   isPopular: boolean;
   isActive: boolean;
   features: { summary?: string[] };
   _count: { subscriptions: number };
 }
 
-const emptyForm = {
+interface PackageForm {
+  slug: string;
+  name: string;
+  description: string;
+  price: string;
+  currency: string;
+  durationDays: string;
+  maxRequests: string;
+  track: PackageTrack;
+  audience: PackageAudience;
+  isPopular: boolean;
+  isActive: boolean;
+  summaryText: string;
+}
+
+const emptyForm: PackageForm = {
   slug: "",
   name: "",
   description: "",
@@ -34,8 +52,8 @@ const emptyForm = {
   currency: "ETB",
   durationDays: "365",
   maxRequests: "10",
-  track: "INTERNATIONAL_B2B" as const,
-  audience: "SELLER" as const,
+  track: "INTERNATIONAL_B2B",
+  audience: "SELLER",
   isPopular: false,
   isActive: true,
   summaryText: "",
@@ -48,7 +66,7 @@ export default function AdminServicePackagesPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState<PackageForm>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -258,7 +276,7 @@ export default function AdminServicePackagesPage() {
                   <Label>Audience</Label>
                   <select
                     value={form.audience}
-                    onChange={(e) => setForm((f) => ({ ...f, audience: e.target.value as "SELLER" | "BUYER" }))}
+                    onChange={(e) => setForm((f) => ({ ...f, audience: e.target.value as PackageAudience }))}
                     className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                   >
                     <option value="SELLER">Seller</option>
@@ -271,7 +289,7 @@ export default function AdminServicePackagesPage() {
                   <Label>Track / Service</Label>
                   <select
                     value={form.track}
-                    onChange={(e) => setForm((f) => ({ ...f, track: e.target.value as "INTERNATIONAL_B2B" | "LOCAL_B2B" }))}
+                    onChange={(e) => setForm((f) => ({ ...f, track: e.target.value as PackageTrack }))}
                     className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
                   >
                     <option value="INTERNATIONAL_B2B">International B2B</option>

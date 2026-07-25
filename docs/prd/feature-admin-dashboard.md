@@ -46,6 +46,7 @@ Access is restricted to authenticated admin users.
     - Search updates preserve viewport position (no forced scroll-to-top)
     - Default sort on `Submitted` as latest-to-oldest
     - Row action button `Review` to open full company review
+    - Database connection failures render an in-page unavailable state with retry instead of crashing the route
 - `app/(dashboard)/dashboard/company-verifications/[companyId]/page.tsx`
   - Provides deep review page for a single company:
     - Full company profile and contact/location fields

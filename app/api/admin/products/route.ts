@@ -32,22 +32,6 @@ export interface B2BProductItem {
   marketplace?: string;
 }
 
-function deduplicateProducts<T extends { productName?: string | null; quality?: string | null; email?: string | null }>(items: T[]): T[] {
-  const seen = new Set<string>();
-  const result: T[] = [];
-  for (const item of items) {
-    const normName = (item.productName || "").trim().toLowerCase();
-    const normQuality = (item.quality || "").trim().toLowerCase();
-    const normEmail = (item.email || "").trim().toLowerCase();
-    const key = `${normName}|${normQuality}|${normEmail}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      result.push(item);
-    }
-  }
-  return result;
-}
-
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -160,11 +144,10 @@ export async function GET(request: Request) {
           updatedAt: p.updatedAt.toISOString(),
           marketplace: "b2b",
         }));
-      const deduplicatedDB = deduplicateProducts(formatted);
       return NextResponse.json(
         {
-          products: deduplicatedDB,
-          total: deduplicatedDB.length,
+          products: formatted,
+          total: formatted.length,
           pagination: idParam
             ? { limit: 1, hasMore: false, nextCursor: null }
             : pagination,

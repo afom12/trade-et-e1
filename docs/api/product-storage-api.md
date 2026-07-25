@@ -8,6 +8,8 @@ are not runtime fallbacks.
 `GET /api/admin/products?status=Approved&limit=30` returns approved B2B products
 from `b2b_products`. An optional `id` selects one product. Authenticated create,
 update, and delete requests persist exclusively to that table.
+List responses preserve each stored row, including legacy import rows with the
+same name, quality, or supplier email.
 
 `PATCH /api/admin/products` validates the product ID and update fields. Status
 values are case-insensitive (`Approved`, `Pending`, `Rejected`, or their
