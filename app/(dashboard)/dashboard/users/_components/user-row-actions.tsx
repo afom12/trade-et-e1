@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setPendingImpersonationToast } from "@/components/impersonation-toast-hydrator";
 import { toast } from "@/hooks/use-toast";
@@ -25,18 +26,26 @@ type RoleOption = {
 type UserRowActionsProps = {
   userId: string;
   userName: string;
+  userEmail: string;
   currentRoles: RoleOption[];
   roles: RoleOption[];
+  banned: boolean;
 };
 
-export function UserRowActions({ userId, userName, currentRoles, roles }: UserRowActionsProps) {
+export function UserRowActions({ userId, userName, userEmail, currentRoles, roles, banned }: UserRowActionsProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [roleId, setRoleId] = useState("");
   const [error, setError] = useState("");
   const [isAddingRole, setIsAddingRole] = useState(false);
   const [removingRoleId, setRemovingRoleId] = useState<string | null>(null);
   const [assignedRoles, setAssignedRoles] = useState<RoleOption[]>(currentRoles);
+  const [isTogglingBan, setIsTogglingBan] = useState(false);
+  const [editName, setEditName] = useState(userName);
+  const [editEmail, setEditEmail] = useState(userEmail);
+  const [editError, setEditError] = useState("");
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const assignableRoles = useMemo(
     () => roles.filter((role) => !assignedRoles.some((assignedRole) => assignedRole.id === role.id)),
@@ -161,6 +170,84 @@ export function UserRowActions({ userId, userName, currentRoles, roles }: UserRo
     }
   }
 
+  async function handleToggleBan() {
+    setIsTogglingBan(true);
+
+    try {
+      const result = banned
+        ? await authClient.admin.unbanUser({ userId })
+        : await authClient.admin.banUser({ userId, banReason: "Deactivated by admin" });
+
+      if (result?.error) {
+        toast({
+          title: banned ? "Failed to activate user" : "Failed to deactivate user",
+          description: result.error.message || "Please try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: banned ? "User activated" : "User deactivated",
+        description: `${userName} has been ${banned ? "reactivated" : "deactivated"}.`,
+      });
+      router.refresh();
+    } catch {
+      toast({
+        title: banned ? "Failed to activate user" : "Failed to deactivate user",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsTogglingBan(false);
+    }
+  }
+
+  async function handleSaveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEditError("");
+
+    const trimmedName = editName.trim();
+    const trimmedEmail = editEmail.trim();
+
+    if (!trimmedName) {
+      setEditError("Name is required.");
+      return;
+    }
+
+    if (!trimmedEmail) {
+      setEditError("Email is required.");
+      return;
+    }
+
+    setIsSavingEdit(true);
+
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmedName, email: trimmedEmail }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setEditError(payload.error || "Failed to update user.");
+        return;
+      }
+
+      toast({
+        title: "User updated",
+        description: `Changes saved for ${trimmedName}.`,
+      });
+      setEditOpen(false);
+      router.refresh();
+    } catch {
+      setEditError("Failed to update user.");
+    } finally {
+      setIsSavingEdit(false);
+    }
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -170,7 +257,14 @@ export function UserRowActions({ userId, userName, currentRoles, roles }: UserRo
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              setEditName(userName);
+              setEditEmail(userEmail);
+              setEditError("");
+              setEditOpen(true);
+            }}
+          >
             <Pencil className="h-4 w-4" />
             Edit
           </DropdownMenuItem>
@@ -182,9 +276,9 @@ export function UserRowActions({ userId, userName, currentRoles, roles }: UserRo
             <UserCog className="h-4 w-4" />
             Impersonate
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem disabled={isTogglingBan} onSelect={handleToggleBan}>
             <UserX className="h-4 w-4" />
-            Deactivate
+            {banned ? "Activate" : "Deactivate"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -268,6 +362,60 @@ export function UserRowActions({ userId, userName, currentRoles, roles }: UserRo
                 <Button disabled={isAddingRole || assignableRoles.length === 0} type="submit">
                   {isAddingRole ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Add role
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {editOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-300/70 bg-white p-5 shadow-lg dark:border-white/10 dark:bg-[#0f172a]">
+            <div className="mb-4 flex items-start justify-between">
+              <div>
+                <h2 className="text-xl font-semibold">Edit User</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Update name and email for {userName}.</p>
+              </div>
+              <button
+                aria-label="Close edit user modal"
+                className="rounded-md p-1 text-slate-500 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-white/10"
+                onClick={() => setEditOpen(false)}
+                type="button"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form className="space-y-4" onSubmit={handleSaveEdit}>
+              <div className="space-y-2">
+                <Label htmlFor={`edit-name-${userId}`}>Name</Label>
+                <Input
+                  id={`edit-name-${userId}`}
+                  onChange={(event) => setEditName(event.target.value)}
+                  value={editName}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor={`edit-email-${userId}`}>Email</Label>
+                <Input
+                  id={`edit-email-${userId}`}
+                  onChange={(event) => setEditEmail(event.target.value)}
+                  type="email"
+                  value={editEmail}
+                />
+              </div>
+
+              {editError ? <p className="text-sm font-medium text-red-600 dark:text-red-400">{editError}</p> : null}
+
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => setEditOpen(false)} type="button" variant="outline">
+                  Cancel
+                </Button>
+                <Button disabled={isSavingEdit} type="submit">
+                  {isSavingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Save changes
                 </Button>
               </div>
             </form>

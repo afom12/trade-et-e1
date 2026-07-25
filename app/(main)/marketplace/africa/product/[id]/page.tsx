@@ -281,7 +281,7 @@ export default function ProductDetailPage({
   const [listings, setListings] = useState<Record<string, ProductData>>({});
 
   useEffect(() => {
-    fetch("/api/marketplace/africa/sync")
+    fetch(`/api/marketplace/africa/sync?id=${encodeURIComponent(productId)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.listings) {
@@ -350,7 +350,7 @@ export default function ProductDetailPage({
         }
       })
       .catch((err) => console.error("Error loading details sync database:", err));
-  }, []);
+  }, [productId]);
 
   const product = useMemo(() => {
     return listings[productId] || productDatabase[productId] || fallbackProduct;

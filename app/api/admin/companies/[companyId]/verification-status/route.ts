@@ -1,14 +1,8 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/require-admin";
 import { updateCompanyVerificationSchema } from "@/lib/validation/admin-company-verification";
-
-const adminUserIds = (process.env.BETTER_AUTH_ADMIN_USER_IDS ?? "")
-  .split(",")
-  .map((id) => id.trim())
-  .filter(Boolean);
 
 type RouteContext = {
   params: Promise<{
@@ -42,20 +36,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { companyId } = await context.params;
 
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
+    const { session } = authResult;
     const user = session.user as { id: string; role?: string | null };
-    const isAdmin = user.role?.toLowerCase() === "admin" || adminUserIds.includes(user.id);
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
 
     const body = await request.json().catch(() => null);
     const parsed = updateCompanyVerificationSchema.safeParse(body);

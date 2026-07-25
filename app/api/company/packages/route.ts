@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireAuthApi } from "@/lib/require-auth";
+import { requireCompanyMember } from "@/lib/company-membership";
+import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
+
+export async function GET(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const { searchParams } = new URL(request.url);
+  const companyId = searchParams.get("companyId");
+  if (!companyId) {
+    return NextResponse.json({ error: "companyId is required." }, { status: 400 });
+  }
+
+  const membership = await requireCompanyMember(session.user.id, companyId);
+  if (!membership) {
+    return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
+  }
+
+  const company = await prisma.company.findUnique({ where: { id: companyId } });
+  if (!company) {
+    return NextResponse.json({ error: "Company not found." }, { status: 404 });
+  }
+
+  const track = mapBusinessTrackToPackageTrack(company.businessTrack);
+  if (!track) {
+    return NextResponse.json({ error: "This company's business track has no package catalog." }, { status: 400 });
+  }
+
+  const packages = await prisma.servicePackage.findMany({
+    where: { isActive: true, track, audience: "SELLER" },
+    orderBy: { price: "asc" },
+  });
+
+  const currentSubscription = await prisma.userSubscription.findFirst({
+    where: {
+      companyId,
+      status: { in: ["ACTIVE", "PENDING"] },
+    },
+    include: { package: true },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return NextResponse.json({ track, packages, currentSubscription });
+}

@@ -118,19 +118,20 @@ export function PackageCard({
         <Button
           onClick={() => onSubscribe(pkg)}
           disabled={isCurrentPlan || loading}
-          className={`w-full font-bold rounded-xl transition-all ${
+          className={`w-full h-auto min-h-11 whitespace-normal text-center py-2.5 px-3 font-bold rounded-xl shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 ${
             pkg.isPopular
               ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-md"
               : "bg-secondary hover:bg-secondary/80 text-secondary-foreground"
           }`}
         >
           {isCurrentPlan ? (
-            <span className="flex items-center justify-center gap-1 text-emerald-600 dark:text-emerald-400">
-              <ShieldCheck className="w-4 h-4" /> Active Package
+            <span className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="w-4 h-4 shrink-0" /> Active Package
             </span>
           ) : (
-            <span className="flex items-center justify-center gap-1.5">
-              Select Package & Contact Sales <ArrowRight className="w-4 h-4" />
+            <span className="flex items-center justify-center gap-1.5 leading-tight">
+              <span className="text-[13px] sm:text-sm">Select Package &amp; Contact Sales</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </span>
           )}
         </Button>

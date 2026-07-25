@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, use, useMemo } from "react";
+import React, { useState, useEffect, use, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import b2bProductsJson from "@/files/b2b-products.json";
 import { authClient } from "@/lib/auth-client";
 import {
   Star,
@@ -38,6 +37,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { Button } from "@/components/ui/button";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 
 const RECOMMENDED_PACKAGES = [
   {
@@ -76,6 +76,7 @@ const RECOMMENDED_PACKAGES = [
 
 interface B2BProductDetail {
   id: string;
+  companyId?: string | null;
   title: string;
   subtitle: string;
   category: string;
@@ -978,7 +979,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
   React.useEffect(() => {
     async function fetchLiveProduct() {
       try {
-        const res = await fetch("/api/admin/products?status=Approved");
+        const res = await fetch(`/api/admin/products?id=${encodeURIComponent(productId)}&status=Approved`);
         if (res.ok) {
           const data = await res.json();
           const found = (data.products || []).find((p: any) => String(p.id) === String(productId));
@@ -986,9 +987,10 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
             const cleanTitle = found.productName || found.title || "Export Commodity";
             const cleanQuality = found.quality || found.subtitle || "Export Quality";
             const img = found.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd";
-            
+
             setLiveProduct({
               id: String(found.id),
+              companyId: found.companyId || null,
               title: cleanTitle,
               subtitle: cleanQuality,
               category: "Agriculture & Food",
@@ -1037,7 +1039,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
   }, [productId]);
 
   const fallbackProduct = useMemo(() => {
-    const foundJson = (b2bProductsJson as any[]).find((p: any) => String(p.id) === String(productId));
+    const foundJson = null as any;
     if (foundJson && foundJson.status && foundJson.status.toLowerCase() !== "approved") {
       return b2bDatabase["b2b-1"];
     }
@@ -1105,6 +1107,16 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
   const [rfqNotes, setRfqNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
+  // Prefill from the signed-in account so the RFQ is attributable back to a
+  // real registered buyer, not just whatever was typed. Still editable.
+  useEffect(() => {
+    if (rfqModalOpen && session?.user) {
+      setRfqName((prev) => prev || session.user.name || "");
+      setRfqEmail((prev) => prev || session.user.email || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rfqModalOpen, session?.user]);
+
   const requireAuth = () => {
     if (!session?.user) {
       router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`);
@@ -1133,6 +1145,11 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
           requestedAmount: rfqQuantity || "100",
           notes: rfqNotes,
           source: "PRODUCT_INQUIRY",
+          track: "international_b2b",
+          // Fallback/demo catalog entries aren't real DB rows, so only attach
+          // routing IDs when this is a live, DB-backed product.
+          targetCompanyId: liveProduct?.companyId || undefined,
+          b2bProductId: liveProduct?.id || undefined,
         }),
       });
     } catch (err) {
@@ -1144,9 +1161,17 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
     }, 2000);
   };
 
+  if (!liveProduct) {
+    return (
+      <div className="min-h-screen bg-slate-50 pt-32 text-center text-slate-600">
+        Loading product from the database…
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100 pb-0 pt-[64px] md:pt-[104px]">
-      
+
       {/* Top Header Navigation */}
       <div className="bg-white dark:bg-[#111622] border-b border-slate-200 dark:border-slate-800 py-3 shadow-2xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -1173,7 +1198,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
 
         {/* Top Product Detail Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
+
           {/* Left: Product Images */}
           <div className="lg:col-span-6 space-y-4">
             <div className="relative w-full aspect-4/3 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md overflow-hidden">
@@ -1198,11 +1223,10 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImage(img)}
-                  className={`relative h-20 w-20 rounded-xl bg-white dark:bg-slate-900 border overflow-hidden flex-shrink-0 transition ${
-                    selectedImage === img
-                      ? "ring-2 ring-emerald-600 border-emerald-600"
-                      : "border-slate-200 dark:border-slate-800 opacity-70 hover:opacity-100"
-                  }`}
+                  className={`relative h-20 w-20 rounded-xl bg-white dark:bg-slate-900 border overflow-hidden flex-shrink-0 transition ${selectedImage === img
+                    ? "ring-2 ring-emerald-600 border-emerald-600"
+                    : "border-slate-200 dark:border-slate-800 opacity-70 hover:opacity-100"
+                    }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -1318,6 +1342,14 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
               >
                 <Building2 className="h-4 w-4 text-emerald-600" /> Supplier Profile
               </button>
+
+              {liveProduct && (
+                <SaveProductButton
+                  b2bProductId={liveProduct.id}
+                  variant="labeled"
+                  className="w-full py-3 sm:w-auto"
+                />
+              )}
             </div>
 
           </div>
@@ -1359,7 +1391,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                 Explore similar verified B2B products from top suppliers in {product.category}
               </p>
             </div>
-            
+
             <Link
               href="/marketplace/b2b#featured-products"
               className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 shrink-0"
@@ -1464,11 +1496,10 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                 {RECOMMENDED_PACKAGES.map((pkg) => (
                   <div
                     key={pkg.id}
-                    className={`relative flex flex-col justify-between rounded-2xl p-4 border transition-all ${
-                      pkg.popular
-                        ? "bg-gradient-to-b from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/40 dark:to-slate-900 border-emerald-500/50 shadow-md"
-                        : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
-                    }`}
+                    className={`relative flex flex-col justify-between rounded-2xl p-4 border transition-all ${pkg.popular
+                      ? "bg-gradient-to-b from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/40 dark:to-slate-900 border-emerald-500/50 shadow-md"
+                      : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
+                      }`}
                   >
                     {pkg.popular && (
                       <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold text-[9px] uppercase tracking-wider">
@@ -1482,7 +1513,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                         {pkg.price} <span className="text-[10px] text-slate-500 font-normal">ETB/Yr</span>
                       </div>
                       <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">{pkg.description}</p>
-                      
+
                       <ul className="space-y-1 pt-1 text-[10.5px] text-slate-600 dark:text-slate-400">
                         {pkg.highlights.map((h, i) => (
                           <li key={i} className="flex items-center gap-1.5">
@@ -1502,7 +1533,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                       }}
                       className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl py-2 shadow-xs"
                     >
-                      Select Package & Contact Sales
+                      Contact Sales
                     </Button>
                   </div>
                 ))}
@@ -1522,7 +1553,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow hover:bg-emerald-500 transition shrink-0"
               >
-                <MessageCircle className="w-4 h-4" /> WhatsApp (+251 904 944 444)
+                <MessageCircle className="w-4 h-4" /> WhatsApp
               </a>
             </div>
           </div>
@@ -1543,6 +1574,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
         }
         defaultAmount={selectedPkgForLead ? `${selectedPkgForLead.price} ETB / Year` : ""}
         source="PACKAGE_UPGRADE"
+        track="international_b2b"
       />
 
       {/* WORLD-CLASS MARKETPLACE FOOTER */}

@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, Globe, Building2, ArrowRight } from "lucide-react";
-import b2bProductsJson from "@/files/b2b-products.json";
 
 interface RawB2BProduct {
   id: number | string;
@@ -15,6 +14,8 @@ interface RawB2BProduct {
   image?: string | null;
   email?: string | null;
   status?: string | null;
+  isFeatured?: boolean | null;
+  packageTier?: string | null;
 }
 
 function getCategoryForProduct(name: string): string {
@@ -72,13 +73,22 @@ export function LatestProductsSection() {
             (p) => !p.status || p.status.toLowerCase() === "approved"
           );
 
-          // 2. SORT NEWEST FIRST (so new products appear in front) & DEDUPLICATE
+          // 2. SORT NEWEST FIRST (so new products appear in front)
           const sortedApproved = [...approvedOnly].sort((a, b) => {
             const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
             const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
             return numB - numA;
           });
-          const uniqueItems = deduplicateProducts(sortedApproved);
+
+          // 3. PREFER NON-FEATURED PRODUCTS (featured ones already appear in the
+          // B2B Showcase strip below — deprioritizing them here keeps the same
+          // product from appearing twice on the homepage), topping up with
+          // featured items only if there aren't enough non-featured ones to fill the row.
+          const isFeaturedItem = (p: RawB2BProduct) =>
+            Boolean(p.isFeatured) || ["GOLD", "PLATINUM"].includes((p.packageTier || "").toUpperCase());
+          const nonFeatured = sortedApproved.filter((p) => !isFeaturedItem(p));
+          const featured = sortedApproved.filter(isFeaturedItem);
+          const uniqueItems = deduplicateProducts([...nonFeatured, ...featured]);
 
           const formatted = uniqueItems.slice(0, 6).map((raw) => {
             const cleanName = raw.productName?.trim() || "Export Commodity";
@@ -109,39 +119,7 @@ export function LatestProductsSection() {
         console.warn("Latest Products fetch error:", err);
       }
 
-      // Fallback dataset with Deduplication
-      if (isMounted) {
-        const fallbackRaw = (b2bProductsJson as RawB2BProduct[]).filter(
-          (p) => !p.status || p.status.toLowerCase() === "approved"
-        );
-        const sortedFallback = [...fallbackRaw].sort((a, b) => {
-          const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
-          const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
-          return numB - numA;
-        });
-        const uniqueFallback = deduplicateProducts(sortedFallback);
-
-        const fallback = uniqueFallback.slice(0, 6).map((raw) => {
-          const cleanName = raw.productName?.trim() || "Export Commodity";
-          const rawPrice = raw.price?.trim();
-          let rawQty = raw.quantity?.trim() || "1 container";
-          if (rawQty.toLowerCase().startsWith("moq:")) {
-            rawQty = rawQty.substring(4).trim();
-          }
-
-          return {
-            id: String(raw.id),
-            name: cleanName,
-            categoryTag: getCategoryForProduct(cleanName),
-            supplier: getSupplierName(raw.email),
-            price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
-            quantity: rawQty,
-            image: raw.image,
-            href: `/marketplace/b2b/product/${raw.id}`,
-          };
-        });
-        setProducts(fallback);
-      }
+      if (isMounted) setProducts([]);
     }
 
     fetchApprovedLatest();

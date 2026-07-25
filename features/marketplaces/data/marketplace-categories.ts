@@ -71,6 +71,20 @@ export const B2B_MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
 ];
 
 /**
+ * Local B2B Wholesale Marketplace — domestic Ethiopian factory & farm wholesale.
+ */
+export const LOCAL_B2B_MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
+  { id: "Agriculture & Food", label: "Agriculture & Produce", icon: Wheat },
+  { id: "Construction & Building", label: "Construction & Materials", icon: Building2 },
+  { id: "Machinery & Equipment", label: "Machinery & Tools", icon: Settings },
+  { id: "Textile & Apparel", label: "Textiles & Garments", icon: Shirt },
+  { id: "Chemicals & Materials", label: "Chemicals & Resins", icon: FlaskConical },
+  { id: "Packaging & Printing", label: "Packaging & Printing", icon: Package },
+  { id: "Automotive & Transport", label: "Auto Parts & Transport", icon: Truck },
+  { id: "Electronics & Technology", label: "Electronics & Electrical", icon: Cpu },
+];
+
+/**
  * Africa Marketplace.
  * The first five ids match the real filter used on /marketplace/africa.
  */
@@ -99,6 +113,7 @@ export function getMarketplaceCategories(key: MarketplaceKey): MarketplaceCatego
     case "local":
       return LOCAL_MARKETPLACE_CATEGORIES;
     case "local_b2b":
+      return LOCAL_B2B_MARKETPLACE_CATEGORIES;
     case "b2b":
       return B2B_MARKETPLACE_CATEGORIES;
     case "africa":
@@ -113,7 +128,7 @@ export function getCategoryHref(key: MarketplaceKey, categoryId: string): string
     case "local":
       return `/marketplace/local/products?category=${encodeURIComponent(categoryId)}`;
     case "local_b2b":
-      return `/marketplace/b2b?scope=local&category=${encodeURIComponent(categoryId)}#featured-products`;
+      return `/marketplace/local/wholesale?category=${encodeURIComponent(categoryId)}`;
     case "b2b":
       return `/marketplace/b2b?category=${encodeURIComponent(categoryId)}#featured-products`;
     case "africa":
@@ -128,7 +143,7 @@ export const MARKETPLACE_META: Record<
   { label: string; rootHref: string; allHref: string; accent: string }
 > = {
   local: { label: "Local Marketplace", rootHref: "/marketplace/local", allHref: "/marketplace/local/products", accent: "#0e622e" },
-  local_b2b: { label: "Local B2B Wholesale", rootHref: "/marketplace/b2b?scope=local", allHref: "/marketplace/b2b?scope=local", accent: "#0d9488" },
+  local_b2b: { label: "Local B2B Wholesale", rootHref: "/marketplace/local/wholesale", allHref: "/marketplace/local/wholesale", accent: "#0d9488" },
   b2b: { label: "Intl B2B Trade", rootHref: "/marketplace/b2b", allHref: "/marketplace/b2b/products", accent: "#7c3aed" },
   africa: { label: "Africa Marketplace", rootHref: "/marketplace/africa", allHref: "/marketplace/africa", accent: "#15803d" },
   global: { label: "Global Marketplace", rootHref: "/global", allHref: "/global/products", accent: "#ea580c" },

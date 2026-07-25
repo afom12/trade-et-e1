@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
 import https from "https";
+import { z } from "zod";
+import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/require-admin";
+import {
+  getPageInfo,
+  getPublicProductCacheHeaders,
+  parseProductPageQuery,
+} from "@/lib/validation/product-query";
+
+const syncQuerySchema = z.object({
+  category: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(200).optional(),
+});
 
 const categories = {
   "Electronics": [
@@ -106,9 +117,22 @@ function parseListings(html: string, category: string): JijiItem[] {
 
 export async function POST(request: Request) {
   try {
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
+
     const { searchParams } = new URL(request.url);
-    const requestedCategory = searchParams.get("category");
-    const requestedQuery = searchParams.get("q")?.toLowerCase();
+    const parsedQuery = syncQuerySchema.safeParse({
+      category: searchParams.get("category") || undefined,
+      q: searchParams.get("q") || undefined,
+    });
+    if (!parsedQuery.success) {
+      return NextResponse.json(
+        { success: false, error: "Invalid sync query", details: parsedQuery.error.flatten() },
+        { status: 400 },
+      );
+    }
+    const requestedCategory = parsedQuery.data.category;
+    const requestedQuery = parsedQuery.data.q?.toLowerCase();
 
     // Determine target categories based on parameters
     let targetCategories: string[] = Object.keys(categories);
@@ -138,20 +162,28 @@ export async function POST(request: Request) {
       }
     }
 
-    const jsonPath = path.join(process.cwd(), "files", "jiji-ethiopia-products.json");
-    
-    let existingListings = [];
-    if (fs.existsSync(jsonPath)) {
-      try {
-        existingListings = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
-      } catch (e) {
-        existingListings = [];
-      }
-    }
-    
-    const processedTitles = new Set(existingListings.map((item: any) => item.title));
-    let idCounter = existingListings.length + 1;
-    let newItemsCount = 0;
+    const existingProducts = await prisma.localProduct.findMany({
+      select: { title: true, legacyId: true },
+    });
+    const processedTitles = new Set(existingProducts.map((item) => item.title));
+    let idCounter =
+      existingProducts.reduce(
+        (max, item) => Math.max(max, Number(item.legacyId ?? 0)),
+        0,
+      ) + 1;
+    const newListings: Array<{
+      legacyId: number;
+      title: string;
+      description: string;
+      category: string;
+      district: string | null;
+      city: string;
+      condition: string;
+      price: string;
+      image: string;
+      contact: string;
+      isVerified: boolean;
+    }> = [];
     
     // Scrape up to 5 pages for targeted categories (fetching ~100 listings at a time)
     for (const category of targetCategories) {
@@ -166,22 +198,22 @@ export async function POST(request: Request) {
             parsed.forEach((item) => {
               if (!processedTitles.has(item.title)) {
                 processedTitles.add(item.title);
-                newItemsCount++;
-                
                 const numberSuffix = (900000000 + (idCounter * 1765432) % 99999999).toString();
                 const contact = `+251${numberSuffix.slice(0, 9)}`;
-                
-                existingListings.push({
-                  id: `jiji-real-${idCounter++}`,
+                const [city, ...districtParts] = item.location.split(",");
+
+                newListings.push({
+                  legacyId: idCounter++,
                   title: item.title,
+                  description: item.description,
                   price: item.price,
                   category: item.category,
-                  location: item.location,
+                  city: city?.trim() || "Addis Ababa",
+                  district: districtParts.join(",").trim() || null,
                   condition: item.condition,
                   image: item.image,
                   contact,
-                  verifiedSeller: idCounter % 3 === 0,
-                  description: item.description
+                  isVerified: idCounter % 3 === 0,
                 });
               }
             });
@@ -194,26 +226,101 @@ export async function POST(request: Request) {
       }
     }
     
-    fs.writeFileSync(jsonPath, JSON.stringify(existingListings, null, 2), "utf-8");
+    const result = await prisma.localProduct.createMany({
+      data: newListings,
+      skipDuplicates: true,
+    });
     
     return NextResponse.json({
       success: true,
-      newItemsScraped: newItemsCount,
-      totalItems: existingListings.length
+      newItemsScraped: result.count,
+      totalItems: existingProducts.length + result.count,
+      source: "DATABASE",
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const jsonPath = path.join(process.cwd(), "files", "jiji-ethiopia-products.json");
-    if (!fs.existsSync(jsonPath)) {
-      return NextResponse.json({ success: true, listings: [] });
+    const parsedPage = parseProductPageQuery(new URL(request.url).searchParams);
+    if (!parsedPage.success) {
+      return NextResponse.json(
+        { success: false, error: "Invalid product query", details: parsedPage.error.flatten() },
+        { status: 400 },
+      );
     }
-    const listings = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
-    return NextResponse.json({ success: true, listings });
+    const { id, cursor, limit, search, category, city } = parsedPage.data;
+    const where = {
+      status: "APPROVED" as const,
+      ...(id ? { id } : {}),
+      ...(category && category !== "All"
+        ? { category: { contains: category, mode: "insensitive" as const } }
+        : {}),
+      AND: [
+        ...(city
+          ? [{
+              OR: [
+                { city: { contains: city, mode: "insensitive" as const } },
+                { district: { contains: city, mode: "insensitive" as const } },
+              ],
+            }]
+          : []),
+        ...(search
+          ? [{
+              OR: [
+                { title: { contains: search, mode: "insensitive" as const } },
+                { brand: { contains: search, mode: "insensitive" as const } },
+                { description: { contains: search, mode: "insensitive" as const } },
+                { sellerCompany: { contains: search, mode: "insensitive" as const } },
+              ],
+            }]
+          : []),
+      ],
+    };
+    const products = await prisma.localProduct.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      cursor: cursor && !id ? { id: cursor } : undefined,
+      skip: cursor && !id ? 1 : 0,
+      take: id ? 1 : limit + 1,
+      select: {
+        id: true,
+        title: true,
+        price: true,
+        category: true,
+        city: true,
+        district: true,
+        condition: true,
+        image: true,
+        contact: true,
+        isVerified: true,
+        description: true,
+      },
+    });
+    const { page, pagination } = getPageInfo(products, id ? 1 : limit);
+    const listings = page.map((item) => ({
+      id: item.id,
+      title: item.title,
+      price: item.price,
+      category: item.category,
+      location: [item.city, item.district].filter(Boolean).join(", "),
+      condition: item.condition || "Brand New",
+      image: item.image,
+      contact: item.contact,
+      verifiedSeller: item.isVerified,
+      description: item.description || "",
+    }));
+    return NextResponse.json(
+      {
+        success: true,
+        listings,
+        pagination: id ? { limit: 1, hasMore: false, nextCursor: null } : pagination,
+        source: "DATABASE",
+      },
+      { headers: getPublicProductCacheHeaders(parsedPage.data) },
+    );
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

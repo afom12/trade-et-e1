@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Phone, Package, DollarSign, User, FileText, CheckCircle2, Loader2, Sparkles, MessageCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Phone, Package, DollarSign, User, FileText, CheckCircle2, Loader2, Sparkles, MessageCircle, Globe2, Store } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,10 @@ interface SmartLeadModalProps {
   defaultItemRequested?: string;
   defaultAmount?: string;
   source?: "PRODUCT_INQUIRY" | "SERVICE_REQUEST" | "PACKAGE_UPGRADE" | "DIRECT_CONTACT";
+  track?: "local_ecommerce" | "international_b2b" | "global";
+  targetCompanyId?: string;
+  b2bProductId?: string;
+  localProductId?: string;
 }
 
 export function SmartLeadModal({
@@ -29,12 +34,44 @@ export function SmartLeadModal({
   defaultItemRequested = "",
   defaultAmount = "",
   source = "PRODUCT_INQUIRY",
+  track = "local_ecommerce",
+  targetCompanyId,
+  b2bProductId,
+  localProductId,
 }: SmartLeadModalProps) {
+  const { data: session } = authClient.useSession();
+
+  // If the modal was opened against a specific product/company, the track is
+  // already implied by that target and shouldn't be user-editable. Only a
+  // generic, untargeted request (e.g. the dashboard's "Post Request" button)
+  // needs the user to say which service it's for.
+  const hasFixedTarget = !!(targetCompanyId || b2bProductId || localProductId);
+  const [selectedTrack, setSelectedTrack] = useState<"local_ecommerce" | "international_b2b">(
+    track === "local_ecommerce" ? "local_ecommerce" : "international_b2b"
+  );
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [itemRequested, setItemRequested] = useState(defaultItemRequested);
   const [requestedAmount, setRequestedAmount] = useState(defaultAmount);
+
+  // Prefill from the signed-in account so the request is attributable back
+  // to a real registered buyer, not just whatever was typed. Still editable.
+  useEffect(() => {
+    if (isOpen && session?.user) {
+      setName((prev) => prev || session.user.name || "");
+      setEmail((prev) => prev || session.user.email || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, session?.user]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedTrack(track === "local_ecommerce" ? "local_ecommerce" : "international_b2b");
+    }
+  }, [isOpen, track]);
+
   const [budget, setBudget] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -60,7 +97,10 @@ export function SmartLeadModal({
           budget: budget || undefined,
           notes: notes || undefined,
           source,
-          track: "local_ecommerce",
+          track: hasFixedTarget ? track : selectedTrack,
+          targetCompanyId,
+          b2bProductId,
+          localProductId,
         }),
       });
 
@@ -128,6 +168,38 @@ export function SmartLeadModal({
             {error && (
               <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-medium">
                 {error}
+              </div>
+            )}
+
+            {!hasFixedTarget && (
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Which service is this for? *
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTrack("international_b2b")}
+                    className={`flex items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-xs font-bold transition ${
+                      selectedTrack === "international_b2b"
+                        ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : "border-border text-muted-foreground hover:border-emerald-300"
+                    }`}
+                  >
+                    <Globe2 className="w-3.5 h-3.5" /> International B2B
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTrack("local_ecommerce")}
+                    className={`flex items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-xs font-bold transition ${
+                      selectedTrack === "local_ecommerce"
+                        ? "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                        : "border-border text-muted-foreground hover:border-blue-300"
+                    }`}
+                  >
+                    <Store className="w-3.5 h-3.5" /> Local B2B
+                  </button>
+                </div>
               </div>
             )}
 
@@ -225,7 +297,7 @@ export function SmartLeadModal({
                 rel="noopener noreferrer"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-emerald-700 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl transition"
               >
-                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp (+251 904 944 444)
+                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
               </a>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -238,7 +310,7 @@ export function SmartLeadModal({
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...
                     </>
                   ) : (
-                    "Submit Lead Request"
+                    "Submit Request"
                   )}
                 </Button>
               </div>

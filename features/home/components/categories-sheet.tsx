@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -11,9 +11,6 @@ import {
   getCategoryHref,
   MARKETPLACE_META,
 } from "@/features/marketplaces/data/marketplace-categories";
-import jijiProductsJson from "@/files/jiji-ethiopia-products.json";
-import { FEATURED_PRODUCTS_DATABASE } from "@/features/marketplaces/data/b2b-products";
-import { OLD_TRADETHIOPIA_LISTINGS } from "@/features/marketplaces/data/tradethiopia-listings";
 
 const MARKETPLACE_TABS: { key: MarketplaceKey; label: string; icon: LucideIcon }[] = [
   { key: "local", label: "Local", icon: Store },
@@ -51,6 +48,7 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
   const pathname = usePathname();
   const [activeMarketplace, setActiveMarketplace] = useState<MarketplaceKey>(() => detectMarketplace(pathname));
   const [trackedPathname, setTrackedPathname] = useState(pathname);
+  const [localProductCategories, setLocalProductCategories] = useState<string[]>([]);
 
   // Re-sync the active tab to whatever marketplace the user is currently on whenever the page changes.
   if (pathname !== trackedPathname) {
@@ -58,28 +56,29 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
     setActiveMarketplace(detectMarketplace(pathname));
   }
 
+  useEffect(() => {
+    fetch("/api/admin/local-products?status=Approved")
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data.products)) {
+          setLocalProductCategories(data.products.map((item: { category: string }) => item.category));
+        }
+      })
+      .catch((error) => console.error("Unable to load database category counts:", error));
+  }, []);
+
   const localCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    (jijiProductsJson as { category: string }[]).forEach((item) => {
-      const id = mapJijiCategory(item.category);
+    localProductCategories.forEach((category) => {
+      const id = mapJijiCategory(category);
       counts[id] = (counts[id] || 0) + 1;
     });
     return counts;
-  }, []);
-
-  const b2bCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    [...OLD_TRADETHIOPIA_LISTINGS.map((i) => i.category), ...FEATURED_PRODUCTS_DATABASE.map((i) => i.category)].forEach(
-      (cat) => {
-        counts[cat] = (counts[cat] || 0) + 1;
-      }
-    );
-    return counts;
-  }, []);
+  }, [localProductCategories]);
 
   const categories = getMarketplaceCategories(activeMarketplace);
   const meta = MARKETPLACE_META[activeMarketplace];
-  const countsFor = activeMarketplace === "local" ? localCounts : activeMarketplace === "b2b" ? b2bCounts : null;
+  const countsFor = activeMarketplace === "local" ? localCounts : null;
 
   return (
     <>

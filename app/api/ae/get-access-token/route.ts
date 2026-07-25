@@ -1,26 +1,30 @@
-import { signApiRequest } from '@/lib/aeURL';
+import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
+import { exchangeAeCodeForToken } from '@/lib/ae-token-exchange';
 
-const TIMESTAMP = Date.now();
-const APP_KEY = process.env.ALIEXPRESS_APP_KEY!;
-const API_NAME = '/auth/token/create';
-
+/**
+ * Manual/debug endpoint for exchanging an AliExpress OAuth `code` without
+ * persisting it. The live connect flow (`/api/ae/callback`) exchanges and
+ * saves the token in one step; this route exists for admins to inspect the
+ * raw AliExpress response when diagnosing a failed connection.
+ */
 export const GET = async (req: NextRequest) => {
-  const query = req.nextUrl.searchParams;
-  const code = query.get('code');
-  const BASE_URL = `https://api-sg.aliexpress.com/rest${API_NAME}?code=${code}&app_key=${APP_KEY}&sign_method=sha256&timestamp=${TIMESTAMP}&sign=`;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id || session.user.role !== 'admin') {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
-  const params = {
-    code,
-    timestamp: TIMESTAMP,
-  };
+  const code = req.nextUrl.searchParams.get('code');
+  if (!code) {
+    return NextResponse.json({ error: 'Missing code parameter' }, { status: 400 });
+  }
 
-  const response = await fetch(BASE_URL + signApiRequest(params, API_NAME), {
-    method: 'GET',
-    cache: 'no-cache',
-  });
-
-  const data = await response.json();
-
-  return NextResponse.json(data);
+  try {
+    const data = await exchangeAeCodeForToken(code);
+    return NextResponse.json(data);
+  } catch (err) {
+    console.error('AliExpress get-access-token error:', err);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
 };

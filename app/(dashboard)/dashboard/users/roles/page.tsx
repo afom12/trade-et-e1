@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, ShieldCheck, UsersRound, UserSquare2 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
 import { CreateRoleModal } from "./_components/create-role-modal";
@@ -21,21 +18,12 @@ type RolesPageProps = {
 };
 
 export default async function RolesPage({ searchParams }: RolesPageProps) {
-  const requestHeaders = await headers();
-  const session = await auth.api.getSession({
-    headers: requestHeaders,
-  });
-
-  if (!session?.user?.id) {
-    redirect("/sign-in");
-  }
-
   const resolvedSearchParams = await searchParams;
   const pageFromQuery = Number(resolvedSearchParams?.page ?? "1");
   const currentPage = Number.isFinite(pageFromQuery) && pageFromQuery > 0 ? Math.floor(pageFromQuery) : 1;
   const skip = (currentPage - 1) * ROLES_PER_PAGE;
 
-  const [roles, totalRoles, totalAssignments, usersWithRoles] = await Promise.all([
+  const [roles, totalRoles, totalAssignments, usersWithRolesResult] = await Promise.all([
     prisma.role.findMany({
       orderBy: { name: "asc" },
       skip,
@@ -68,12 +56,10 @@ export default async function RolesPage({ searchParams }: RolesPageProps) {
     }),
     prisma.role.count(),
     prisma.userRole.count(),
-    prisma.userRole.findMany({
-      distinct: ["userId"],
-      select: { userId: true },
-    }),
+    prisma.$queryRaw<{ count: bigint }[]>`SELECT COUNT(DISTINCT "userId") AS count FROM "UserRole"`,
   ]);
 
+  const usersWithRoles = Number(usersWithRolesResult[0]?.count ?? 0);
   const totalPages = Math.max(1, Math.ceil(totalRoles / ROLES_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
   const start = totalRoles === 0 ? 0 : (safePage - 1) * ROLES_PER_PAGE + 1;
@@ -95,7 +81,7 @@ export default async function RolesPage({ searchParams }: RolesPageProps) {
           <StatsCard
             icon={<UsersRound className="h-4 w-4" />}
             label="Users With Roles"
-            value={String(usersWithRoles.length)}
+            value={String(usersWithRoles)}
             helper="Users assigned at least one role"
           />
           <StatsCard icon={<UserSquare2 className="h-4 w-4" />} label="Role Assignments" value={String(totalAssignments)} helper="Total user-role links" />

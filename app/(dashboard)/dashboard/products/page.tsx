@@ -39,6 +39,7 @@ import {
   CreditCard,
   FileText,
   UserCheck,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,8 +70,41 @@ interface ProductItem {
   isFeatured?: boolean;
   packageTier?: string;
   createdAt?: string;
-  marketplace?: string; // "b2b", "local-b2b", "local-b2c"
+  marketplace?: string; // "b2b", "local-b2b", "local-b2c", "africa"
   track?: string;
+  country?: string | null;
+  countryCode?: string | null;
+  flag?: string | null;
+  seller?: string | null;
+}
+
+type AfricaProductApiItem = {
+  id: string;
+  title: string;
+  price: string;
+  category: string;
+  country: string;
+  countryCode: string;
+  flag?: string | null;
+  image: string;
+  seller: string;
+  productUrl?: string | null;
+  moq?: string | null;
+  description?: string | null;
+  status: string;
+  createdAt?: string;
+};
+
+type LocalProductApiItem = Omit<Partial<ProductItem>, "status"> & {
+  title?: string;
+  condition?: string | null;
+  status: string;
+  track?: string;
+};
+
+interface ProductPagination {
+  nextCursor?: string | null;
+  hasMore?: boolean;
 }
 
 const B2B_CATEGORIES: Record<number, string> = {
@@ -84,6 +118,17 @@ const B2B_CATEGORIES: Record<number, string> = {
   99: "Other Categories",
 };
 
+const AFRICA_CATEGORIES = ["Agriculture", "Textile", "Building"];
+
+const AFRICA_COUNTRIES: Array<{ name: string; code: string; flag: string }> = [
+  { name: "Nigeria", code: "ng", flag: "🇳🇬" },
+  { name: "Kenya", code: "ke", flag: "🇰🇪" },
+  { name: "Ghana", code: "gh", flag: "🇬🇭" },
+  { name: "Egypt", code: "eg", flag: "🇪🇬" },
+  { name: "South Africa", code: "za", flag: "🇿🇦" },
+  { name: "Uganda", code: "ug", flag: "🇺🇬" },
+];
+
 export default function AdminB2BProductsPage() {
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,6 +137,17 @@ export default function AdminB2BProductsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [selectedMarketplace, setSelectedMarketplace] = useState<string>("all");
   const [updatingId, setUpdatingId] = useState<string | number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [pageState, setPageState] = useState({
+    b2bCursor: null as string | null,
+    localCursor: null as string | null,
+    africaCursor: null as string | null,
+    b2bHasMore: false,
+    localHasMore: false,
+    africaHasMore: false,
+  });
 
   // Multi-Select Bulk Actions State
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
@@ -124,41 +180,107 @@ export default function AdminB2BProductsPage() {
     try {
       setLoading(true);
       const params = new URLSearchParams();
+      params.set("limit", "40");
       if (search.trim()) params.append("search", search.trim());
       if (selectedCategory !== "ALL") params.append("category", selectedCategory);
-      if (statusFilter !== "ALL") params.append("status", statusFilter);
+      params.append("status", statusFilter);
 
       let fetchedItems: ProductItem[] = [];
 
-      if (selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c") {
+      if (selectedMarketplace === "local-b2b") {
+        params.append("track", "B2B_WHOLESALE");
         const res = await fetch(`/api/admin/local-products?${params.toString()}`);
         const data = await res.json();
         if (res.ok) {
-          fetchedItems = (data.products || []).map((p: any) => ({
+          fetchedItems = (data.products || []).map((p: LocalProductApiItem) => ({
             ...p,
             productName: p.title || p.productName,
-            quality: p.moq ? `MOQ: ${p.moq}` : p.condition || "Local",
-            quantity: p.moq || p.price || "1 Item",
-            marketplace: p.track === "B2B_WHOLESALE" ? "local-b2b" : "local-b2c",
+            quality: p.moq ? `MOQ: ${p.moq}` : p.condition || "Local Wholesale",
+            quantity: p.moq || p.price || "1 Unit",
+            marketplace: "local-b2b",
             status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
           }));
+          setPageState({
+            b2bCursor: null,
+            localCursor: data.pagination?.nextCursor ?? null,
+            africaCursor: null,
+            b2bHasMore: false,
+            localHasMore: Boolean(data.pagination?.hasMore),
+            africaHasMore: false,
+          });
+        }
+      } else if (selectedMarketplace === "local-b2c") {
+        params.append("track", "B2C_RETAIL");
+        const res = await fetch(`/api/admin/local-products?${params.toString()}`);
+        const data = await res.json();
+        if (res.ok) {
+          fetchedItems = (data.products || []).map((p: LocalProductApiItem) => ({
+            ...p,
+            productName: p.title || p.productName,
+            quality: p.condition || "Retail",
+            quantity: p.price || "1 Item",
+            marketplace: "local-b2c",
+            status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
+          }));
+          setPageState({
+            b2bCursor: null,
+            localCursor: data.pagination?.nextCursor ?? null,
+            africaCursor: null,
+            b2bHasMore: false,
+            localHasMore: Boolean(data.pagination?.hasMore),
+            africaHasMore: false,
+          });
         }
       } else if (selectedMarketplace === "b2b") {
         const res = await fetch(`/api/admin/products?${params.toString()}`);
         const data = await res.json();
         if (res.ok) {
-          fetchedItems = (data.products || []).map((p: any) => ({ ...p, marketplace: "b2b" }));
+          fetchedItems = (data.products || []).map((p: ProductItem) => ({ ...p, marketplace: "b2b" }));
+          setPageState({
+            b2bCursor: data.pagination?.nextCursor ?? null,
+            localCursor: null,
+            africaCursor: null,
+            b2bHasMore: Boolean(data.pagination?.hasMore),
+            localHasMore: false,
+            africaHasMore: false,
+          });
+        }
+      } else if (selectedMarketplace === "africa") {
+        const res = await fetch(`/api/admin/africa-products?${params.toString()}`);
+        const data = await res.json();
+        if (res.ok) {
+          fetchedItems = (data.products || []).map((p: AfricaProductApiItem) => ({
+            ...p,
+            productName: p.title,
+            quality: p.moq ? `MOQ: ${p.moq}` : p.category || "Africa Product",
+            quantity: p.moq || "1 Unit",
+            destination: p.country,
+            contact: p.seller,
+            category: p.category,
+            marketplace: "africa",
+            status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
+          }));
+          setPageState({
+            b2bCursor: null,
+            localCursor: null,
+            africaCursor: data.pagination?.nextCursor ?? null,
+            b2bHasMore: false,
+            localHasMore: false,
+            africaHasMore: Boolean(data.pagination?.hasMore),
+          });
         }
       } else {
         // "all"
-        const [b2bRes, localRes] = await Promise.all([
+        const [b2bRes, localRes, africaRes] = await Promise.all([
           fetch(`/api/admin/products?${params.toString()}`),
           fetch(`/api/admin/local-products?${params.toString()}`),
+          fetch(`/api/admin/africa-products?${params.toString()}`),
         ]);
         const b2bData = await b2bRes.json();
         const localData = await localRes.json();
-        const b2bList = (b2bData.products || []).map((p: any) => ({ ...p, marketplace: "b2b" }));
-        const localList = (localData.products || []).map((p: any) => ({
+        const africaData = await africaRes.json();
+        const b2bList = (b2bData.products || []).map((p: ProductItem) => ({ ...p, marketplace: "b2b" }));
+        const localList = (localData.products || []).map((p: LocalProductApiItem) => ({
           ...p,
           productName: p.title || p.productName,
           quality: p.moq ? `MOQ: ${p.moq}` : p.condition || "Local",
@@ -166,7 +288,26 @@ export default function AdminB2BProductsPage() {
           marketplace: p.track === "B2B_WHOLESALE" ? "local-b2b" : "local-b2c",
           status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
         }));
-        fetchedItems = [...b2bList, ...localList];
+        const africaList = (africaData.products || []).map((p: AfricaProductApiItem) => ({
+          ...p,
+          productName: p.title,
+          quality: p.moq ? `MOQ: ${p.moq}` : p.category || "Africa Product",
+          quantity: p.moq || "1 Unit",
+          destination: p.country,
+          contact: p.seller,
+          category: p.category,
+          marketplace: "africa",
+          status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
+        }));
+        fetchedItems = [...b2bList, ...localList, ...africaList];
+        setPageState({
+          b2bCursor: b2bData.pagination?.nextCursor ?? null,
+          localCursor: localData.pagination?.nextCursor ?? null,
+          africaCursor: africaData.pagination?.nextCursor ?? null,
+          b2bHasMore: Boolean(b2bData.pagination?.hasMore),
+          localHasMore: Boolean(localData.pagination?.hasMore),
+          africaHasMore: Boolean(africaData.pagination?.hasMore),
+        });
       }
 
       setProducts(fetchedItems);
@@ -177,9 +318,177 @@ export default function AdminB2BProductsPage() {
     }
   }, [search, selectedCategory, statusFilter, selectedMarketplace]);
 
+  const handleSyncLocalListings = async () => {
+    setIsSyncing(true);
+    try {
+      const res = await fetch("/api/marketplace/local/sync", { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new listings.`);
+        await fetchProducts();
+        setTimeout(() => setSyncStatus(null), 5000);
+      } else {
+        setSyncStatus(`Sync issue: ${data.error}`);
+      }
+    } catch (err: any) {
+      setSyncStatus(`Sync error: ${err.message}`);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleSyncAfricaListings = async () => {
+    setIsSyncing(true);
+    try {
+      const res = await fetch("/api/marketplace/africa/sync", { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new African listings.`);
+        await fetchProducts();
+        setTimeout(() => setSyncStatus(null), 5000);
+      } else {
+        setSyncStatus(`Sync issue: ${data.error}`);
+      }
+    } catch (err: any) {
+      setSyncStatus(`Sync error: ${err.message}`);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const loadMoreProducts = async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const baseParams = new URLSearchParams({
+        limit: "40",
+        status: statusFilter,
+      });
+      if (search.trim()) baseParams.set("search", search.trim());
+      if (selectedCategory !== "ALL") baseParams.set("category", selectedCategory);
+
+      const requests: Array<
+        Promise<{ items: ProductItem[]; marketplace: "b2b" | "local" | "africa"; pagination: ProductPagination }>
+      > = [];
+
+      if ((selectedMarketplace === "all" || selectedMarketplace === "b2b") && pageState.b2bHasMore && pageState.b2bCursor) {
+        const params = new URLSearchParams(baseParams);
+        params.set("cursor", pageState.b2bCursor);
+        requests.push(
+          fetch(`/api/admin/products?${params}`).then(async (response) => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Unable to load more B2B products");
+            return {
+              items: (data.products || []).map((product: ProductItem) => ({ ...product, marketplace: "b2b" })),
+              marketplace: "b2b" as const,
+              pagination: data.pagination,
+            };
+          }),
+        );
+      }
+
+      if ((selectedMarketplace === "all" || selectedMarketplace.startsWith("local-")) && pageState.localHasMore && pageState.localCursor) {
+        const params = new URLSearchParams(baseParams);
+        params.set("cursor", pageState.localCursor);
+        if (selectedMarketplace === "local-b2b") params.set("track", "B2B_WHOLESALE");
+        if (selectedMarketplace === "local-b2c") params.set("track", "B2C_RETAIL");
+        requests.push(
+          fetch(`/api/admin/local-products?${params}`).then(async (response) => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Unable to load more local products");
+            return {
+              items: (data.products || []).map((product: LocalProductApiItem) => ({
+                ...product,
+                productName: product.title || product.productName,
+                quality: product.moq ? `MOQ: ${product.moq}` : product.condition || "Local",
+                quantity: product.moq || product.price || "1 Item",
+                marketplace: product.track === "B2B_WHOLESALE" ? "local-b2b" : "local-b2c",
+                status: product.status === "APPROVED" ? "Approved" : product.status === "PENDING" ? "Pending" : "Rejected",
+              })),
+              marketplace: "local" as const,
+              pagination: data.pagination,
+            };
+          }),
+        );
+      }
+
+      if ((selectedMarketplace === "all" || selectedMarketplace === "africa") && pageState.africaHasMore && pageState.africaCursor) {
+        const params = new URLSearchParams(baseParams);
+        params.set("cursor", pageState.africaCursor);
+        requests.push(
+          fetch(`/api/admin/africa-products?${params}`).then(async (response) => {
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Unable to load more Africa products");
+            return {
+              items: (data.products || []).map((product: AfricaProductApiItem) => ({
+                ...product,
+                productName: product.title,
+                quality: product.moq ? `MOQ: ${product.moq}` : product.category || "Africa Product",
+                quantity: product.moq || "1 Unit",
+                destination: product.country,
+                contact: product.seller,
+                category: product.category,
+                marketplace: "africa",
+                status: product.status === "APPROVED" ? "Approved" : product.status === "PENDING" ? "Pending" : "Rejected",
+              })),
+              marketplace: "africa" as const,
+              pagination: data.pagination,
+            };
+          }),
+        );
+      }
+
+      const pages = await Promise.all(requests);
+      const incoming = pages.flatMap((page) => page.items);
+      setProducts((current) => {
+        const known = new Set(current.map((product) => `${product.marketplace}:${product.id}`));
+        return [...current, ...incoming.filter((product) => !known.has(`${product.marketplace}:${product.id}`))];
+      });
+      setPageState((current) => {
+        const next = { ...current };
+        for (const page of pages) {
+          if (page.marketplace === "b2b") {
+            next.b2bCursor = page.pagination?.nextCursor ?? null;
+            next.b2bHasMore = Boolean(page.pagination?.hasMore);
+          } else if (page.marketplace === "africa") {
+            next.africaCursor = page.pagination?.nextCursor ?? null;
+            next.africaHasMore = Boolean(page.pagination?.hasMore);
+          } else {
+            next.localCursor = page.pagination?.nextCursor ?? null;
+            next.localHasMore = Boolean(page.pagination?.hasMore);
+          }
+        }
+        return next;
+      });
+    } catch (error) {
+      console.error("Error loading more admin products:", error);
+      alert(error instanceof Error ? error.message : "Unable to load more products");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  // Keep Add-Product form defaults sensible when switching marketplace tabs
+  useEffect(() => {
+    if (selectedMarketplace === "africa") {
+      setFormData((prev) => ({
+        ...prev,
+        categoryId: AFRICA_CATEGORIES.includes(prev.categoryId) ? prev.categoryId : "Agriculture",
+        destination: AFRICA_COUNTRIES.some((c) => c.name === prev.destination) ? prev.destination : "Nigeria",
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        categoryId: Object.prototype.hasOwnProperty.call(B2B_CATEGORIES, Number(prev.categoryId))
+          ? prev.categoryId
+          : "1",
+      }));
+    }
+  }, [selectedMarketplace]);
 
   // Compute KPI Statistics
   const stats = useMemo(() => {
@@ -206,8 +515,12 @@ export default function AdminB2BProductsPage() {
       if (statusFilter !== "ALL" && p.status.toLowerCase() !== statusFilter.toLowerCase()) {
         return false;
       }
-      if (selectedCategory !== "ALL" && String(p.categoryId) !== selectedCategory) {
-        return false;
+      if (selectedCategory !== "ALL") {
+        const matchesCategoryId = p.categoryId != null && String(p.categoryId) === selectedCategory;
+        const matchesCategoryName = Boolean(p.category) && p.category === selectedCategory;
+        if (!matchesCategoryId && !matchesCategoryName) {
+          return false;
+        }
       }
       return true;
     });
@@ -226,18 +539,22 @@ export default function AdminB2BProductsPage() {
     setUpdatingId(id);
 
     try {
-      const endpoint = marketplace === "b2b" ? "/api/admin/products" : "/api/admin/local-products";
-      const apiStatus = marketplace === "b2b" ? newStatus : newStatus === "Approved" ? "APPROVED" : newStatus === "Pending" ? "PENDING" : "REJECTED";
-
+      const endpoint =
+        marketplace === "b2b"
+          ? "/api/admin/products"
+          : marketplace === "africa"
+          ? "/api/admin/africa-products"
+          : "/api/admin/local-products";
       const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: apiStatus }),
+        body: JSON.stringify({ id, status: newStatus }),
       });
 
       if (!res.ok) {
+        const data = await res.json().catch(() => null);
         setProducts(previousProducts);
-        alert("Failed to update status on server.");
+        alert(data?.error || "Failed to update status on server.");
       }
     } catch (err) {
       console.error("Error updating status:", err);
@@ -255,6 +572,7 @@ export default function AdminB2BProductsPage() {
     setProducts((prev) =>
       prev.map((p) => (String(p.id) === String(id) ? { ...p, isFeatured: nextFeatured } : p))
     );
+    setUpdatingId(id);
 
     try {
       const res = await fetch("/api/admin/products", {
@@ -264,12 +582,15 @@ export default function AdminB2BProductsPage() {
       });
 
       if (!res.ok) {
+        const data = await res.json().catch(() => null);
         setProducts(previousProducts);
-        alert("Failed to update featured status.");
+        alert(data?.error || "Failed to update featured status.");
       }
     } catch (err) {
       console.error("Error toggling featured status:", err);
       setProducts(previousProducts);
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -289,6 +610,8 @@ export default function AdminB2BProductsPage() {
       const endpoint =
         marketplace === "b2b"
           ? `/api/admin/products?id=${id}`
+          : marketplace === "africa"
+          ? `/api/admin/africa-products?id=${id}`
           : `/api/admin/local-products?id=${id}`;
 
       const res = await fetch(endpoint, { method: "DELETE" });
@@ -334,20 +657,27 @@ export default function AdminB2BProductsPage() {
     );
 
     try {
-      await Promise.all(
+      const responses = await Promise.all(
         idsToUpdate.map((id) => {
           const item = previousProducts.find((p) => String(p.id) === String(id));
           const marketplace = item?.marketplace || "b2b";
-          const endpoint = marketplace === "b2b" ? "/api/admin/products" : "/api/admin/local-products";
-          const apiStatus = marketplace === "b2b" ? newStatus : newStatus === "Approved" ? "APPROVED" : newStatus === "Pending" ? "PENDING" : "REJECTED";
-
+          const endpoint =
+            marketplace === "b2b"
+              ? "/api/admin/products"
+              : marketplace === "africa"
+              ? "/api/admin/africa-products"
+              : "/api/admin/local-products";
           return fetch(endpoint, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id, status: apiStatus }),
+            body: JSON.stringify({ id, status: newStatus }),
           });
         })
       );
+      if (responses.some((response) => !response.ok)) {
+        throw new Error("One or more products could not be updated");
+      }
+      setSelectedIds(new Set());
     } catch (err) {
       console.error("Bulk status update error:", err);
       setProducts(previousProducts);
@@ -365,17 +695,22 @@ export default function AdminB2BProductsPage() {
     setSelectedIds(new Set());
 
     try {
-      await Promise.all(
+      const responses = await Promise.all(
         idsToDelete.map((id) => {
           const item = previousProducts.find((p) => String(p.id) === String(id));
           const marketplace = item?.marketplace || "b2b";
           const endpoint =
             marketplace === "b2b"
               ? `/api/admin/products?id=${id}`
+              : marketplace === "africa"
+              ? `/api/admin/africa-products?id=${id}`
               : `/api/admin/local-products?id=${id}`;
           return fetch(endpoint, { method: "DELETE" });
         })
       );
+      if (responses.some((response) => !response.ok)) {
+        throw new Error("One or more products could not be deleted");
+      }
     } catch (err) {
       console.error("Bulk delete error:", err);
       setProducts(previousProducts);
@@ -386,39 +721,110 @@ export default function AdminB2BProductsPage() {
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/admin/products", {
+      const isLocalTrack = selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c";
+      const isAfricaTrack = selectedMarketplace === "africa";
+      const endpoint = isLocalTrack
+        ? "/api/admin/local-products"
+        : isAfricaTrack
+        ? "/api/admin/africa-products"
+        : "/api/admin/products";
+
+      const payload = isLocalTrack
+        ? {
+            title: formData.productName,
+            subtitle: formData.description,
+            track: selectedMarketplace === "local-b2b" ? "B2B_WHOLESALE" : "B2C_RETAIL",
+            category: "General",
+            price: formData.price,
+            contact: formData.contact || "+251911000000",
+            district: formData.destination || "Bole",
+            sellerCompany: "Verified Supplier",
+            imageUrl: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+            status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
+          }
+        : isAfricaTrack
+        ? {
+            title: formData.productName,
+            description: formData.description,
+            category: AFRICA_CATEGORIES.includes(formData.categoryId) ? formData.categoryId : "Agriculture",
+            country: formData.destination || "Nigeria",
+            seller: formData.contact || "African Artisan",
+            price: formData.price,
+            moq: formData.quantity,
+            image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+            status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
+          }
+        : {
+            productName: formData.productName,
+            description: formData.description,
+            quality: formData.quality,
+            transaction: formData.transaction,
+            categoryId: Number(formData.categoryId),
+            price: formData.price,
+            quantity: formData.quantity,
+            destination: formData.destination,
+            paymentTerm: formData.paymentTerm,
+            contact: formData.contact,
+            email: formData.email,
+            image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+            status: formData.status,
+          };
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productName: formData.productName,
-          description: formData.description,
-          quality: formData.quality,
-          transaction: formData.transaction,
-          categoryId: Number(formData.categoryId),
-          price: formData.price,
-          quantity: formData.quantity,
-          destination: formData.destination,
-          paymentTerm: formData.paymentTerm,
-          contact: formData.contact,
-          email: formData.email,
-          image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-          status: formData.status,
-        }),
+        body: JSON.stringify(payload),
       });
+
+      const data = await res.json();
 
       if (res.ok) {
         setIsAddModalOpen(false);
+        setFormData(
+          isAfricaTrack
+            ? {
+                productName: "",
+                description: "",
+                quality: "",
+                transaction: "Seller",
+                categoryId: "Agriculture",
+                price: "ETB 1,200",
+                quantity: "10 units",
+                destination: "Nigeria",
+                paymentTerm: "Negotiable",
+                contact: "",
+                email: "",
+                image: "",
+                status: "Approved",
+              }
+            : {
+                productName: "",
+                description: "",
+                quality: "Grade 1 Specialty",
+                transaction: "Seller",
+                categoryId: "1",
+                price: "ETB 1,000",
+                quantity: "1 Unit",
+                destination: "Addis Ababa",
+                paymentTerm: "Negotiable",
+                contact: "+251911000000",
+                email: "",
+                image: "",
+                status: "Approved",
+              },
+        );
         fetchProducts();
       } else {
-        alert("Failed to create product listing.");
+        alert(data.error || "Failed to create product listing.");
       }
     } catch (err) {
       console.error("Add error:", err);
+      alert("Error submitting product listing.");
     }
   };
 
   return (
-    <div className="space-y-6 p-6 sm:p-8 bg-[#f8fafc] dark:bg-[#0b1020] text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+    <div className="min-h-screen overflow-x-hidden bg-[#f8fafc] p-3 text-slate-800 transition-colors duration-200 dark:bg-[#0b1020] dark:text-slate-100 sm:p-6 lg:p-8">
       {/* Top Title & Header Actions (Matching Image 1) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-5">
         <div>
@@ -443,15 +849,55 @@ export default function AdminB2BProductsPage() {
             <RefreshCw className={`w-3.5 h-3.5 mr-2 ${loading ? "animate-spin text-emerald-600" : ""}`} /> Refresh
           </Button>
 
+          {selectedMarketplace === "local-b2c" && (
+            <Button
+              onClick={handleSyncLocalListings}
+              disabled={isSyncing}
+              variant="outline"
+              size="sm"
+              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
+              {isSyncing ? "Syncing listings..." : "Sync Classifieds"}
+            </Button>
+          )}
+
+          {selectedMarketplace === "africa" && (
+            <Button
+              onClick={handleSyncAfricaListings}
+              disabled={isSyncing}
+              variant="outline"
+              size="sm"
+              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
+              {isSyncing ? "Syncing listings..." : "Sync Africa Marketplace"}
+            </Button>
+          )}
+
           <Button
             onClick={() => setIsAddModalOpen(true)}
             size="sm"
             className="bg-[#059669] hover:bg-[#047857] text-white font-semibold text-xs rounded-xl shadow-md h-10 px-5 flex items-center gap-2"
           >
-            <Plus className="w-4 h-4" /> Add Product Listing
+            <Plus className="w-4 h-4" />
+            {selectedMarketplace === "local-b2b"
+              ? "Add Local B2B Product"
+              : selectedMarketplace === "local-b2c"
+              ? "Add Local Retail Product"
+              : selectedMarketplace === "africa"
+              ? "Add Africa Product"
+              : "Add B2B Export Product"}
           </Button>
         </div>
       </div>
+
+      {syncStatus && (
+        <div className="bg-emerald-50/90 dark:bg-emerald-950/40 backdrop-blur-xs border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold px-4 py-3 rounded-2xl flex items-center gap-2.5 shadow-sm">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
+          {syncStatus}
+        </div>
+      )}
 
       {/* KPI Metric Summary Cards (Matching Image 1) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -518,6 +964,7 @@ export default function AdminB2BProductsPage() {
               { id: "b2b", label: "Global B2B Exports", icon: <Globe2 className="w-3.5 h-3.5" /> },
               { id: "local-b2b", label: "Local B2B Wholesale", badge: "ET" },
               { id: "local-b2c", label: "Retail B2C", icon: <Store className="w-3.5 h-3.5" /> },
+              { id: "africa", label: "Africa Marketplace", icon: <Compass className="w-3.5 h-3.5" /> },
             ].map((m) => (
               <button
                 key={m.id}
@@ -576,12 +1023,25 @@ export default function AdminB2BProductsPage() {
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl h-10 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
             >
-              <option value="ALL">All B2B Categories</option>
-              {Object.entries(B2B_CATEGORIES).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
+              {selectedMarketplace === "africa" ? (
+                <>
+                  <option value="ALL">All Africa Categories</option>
+                  {AFRICA_CATEGORIES.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <option value="ALL">All B2B Categories</option>
+                  {Object.entries(B2B_CATEGORIES).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </>
+              )}
             </select>
           </div>
         </div>
@@ -635,8 +1095,8 @@ export default function AdminB2BProductsPage() {
       )}
 
       {/* Main Data Table (Matching Image 1) */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        <Table>
+      <div className="max-w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <Table className="min-w-[820px] table-fixed xl:min-w-[1080px]">
           <TableHeader className="bg-slate-50/80 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800">
             <TableRow className="border-slate-200/80 dark:border-slate-800 hover:bg-transparent">
               <TableHead className="w-10 text-center">
@@ -647,12 +1107,12 @@ export default function AdminB2BProductsPage() {
                   className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
               </TableHead>
-              <TableHead className="text-slate-700 dark:text-slate-300 font-bold text-xs">Product & Specs</TableHead>
-              <TableHead className="text-slate-700 dark:text-slate-300 font-bold text-xs">Market Track</TableHead>
-              <TableHead className="text-slate-700 dark:text-slate-300 font-bold text-xs">Price & Batch</TableHead>
-              <TableHead className="text-slate-700 dark:text-slate-300 font-bold text-xs">Supplier Contact</TableHead>
-              <TableHead className="text-slate-700 dark:text-slate-300 font-bold text-xs">Status</TableHead>
-              <TableHead className="text-right text-slate-700 dark:text-slate-300 font-bold text-xs">Moderation Actions</TableHead>
+              <TableHead className="w-[240px] text-xs font-bold text-slate-700 dark:text-slate-300">Product & Specs</TableHead>
+              <TableHead className="w-[125px] text-xs font-bold text-slate-700 dark:text-slate-300">Market Track</TableHead>
+              <TableHead className="hidden w-[120px] text-xs font-bold text-slate-700 dark:text-slate-300 lg:table-cell">Price & Batch</TableHead>
+              <TableHead className="hidden w-[165px] text-xs font-bold text-slate-700 dark:text-slate-300 xl:table-cell">Supplier Contact</TableHead>
+              <TableHead className="w-[105px] text-xs font-bold text-slate-700 dark:text-slate-300">Status</TableHead>
+              <TableHead className="w-[280px] text-right text-xs font-bold text-slate-700 dark:text-slate-300">Moderation Actions</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -690,8 +1150,8 @@ export default function AdminB2BProductsPage() {
                   </TableCell>
 
                   {/* Product & Specs */}
-                  <TableCell className="py-3.5">
-                    <div className="flex items-center gap-3">
+                  <TableCell className="whitespace-normal py-3.5">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div className="relative w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 overflow-hidden flex-shrink-0">
                         {p.image ? (
                           <img src={p.image} alt={p.productName} className="w-full h-full object-cover" />
@@ -699,10 +1159,10 @@ export default function AdminB2BProductsPage() {
                           <ImageIcon className="w-6 h-6 text-slate-400 dark:text-slate-700 m-auto" />
                         )}
                       </div>
-                      <div>
-                        <div className="font-bold text-xs text-slate-900 dark:text-white line-clamp-1">{p.productName}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium">{p.quality || "Standard"}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="block max-w-full truncate text-xs font-bold text-slate-900 dark:text-white" title={p.productName}>{p.productName}</div>
+                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="max-w-[120px] truncate font-medium text-slate-700 dark:text-slate-300">{p.quality || "Standard"}</span>
                           {p.categoryId && (
                             <span className="text-slate-400 dark:text-slate-500">• {B2B_CATEGORIES[p.categoryId] || "Category #" + p.categoryId}</span>
                           )}
@@ -721,6 +1181,10 @@ export default function AdminB2BProductsPage() {
                       <Badge className="bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
                         <Store className="w-3 h-3 mr-1" /> Ethio Wholesale
                       </Badge>
+                    ) : p.marketplace === "africa" ? (
+                      <Badge className="bg-orange-50 dark:bg-orange-950 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                        <Compass className="w-3 h-3 mr-1" /> {p.flag ? `${p.flag} ` : ""}Africa
+                      </Badge>
                     ) : (
                       <Badge className="bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
                         Retail B2C
@@ -729,13 +1193,13 @@ export default function AdminB2BProductsPage() {
                   </TableCell>
 
                   {/* Price & Batch */}
-                  <TableCell>
+                  <TableCell className="hidden whitespace-normal lg:table-cell">
                     <div className="text-xs font-bold text-[#059669] dark:text-emerald-400">{p.price || "Negotiable"}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{p.quantity || "1 Batch"}</div>
                   </TableCell>
 
                   {/* Contact */}
-                  <TableCell>
+                  <TableCell className="hidden whitespace-normal xl:table-cell">
                     <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                       <Phone className="w-3 h-3 text-[#059669] dark:text-emerald-400" /> {p.contact || "N/A"}
                     </div>
@@ -762,8 +1226,8 @@ export default function AdminB2BProductsPage() {
                   </TableCell>
 
                   {/* Actions (Matching Image 1) */}
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <TableCell className="whitespace-normal text-right">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {/* Quick Approve */}
                       {p.status !== "Approved" && (
                         <Button
@@ -795,6 +1259,7 @@ export default function AdminB2BProductsPage() {
                       {p.marketplace === "b2b" && (
                         <Button
                           onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
+                          disabled={updatingId === p.id}
                           size="sm"
                           variant="outline"
                           className={
@@ -841,36 +1306,24 @@ export default function AdminB2BProductsPage() {
         {/* Table Footer Pagination Bar (Matching Image 1) */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 bg-slate-50/50 dark:bg-slate-950/50 border-t border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
           <div>
-            Showing <span className="font-semibold text-slate-800 dark:text-slate-200">1</span> to{" "}
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{filteredProducts.length}</span> of{" "}
-            <span className="font-semibold text-slate-800 dark:text-slate-200">{products.length}</span> products
+            Showing{" "}
+            <span className="font-semibold text-slate-800 dark:text-slate-200">{filteredProducts.length}</span>{" "}
+            loaded products
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-lg border-slate-200 dark:border-slate-800" disabled>
-                &lt;
-              </Button>
-              <Button size="sm" className="h-8 w-8 p-0 rounded-lg bg-[#059669] text-white font-bold">
-                1
-              </Button>
-              <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-lg border-slate-200 dark:border-slate-800">
-                2
-              </Button>
-              <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-lg border-slate-200 dark:border-slate-800">
-                3
-              </Button>
-              <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-lg border-slate-200 dark:border-slate-800">
-                &gt;
-              </Button>
-            </div>
-
-            <select className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg h-8 px-2 text-xs text-slate-700 dark:text-slate-300 font-medium">
-              <option>10 / page</option>
-              <option>25 / page</option>
-              <option>50 / page</option>
-            </select>
-          </div>
+          {(pageState.b2bHasMore || pageState.localHasMore) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={loadingMore}
+              onClick={() => void loadMoreProducts()}
+              className="h-9 rounded-xl border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              {loadingMore ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+              {loadingMore ? "Loading…" : "Load 40 more"}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -949,8 +1402,24 @@ export default function AdminB2BProductsPage() {
                   <Package className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Add New Product</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Fill in the product details below to add it to your global export catalog.</p>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                    {selectedMarketplace === "local-b2b"
+                      ? "Add Local B2B Wholesale Product"
+                      : selectedMarketplace === "local-b2c"
+                      ? "Add Local Retail Product"
+                      : selectedMarketplace === "africa"
+                      ? "Add Africa Marketplace Product"
+                      : "Add Global B2B Export Product"}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {selectedMarketplace === "local-b2b"
+                      ? "Fill in details to post a domestic wholesale product listing to the Ethiopian Local B2B marketplace."
+                      : selectedMarketplace === "local-b2c"
+                      ? "Fill in details to post a retail item to the Ethiopian Local B2C marketplace."
+                      : selectedMarketplace === "africa"
+                      ? "Fill in details to list a product from the pan-African marketplace catalog."
+                      : "Fill in the product details below to add it to your global export catalog."}
+                  </p>
                 </div>
               </div>
               <button
@@ -993,142 +1462,216 @@ export default function AdminB2BProductsPage() {
                           onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
                           className="w-full pl-9 bg-[#f8fafc] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 text-xs font-medium rounded-xl h-11 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                         >
-                          {Object.entries(B2B_CATEGORIES).map(([id, name]) => (
-                            <option key={id} value={id}>{name}</option>
-                          ))}
+                          {selectedMarketplace === "africa"
+                            ? AFRICA_CATEGORIES.map((name) => (
+                                <option key={name} value={name}>{name}</option>
+                              ))
+                            : Object.entries(B2B_CATEGORIES).map(([id, name]) => (
+                                <option key={id} value={id}>{name}</option>
+                              ))}
                         </select>
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* Transaction Role */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Transaction Role <span className="text-red-500">*</span></label>
-                      <div className="relative">
-                        <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <select
-                          value={formData.transaction}
-                          onChange={(e) => setFormData({ ...formData, transaction: e.target.value })}
-                          className="w-full pl-9 bg-[#f8fafc] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 text-xs font-medium rounded-xl h-11 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                        >
-                          <option value="Seller">Seller (Offer)</option>
-                          <option value="Buyer">Buyer (RFQ)</option>
-                          <option value="Leasing">Leasing</option>
-                        </select>
-                      </div>
-                    </div>
+                  {selectedMarketplace === "africa" ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Country */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Country <span className="text-red-500">*</span></label>
+                          <div className="relative">
+                            <Compass className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <select
+                              value={formData.destination}
+                              onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
+                              className="w-full pl-9 bg-[#f8fafc] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 text-xs font-medium rounded-xl h-11 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                            >
+                              {AFRICA_COUNTRIES.map((c) => (
+                                <option key={c.code} value={c.name}>{c.flag} {c.name}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
 
-                    {/* Indicative Price */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Indicative Price <span className="text-red-500">*</span></label>
-                      <div className="relative">
-                        <DollarSign className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          placeholder="e.g. $4,250 / Ton"
-                          value={formData.price}
-                          onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                          className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
-                        />
+                        {/* Indicative Price */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Indicative Price <span className="text-red-500">*</span></label>
+                          <div className="relative">
+                            <DollarSign className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="e.g. ETB 1,200"
+                              value={formData.price}
+                              onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* Supplier Phone */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier Phone <span className="text-red-500">*</span></label>
-                      <div className="relative">
-                        <Phone className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          required
-                          placeholder="+251911223344"
-                          value={formData.contact}
-                          onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                          className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Seller / Brand */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Seller / Brand Name <span className="text-red-500">*</span></label>
+                          <div className="relative">
+                            <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              required
+                              placeholder="e.g. African Artisan Co."
+                              value={formData.contact}
+                              onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
 
-                    {/* Quantity / Batch */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quantity / Batch</label>
-                      <div className="relative">
-                        <Package className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          placeholder="1 container"
-                          value={formData.quantity}
-                          onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                          className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
-                        />
+                        {/* MOQ / Batch Size */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">MOQ / Batch Size</label>
+                          <div className="relative">
+                            <Package className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="e.g. 10 units"
+                              value={formData.quantity}
+                              onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Transaction Role */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Transaction Role <span className="text-red-500">*</span></label>
+                          <div className="relative">
+                            <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <select
+                              value={formData.transaction}
+                              onChange={(e) => setFormData({ ...formData, transaction: e.target.value })}
+                              className="w-full pl-9 bg-[#f8fafc] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 text-xs font-medium rounded-xl h-11 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                            >
+                              <option value="Seller">Seller (Offer)</option>
+                              <option value="Buyer">Buyer (RFQ)</option>
+                              <option value="Leasing">Leasing</option>
+                            </select>
+                          </div>
+                        </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* Quality / Grade */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality / Grade</label>
-                      <div className="relative">
-                        <Award className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          placeholder="e.g. Grade 1, Hass, Sidama Grade 4"
-                          value={formData.quality}
-                          onChange={(e) => setFormData({ ...formData, quality: e.target.value })}
-                          className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
-                        />
+                        {/* Indicative Price */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Indicative Price <span className="text-red-500">*</span></label>
+                          <div className="relative">
+                            <DollarSign className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="e.g. $4,250 / Ton"
+                              value={formData.price}
+                              onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Destination Port */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Destination Port</label>
-                      <div className="relative">
-                        <Anchor className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          placeholder="e.g. Djibouti Port"
-                          value={formData.destination}
-                          onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
-                          className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Supplier Phone */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier Phone <span className="text-red-500">*</span></label>
+                          <div className="relative">
+                            <Phone className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              required
+                              placeholder="+251911223344"
+                              value={formData.contact}
+                              onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {/* Supplier Email */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier Email</label>
-                      <div className="relative">
-                        <Mail className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          type="email"
-                          placeholder="e.g. info@supplier.com"
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
-                        />
+                        {/* Quantity / Batch */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quantity / Batch</label>
+                          <div className="relative">
+                            <Package className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="1 container"
+                              value={formData.quantity}
+                              onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Payment Term */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Payment Term</label>
-                      <div className="relative">
-                        <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <select
-                          value={formData.paymentTerm}
-                          onChange={(e) => setFormData({ ...formData, paymentTerm: e.target.value })}
-                          className="w-full pl-9 bg-[#f8fafc] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 text-xs font-medium rounded-xl h-11 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                        >
-                          <option value="Negotiable">Negotiable</option>
-                          <option value="LC / Escrow">LC / Escrow</option>
-                          <option value="TT / Advance">TT / Advance</option>
-                          <option value="CAD / Open Account">CAD / Open Account</option>
-                        </select>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Quality / Grade */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality / Grade</label>
+                          <div className="relative">
+                            <Award className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="e.g. Grade 1, Hass, Sidama Grade 4"
+                              value={formData.quality}
+                              onChange={(e) => setFormData({ ...formData, quality: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Destination Port */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Destination Port</label>
+                          <div className="relative">
+                            <Anchor className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="e.g. Djibouti Port"
+                              value={formData.destination}
+                              onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Supplier Email */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier Email</label>
+                          <div className="relative">
+                            <Mail className="w-4 h-4 text-[#059669] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              type="email"
+                              placeholder="e.g. info@supplier.com"
+                              value={formData.email}
+                              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Payment Term */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Payment Term</label>
+                          <div className="relative">
+                            <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <select
+                              value={formData.paymentTerm}
+                              onChange={(e) => setFormData({ ...formData, paymentTerm: e.target.value })}
+                              className="w-full pl-9 bg-[#f8fafc] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 text-xs font-medium rounded-xl h-11 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                            >
+                              <option value="Negotiable">Negotiable</option>
+                              <option value="LC / Escrow">LC / Escrow</option>
+                              <option value="TT / Advance">TT / Advance</option>
+                              <option value="CAD / Open Account">CAD / Open Account</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Right Column: Appwrite Media Upload & Description (Matching Image 2) */}

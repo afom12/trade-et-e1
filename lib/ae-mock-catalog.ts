@@ -698,6 +698,30 @@ export function getPaginatedMockProducts(
   };
 }
 
+/** Category tree derived from the mock catalog, used when the live AE category API is unavailable. */
+export function getMockCategories() {
+  const byFirstLevel = new Map<string, Set<string>>();
+
+  for (const p of MOCK_PRODUCTS) {
+    if (!byFirstLevel.has(p.first_level_category_name)) {
+      byFirstLevel.set(p.first_level_category_name, new Set());
+    }
+    byFirstLevel.get(p.first_level_category_name)!.add(p.second_level_category_name);
+  }
+
+  let nextId = 1;
+  return Array.from(byFirstLevel.entries()).map(([name, children]) => ({
+    category_id: nextId++,
+    category_name: name,
+    children_category: {
+      category: Array.from(children).map((childName) => ({
+        category_id: nextId++,
+        category_name: childName,
+      })),
+    },
+  }));
+}
+
 /** Per-product extra details generator for product detail pages */
 export function buildMockProductDetail(productId: number) {
   const base = MOCK_PRODUCTS.find((p) => p.product_id === productId) || MOCK_PRODUCTS[0];

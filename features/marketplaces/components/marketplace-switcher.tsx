@@ -32,7 +32,7 @@ const scopes: {
     label: "Local B2B Wholesale",
     icon: Building2,
     color: "text-teal-600 bg-teal-500/10",
-    href: "/marketplace/b2b?scope=local",
+    href: "/marketplace/local/wholesale",
   },
   {
     key: "b2b",
@@ -68,7 +68,7 @@ const scopes: {
 /** Determine the marketplace scope implied by the current route, if any. */
 function scopeFromPathname(pathname: string | null): MarketplaceScope | null {
   if (!pathname) return null;
-  if (typeof window !== "undefined" && window.location.search.includes("scope=local")) return "local_b2b";
+  if (pathname.startsWith("/marketplace/local/wholesale")) return "local_b2b";
   if (pathname.startsWith("/marketplace/local")) return "local";
   if (pathname.startsWith("/marketplace/b2b") || pathname.startsWith("/b2b")) return "b2b";
   if (pathname.startsWith("/marketplace/africa")) return "africa";

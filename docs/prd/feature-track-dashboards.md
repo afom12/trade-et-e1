@@ -6,6 +6,7 @@ The `(userDashboard)` route group provides two independent dashboard experiences
 
 - `/mydashboard/local` for Local Marketplace sellers
 - `/mydashboard/international-b2b` for International B2B sellers
+- `/mydashboard/buyer` for Individual Buyers (with two-row navbar header matching ecosystem design with brand logo, search bar, language/hotline controls, user profile, category selector button, and green-icon ecosystem links)
 
 The Global (China) dashboard route has been removed from this module.
 
@@ -20,6 +21,13 @@ The Global (China) dashboard route has been removed from this module.
   - Distribution map panel
   - Top products table
 - Sidebar brand titles (`LocalDash`, `B2BDash`) link back to `/`.
+- **International B2B dashboard overview** features:
+  - Welcome hero banner with company avatar, verification badge, ambient gradient blobs
+  - Animated stat cards (Active Listings, New Leads with pulse indicator, My Requests, Package/Subscription)
+  - Quick actions grid with "Post New Product" as primary CTA, links to Manage Listings, Leads Inbox, Packages, Company Profile
+  - Recent inquiries feed showing latest 5 leads with status badges and timestamps
+  - Subscription status card showing current tier, requests remaining, and upgrade CTA
+  - "Post Product" link added to sidebar navigation under "Trade (B2B)" section
 - Sidebar bottom includes a profile menu with:
   - user name/email display
   - change password action

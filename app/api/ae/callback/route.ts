@@ -1,36 +1,33 @@
-import prisma from '@/lib/prisma';
+import { headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
+import { exchangeAeCodeForToken, saveAeToken } from '@/lib/ae-token-exchange';
 
 export const GET = async (req: NextRequest) => {
-  const query = req.nextUrl.searchParams;
-  const code = query.get('code');
+  const origin = req.nextUrl.origin;
+  const code = req.nextUrl.searchParams.get('code');
 
-  const response = await fetch(
-    `${process.env.NEXT_BASE_URL}/api/ae/get-access-token?code=${code}`,
-    {
-      headers: {
-        'x-api-key': process.env.API_KEY!,
-      },
-      cache: 'no-cache',
-    }
-  );
-
-  const data = await response.json();
-
-  if (data.access_token) {
-    await prisma.aeAccessToken.create({
-      data: {
-        userId: data.user_id,
-        refreshTokenValidTime: data.refresh_token_valid_time,
-        accessToken: data.access_token,
-        refreshToken: data.refresh_token,
-        havanaId: data.havana_id,
-        refreshExpiresIn: String(data.refresh_expires_in),
-        expiresIn: String(data.expires_in),
-        expireTime: String(data.expire_time),
-        code: code!,
-      },
-    });
+  if (!code) {
+    return NextResponse.redirect(new URL('/dashboard?ae_error=missing_code', origin));
   }
-  return NextResponse.redirect(new URL(process.env.NEXT_BASE_URL!));
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id || session.user.role !== 'admin') {
+    return NextResponse.redirect(new URL('/dashboard?ae_error=unauthorized', origin));
+  }
+
+  try {
+    const data = await exchangeAeCodeForToken(code);
+
+    if (!data.access_token) {
+      console.error('AliExpress token exchange failed:', data.error_response ?? data);
+      return NextResponse.redirect(new URL('/dashboard?ae_error=exchange_failed', origin));
+    }
+
+    await saveAeToken(session.user.id, data, code);
+    return NextResponse.redirect(new URL('/dashboard?ae_connected=1', origin));
+  } catch (err) {
+    console.error('AliExpress callback error:', err);
+    return NextResponse.redirect(new URL('/dashboard?ae_error=exception', origin));
+  }
 };

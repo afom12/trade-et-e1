@@ -12,6 +12,8 @@ const OFFICIAL_PACKAGES = [
     currency: "ETB",
     durationDays: 365,
     maxRequests: 12,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "SELLER" as const,
     isPopular: false,
     isActive: true,
     features: {
@@ -51,6 +53,8 @@ const OFFICIAL_PACKAGES = [
     currency: "ETB",
     durationDays: 365,
     maxRequests: 35,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "SELLER" as const,
     isPopular: false,
     isActive: true,
     features: {
@@ -93,6 +97,8 @@ const OFFICIAL_PACKAGES = [
     currency: "ETB",
     durationDays: 365,
     maxRequests: 45,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "SELLER" as const,
     isPopular: true,
     isActive: true,
     features: {
@@ -140,6 +146,8 @@ const OFFICIAL_PACKAGES = [
     currency: "ETB",
     durationDays: 365,
     maxRequests: 65,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "SELLER" as const,
     isPopular: true,
     isActive: true,
     features: {
@@ -195,6 +203,8 @@ const OFFICIAL_PACKAGES = [
     currency: "ETB",
     durationDays: 365,
     maxRequests: 100,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "SELLER" as const,
     isPopular: false,
     isActive: true,
     features: {
@@ -242,40 +252,275 @@ const OFFICIAL_PACKAGES = [
   },
 ];
 
-export async function GET() {
+const LOCAL_B2B_PACKAGES = [
+  {
+    slug: "local-b2b-package-1",
+    name: "Local Wholesale Starter",
+    description: "Get discovered by domestic Ethiopian bulk buyers.",
+    price: 4500,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 15,
+    track: "LOCAL_B2B" as const,
+    audience: "SELLER" as const,
+    isPopular: false,
+    isActive: true,
+    features: {
+      summary: [
+        "15 Verified Local Buyer Leads (1-2 per month)",
+        "Directory Listing on Local B2B Marketplace",
+        "Priority Search Placement",
+      ],
+      whatsIncluded: [
+        "15 Verified Domestic Buyer Leads",
+        "1-Year Local Directory Listing",
+        "Priority Search Placement Within District",
+      ],
+      whoItsFor: [
+        "Local Wholesalers & Distributors",
+        "District Cooperatives",
+        "Bulk Grain & Produce Traders",
+      ],
+      requirements: [
+        "Registered and licensed business",
+        "Provide product images and business contacts",
+      ],
+    },
+  },
+  {
+    slug: "local-b2b-package-2",
+    name: "Local Wholesale Growth",
+    description: "For domestic distributors scaling across regions.",
+    price: 9000,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 35,
+    track: "LOCAL_B2B" as const,
+    audience: "SELLER" as const,
+    isPopular: true,
+    isActive: true,
+    features: {
+      summary: [
+        "35 Verified Local Buyer Leads",
+        "Featured Placement Across Regions",
+        "Bulk Order Direct Contact Access",
+      ],
+      whatsIncluded: [
+        "35 Verified Domestic Buyer Leads",
+        "Featured Placement Across All Regions",
+        "Direct Contact Access for Bulk Orders",
+        "1-Year Premium Directory Listing",
+      ],
+      whoItsFor: [
+        "Regional Distributors",
+        "Growing Domestic Manufacturers",
+        "Multi-District Wholesalers",
+      ],
+      requirements: [
+        "Registered & licensed business",
+        "High-quality product images and descriptions",
+      ],
+    },
+  },
+  {
+    slug: "local-b2b-package-3",
+    name: "Local Wholesale Pro",
+    description: "For established domestic wholesale operations.",
+    price: 16000,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 60,
+    track: "LOCAL_B2B" as const,
+    audience: "SELLER" as const,
+    isPopular: false,
+    isActive: true,
+    features: {
+      summary: [
+        "60 Verified Local Buyer Leads",
+        "Top Featured Placement Nationwide",
+        "Dedicated Sourcing Desk Support",
+      ],
+      whatsIncluded: [
+        "60 Verified Domestic Buyer Leads",
+        "Top Featured Placement Nationwide",
+        "Dedicated Sourcing Desk Support",
+        "1-Year Premium Directory Listing",
+      ],
+      whoItsFor: [
+        "Established Wholesale Traders",
+        "Large Cooperatives & Unions",
+        "Bulk Factory Goods Suppliers",
+      ],
+      requirements: [
+        "Registered & licensed business",
+        "Designate a staff contact person",
+      ],
+    },
+  },
+];
+
+const BUYER_INTERNATIONAL_PACKAGES = [
+  {
+    slug: "buyer-intl-package-1",
+    name: "Sourcing Starter",
+    description: "See contact details for 5 verified international suppliers.",
+    price: 2500,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 5,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "BUYER" as const,
+    isPopular: false,
+    isActive: true,
+    features: {
+      summary: ["Full contact details for 5 suppliers", "Direct RFQ to unlocked suppliers", "1-year access window"],
+      whatsIncluded: [
+        "Unlock full profile & contact details for 5 international suppliers of your choice",
+        "Submit unlimited RFQs to unlocked suppliers",
+      ],
+      whoItsFor: ["First-time importers", "Small businesses testing international sourcing"],
+      requirements: ["Advance payment confirmed with our sales desk"],
+    },
+  },
+  {
+    slug: "buyer-intl-package-2",
+    name: "Sourcing Growth",
+    description: "See contact details for 15 verified international suppliers.",
+    price: 6000,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 15,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "BUYER" as const,
+    isPopular: true,
+    isActive: true,
+    features: {
+      summary: ["Full contact details for 15 suppliers", "Priority sourcing desk support", "1-year access window"],
+      whatsIncluded: [
+        "Unlock full profile & contact details for 15 international suppliers",
+        "Priority matchmaking support from our sourcing desk",
+      ],
+      whoItsFor: ["Regular importers", "Procurement teams comparing multiple suppliers"],
+      requirements: ["Advance payment confirmed with our sales desk"],
+    },
+  },
+  {
+    slug: "buyer-intl-package-3",
+    name: "Sourcing Unlimited",
+    description: "Unlock as many verified international suppliers as you need.",
+    price: 15000,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 999,
+    track: "INTERNATIONAL_B2B" as const,
+    audience: "BUYER" as const,
+    isPopular: false,
+    isActive: true,
+    features: {
+      summary: ["Unlimited supplier unlocks", "Dedicated account manager", "1-year access window"],
+      whatsIncluded: ["Unlock unlimited international suppliers over your subscription year", "Dedicated account manager"],
+      whoItsFor: ["High-volume buyers", "Procurement agencies"],
+      requirements: ["Advance payment confirmed with our sales desk"],
+    },
+  },
+];
+
+const BUYER_LOCAL_PACKAGES = [
+  {
+    slug: "buyer-local-package-1",
+    name: "Local Sourcing Starter",
+    description: "See contact details for 5 verified domestic suppliers.",
+    price: 1200,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 5,
+    track: "LOCAL_B2B" as const,
+    audience: "BUYER" as const,
+    isPopular: false,
+    isActive: true,
+    features: {
+      summary: ["Full contact details for 5 local suppliers", "Direct inquiries to unlocked suppliers", "1-year access window"],
+      whatsIncluded: ["Unlock full profile & contact details for 5 domestic wholesale suppliers"],
+      whoItsFor: ["Local retailers", "Small businesses sourcing domestically"],
+      requirements: ["Advance payment confirmed with our sales desk"],
+    },
+  },
+  {
+    slug: "buyer-local-package-2",
+    name: "Local Sourcing Growth",
+    description: "See contact details for 15 verified domestic suppliers.",
+    price: 3000,
+    currency: "ETB",
+    durationDays: 365,
+    maxRequests: 15,
+    track: "LOCAL_B2B" as const,
+    audience: "BUYER" as const,
+    isPopular: true,
+    isActive: true,
+    features: {
+      summary: ["Full contact details for 15 local suppliers", "Priority sourcing desk support", "1-year access window"],
+      whatsIncluded: ["Unlock full profile & contact details for 15 domestic wholesale suppliers", "Priority matchmaking support"],
+      whoItsFor: ["Growing retailers", "Regional distributors"],
+      requirements: ["Advance payment confirmed with our sales desk"],
+    },
+  },
+];
+
+async function seedPackages() {
+  for (const pkg of [...OFFICIAL_PACKAGES, ...LOCAL_B2B_PACKAGES, ...BUYER_INTERNATIONAL_PACKAGES, ...BUYER_LOCAL_PACKAGES]) {
+    await prisma.servicePackage.upsert({
+      where: { slug: pkg.slug },
+      update: {
+        name: pkg.name,
+        description: pkg.description,
+        price: pkg.price,
+        currency: pkg.currency,
+        durationDays: pkg.durationDays,
+        maxRequests: pkg.maxRequests,
+        features: pkg.features,
+        track: pkg.track,
+        audience: pkg.audience,
+        isPopular: pkg.isPopular,
+        isActive: pkg.isActive,
+      },
+      create: {
+        slug: pkg.slug,
+        name: pkg.name,
+        description: pkg.description,
+        price: pkg.price,
+        currency: pkg.currency,
+        durationDays: pkg.durationDays,
+        maxRequests: pkg.maxRequests,
+        features: pkg.features,
+        track: pkg.track,
+        audience: pkg.audience,
+        isPopular: pkg.isPopular,
+        isActive: pkg.isActive,
+      },
+    });
+  }
+}
+
+export async function GET(request: Request) {
   try {
-    // Seed/upsert official packages
-    for (const pkg of OFFICIAL_PACKAGES) {
-      await prisma.servicePackage.upsert({
-        where: { slug: pkg.slug },
-        update: {
-          name: pkg.name,
-          description: pkg.description,
-          price: pkg.price,
-          currency: pkg.currency,
-          durationDays: pkg.durationDays,
-          maxRequests: pkg.maxRequests,
-          features: pkg.features,
-          isPopular: pkg.isPopular,
-          isActive: pkg.isActive,
-        },
-        create: {
-          slug: pkg.slug,
-          name: pkg.name,
-          description: pkg.description,
-          price: pkg.price,
-          currency: pkg.currency,
-          durationDays: pkg.durationDays,
-          maxRequests: pkg.maxRequests,
-          features: pkg.features,
-          isPopular: pkg.isPopular,
-          isActive: pkg.isActive,
-        },
-      });
-    }
+    // NOTE: no longer auto-reseeding here. Packages are now managed live from
+    // the admin dashboard (/dashboard/service-packages); re-running the seed
+    // on every request would silently overwrite an admin's price/detail
+    // edits back to these hardcoded defaults. seedPackages() above is kept
+    // only as the one-time source of the original catalog.
+
+    const { searchParams } = new URL(request.url);
+    const track = searchParams.get("track");
+    const validTrack = track === "INTERNATIONAL_B2B" || track === "LOCAL_B2B" ? track : undefined;
+    const audienceParam = searchParams.get("audience");
+    const validAudience = audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
 
     const packages = await prisma.servicePackage.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        ...(validTrack ? { track: validTrack } : {}),
+        audience: validAudience ?? "SELLER",
+      },
       orderBy: { price: "asc" },
     });
 
@@ -291,6 +536,10 @@ export async function GET() {
           userId: session.user.id,
           status: "ACTIVE",
           endDate: { gte: new Date() },
+          package: {
+            audience: validAudience ?? "SELLER",
+            ...(validTrack ? { track: validTrack } : {}),
+          },
         },
         include: {
           package: true,
@@ -308,69 +557,12 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
-  try {
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "Authentication required to subscribe to a package." },
-        { status: 401 }
-      );
-    }
-
-    const body = await request.json().catch(() => null);
-    const { packageId, packageSlug } = body || {};
-
-    const targetPackage = await prisma.servicePackage.findFirst({
-      where: {
-        OR: [
-          ...(packageId ? [{ id: packageId }] : []),
-          ...(packageSlug ? [{ slug: packageSlug }] : []),
-        ],
-        isActive: true,
-      },
-    });
-
-    if (!targetPackage) {
-      return NextResponse.json({ error: "Selected package not found." }, { status: 404 });
-    }
-
-    const now = new Date();
-    const endDate = new Date(now.getTime() + targetPackage.durationDays * 24 * 60 * 60 * 1000);
-
-    const subscription = await prisma.$transaction(async (tx) => {
-      // Deactivate older active subscriptions
-      await tx.userSubscription.updateMany({
-        where: { userId: session.user.id, status: "ACTIVE" },
-        data: { status: "EXPIRED" },
-      });
-
-      return tx.userSubscription.create({
-        data: {
-          userId: session.user.id,
-          packageId: targetPackage.id,
-          status: "ACTIVE",
-          startDate: now,
-          endDate: endDate,
-          requestsRemaining: targetPackage.maxRequests,
-        },
-        include: {
-          package: true,
-        },
-      });
-    });
-
-    return NextResponse.json({
-      success: true,
-      message: `Successfully subscribed to ${targetPackage.name}!`,
-      subscription,
-    });
-  } catch (error: unknown) {
-    console.error("Package subscription error:", error);
-    return NextResponse.json({ error: "Failed to process package subscription." }, { status: 500 });
-  }
+// Direct self-service subscription activation has been retired: packages are
+// activated only via the sales-assisted approval flow (see
+// app/api/company/packages/request/route.ts + app/api/admin/subscriptions/route.ts).
+export async function POST() {
+  return NextResponse.json(
+    { error: "Direct package subscription is disabled. Request a package from your company dashboard instead." },
+    { status: 410 }
+  );
 }

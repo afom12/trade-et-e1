@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
 import { execSync } from "child_process";
+import { z } from "zod";
+import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/require-admin";
+import {
+  getPageInfo,
+  getPublicProductCacheHeaders,
+  parseProductPageQuery,
+} from "@/lib/validation/product-query";
+
+const syncQuerySchema = z.object({
+  category: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(200).optional(),
+});
 
 const categories = {
   Agriculture: [
@@ -81,9 +92,19 @@ function parseListings(html: string, categoryKey: string) {
 
 export async function POST(request: Request) {
   try {
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
+
     const { searchParams } = new URL(request.url);
-    const requestedCategory = searchParams.get("category");
-    const requestedQuery = searchParams.get("q")?.toLowerCase();
+    const parsedQuery = syncQuerySchema.safeParse({
+      category: searchParams.get("category") || undefined,
+      q: searchParams.get("q") || undefined,
+    });
+    if (!parsedQuery.success) {
+      return NextResponse.json({ success: false, error: "Invalid sync query" }, { status: 400 });
+    }
+    const requestedCategory = parsedQuery.data.category;
+    const requestedQuery = parsedQuery.data.q?.toLowerCase();
 
     // Map targets
     let targetTasks: Array<{ category: string; url: string }> = [];
@@ -106,20 +127,25 @@ export async function POST(request: Request) {
       });
     }
 
-    const jsonPath = path.join(process.cwd(), "files", "africa-marketplace-products.json");
-    
-    let existingListings = [];
-    if (fs.existsSync(jsonPath)) {
-      try {
-        existingListings = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
-      } catch (e) {
-        existingListings = [];
-      }
-    }
-    
-    const processedTitles = new Set(existingListings.map((item: any) => item.title));
+    const existingListings = await prisma.africaProduct.findMany({
+      select: { title: true, legacyId: true },
+    });
+    const processedTitles = new Set(existingListings.map((item) => item.title));
     let idCounter = existingListings.length + 1;
-    let newItemsCount = 0;
+    const newListings: Array<{
+      legacyId: string;
+      title: string;
+      price: string;
+      category: string;
+      country: string;
+      countryCode: string;
+      flag: string;
+      image: string;
+      seller: string;
+      productUrl: string;
+      moq: string;
+      description: string;
+    }> = [];
     
     for (const task of targetTasks) {
       try {
@@ -129,13 +155,11 @@ export async function POST(request: Request) {
         parsed.forEach((item) => {
           if (!processedTitles.has(item.title)) {
             processedTitles.add(item.title);
-            newItemsCount++;
-            
             // Distribute listings evenly across target African countries
             const countryObj = countriesList[idCounter % countriesList.length];
             
-            existingListings.push({
-              id: `anka-real-${idCounter++}`,
+            newListings.push({
+              legacyId: `anka-real-${idCounter++}`,
               title: item.title,
               price: item.price,
               category: item.category,
@@ -157,32 +181,87 @@ export async function POST(request: Request) {
       }
     }
     
-    // Ensure files directory exists
-    const dirPath = path.dirname(jsonPath);
-    if (!fs.existsSync(dirPath)) {
-      fs.mkdirSync(dirPath, { recursive: true });
-    }
-    
-    fs.writeFileSync(jsonPath, JSON.stringify(existingListings, null, 2), "utf-8");
+    const result = await prisma.africaProduct.createMany({
+      data: newListings,
+      skipDuplicates: true,
+    });
     
     return NextResponse.json({
       success: true,
-      newItemsScraped: newItemsCount,
-      totalItems: existingListings.length
+      newItemsScraped: result.count,
+      totalItems: existingListings.length + result.count,
+      source: "DATABASE",
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const jsonPath = path.join(process.cwd(), "files", "africa-marketplace-products.json");
-    if (!fs.existsSync(jsonPath)) {
-      return NextResponse.json({ success: true, listings: [] });
+    const parsedPage = parseProductPageQuery(new URL(request.url).searchParams);
+    if (!parsedPage.success) {
+      return NextResponse.json(
+        { success: false, error: "Invalid product query", details: parsedPage.error.flatten() },
+        { status: 400 },
+      );
     }
-    const listings = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
-    return NextResponse.json({ success: true, listings });
+    const { id, cursor, limit, search, category, country } = parsedPage.data;
+    const products = await prisma.africaProduct.findMany({
+      where: {
+        status: "APPROVED",
+        ...(id ? { id } : {}),
+        ...(category && category !== "All"
+          ? { category: { contains: category, mode: "insensitive" } }
+          : {}),
+        ...(country ? { country: { contains: country, mode: "insensitive" } } : {}),
+        ...(search
+          ? {
+              OR: [
+                { title: { contains: search, mode: "insensitive" } },
+                { seller: { contains: search, mode: "insensitive" } },
+                { description: { contains: search, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      cursor: cursor && !id ? { id: cursor } : undefined,
+      skip: cursor && !id ? 1 : 0,
+      take: id ? 1 : limit + 1,
+      select: {
+        id: true,
+        legacyId: true,
+        title: true,
+        price: true,
+        category: true,
+        country: true,
+        countryCode: true,
+        flag: true,
+        image: true,
+        seller: true,
+        productUrl: true,
+        moq: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    const { page, pagination } = getPageInfo(products, id ? 1 : limit);
+    const listings = page.map(({ legacyId, ...item }) => ({
+      ...item,
+      id: item.id,
+      sourceId: legacyId,
+    }));
+    return NextResponse.json(
+      {
+        success: true,
+        listings,
+        pagination: id ? { limit: 1, hasMore: false, nextCursor: null } : pagination,
+        source: "DATABASE",
+      },
+      { headers: getPublicProductCacheHeaders(parsedPage.data) },
+    );
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

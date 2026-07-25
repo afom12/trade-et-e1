@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState, useMemo, useEffect } from "react";
+import React, { Suspense, useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,8 +21,20 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
+
+const ProductCardSkeleton = () => (
+  <div className="rounded-2xl bg-white border border-slate-200/80 overflow-hidden h-full">
+    <Skeleton className="aspect-square w-full rounded-none" />
+    <div className="p-3 space-y-2">
+      <Skeleton className="h-3.5 w-4/5" />
+      <Skeleton className="h-3.5 w-2/5" />
+      <Skeleton className="h-4 w-1/2" />
+    </div>
+  </div>
+);
 
 interface RawProduct {
   id: string;
@@ -148,7 +160,9 @@ function AfricaProductsContent() {
 
   // Scraper dynamic items
   const [listingsList, setListingsList] = useState<DisplayProduct[]>([]);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(true);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
 
   const mapRawListings = (rawListings: RawProduct[]): DisplayProduct[] => {
     return rawListings.map((item) => {
@@ -178,48 +192,38 @@ function AfricaProductsContent() {
     });
   };
 
-  // Mount loading effect
-  useEffect(() => {
-    fetch("/api/marketplace/africa/sync")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.listings) {
-          setListingsList(mapRawListings(data.listings));
-        }
-      })
-      .catch((err) => console.error("Error loading Africa listings:", err));
-  }, []);
-
-  // Background Scraper sync trigger
-  useEffect(() => {
-    let url = `/api/marketplace/africa/sync`;
-    const params: string[] = [];
-    if (searchQuery) params.push(`q=${encodeURIComponent(searchQuery)}`);
-    if (selectedCategory && selectedCategory !== "All") params.push(`category=${encodeURIComponent(selectedCategory)}`);
-
-    if (params.length > 0) {
-      url += `?${params.join("&")}`;
-      setIsSyncing(true);
-      fetch(url, { method: "POST" })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.newItemsScraped > 0) {
-            fetch("/api/marketplace/africa/sync")
-              .then((r) => r.json())
-              .then((d) => {
-                if (d.success && d.listings) {
-                  setListingsList(mapRawListings(d.listings));
-                }
-              });
-          }
-        })
-        .catch((err) => console.error("Error in background sync:", err))
-        .finally(() => setIsSyncing(false));
+  const loadDatabasePage = useCallback(async (cursor?: string, append = false) => {
+    setIsSyncing(true);
+    try {
+      const url = new URL("/api/marketplace/africa/sync", window.location.origin);
+      url.searchParams.set("limit", "30");
+      if (cursor) url.searchParams.set("cursor", cursor);
+      if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
+      if (selectedCategory && selectedCategory !== "All") {
+        url.searchParams.set("category", selectedCategory);
+      }
+      const response = await fetch(url.toString());
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Unable to load products");
+      const mapped = mapRawListings(data.listings);
+      setListingsList((current) => append ? [...current, ...mapped] : mapped);
+      setNextCursor(data.pagination?.nextCursor ?? null);
+      setHasMore(Boolean(data.pagination?.hasMore));
+      if (!append) setCurrentPage(1);
+    } catch (error) {
+      console.error("Error loading Africa database listings:", error);
+    } finally {
+      setIsSyncing(false);
     }
   }, [searchQuery, selectedCategory]);
 
+  useEffect(() => {
+    const timeout = setTimeout(() => void loadDatabasePage(), 300);
+    return () => clearTimeout(timeout);
+  }, [loadDatabasePage]);
+
   const masterProducts = useMemo(() => {
-    return [...listingsList, ...staticB2BProducts];
+    return listingsList;
   }, [listingsList]);
 
   // Filters & sorting logic
@@ -341,11 +345,7 @@ function AfricaProductsContent() {
       const res = await fetch(url, { method: "POST" });
       const data = await res.json();
       if (data.success) {
-        const r = await fetch("/api/marketplace/africa/sync");
-        const d = await r.json();
-        if (d.success && d.listings) {
-          setListingsList(mapRawListings(d.listings));
-        }
+        await loadDatabasePage();
       }
     } catch (e) {
       console.error(e);
@@ -529,7 +529,13 @@ function AfricaProductsContent() {
             </div>
 
             {/* Empty State */}
-            {filteredProducts.length === 0 ? (
+            {isSyncing && filteredProducts.length === 0 ? (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <ProductCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center shadow-3xs">
                 <div className="w-12 h-12 rounded-full bg-slate-50 flex items-center justify-center mx-auto text-slate-400 mb-3 border border-slate-100">
                   <ShieldAlert className="w-6 h-6" />
@@ -729,6 +735,19 @@ function AfricaProductsContent() {
                   className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50 transition"
                 >
                   Next
+                </button>
+              </div>
+            )}
+
+            {hasMore && nextCursor && (
+              <div className="flex justify-center pt-6">
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() => void loadDatabasePage(nextCursor, true)}
+                  className="rounded-xl bg-[#15803d] px-6 py-3 text-sm font-black text-white transition hover:bg-[#166534] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {isSyncing ? "Loading products…" : "Load 30 more products"}
                 </button>
               </div>
             )}

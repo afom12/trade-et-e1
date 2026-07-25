@@ -10,6 +10,9 @@
     "lint": "eslint",
     "test": "bun db:test:push && npx playwright test",
     "db:test:push": "NODE_ENV=test npx prisma db push",
+    "db:seed:b2b": "tsx prisma/seed-b2b-products.ts",
+    "db:seed:local": "tsx prisma/seed-local-products.ts",
+    "db:seed:africa": "tsx prisma/seed-africa-products.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

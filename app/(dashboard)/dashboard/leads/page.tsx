@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { Phone, Package, Calendar, User, Search, RefreshCw, Loader2, CheckCircle2, Clock, AlertCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Phone, Package, Calendar, Search, RefreshCw, Loader2, CheckCircle2, Clock, AlertCircle, Pin, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { toast } from "@/hooks/use-toast";
+import { LeadRowActions } from "./_components/lead-row-actions";
 
 interface LeadItem {
   id: string;
@@ -20,6 +22,7 @@ interface LeadItem {
   status: "NEW" | "CONTACTED" | "IN_PROGRESS" | "CONVERTED" | "CLOSED";
   source: string;
   notes?: string | null;
+  pinned: boolean;
   createdAt: string;
   user?: {
     name: string;
@@ -35,31 +38,107 @@ const STATUS_COLORS: Record<string, string> = {
   CLOSED: "bg-zinc-500/10 text-zinc-600 border-zinc-500/30 dark:text-zinc-400",
 };
 
+const STATUS_LABELS: Record<string, string> = {
+  NEW: "New",
+  CONTACTED: "Contacted",
+  IN_PROGRESS: "In Progress",
+  CONVERTED: "Completed",
+  CLOSED: "Closed",
+};
+
+const POLL_INTERVAL_MS = 5000;
+
 export default function AdminLeadsPage() {
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [newLeadIds, setNewLeadIds] = useState<Set<string>>(new Set());
 
-  const fetchLeads = useCallback(async () => {
-    try {
-      setLoading(true);
-      const url = `/api/admin/leads${statusFilter !== "ALL" ? `?status=${statusFilter}` : ""}`;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (res.ok) {
-        setLeads(data.leads || []);
+  const knownLeadIds = useRef<Set<string> | null>(null);
+
+  const fetchLeads = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}) => {
+      try {
+        if (!silent) setLoading(true);
+        const url = `/api/admin/leads${statusFilter !== "ALL" ? `?status=${statusFilter}` : ""}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (res.ok) {
+          const fetched: LeadItem[] = data.leads || [];
+
+          if (knownLeadIds.current) {
+            const freshlyArrived = fetched.filter((lead) => !knownLeadIds.current!.has(lead.id));
+            if (freshlyArrived.length > 0) {
+              freshlyArrived.forEach((lead) => {
+                toast({
+                  title: "New lead request",
+                  description: `${lead.name} — ${lead.itemRequested}`,
+                });
+              });
+              setNewLeadIds((prev) => {
+                const next = new Set(prev);
+                freshlyArrived.forEach((lead) => next.add(lead.id));
+                return next;
+              });
+              setTimeout(() => {
+                setNewLeadIds((prev) => {
+                  const next = new Set(prev);
+                  freshlyArrived.forEach((lead) => next.delete(lead.id));
+                  return next;
+                });
+              }, 6000);
+            }
+          }
+          knownLeadIds.current = new Set(fetched.map((lead) => lead.id));
+
+          setLeads(fetched);
+        }
+      } catch (err) {
+        console.error("Failed to load leads:", err);
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch (err) {
-      console.error("Failed to load leads:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+    },
+    [statusFilter]
+  );
 
   useEffect(() => {
+    knownLeadIds.current = null;
     fetchLeads();
+  }, [fetchLeads]);
+
+  useEffect(() => {
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const startPolling = () => {
+      if (intervalId) return;
+      intervalId = setInterval(() => fetchLeads({ silent: true }), POLL_INTERVAL_MS);
+    };
+    const stopPolling = () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopPolling();
+      } else {
+        fetchLeads({ silent: true });
+        startPolling();
+      }
+    };
+
+    if (!document.hidden) startPolling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [fetchLeads]);
 
   const handleUpdateStatus = async (id: string, newStatus: string) => {
@@ -83,12 +162,25 @@ export default function AdminLeadsPage() {
     }
   };
 
-  const filteredLeads = leads.filter(
-    (l) =>
-      l.name.toLowerCase().includes(search.toLowerCase()) ||
-      l.phone.includes(search) ||
-      l.itemRequested.toLowerCase().includes(search.toLowerCase())
-  );
+  const handlePinnedChange = (id: string, pinned: boolean) => {
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, pinned } : l)));
+  };
+
+  const handleDeleted = (id: string) => {
+    setLeads((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  const filteredLeads = leads
+    .filter(
+      (l) =>
+        l.name.toLowerCase().includes(search.toLowerCase()) ||
+        l.phone.includes(search) ||
+        l.itemRequested.toLowerCase().includes(search.toLowerCase())
+    )
+    .sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   return (
     <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
@@ -103,7 +195,7 @@ export default function AdminLeadsPage() {
           </p>
         </div>
 
-        <Button onClick={fetchLeads} variant="outline" size="sm" className="gap-1.5 shrink-0">
+        <Button onClick={() => fetchLeads()} variant="outline" size="sm" className="gap-1.5 shrink-0">
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh Leads
         </Button>
       </div>
@@ -124,7 +216,7 @@ export default function AdminLeadsPage() {
         </Card>
         <Card className="p-4 bg-card">
           <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Converted
+            <CheckCircle2 className="w-3.5 h-3.5" /> Completed
           </div>
           <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {leads.filter((l) => l.status === "CONVERTED").length}
@@ -160,7 +252,7 @@ export default function AdminLeadsPage() {
                 onClick={() => setStatusFilter(st)}
                 className="text-xs shrink-0"
               >
-                {st}
+                {st === "ALL" ? "ALL" : STATUS_LABELS[st].toUpperCase()}
               </Button>
             ))}
           </div>
@@ -195,19 +287,33 @@ export default function AdminLeadsPage() {
                   <TableHead>Desired Quantity</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Submitted</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredLeads.map((lead) => (
-                  <TableRow key={lead.id} className="hover:bg-muted/50">
+                  <TableRow
+                    key={lead.id}
+                    className={`hover:bg-muted/50 transition-colors ${
+                      newLeadIds.has(lead.id) ? "bg-primary/10 animate-pulse" : ""
+                    }`}
+                  >
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                           {lead.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="text-sm font-semibold">{lead.name}</div>
+                          <div className="text-sm font-semibold flex items-center gap-1.5">
+                            {lead.pinned && <Pin className="w-3.5 h-3.5 text-primary shrink-0" />}
+                            {lead.name}
+                          </div>
                           {lead.email && <div className="text-xs text-muted-foreground">{lead.email}</div>}
+                          {lead.user && (
+                            <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                              <ShieldCheck className="w-2.5 h-2.5" /> Registered: {lead.user.name}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </TableCell>
@@ -242,11 +348,11 @@ export default function AdminLeadsPage() {
                             STATUS_COLORS[lead.status] || ""
                           }`}
                         >
-                          <option value="NEW">NEW</option>
-                          <option value="CONTACTED">CONTACTED</option>
-                          <option value="IN_PROGRESS">IN_PROGRESS</option>
-                          <option value="CONVERTED">CONVERTED</option>
-                          <option value="CLOSED">CLOSED</option>
+                          <option value="NEW">{STATUS_LABELS.NEW}</option>
+                          <option value="CONTACTED">{STATUS_LABELS.CONTACTED}</option>
+                          <option value="IN_PROGRESS">{STATUS_LABELS.IN_PROGRESS}</option>
+                          <option value="CONVERTED">{STATUS_LABELS.CONVERTED}</option>
+                          <option value="CLOSED">{STATUS_LABELS.CLOSED}</option>
                         </select>
                         {updatingId === lead.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />}
                       </div>
@@ -262,6 +368,19 @@ export default function AdminLeadsPage() {
                           minute: "2-digit",
                         })}
                       </div>
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <LeadRowActions
+                        leadId={lead.id}
+                        leadName={lead.name}
+                        leadEmail={lead.email}
+                        status={lead.status}
+                        pinned={lead.pinned}
+                        onStatusChange={(id, status) => handleUpdateStatus(id, status)}
+                        onPinnedChange={handlePinnedChange}
+                        onDeleted={handleDeleted}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

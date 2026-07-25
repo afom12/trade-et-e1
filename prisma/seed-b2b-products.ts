@@ -1,8 +1,36 @@
-const { PrismaClient } = require("../app/generated/prisma");
-const fs = require("fs");
-const path = require("path");
+import { PrismaClient } from "../app/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
-const prisma = new PrismaClient();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Manually load .env to ensure DIRECT_URL is present
+const envPath = path.join(__dirname, "..", ".env");
+if (fs.existsSync(envPath)) {
+  const envContent = fs.readFileSync(envPath, "utf-8");
+  envContent.split("\n").forEach((line) => {
+    const trimmed = line.trim();
+    if (trimmed && !trimmed.startsWith("#") && trimmed.includes("=")) {
+      const [key, ...vals] = trimmed.split("=");
+      process.env[key.trim()] = vals.join("=").trim().replace(/^["']|["']$/g, "");
+    }
+  });
+}
+
+const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
+console.log("Seeding using database URL:", connectionString ? connectionString.replace(/:[^:@]+@/, ":****@") : "NONE");
+
+const adapter = new PrismaPg({
+  connectionString: connectionString,
+});
+
+const prisma = new PrismaClient({
+  adapter,
+});
+
 const jsonPath = path.join(__dirname, "..", "files", "b2b-products.json");
 
 async function seed() {
@@ -23,7 +51,7 @@ async function seed() {
       const existing = await prisma.b2bProduct.findFirst({
         where: {
           OR: [
-            { legacyId: Number(item.id) },
+            { legacyId: BigInt(item.id) },
             { productName: item.productName, contact: item.contact },
           ],
         },
@@ -32,7 +60,7 @@ async function seed() {
       if (!existing) {
         await prisma.b2bProduct.create({
           data: {
-            legacyId: Number(item.id),
+            legacyId: BigInt(item.id),
             productName: item.productName.trim(),
             description: item.description || null,
             quality: item.quality || "Standard",

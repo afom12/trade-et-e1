@@ -4,13 +4,18 @@ import { redirect } from "next/navigation";
 import {
   ArrowRight,
   Building2,
+  Check,
   CheckCircle2,
   Clock,
   Globe2,
   Layers,
+  Lock,
   ShieldCheck,
+  Star,
   Store,
+  Users,
   XCircle,
+  Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -152,93 +157,266 @@ export default async function MyDashboardIndexPage() {
 
   /* ── no roles assigned yet ────────────────── */
   if (roles.length === 0 && companies.length === 0) {
-    return (
-      <PageShell>
-        <RoleSelector />
-      </PageShell>
-    );
+    // No PageShell here on purpose: this is a full-screen decision step
+    // (buyer vs. company), not a page with its own nav chrome.
+    return <RoleSelector />;
   }
 
   /* ── buyer role redirection ────────────────── */
   if (roles.includes("BUYER") && companies.length === 0) {
-    redirect("/");
+    redirect("/mydashboard/buyer");
   }
 
   /* ── supplier role / no companies ──────────── */
   if (companies.length === 0) {
     return (
-      <PageShell>
-        <div className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
+      <div className="relative flex min-h-[calc(100vh-60px)] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#f2fbf7] via-[#f8fafc] to-[#e6f7f0] px-4 py-8 dark:from-[#06140e] dark:via-[#09111e] dark:to-[#051712] sm:px-6 lg:px-8">
+        
+        {/* ── Background Vector Art & Pattern Overlays ── */}
+        
+        {/* Top-Right Dot Grid */}
+        <div 
+          className="pointer-events-none absolute right-4 top-4 h-48 w-48 opacity-25 dark:opacity-10 sm:right-12 sm:top-8 sm:h-64 sm:w-64"
+          style={{
+            backgroundImage: `radial-gradient(#94a3b8 1.5px, transparent 1.5px)`,
+            backgroundSize: "16px 16px",
+          }}
+        />
+
+        {/* Top-Left Soft Emerald Gradient Blob */}
+        <div className="pointer-events-none absolute -left-20 -top-20 h-96 w-96 rounded-full bg-gradient-to-br from-[#a7f3d0]/40 to-[#6ee7b7]/20 blur-3xl dark:from-[#064e3b]/30 dark:to-[#047857]/20" />
+
+        {/* Bottom-Right Soft Cyan/Green Gradient Blob */}
+        <div className="pointer-events-none absolute -bottom-20 -right-20 h-96 w-96 rounded-full bg-gradient-to-tl from-[#6ee7b7]/30 to-[#34d399]/20 blur-3xl dark:from-[#064e3b]/30 dark:to-[#022c22]/20" />
+
+        {/* Bottom-Left Organic Leaf Vector Overlay */}
+        <div className="pointer-events-none absolute bottom-0 left-0 h-64 w-64 opacity-20 dark:opacity-10 sm:h-96 sm:w-96">
+          <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
+            <path d="M-50 450 C 50 300, 100 150, -50 50 C 150 100, 300 250, -50 450 Z" fill="url(#leaf-grad-track1)" />
+            <path d="M-100 400 C 10 250, 150 200, 50 50 C 200 150, 250 300, -100 400 Z" fill="url(#leaf-grad-track2)" />
+            <defs>
+              <linearGradient id="leaf-grad-track1" x1="0" y1="0" x2="300" y2="450" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#10b981" stopOpacity="0.8" />
+                <stop offset="1" stopColor="#059669" stopOpacity="0.2" />
+              </linearGradient>
+              <linearGradient id="leaf-grad-track2" x1="0" y1="0" x2="250" y2="400" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#34d399" stopOpacity="0.6" />
+                <stop offset="1" stopColor="#10b981" stopOpacity="0.1" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        {/* ── Main Container ── */}
+        <div className="relative z-10 w-full max-w-5xl">
           
-          {/* Header */}
-          <div className="relative mb-6">
-            <div className="absolute -inset-3 animate-[spin_8s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,#3b82f6,#8b5cf6,#ec4899,#3b82f6)] opacity-10 blur-xl" />
-            <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-md dark:border-white/10 dark:bg-[#101827]">
-              <Store className="h-8 w-8 text-[#16a34a]" />
+          {/* ── Header Section ── */}
+          <div className="mb-6 text-center sm:mb-8">
+            
+            {/* Top Icon */}
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f4ea] text-[#059669] shadow-sm dark:bg-emerald-950/60 dark:text-emerald-400">
+              <Store className="h-7 w-7" />
+            </div>
+
+            {/* Sub-badge */}
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#059669] dark:text-emerald-400">
+              Supplier Onboarding
+            </p>
+
+            {/* Heading */}
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#0c1a30] dark:text-white sm:text-4xl lg:text-5xl">
+              Choose Your Business Track
+            </h1>
+
+            {/* Subtitle */}
+            <p className="mx-auto mt-2 max-w-md text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">
+              Set up your TradeEthiopia seller account. Select one of the tracks below to register your company and list products.
+            </p>
+          </div>
+
+          {/* ── Cards Grid ── */}
+          <div className="grid gap-6 md:grid-cols-2">
+
+            {/* ── TRACK 1: LOCAL ECOMMERCE ── */}
+            <Link
+              href="/onboarding/local-ecommerce"
+              className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] border-2 border-[#d1fae5] bg-white p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-[#10b981] hover:shadow-emerald-500/15 dark:border-emerald-950 dark:bg-[#0a1813] sm:p-8"
+            >
+              {/* Background Watermark Illustration (Store + Cart + Boxes) */}
+              <div className="pointer-events-none absolute -right-6 top-8 h-64 w-64 opacity-25 transition-opacity duration-300 group-hover:opacity-40">
+                <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
+                  <circle cx="120" cy="80" r="60" stroke="#10b981" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
+                  <rect x="75" y="70" width="70" height="50" rx="4" fill="#a7f3d0" opacity="0.6" stroke="#10b981" strokeWidth="1.5" />
+                  <path d="M70 70 L110 40 L150 70 Z" fill="#34d399" opacity="0.8" />
+                  <rect x="95" y="90" width="30" height="30" fill="#059669" opacity="0.7" />
+                  <circle cx="140" cy="110" r="8" fill="#10b981" />
+                </svg>
+              </div>
+
+              <div>
+                {/* Main Icon */}
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e6f4ea] text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
+                  <Store className="h-6 w-6" />
+                </div>
+
+                {/* Title & Subtitle */}
+                <h2 className="mt-4 text-2xl font-black tracking-tight text-[#0c1a30] transition-colors group-hover:text-[#059669] dark:text-white dark:group-hover:text-emerald-400">
+                  Local Ecommerce
+                </h2>
+                <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-500 dark:text-slate-400 sm:text-sm">
+                  Sell retail products, handle local orders, and grow your local consumer base inside Ethiopia.
+                </p>
+
+                {/* Checkmark List */}
+                <ul className="mt-5 space-y-2.5">
+                  <li className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#059669] text-white">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    Sell to retail consumers across Ethiopia
+                  </li>
+                  <li className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#059669] text-white">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    Local currency & Birr payment rails
+                  </li>
+                  <li className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#059669] text-white">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    Fast last-mile local delivery support
+                  </li>
+                </ul>
+              </div>
+
+              {/* CTA Button */}
+              <div className="mt-8">
+                <div className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#059669] to-[#10b981] py-3.5 px-6 text-sm font-extrabold text-white shadow-md shadow-emerald-600/25 transition-all duration-300 group-hover:shadow-lg group-hover:shadow-emerald-600/35 group-hover:brightness-105">
+                  <span>Start Local Setup</span>
+                  <ArrowRight className="h-4 w-4 stroke-[2.5] transition-transform duration-300 group-hover:translate-x-1" />
+                </div>
+              </div>
+            </Link>
+
+            {/* ── TRACK 2: INTERNATIONAL B2B ── */}
+            <Link
+              href="/onboarding/international-b2b"
+              className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] border-2 border-[#ffedd5] bg-white p-6 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-[#f97316] hover:shadow-orange-500/15 dark:border-amber-950 dark:bg-[#1a120b] sm:p-8"
+            >
+              {/* Background Watermark Illustration (Globe + Flight Path + Containers) */}
+              <div className="pointer-events-none absolute -right-6 top-8 h-64 w-64 opacity-25 transition-opacity duration-300 group-hover:opacity-40">
+                <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
+                  <circle cx="120" cy="80" r="60" stroke="#f97316" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
+                  <ellipse cx="120" cy="80" rx="60" ry="24" stroke="#f97316" strokeWidth="1" opacity="0.5" />
+                  <path d="M50 100 Q 100 40, 150 70" stroke="#f97316" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.7" />
+                  <path d="M145 65 L155 70 L148 78 L146 72 Z" fill="#f97316" />
+                  <rect x="100" y="110" width="50" height="20" rx="2" fill="#fed7aa" opacity="0.8" stroke="#f97316" strokeWidth="1" />
+                  <rect x="110" y="90" width="45" height="20" rx="2" fill="#fdba74" opacity="0.9" stroke="#f97316" strokeWidth="1" />
+                </svg>
+              </div>
+
+              <div>
+                {/* Main Icon */}
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ffedd5] text-[#f97316] dark:bg-amber-950/60 dark:text-amber-400">
+                  <Globe2 className="h-6 w-6" />
+                </div>
+
+                {/* Title & Subtitle */}
+                <h2 className="mt-4 text-2xl font-black tracking-tight text-[#0c1a30] transition-colors group-hover:text-[#f97316] dark:text-white dark:group-hover:text-amber-400">
+                  International B2B
+                </h2>
+                <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-500 dark:text-slate-400 sm:text-sm">
+                  Export products globally, handle large bulk supply contracts, and participate in international procurement.
+                </p>
+
+                {/* Checkmark List */}
+                <ul className="mt-5 space-y-2.5">
+                  <li className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#ea580c] text-white">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    Global B2B wholesale marketplace
+                  </li>
+                  <li className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#ea580c] text-white">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    Verified international buyers & RFQs
+                  </li>
+                  <li className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 sm:text-sm">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#ea580c] text-white">
+                      <Check className="h-3 w-3 stroke-[3]" />
+                    </span>
+                    Export documentation & trade support
+                  </li>
+                </ul>
+              </div>
+
+              {/* CTA Button */}
+              <div className="mt-8">
+                <div className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f97316] to-[#ea580c] py-3.5 px-6 text-sm font-extrabold text-white shadow-md shadow-orange-600/25 transition-all duration-300 group-hover:shadow-lg group-hover:shadow-orange-600/35 group-hover:brightness-105">
+                  <span>Start B2B Setup</span>
+                  <ArrowRight className="h-4 w-4 stroke-[2.5] transition-transform duration-300 group-hover:translate-x-1" />
+                </div>
+              </div>
+            </Link>
+
+          </div>
+
+          {/* ── Bottom Trust / Stats Bar ── */}
+          <div className="mt-8 rounded-2xl border border-slate-200/80 bg-white/70 py-4 px-4 shadow-xs backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0c1820]/70 sm:py-5 sm:px-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-2">
+              
+              {/* Stat 1 */}
+              <div className="flex items-center justify-center gap-3 sm:border-r sm:border-slate-200 sm:dark:border-slate-800 sm:pr-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-[#059669] dark:bg-emerald-950 dark:text-emerald-400">
+                  <Users className="h-4 w-4" />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-black text-[#0c1a30] dark:text-white sm:text-sm">50,000+</p>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">registered users</p>
+                </div>
+              </div>
+
+              {/* Stat 2 */}
+              <div className="flex items-center justify-center gap-3 sm:border-r sm:border-slate-200 sm:dark:border-slate-800 sm:pr-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#d97706] dark:bg-amber-950 dark:text-amber-400">
+                  <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-black text-[#0c1a30] dark:text-white sm:text-sm">Trusted</p>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">B2B platform</p>
+                </div>
+              </div>
+
+              {/* Stat 3 */}
+              <div className="flex items-center justify-center gap-3 sm:border-r sm:border-slate-200 sm:dark:border-slate-800 sm:pr-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-[#0d9488] dark:bg-teal-950 dark:text-teal-400">
+                  <Lock className="h-4 w-4" />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-black text-[#0c1a30] dark:text-white sm:text-sm">Secure</p>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">escrow payments</p>
+                </div>
+              </div>
+
+              {/* Stat 4 */}
+              <div className="flex items-center justify-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-green-100 text-[#16a34a] dark:bg-green-950 dark:text-green-400">
+                  <Zap className="h-4 w-4 fill-green-500 text-green-500" />
+                </div>
+                <div className="text-left">
+                  <p className="text-xs font-black text-[#0c1a30] dark:text-white sm:text-sm">Free</p>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">to get started</p>
+                </div>
+              </div>
+
             </div>
           </div>
 
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#16a34a]">
-            Supplier Onboarding
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-            Choose Your Business Track
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm text-slate-500 dark:text-gray-400">
-            Set up your TradeEthiopia seller account. Select one of the tracks below to register your company and list products.
-          </p>
-
-          {/* Business Track Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl mt-10 text-left">
-            
-            {/* Track 1: Local Ecommerce */}
-            <Link 
-              href="/onboarding/local-ecommerce"
-              className="group flex flex-col justify-between p-6 rounded-3xl border border-slate-200 bg-white hover:border-[#16a34a]/40 shadow-sm transition-all duration-300 dark:border-white/10 dark:bg-[#101524] dark:hover:border-[#16a34a]/30"
-            >
-              <div>
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-[#16a34a] dark:bg-emerald-500/20">
-                  <Store className="h-5 w-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-[#16a34a] transition-colors">
-                  Local Ecommerce
-                </h3>
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-400 leading-relaxed">
-                  Sell retail products, handle local orders, and grow your local consumer base inside Ethiopia.
-                </p>
-              </div>
-              <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-[#16a34a] group-hover:gap-2.5 transition-all">
-                <span>Start Local Setup</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </div>
-            </Link>
-
-            {/* Track 2: International B2B */}
-            <Link 
-              href="/onboarding/international-b2b"
-              className="group flex flex-col justify-between p-6 rounded-3xl border border-slate-200 bg-white hover:border-amber-500/40 shadow-sm transition-all duration-300 dark:border-white/10 dark:bg-[#101524] dark:hover:border-amber-500/30"
-            >
-              <div>
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 dark:bg-amber-500/20">
-                  <Globe2 className="h-5 w-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">
-                  International B2B
-                </h3>
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-gray-400 leading-relaxed">
-                  Export products globally, handle large bulk supply contracts, and participate in international procurement.
-                </p>
-              </div>
-              <div className="mt-6 flex items-center gap-1.5 text-xs font-bold text-amber-500 group-hover:gap-2.5 transition-all">
-                <span>Start B2B Setup</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </div>
-            </Link>
-
-          </div>
-
         </div>
-      </PageShell>
+      </div>
     );
   }
 
@@ -412,48 +590,38 @@ export default async function MyDashboardIndexPage() {
 
 function PageShell({ children }: { children: ReactNode }) {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f8fafc] text-[#1f2937] dark:bg-[#070c18] dark:text-slate-100">
-      {/* Ambient background blobs */}
-      <div className="pointer-events-none absolute -left-40 top-0 h-[600px] w-[600px] rounded-full bg-blue-400/[0.04] blur-3xl dark:bg-blue-500/[0.06]" />
-      <div className="pointer-events-none absolute -right-40 bottom-0 h-[500px] w-[500px] rounded-full bg-violet-400/[0.04] blur-3xl dark:bg-violet-500/[0.06]" />
-
+    <main className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#f0fdf4] via-[#f8fafc] to-[#eff6ff] text-[#1f2937] dark:bg-gradient-to-br dark:from-[#071210] dark:via-[#0b1120] dark:to-[#07101e] dark:text-slate-100">
       {/* Top bar */}
-      <header className="border-b border-slate-200/80 bg-white/60 px-6 py-4 backdrop-blur-xl dark:border-white/5 dark:bg-[#0b1120]/60">
-        <div className="mx-auto flex max-w-5xl items-center justify-between">
+      <header className="relative z-10 border-b border-slate-200/60 bg-white/60 px-5 py-3.5 backdrop-blur-xl dark:border-white/5 dark:bg-[#0b1120]/60">
+        <div className="mx-auto flex max-w-4xl items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 transition-opacity hover:opacity-80">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow shadow-blue-500/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/20">
               <Building2 className="h-4 w-4" />
             </div>
-            <span className="text-base font-bold tracking-tight text-[#0f172a] dark:text-white">
-              TradeEthiopia
-            </span>
+            <div>
+              <span className="block text-sm font-extrabold tracking-tight text-[#0f172a] dark:text-white">
+                Trade<span className="text-emerald-600 dark:text-emerald-400">Ethiopia</span>
+              </span>
+              <span className="block text-[9px] font-bold uppercase tracking-[0.15em] text-[#94a3b8] dark:text-slate-500">
+                Account Setup
+              </span>
+            </div>
           </Link>
           <Link
             href="/"
-            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:border-slate-300 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
           >
-            Home
+            Back to Home
           </Link>
         </div>
       </header>
 
-      <div className="relative mx-auto px-5 py-14 sm:px-8 sm:py-20">
-        {children}
-      </div>
+      <div className="relative">{children}</div>
     </main>
   );
 }
 
-function StepRow({ number, text }: { number: number; text: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-400">
-        {number}
-      </span>
-      <span className="text-sm text-[#475569] dark:text-slate-300">{text}</span>
-    </div>
-  );
-}
+
 
 function VerificationBadge({ status }: { status: string }) {
   const config = verificationBadgeConfig(status);

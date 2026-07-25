@@ -36,7 +36,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
     sendResetPassword: async ({ user, url }) => {
-      const from = process.env.SMTP_FROM ?? "no-reply@tradeethiopia.local";
+      const from = process.env.SMTP_FROM ?? process.env.GMAIL ?? "no-reply@tradeethiopia.local";
       await sendEmail({
         to: user.email,
         from,
