@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Star,
-  ShoppingCart,
   ShoppingBag,
   Truck,
   Store,
@@ -25,7 +24,6 @@ import {
   ShieldCheck,
   Clock,
   Check,
-  ExternalLink,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,7 +31,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { type AEProduct, type AEResponse } from '@/features/marketplaces/lib/ae-catalog';
-import { getAliExpressProductUrl } from '@/lib/ae-mock-catalog';
 
 // --- Interfaces based on AliExpress Item API ---
 
@@ -118,6 +115,42 @@ interface RecentEntry {
 
 const RECENTLY_VIEWED_KEY = 'global_recently_viewed';
 const BRAND = '#0e622e';
+
+function getReadableError(value: unknown, fallback: string): string {
+  if (!value) return fallback;
+  if (typeof value === 'string') return value;
+  if (value instanceof Error) return value.message || fallback;
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const directMessage =
+      record.msg ||
+      record.message ||
+      record.error_msg ||
+      record.error_desc ||
+      record.sub_msg ||
+      record.code;
+
+    if (typeof directMessage === 'string' && directMessage.trim()) {
+      return directMessage;
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return fallback;
+    }
+  }
+
+  return String(value);
+}
+
+function getProductLoadError(data: Record<string, unknown>): string {
+  const details = getReadableError(data.details, '');
+  const error = getReadableError(data.error, '');
+
+  if (details && error) return `${error}: ${details}`;
+  return details || error || 'Unable to load this AliExpress product right now.';
+}
 
 /** Statistical breakdown of an average rating into per-star bars — a visual
  * estimate of the real aggregate rating already shown on the page, not
@@ -206,6 +239,7 @@ export default function ProductDetailPage() {
   const [logistics, setLogistics] = useState<FreightOption[]>([]);
   const [selectedLogistics, setSelectedLogistics] = useState<FreightOption | null>(null);
   const [fetchingLogistics, setFetchingLogistics] = useState(false);
+  const [logisticsError, setLogisticsError] = useState<string | null>(null);
   const [showSizeChart, setShowSizeChart] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [wishlisted, setWishlisted] = useState(false);
@@ -300,6 +334,17 @@ export default function ProductDetailPage() {
   const handleAddToCart = () => {
     if (!product || !selectedSku) return;
 
+    if (!selectedLogistics) {
+      toast({
+        title: "Shipping required",
+        description: fetchingLogistics
+          ? "Please wait while shipping is calculated."
+          : "Select an available shipping option before checkout.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const productId = product.ae_item_base_info_dto?.product_id || product.product_id;
     const productName = product.ae_item_base_info_dto?.subject || product.subject;
 
@@ -371,7 +416,7 @@ export default function ProductDetailPage() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.details || data.error || 'Failed to fetch product details');
+          throw new Error(getProductLoadError(data));
         }
 
         const result = data.aliexpress_ds_product_get_response?.result;
@@ -395,7 +440,7 @@ export default function ProductDetailPage() {
           throw new Error('Product not found');
         }
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Unable to load product information.';
+        const message = getReadableError(err, 'Unable to load product information.');
         console.error('Error fetching product details:', err);
         setError(message);
       } finally {
@@ -410,6 +455,8 @@ export default function ProductDetailPage() {
     async function fetchLogistics() {
       if (!id || !selectedSku) return;
       setFetchingLogistics(true);
+      setLogisticsError(null);
+      setSelectedLogistics(null);
       try {
         const res = await fetch('/api/ae/get-freight-info', {
           method: 'POST',
@@ -417,9 +464,11 @@ export default function ProductDetailPage() {
           body: JSON.stringify({ product_id: id, sku_id: selectedSku.sku_id, product_num: quantity }),
         });
 
-        if (!res.ok) throw new Error('Failed to fetch shipping info');
-
         const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.details || data.error || 'Failed to fetch shipping info');
+        }
+
         const rawResults = data.aliexpress_logistics_buyer_freight_get_response?.result
           ?.aeop_freight_calculate_result_for_buyer_dtolist
           ?.aeop_freight_calculate_result_for_buyer_d_t_o;
@@ -431,8 +480,11 @@ export default function ProductDetailPage() {
           setSelectedLogistics(results[0]);
         }
       } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to fetch shipping info';
         console.error('Logistics fetch error:', err);
+        setLogisticsError(message);
         setLogistics([]);
+        setSelectedLogistics(null);
       } finally {
         setFetchingLogistics(false);
       }
@@ -511,15 +563,25 @@ export default function ProductDetailPage() {
 
   if (loading) return <DetailSkeleton />;
   if (error || !product) {
+    const friendlyTitle = error ? 'Product unavailable' : 'Product not found';
+    const friendlyDetail = error || 'We could not find this item in the AliExpress catalog.';
     return (
       <div className="min-h-screen flex flex-col items-center justify-center space-y-4 px-4 dark:bg-slate-950 pt-6">
         <div className="bg-red-50 dark:bg-red-900/10 p-6 rounded-full">
           <Info className="w-12 h-12 text-red-500" />
         </div>
-        <h2 className="text-2xl font-bold dark:text-white">{error || 'Product not found'}</h2>
-        <button onClick={() => window.history.back()} className="font-medium hover:underline" style={{ color: BRAND }}>
-          Go Back
-        </button>
+        <div className="max-w-xl text-center space-y-2">
+          <h2 className="text-2xl font-bold dark:text-white">{friendlyTitle}</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{friendlyDetail}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <Link href="/global/products" className="font-semibold hover:underline" style={{ color: BRAND }}>
+            Browse Global Products
+          </Link>
+          <button onClick={() => window.history.back()} className="font-medium hover:underline text-slate-500 dark:text-slate-400">
+            Go Back
+          </button>
+        </div>
       </div>
     );
   }
@@ -764,28 +826,20 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
 
-                {/* Primary Direct Buy Now on AliExpress CTA */}
-                <a
-                  href={getAliExpressProductUrl(id as string, fullProductName, product.product_detail_url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    toast({
-                      title: "🚀 Redirecting to AliExpress",
-                      description: `Opening official seller item listing for "${fullProductName.slice(0, 30)}..."`,
-                      duration: 4000,
-                    });
-                  }}
-                  className="w-full h-14 bg-[#ff4747] hover:bg-[#e03a3a] text-white rounded-xl font-extrabold text-base transition-all shadow-lg shadow-red-500/25 active:scale-95 flex items-center justify-center gap-2.5"
+                {/* Primary local checkout CTA: keeps TradeEthiopia in the AE order flow. */}
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={!selectedSku || fetchingLogistics || !selectedLogistics}
+                  className="w-full h-14 bg-[#ff4747] hover:bg-[#e03a3a] text-white rounded-xl font-extrabold text-base transition-all shadow-lg shadow-red-500/25 active:scale-95 flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   <ShoppingBag className="w-5 h-5" />
-                  Buy Now
-                  <ExternalLink className="w-4 h-4 opacity-80" />
-                </a>
+                  Add to Cart & Checkout
+                </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  Official Store Link & Direct AliExpress Purchase
+                  Freight calculated here before TradeEthiopia places the AE order
                 </div>
               </div>
 
@@ -867,7 +921,9 @@ export default function ProductDetailPage() {
                       ) : (
                         <>
                           <Info className="w-5 h-5 text-slate-300 mb-1" />
-                          <p className="text-xs text-slate-500 dark:text-slate-400">Shipping not available for this quantity/country</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {logisticsError || 'Shipping not available for this quantity/country'}
+                          </p>
                         </>
                       )}
                     </div>
@@ -1117,16 +1173,15 @@ export default function ProductDetailPage() {
               <p className="text-[10px] text-slate-500 truncate">{quantity} × {truncatedName}</p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0 w-full max-w-[200px]">
-              <a
-                href={getAliExpressProductUrl(id as string, fullProductName, product.product_detail_url)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl bg-[#ff4747] text-white font-extrabold text-xs shadow-md active:scale-95 transition-all"
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={!selectedSku || fetchingLogistics || !selectedLogistics}
+                className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl bg-[#ff4747] text-white font-extrabold text-xs shadow-md active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
               >
                 <ShoppingBag className="w-4 h-4" />
-                Buy Now
-                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-              </a>
+                Checkout
+              </button>
             </div>
           </div>
         </div>

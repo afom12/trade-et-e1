@@ -51,10 +51,17 @@ Detailed product information.
 - **Data source**: Returns live AliExpress data by default. Mock product detail fallback is disabled unless `AE_ENABLE_MOCK_CATALOG_FALLBACK=true`.
 - **Token handling**: Uses the latest stored AE token and refreshes it automatically when it is within five minutes of expiry.
 
+### `POST /api/ae/get-freight-info`
+Calculates live AliExpress freight for the selected product, SKU, quantity, and destination country.
+- **Purpose**: Calls `aliexpress.logistics.buyer.freight.get` before an item can be added to the local cart.
+- **Fallback policy**: Returns an error by default when AliExpress rejects freight calculation. Mock freight is only returned when `AE_ENABLE_MOCK_CATALOG_FALLBACK=true`.
+
 ### `POST /api/ae/place-order`
 Submits a dropshipping order to AliExpress.
 - **Body Params**: Requires product IDs, logistics information, and shipping address.
 - **Purpose**: Constructs the `aliexpress.trade.buy.placeorder` payload and submits it.
+- **Checkout flow**: Global product cards route buyers to the product detail page first. The detail page fetches SKU options and `/api/ae/get-freight-info`, stores the selected SKU/logistics option in the local cart, and `/cart` submits the mapped cart payload here. Buyers should not be sent directly to AliExpress for the primary buy flow.
+- **Fallback policy**: Does not create a sourcing-lead success response by default. If AliExpress rejects the order, the route returns an error and the cart remains intact.
 
 ### `GET /api/ae/order-detail`
 Retrieves details of an existing AliExpress order.

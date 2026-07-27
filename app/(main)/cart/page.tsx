@@ -130,18 +130,23 @@ export default function CartPage() {
 
       const data = await response.json().catch(() => ({}));
 
-      // Success or Sourcing Lead Fallback
+      if (!response.ok || data?.success === false || data?.error) {
+        throw new Error(data?.error || 'AliExpress order placement failed');
+      }
+
       setShowSuccessModal(true);
       localStorage.removeItem('cart');
       setCart([]);
       window.dispatchEvent(new Event('cartUpdated'));
 
-    } catch (error: any) {
-      console.warn('Checkout fallback triggered:', error);
-      setShowSuccessModal(true);
-      localStorage.removeItem('cart');
-      setCart([]);
-      window.dispatchEvent(new Event('cartUpdated'));
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'AliExpress order placement failed';
+      console.warn('Checkout failed:', error);
+      toast({
+        title: "Order was not placed",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setIsCheckoutLoading(false);
     }
