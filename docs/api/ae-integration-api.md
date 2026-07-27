@@ -40,11 +40,16 @@ Fetches a paginated feed of recommended AliExpress products.
   - `feed_name`: The feed ID/name.
   - `page_no`: Page number for pagination.
 - **Purpose**: Queries `aliexpress.ds.recommend.feed.get` with the signed payload.
+- **Data source**: Returns live AliExpress data by default. Mock catalog fallback is disabled unless `AE_ENABLE_MOCK_CATALOG_FALLBACK=true`.
+- **Token handling**: Uses the latest stored AE token and refreshes it automatically when it is within five minutes of expiry.
+- **Feed names**: Uses the query `feed_name`, then `AE_DEFAULT_FEED_NAME`, then `DS_Global_topsellers`. If that feed returns zero products, the route calls `aliexpress.ds.feedname.get`, reads returned `promo_name` values, and retries `aliexpress.ds.recommend.feed.get` with those live feed names. `AE_FEED_APP_SIGNATURE` can be set when AliExpress provides an app signature for feedname discovery.
 
 ### `GET /api/ae/product/[id]`
 Detailed product information.
 - **Path Params**: `id` - AliExpress Product ID.
 - **Purpose**: Queries `aliexpress.ds.product.get` (or equivalent sync method) for specific product specifications, prices, and shipping info.
+- **Data source**: Returns live AliExpress data by default. Mock product detail fallback is disabled unless `AE_ENABLE_MOCK_CATALOG_FALLBACK=true`.
+- **Token handling**: Uses the latest stored AE token and refreshes it automatically when it is within five minutes of expiry.
 
 ### `POST /api/ae/place-order`
 Submits a dropshipping order to AliExpress.

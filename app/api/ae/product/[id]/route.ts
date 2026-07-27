@@ -1,7 +1,8 @@
 import { signApiRequest } from '@/lib/aeURLOld';
-import prisma from '@/lib/prisma';
 import { getCachedResponse, setCachedResponse } from '@/lib/ae-response-cache';
 import { buildMockProductDetail } from '@/lib/ae-mock-catalog';
+import { isAeMockCatalogFallbackEnabled } from '@/lib/ae-route-fallback';
+import { getValidAeAccessToken } from '@/lib/ae-token-exchange';
 import { NextRequest, NextResponse } from 'next/server';
 
 const CACHE_TTL_MS = 60_000; // Product detail pages are stable enough to reuse for a minute.
@@ -11,7 +12,7 @@ function mockDetailResponse(id: string) {
   const mock = Number.isFinite(numericId) ? buildMockProductDetail(numericId) : null;
   // `result: null` (not a thrown error) makes the client render its existing
   // clean "Product not found" state instead of a raw technical error message.
-  return { aliexpress_ds_product_get_response: { result: mock } };
+  return { ae_source: 'mock', aliexpress_ds_product_get_response: { result: mock } };
 }
 
 export const GET = async (
@@ -29,13 +30,16 @@ export const GET = async (
   }
 
   try {
-    const tokens = await prisma.aeAccessToken.findMany({
-      orderBy: { id: 'desc' },
-      take: 1,
-    });
-    const access_token = tokens[0]?.accessToken;
+    const access_token = await getValidAeAccessToken();
 
     if (!access_token) {
+      if (!isAeMockCatalogFallbackEnabled()) {
+        return NextResponse.json(
+          { error: 'AliExpress is not connected. Authorize AE before loading Global marketplace product details.', ae_source: 'unavailable' },
+          { status: 503 }
+        );
+      }
+
       console.log("No AliExpress access token found. Returning mock product detail if available.");
       const payload = mockDetailResponse(id);
       setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
@@ -69,6 +73,17 @@ export const GET = async (
                     !methodResponse?.result;
 
     if (isError) {
+      if (!isAeMockCatalogFallbackEnabled()) {
+        console.warn('AliExpress product detail API returned an error.', {
+          status: response.status,
+          id,
+        });
+        return NextResponse.json(
+          { error: 'AliExpress product detail failed', ae_source: 'unavailable', details: data.error_response },
+          { status: 502 }
+        );
+      }
+
       console.warn('AliExpress product detail API returned an error, falling back to mock product detail.', {
         status: response.status,
         id,
@@ -78,9 +93,18 @@ export const GET = async (
       return NextResponse.json(payload);
     }
 
-    setCachedResponse(cacheKey, data, CACHE_TTL_MS);
-    return NextResponse.json(data);
+    const payload = { ...data, ae_source: 'aliexpress' };
+    setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
+    return NextResponse.json(payload);
   } catch (err) {
+    if (!isAeMockCatalogFallbackEnabled()) {
+      console.error('Exception fetching AliExpress product detail:', err);
+      return NextResponse.json(
+        { error: 'AliExpress product detail failed', ae_source: 'unavailable' },
+        { status: 502 }
+      );
+    }
+
     console.error('Exception fetching product detail, falling back to mock product detail:', err);
     return NextResponse.json(mockDetailResponse(id));
   }
