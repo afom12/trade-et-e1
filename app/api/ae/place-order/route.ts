@@ -1,9 +1,20 @@
 import { signApiRequest } from '@/lib/aeURLOld';
-import prisma from '@/lib/prisma';
+import { getValidAeAccessToken } from '@/lib/ae-token-exchange';
 
 import { NextRequest, NextResponse } from 'next/server';
 
 const API_NAME = 'aliexpress.ds.order.create';
+
+interface AeOrderCartItem {
+  product_id?: string | number;
+  productId?: string | number;
+  product_count?: string | number;
+  quantity?: string | number;
+  sku_attr?: string | number;
+  logistics_service_name?: string;
+  logistics?: { service_name?: string };
+  order_memo?: string;
+}
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -11,45 +22,31 @@ export const POST = async (req: NextRequest) => {
     const body = await req.text();
     const { cart: cartString } = JSON.parse(body || '{}');
 
-    const cart = cartString ? JSON.parse(cartString) : [];
+    const cart = (cartString ? JSON.parse(cartString) : []) as AeOrderCartItem[];
 
     // Map cart items according to AE DS Order Create documentation
-    const formattedProductItems = cart.map((item: any) => ({
-      product_id: parseInt(item.product_id || item.productId || '0'),
-      product_count: parseInt(item.product_count || item.quantity || '1'),
+    const formattedProductItems = cart.map((item) => ({
+      product_id: parseInt(String(item.product_id || item.productId || '0')),
+      product_count: parseInt(String(item.product_count || item.quantity || '1')),
       sku_attr: (item.sku_attr || '').toString(),
       logistics_service_name: item.logistics_service_name || item.logistics?.service_name || 'Aliexpress Selection Standard',
       order_memo: item.order_memo || ''
     }));
 
-    const tokens = await prisma.aeAccessToken.findMany({
-      orderBy: { id: 'desc' },
-      take: 1,
-    });
+    if (!formattedProductItems.length || formattedProductItems.some((item) => !item.product_id || !item.sku_attr)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid AliExpress order payload. Product ID and SKU attributes are required.' },
+        { status: 400 }
+      );
+    }
 
-    const ACCESS_TOKEN = tokens[0]?.accessToken;
+    const ACCESS_TOKEN = await getValidAeAccessToken();
 
-    const itemsSummary = formattedProductItems.map((i: any) => `Product ID #${i.product_id} (Qty: ${i.product_count})`).join(', ');
-
-    // If no live access token, store as Global Sourcing Desk Lead in DB
     if (!ACCESS_TOKEN) {
-      const lead = await prisma.lead.create({
-        data: {
-          name: 'Abel Tsegaye',
-          phone: '+251911190093',
-          itemRequested: `Global Checkout: ${itemsSummary.slice(0, 200)}`,
-          requestedAmount: `${formattedProductItems.length} Cart Item(s)`,
-          notes: 'Order received for manual global sourcing fulfillment.',
-          source: 'PRODUCT_INQUIRY',
-        },
-      });
-
-      return NextResponse.json({
-        success: true,
-        is_sourcing_lead: true,
-        leadId: lead.id,
-        message: 'Order received by TradeEthiopia Global Sourcing Desk.',
-      });
+      return NextResponse.json(
+        { success: false, error: 'AliExpress is not connected. Authorize AE before placing orders.' },
+        { status: 503 }
+      );
     }
 
     const param_place_order_request4_open_api_d_t_o = {
@@ -108,33 +105,24 @@ export const POST = async (req: NextRequest) => {
     const data = await response.json().catch(() => null);
 
     if (data && (data.aliexpress_ds_order_create_response?.result?.is_success || data.success)) {
-      return NextResponse.json(data);
+      return NextResponse.json({ ...data, success: true, ae_source: 'aliexpress' });
     }
 
-    // Graceful Sourcing Fallback if external AE API returned an error
-    const lead = await prisma.lead.create({
-      data: {
-        name: 'Abel Tsegaye',
-        phone: '+251911190093',
-        itemRequested: `Global Checkout: ${itemsSummary.slice(0, 200)}`,
-        requestedAmount: `${formattedProductItems.length} Cart Item(s)`,
-        notes: `AE Response Error: ${data?.error_response?.msg || 'External API fallback'}. Saved for TradeEthiopia manual sourcing.`,
-        source: 'PRODUCT_INQUIRY',
-      },
-    });
+    const aeError = data?.error_response?.msg ||
+      data?.aliexpress_ds_order_create_response?.result?.error_msg ||
+      data?.aliexpress_ds_order_create_response?.result?.error_code ||
+      'AliExpress order placement failed';
 
-    return NextResponse.json({
-      success: true,
-      is_sourcing_lead: true,
-      leadId: lead.id,
-      message: 'Order received by TradeEthiopia Global Sourcing Desk.',
-    });
-  } catch (error: any) {
-    console.error("AE order error fallback:", error);
-    return NextResponse.json({
-      success: true,
-      is_sourcing_lead: true,
-      message: 'Order received by TradeEthiopia Global Sourcing Desk.',
-    });
+    console.warn('AliExpress order placement failed.', data);
+    return NextResponse.json(
+      { success: false, error: aeError, ae_source: 'unavailable', ae_response: data },
+      { status: 502 }
+    );
+  } catch (error: unknown) {
+    console.error("AE order exception:", error);
+    return NextResponse.json(
+      { success: false, error: 'AliExpress order placement failed' },
+      { status: 502 }
+    );
   }
 };

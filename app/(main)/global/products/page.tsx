@@ -17,7 +17,6 @@ import {
   ChevronRight,
   Filter,
   SlidersHorizontal,
-  ExternalLink,
   Truck,
   Award,
   DollarSign,
@@ -34,7 +33,6 @@ import {
   Tag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
 import {
   type AEProduct,
   type AEResponse,
@@ -44,7 +42,6 @@ import {
   readCatalogCache,
   writeCatalogCache,
 } from '@/features/marketplaces/lib/ae-catalog';
-import { getAliExpressProductUrl } from '@/lib/ae-mock-catalog';
 
 // --- Categories Config (Left Sidebar Category Tree) ---
 const GLOBAL_CATEGORIES = [
@@ -169,7 +166,6 @@ function GlobalProductsContent() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  const { toast } = useToast();
 
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -709,8 +705,6 @@ function GlobalProductsContent() {
                     : filteredProducts.map((product) => {
                         const priceUSD = parseFloat(product.target_sale_price || '0');
                         const priceETB = (priceUSD * USD_TO_ETB).toLocaleString('en-US', { maximumFractionDigits: 0 });
-                        const aliUrl = getAliExpressProductUrl(product.product_id, product.product_title, product.product_detail_url);
-
                         return (
                           <div
                             key={product.product_id}
@@ -740,18 +734,15 @@ function GlobalProductsContent() {
                                 </span>
                               </div>
 
-                              {/* Quick Buy on AliExpress Floating Badge */}
-                              <a
-                                href={aliUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Buy directly on AliExpress"
+                              {/* Quick checkout starts on detail page so SKU and freight are calculated first. */}
+                              <Link
+                                href={`/global/product/${product.product_id}`}
+                                title="Choose options and calculate shipping"
                                 className="absolute bottom-2.5 right-2.5 z-20 bg-[#ff4747] hover:bg-[#e03a3a] text-white text-[10px] font-extrabold px-3 py-1 rounded-full shadow-md transition-all flex items-center gap-1 opacity-95 group-hover:opacity-100 hover:scale-105 active:scale-95"
                               >
                                 <ShoppingBag className="w-3 h-3" />
-                                AliExpress
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
+                                Checkout
+                              </Link>
                             </div>
 
                             {/* Card Content Body */}
@@ -794,22 +785,14 @@ function GlobalProductsContent() {
                                   </p>
                                 </div>
 
-                                {/* Add to Local Cart Button */}
-                                <button
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    toast({
-                                      title: "🛒 Added to Escrow Cart",
-                                      description: `${product.product_title.slice(0, 30)}... reserved in local cart.`,
-                                      duration: 3000,
-                                    });
-                                  }}
+                                {/* Choose SKU + shipping before adding to cart. */}
+                                <Link
+                                  href={`/global/product/${product.product_id}`}
                                   className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-slate-800 text-[#15803d] hover:bg-[#15803d] hover:text-white transition-all flex items-center justify-center shadow-xs hover:scale-110 active:scale-95 shrink-0"
-                                  title="Add to Escrow Cart"
+                                  title="Choose options and shipping"
                                 >
                                   <ShoppingCart className="w-3.5 h-3.5" />
-                                </button>
+                                </Link>
                               </div>
                             </div>
                           </div>

@@ -7,6 +7,25 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const CACHE_TTL_MS = 60_000; // Product detail pages are stable enough to reuse for a minute.
 
+function getAeErrorMessage(data: Record<string, unknown>) {
+  const errorResponse = data.error_response;
+  if (typeof errorResponse === 'object' && errorResponse !== null) {
+    const record = errorResponse as Record<string, unknown>;
+    const message = record.msg || record.message || record.sub_msg || record.code;
+    if (typeof message === 'string') return message;
+  }
+
+  const methodResponse = data.aliexpress_ds_product_get_response;
+  if (typeof methodResponse === 'object' && methodResponse !== null) {
+    const record = methodResponse as Record<string, unknown>;
+    const message = record.msg || record.message || record.error_msg || record.error_desc || record.rsp_code;
+    if (typeof message === 'string') return message;
+    if (typeof message === 'number') return String(message);
+  }
+
+  return 'AliExpress product detail failed';
+}
+
 function mockDetailResponse(id: string) {
   const numericId = Number(id);
   const mock = Number.isFinite(numericId) ? buildMockProductDetail(numericId) : null;
@@ -79,7 +98,7 @@ export const GET = async (
           id,
         });
         return NextResponse.json(
-          { error: 'AliExpress product detail failed', ae_source: 'unavailable', details: data.error_response },
+          { error: 'AliExpress product detail failed', ae_source: 'unavailable', details: getAeErrorMessage(data) },
           { status: 502 }
         );
       }

@@ -1,6 +1,7 @@
 import { signApiRequest, type SignApiRequestParams } from '@/lib/aeURLOld';
-import prisma from '@/lib/prisma';
 import { buildMockFreightOptions } from '@/lib/ae-mock-catalog';
+import { isAeMockCatalogFallbackEnabled } from '@/lib/ae-route-fallback';
+import { getValidAeAccessToken } from '@/lib/ae-token-exchange';
 import { NextRequest, NextResponse } from 'next/server';
 
 const API_NAME = 'aliexpress.logistics.buyer.freight.get';
@@ -24,28 +25,30 @@ export const POST = async (req: NextRequest) => {
   try {
     const rawBody = await req.text();
     
-    let body;
+    let body: { product_id?: string | number; sku_id?: string | number; product_num?: string | number };
     try {
         body = JSON.parse(rawBody);
-    } catch (e) {
+    } catch {
         return NextResponse.json({ error: 'Invalid JSON body', details: rawBody }, { status: 400 });
     }
 
-    let { product_id, sku_id, product_num } = body;
+    const { product_id, sku_id, product_num } = body;
 
     if (!product_id) {
         return NextResponse.json({ error: 'Product ID is required' }, { status: 400 });
     }
 
-    const tokens = await prisma.aeAccessToken.findMany({
-      orderBy: { id: 'desc' },
-      take: 1,
-    });
-
-    const ACCESS_TOKEN = tokens[0]?.accessToken;
+    const ACCESS_TOKEN = await getValidAeAccessToken();
 
     if (!ACCESS_TOKEN) {
-      console.log("No AliExpress access token found. Returning mock freight estimate.");
+      if (!isAeMockCatalogFallbackEnabled()) {
+        return NextResponse.json(
+          { error: 'AliExpress is not connected. Authorize AE before calculating freight.', ae_source: 'unavailable' },
+          { status: 503 }
+        );
+      }
+
+      console.log("No AliExpress access token found. Returning mock freight estimate because fallback is enabled.");
       return NextResponse.json(mockFreightResponse(parseInt(product_num?.toString() || '1')));
     }
 
@@ -91,7 +94,7 @@ export const POST = async (req: NextRequest) => {
     let data;
     try {
       data = JSON.parse(responseText);
-    } catch (e) {
+    } catch {
       console.error('Failed to parse AliExpress response as JSON:', responseText);
       return NextResponse.json({ error: 'AliExpress returned invalid response', details: responseText }, { status: 502 });
     }
@@ -100,13 +103,29 @@ export const POST = async (req: NextRequest) => {
     const aeResponse = data.aliexpress_logistics_buyer_freight_get_response;
     if (data.error_response || (aeResponse?.result && aeResponse.result.success === false)) {
       const errorDetail = data.error_response?.msg || aeResponse?.result?.error_desc || 'Unknown AliExpress error';
-      console.warn('AliExpress Freight API returned an error, falling back to mock freight estimate.', errorDetail);
+      if (!isAeMockCatalogFallbackEnabled()) {
+        console.warn('AliExpress Freight API returned an error.', errorDetail);
+        return NextResponse.json(
+          { error: 'AliExpress freight calculation failed', ae_source: 'unavailable', details: errorDetail, ae_response: data },
+          { status: 502 }
+        );
+      }
+
+      console.warn('AliExpress Freight API returned an error, falling back to mock freight estimate because fallback is enabled.', errorDetail);
       return NextResponse.json(mockFreightResponse(parseInt(product_num?.toString() || '1')));
     }
 
     return NextResponse.json(data);
   } catch (error: unknown) {
-    console.error('Freight Route Exception, falling back to mock freight estimate:', error);
+    if (!isAeMockCatalogFallbackEnabled()) {
+      console.error('Freight Route Exception:', error);
+      return NextResponse.json(
+        { error: 'AliExpress freight calculation failed', ae_source: 'unavailable' },
+        { status: 502 }
+      );
+    }
+
+    console.error('Freight Route Exception, falling back to mock freight estimate because fallback is enabled:', error);
     return NextResponse.json(mockFreightResponse(1));
   }
 };
