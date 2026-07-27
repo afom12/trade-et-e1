@@ -2,7 +2,8 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { sendEmail } from "@/lib/sendEmail";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { buyerLeadConfirmationEmail, sellerNewLeadEmail } from "@/lib/email/templates";
 import { leadCaptureSchema } from "@/lib/validation/lead";
 
 export async function POST(request: Request) {
@@ -50,11 +51,12 @@ export async function POST(request: Request) {
       },
     });
 
-    // Try sending email notification to TradeEthiopia Sourcing Desk
-    try {
-      const recipientEmail = process.env.GMAIL || "sales@tradethiopia.com";
-      const subject = `[TradeEthiopia Lead / RFQ] ${parsed.data.itemRequested} from ${parsed.data.name}`;
-      const emailBody = `
+    // Notify the TradeEthiopia sourcing desk (unchanged behaviour, now non-blocking).
+    sendTransactionalEmail({
+      kind: "lead.admin-desk",
+      to: process.env.GMAIL || "sales@tradethiopia.com",
+      subject: `[TradeEthiopia Lead / RFQ] ${parsed.data.itemRequested} from ${parsed.data.name}`,
+      html: `
         <h2>New Sourcing Lead / RFQ Submitted</h2>
         <p><strong>Customer Name:</strong> ${parsed.data.name}</p>
         <p><strong>Mandatory Phone Number:</strong> <a href="tel:${parsed.data.phone}">${parsed.data.phone}</a></p>
@@ -65,18 +67,62 @@ export async function POST(request: Request) {
         <p><strong>Additional Notes:</strong> ${parsed.data.notes || "None"}</p>
         <p><strong>Lead Source:</strong> ${parsed.data.source}</p>
         <p><strong>Submitted At:</strong> ${lead.createdAt.toISOString()}</p>
-      `;
+      `,
+    });
 
-      if (process.env.GMAIL && process.env.GENPASSWORD) {
-        await sendEmail({
-          to: recipientEmail,
-          from: process.env.GMAIL,
-          subject,
-          message: emailBody,
-        });
+    // Notify the supplier this inquiry was aimed at, so they don't have to be
+    // logged in to discover they have business waiting.
+    let targetCompanyName: string | null = null;
+    if (parsed.data.targetCompanyId) {
+      const targetCompany = await prisma.company.findUnique({
+        where: { id: parsed.data.targetCompanyId },
+        select: { displayName: true, email: true, businessTrack: true },
+      });
+
+      if (targetCompany) {
+        targetCompanyName = targetCompany.displayName;
+
+        if (targetCompany.email) {
+          const dashboardPath =
+            targetCompany.businessTrack === "local_ecommerce"
+              ? "/mydashboard/local/leads-inbox"
+              : "/mydashboard/international-b2b/leads-inbox";
+
+          const { subject, html } = sellerNewLeadEmail({
+            companyName: targetCompany.displayName,
+            dashboardPath,
+            buyerName: parsed.data.name,
+            buyerPhone: parsed.data.phone,
+            buyerEmail: parsed.data.email,
+            itemRequested: parsed.data.itemRequested,
+            requestedAmount: parsed.data.requestedAmount,
+            budget: parsed.data.budget,
+            notes: parsed.data.notes,
+          });
+
+          sendTransactionalEmail({ kind: "lead.seller-notify", to: targetCompany.email, subject, html });
+        } else {
+          console.warn(
+            `[email:lead.seller-notify] company ${parsed.data.targetCompanyId} has no email on file — supplier not notified for lead ${lead.id}`
+          );
+        }
       }
-    } catch (emailErr) {
-      console.warn("Could not dispatch lead email notification:", emailErr);
+    }
+
+    // Confirm receipt to the buyer so the platform doesn't feel silent.
+    if (parsed.data.email) {
+      const { subject, html } = buyerLeadConfirmationEmail({
+        targetCompanyName,
+        buyerName: parsed.data.name,
+        buyerPhone: parsed.data.phone,
+        buyerEmail: parsed.data.email,
+        itemRequested: parsed.data.itemRequested,
+        requestedAmount: parsed.data.requestedAmount,
+        budget: parsed.data.budget,
+        notes: parsed.data.notes,
+      });
+
+      sendTransactionalEmail({ kind: "lead.buyer-confirm", to: parsed.data.email, subject, html });
     }
 
     return NextResponse.json(

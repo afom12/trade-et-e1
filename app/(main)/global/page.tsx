@@ -15,7 +15,6 @@ import {
   Users,
   Package,
   Star,
-  Heart,
   ArrowRight,
   LayoutGrid,
   Briefcase,
@@ -133,7 +132,6 @@ function ProductCardSkeleton() {
 
 export default function GlobalMarketplaceLandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [wishlist, setWishlist] = useState<string[]>([]);
   const [feed, setFeed] = useState<AEProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -147,10 +145,6 @@ export default function GlobalMarketplaceLandingPage() {
     }, 6000);
     return () => clearInterval(timer);
   }, []);
-
-  const toggleWishlist = (id: string) => {
-    setWishlist((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  };
 
   useEffect(() => {
     const cached = readCatalogCache(CACHE_KEY);
@@ -422,22 +416,11 @@ export default function GlobalMarketplaceLandingPage() {
             <div className="relative">
               <div className="flex overflow-x-auto gap-3 scrollbar-none pb-2">
                 {featuredProducts.map((p) => {
-                  const isWishlisted = wishlist.includes(String(p.product_id));
                   return (
                     <div
                       key={p.product_id}
                       className="w-36 shrink-0 bg-white border border-slate-200/80 rounded-2xl p-2.5 flex flex-col justify-between shadow-2xs hover:border-emerald-500/40 transition-all relative"
                     >
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          toggleWishlist(String(p.product_id));
-                        }}
-                        className="absolute top-3 right-3 z-10 p-1 rounded-full bg-white/90 shadow-2xs text-slate-400 hover:text-red-500 transition-colors"
-                      >
-                        <Heart className={`w-3.5 h-3.5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-                      </button>
-
                       <Link href={`/global/product/${p.product_id}`} className="space-y-2">
                         <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50">
                           <Image src={p.product_main_image_url} alt={p.product_title} fill className="object-cover" unoptimized />
@@ -723,22 +706,12 @@ export default function GlobalMarketplaceLandingPage() {
                 {loading && featuredProducts.length === 0
                   ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
                   : featuredProducts.map((p) => {
-                      const isWishlisted = wishlist.includes(String(p.product_id));
                       return (
                         <Link
                           key={p.product_id}
                           href={`/global/product/${p.product_id}`}
                           className="group relative flex flex-col rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xs hover:shadow-md hover:border-[#15803d]/40 transition-all"
                         >
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              toggleWishlist(String(p.product_id));
-                            }}
-                            className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-white/90 backdrop-blur-sm text-slate-400 hover:text-red-500 transition-colors shadow-xs"
-                          >
-                            <Heart className={`h-3.5 w-3.5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-                          </button>
                           <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 mb-2">
                             <Image src={p.product_main_image_url} alt={p.product_title} fill className="object-cover group-hover:scale-105 transition-transform duration-300" unoptimized />
                           </div>

@@ -21,7 +21,6 @@ import {
   FlaskConical,
   Shirt,
   Building,
-  Heart,
   ChevronRight,
   ChevronLeft,
   ArrowRight,
@@ -49,6 +48,7 @@ import {
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -319,7 +319,6 @@ export default function EnhancedB2BMarketplacePage({
   const [aiStep, setAiStep] = useState(0);
   const [aiResults, setAiResults] = useState<VerifiedSupplier[] | null>(null);
 
-  const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [mobileCatSheetOpen, setMobileCatSheetOpen] = useState(false);
   const [rfqList, setRfqList] = useState<RFQItem[]>(INITIAL_RFQS);
   const [rfqSuccess, setRfqSuccess] = useState(false);
@@ -401,11 +400,6 @@ export default function EnhancedB2BMarketplacePage({
 
     return matchesCategory && matchesRegion && matchesSearch;
   });
-
-  const toggleWishlist = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   const openRfqModal = () => {
     if (!requireAuth()) return;
@@ -683,13 +677,10 @@ export default function EnhancedB2BMarketplacePage({
                   <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-emerald-700 text-white text-[8.5px] font-black">
                     Hot
                   </span>
-                  <button
-                    type="button"
-                    onClick={(e) => toggleWishlist(item.id, e)}
-                    className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-slate-400"
-                  >
-                    <Heart className="h-3.5 w-3.5" />
-                  </button>
+                  <SaveProductButton
+                    b2bProductId={item.id}
+                    className="absolute top-2 right-2 h-6 w-6"
+                  />
                 </div>
 
                 <div className="space-y-0.5">
@@ -1134,7 +1125,6 @@ export default function EnhancedB2BMarketplacePage({
               {/* Dynamic Verified Listings Grid (3 cols standard, 4 cols when RFQ sidebar is collapsed) */}
               <div className={`grid grid-cols-1 sm:grid-cols-2 ${rfqSidebarCollapsed ? "xl:grid-cols-4" : "xl:grid-cols-3"} gap-4`}>
                 {(showAllProducts ? filteredProducts : filteredProducts.slice(carouselIndex, carouselIndex + 6)).map((item) => {
-                  const isFav = !!wishlist[item.id];
                   return (
                     <div
                       key={item.id}
@@ -1154,14 +1144,10 @@ export default function EnhancedB2BMarketplacePage({
                           <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-black flex items-center gap-1 shadow-sm ${item.badgeColor}`}>
                             <ShieldCheck className="h-2.5 w-2.5" /> {item.badge}
                           </span>
-                          <button
-                            type="button"
-                            onClick={(e) => toggleWishlist(item.id, e)}
-                            className={`absolute top-2 right-2 flex h-6.5 w-6.5 items-center justify-center rounded-full bg-white/85 backdrop-blur-xs transition shadow-2xs ${isFav ? "text-rose-500 fill-rose-500" : "text-slate-400 hover:text-slate-700"
-                              }`}
-                          >
-                            <Heart className="h-3.5 w-3.5" />
-                          </button>
+                          <SaveProductButton
+                            b2bProductId={item.id}
+                            className="absolute top-2 right-2 h-6.5 w-6.5"
+                          />
                         </div>
 
                         <div className="space-y-1">

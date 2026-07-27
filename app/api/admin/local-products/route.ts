@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { getSession, isAdminUser, requireAdminApi } from "@/lib/require-admin";
 import { getPageInfo, parseProductPageQuery } from "@/lib/validation/product-query";
 import { localProductPatchSchema } from "@/lib/validation/product-mutation";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { listingDecisionEmail } from "@/lib/email/templates";
 
 export async function GET(request: Request) {
   try {
@@ -219,6 +221,29 @@ export async function PATCH(request: Request) {
         ...(district && { district }),
       },
     });
+
+    // Mirror the B2B moderation notification so local sellers hear back too.
+    if (status === "APPROVED" || status === "REJECTED") {
+      const company = updated.companyId
+        ? await prisma.company.findUnique({
+            where: { id: updated.companyId },
+            select: { displayName: true, email: true },
+          })
+        : null;
+
+      const recipient = company?.email ?? updated.email;
+
+      if (recipient) {
+        const { subject, html } = listingDecisionEmail({
+          productName: updated.title,
+          approved: status === "APPROVED",
+          companyName: company?.displayName ?? updated.sellerCompany,
+          dashboardPath: "/mydashboard/local/listings",
+        });
+
+        sendTransactionalEmail({ kind: `listing.${status.toLowerCase()}`, to: recipient, subject, html });
+      }
+    }
 
     return NextResponse.json(
       {

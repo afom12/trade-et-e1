@@ -7,6 +7,8 @@ import {
   parseProductPageQuery,
 } from "@/lib/validation/product-query";
 import { b2bProductPatchSchema } from "@/lib/validation/product-mutation";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { listingDecisionEmail } from "@/lib/email/templates";
 
 export interface B2BProductItem {
   id: number | string;
@@ -274,6 +276,35 @@ export async function PATCH(request: Request) {
           }),
         },
       });
+      // Tell the supplier when a moderation decision lands, so a listing sitting
+      // in PENDING doesn't leave them guessing whether the platform is broken.
+      if (status === "APPROVED" || status === "REJECTED") {
+        const company = updated.companyId
+          ? await prisma.company.findUnique({
+              where: { id: updated.companyId },
+              select: { displayName: true, email: true, businessTrack: true },
+            })
+          : null;
+
+        const recipient = company?.email ?? updated.email;
+
+        if (recipient) {
+          const dashboardPath =
+            company?.businessTrack === "local_ecommerce"
+              ? "/mydashboard/local/listings"
+              : "/mydashboard/international-b2b/listings";
+
+          const { subject, html } = listingDecisionEmail({
+            productName: updated.productName,
+            approved: status === "APPROVED",
+            companyName: company?.displayName ?? null,
+            dashboardPath,
+          });
+
+          sendTransactionalEmail({ kind: `listing.${status.toLowerCase()}`, to: recipient, subject, html });
+        }
+      }
+
       return NextResponse.json(
         {
           product: { ...updated, legacyId: updated.legacyId?.toString() ?? null },

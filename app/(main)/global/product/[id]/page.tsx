@@ -16,7 +16,6 @@ import {
   Info,
   Lock,
   RefreshCw,
-  Heart,
   Share2,
   X,
   Play,
@@ -242,7 +241,6 @@ export default function ProductDetailPage() {
   const [logisticsError, setLogisticsError] = useState<string | null>(null);
   const [showSizeChart, setShowSizeChart] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [wishlisted, setWishlisted] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState<AEProduct[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<RecentEntry[]>([]);
   const [showStickyBar, setShowStickyBar] = useState(false);
@@ -670,15 +668,8 @@ export default function ProductDetailPage() {
                 )}
 
                 <button
-                  onClick={() => setWishlisted(!wishlisted)}
-                  className="absolute top-4 right-4 p-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 shadow-md hover:text-red-500 transition-colors z-10"
-                  aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                >
-                  <Heart className={cn("w-5 h-5", wishlisted && "fill-red-500 text-red-500")} />
-                </button>
-                <button
                   onClick={handleShare}
-                  className="absolute top-16 right-4 p-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 shadow-md hover:text-[#0e622e] transition-colors z-10"
+                  className="absolute top-4 right-4 p-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 shadow-md hover:text-[#0e622e] transition-colors z-10"
                   aria-label="Share this product"
                 >
                   <Share2 className="w-5 h-5" />

@@ -428,18 +428,21 @@ model Lead {
 }
 
 model SavedProduct {
-  id             String   @id @default(cuid())
-  userId         String
-  b2bProductId   String?
-  localProductId String?
-  createdAt      DateTime @default(now())
+  id              String   @id @default(cuid())
+  userId          String
+  b2bProductId    String?
+  localProductId  String?
+  africaProductId String?
+  createdAt       DateTime @default(now())
 
-  user         User          @relation("UserSavedProducts", fields: [userId], references: [id], onDelete: Cascade)
-  b2bProduct   B2bProduct?   @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
-  localProduct LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: Cascade)
+  user          User           @relation("UserSavedProducts", fields: [userId], references: [id], onDelete: Cascade)
+  b2bProduct    B2bProduct?    @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
+  localProduct  LocalProduct?  @relation(fields: [localProductId], references: [id], onDelete: Cascade)
+  africaProduct AfricaProduct? @relation(fields: [africaProductId], references: [id], onDelete: Cascade)
 
   @@unique([userId, b2bProductId])
   @@unique([userId, localProductId])
+  @@unique([userId, africaProductId])
   @@index([userId])
   @@map("saved_products")
 }
@@ -666,6 +669,8 @@ model AfricaProduct {
   status      LocalProductStatus @default(APPROVED)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  savedBy     SavedProduct[]
 
   @@index([status, createdAt])
   @@index([category, status])

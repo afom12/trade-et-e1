@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Package,
   ArrowRight,
-  Heart,
   X,
   SlidersHorizontal,
   MapPin,
@@ -26,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -177,7 +177,6 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
   const [selectedDistrict, setSelectedDistrict] = useState(initialLocation);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<"newest" | "price-asc" | "price-desc">("newest");
-  const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [selectedProduct, setSelectedProduct] = useState<DisplayProduct | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -394,15 +393,6 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
       return;
     }
     router.push(`/marketplace/local/product/${prod.id}`);
-  };
-
-  const handleWishlistClick = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (!session?.user) {
-      router.push(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-      return;
-    }
-    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
@@ -663,7 +653,6 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
               /* GRID VIEW — ULTRA-CLEAN MOBILE APP PRODUCT CARDS */
               <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 md:grid-cols-4">
                 {paginatedProducts.map((prod) => {
-                  const isWishlisted = !!wishlist[prod.id];
                   return (
                     <div
                       key={prod.id}
@@ -695,13 +684,10 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={(e) => handleWishlistClick(e, prod.id)}
-                            className="pointer-events-auto p-1.5 rounded-full bg-white/95 backdrop-blur-sm border border-slate-200/80 text-slate-400 hover:text-red-500 active:scale-90 transition-all shadow-2xs shrink-0"
-                          >
-                            <Heart className={`h-3.5 w-3.5 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-                          </button>
+                          <SaveProductButton
+                            localProductId={prod.id}
+                            className="pointer-events-auto h-7 w-7 shrink-0"
+                          />
                         </div>
 
                         {/* Condition badge bottom-left */}
@@ -757,7 +743,6 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
               /* LIST VIEW — ULTRA-CLEAN MOBILE ROW CARDS */
               <div className="space-y-3">
                 {paginatedProducts.map((prod) => {
-                  const isWishlisted = !!wishlist[prod.id];
                   return (
                     <div
                       key={prod.id}
@@ -790,13 +775,10 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                                 {prod.title}
                               </h3>
                             </div>
-                            <button
-                              type="button"
-                              onClick={(e) => handleWishlistClick(e, prod.id)}
-                              className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-red-500 active:scale-90 transition-all shrink-0"
-                            >
-                              <Heart className={`h-4 w-4 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-                            </button>
+                            <SaveProductButton
+                              localProductId={prod.id}
+                              className="h-8 w-8 shrink-0 border-none bg-transparent shadow-none"
+                            />
                           </div>
                           <p className="text-[11px] text-slate-500 font-medium line-clamp-1">{prod.subtitle}</p>
                         </div>

@@ -9,12 +9,12 @@ import {
   ShieldCheck,
   Package,
   ArrowRight,
-  Heart,
   X,
   SlidersHorizontal,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const ProductCardSkeleton = () => (
@@ -111,7 +111,6 @@ export default function B2BProductsListingPage() {
   const [selectedFilterChip, setSelectedFilterChip] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
-  const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
 
   const [liveProducts, setLiveProducts] = useState<RawB2BProduct[]>([]);
@@ -213,12 +212,6 @@ export default function B2BProductsListingPage() {
       return Number(b.id) - Number(a.id);
     });
   }, [masterProducts, selectedCategory, selectedFilterChip, searchQuery, sortBy]);
-
-  const toggleWishlist = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
@@ -430,7 +423,6 @@ export default function B2BProductsListingPage() {
               /* GRID VIEW (4 cols on wide screens) */
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {filteredProducts.map((item) => {
-                  const isFav = !!wishlist[item.id];
                   return (
                     <div
                       key={item.id}
@@ -451,15 +443,10 @@ export default function B2BProductsListingPage() {
                           <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[9.5px] font-black flex items-center gap-1 shadow-xs">
                             <ShieldCheck className="w-3 h-3" /> {item.badge}
                           </span>
-                          <button
-                            type="button"
-                            onClick={(e) => toggleWishlist(item.id, e)}
-                            className={`absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 backdrop-blur-xs transition shadow-2xs ${
-                              isFav ? "text-rose-500 fill-rose-500" : "text-slate-400 hover:text-slate-700"
-                            }`}
-                          >
-                            <Heart className="h-4 w-4" />
-                          </button>
+                          <SaveProductButton
+                            b2bProductId={item.id}
+                            className="absolute top-2.5 right-2.5 h-7 w-7"
+                          />
                         </div>
 
                         {/* Title & Info */}

@@ -10,7 +10,6 @@ import {
   Grid,
   List,
   ShieldCheck,
-  Heart,
   X,
   SlidersHorizontal,
   Star,
@@ -23,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
 const ProductCardSkeleton = () => (
@@ -155,7 +155,6 @@ function AfricaProductsContent() {
   const [selectedCountry, setSelectedCountry] = useState("All Countries");
   const [sortBy, setSortBy] = useState("default");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   // Scraper dynamic items
@@ -324,15 +323,6 @@ function AfricaProductsContent() {
       return;
     }
     router.push(`/marketplace/africa/product/${prod.id}`);
-  };
-
-  const toggleWishlist = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (!session?.user) {
-      router.push(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-      return;
-    }
-    setWishlist((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const triggerManualSync = async () => {
@@ -556,19 +546,16 @@ function AfricaProductsContent() {
               /* GRID VIEW */
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
                 {paginatedProducts.map((prod) => {
-                  const isWish = !!wishlist[prod.id];
                   return (
                     <div
                       key={prod.id}
                       onClick={() => handleProductClick(prod)}
                       className="group relative flex flex-col justify-between rounded-2xl bg-white border border-slate-200/80 p-3 shadow-2xs hover:shadow-xl hover:border-emerald-500/40 transition-all duration-300 overflow-hidden cursor-pointer h-full"
                     >
-                      <button
-                        onClick={(e) => toggleWishlist(e, prod.id)}
-                        className="absolute top-2.5 right-2.5 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:scale-105 active:scale-95 transition-all shadow-2xs"
-                      >
-                        <Heart className={`h-4 w-4 ${isWish ? "fill-red-500 text-red-500" : ""}`} />
-                      </button>
+                      <SaveProductButton
+                        africaProductId={prod.id}
+                        className="absolute top-2.5 right-2.5 z-10 h-9 w-9"
+                      />
 
                       <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 mb-2.5 flex items-center justify-center p-2">
                         <Image
@@ -619,19 +606,16 @@ function AfricaProductsContent() {
               /* LIST VIEW */
               <div className="space-y-3">
                 {paginatedProducts.map((prod) => {
-                  const isWish = !!wishlist[prod.id];
                   return (
                     <div
                       key={prod.id}
                       onClick={() => handleProductClick(prod)}
                       className="group relative flex gap-4 rounded-2xl bg-white border border-slate-200/80 p-3 shadow-2xs hover:shadow-md hover:border-emerald-500/40 transition-all duration-200 overflow-hidden cursor-pointer"
                     >
-                      <button
-                        onClick={(e) => toggleWishlist(e, prod.id)}
-                        className="absolute top-2.5 right-2.5 z-10 p-2 rounded-full bg-white/95 border border-slate-100 text-slate-400 hover:text-red-500 transition-all"
-                      >
-                        <Heart className={`h-4 w-4 ${isWish ? "fill-red-500 text-red-500" : ""}`} />
-                      </button>
+                      <SaveProductButton
+                        africaProductId={prod.id}
+                        className="absolute top-2.5 right-2.5 z-10 h-9 w-9"
+                      />
 
                       <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-xl overflow-hidden bg-slate-50 flex-shrink-0 flex items-center justify-center p-2 border border-slate-100">
                         <Image

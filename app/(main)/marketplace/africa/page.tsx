@@ -17,7 +17,6 @@ import {
   Headphones,
   Handshake,
   Star,
-  Heart,
   ArrowRight,
   Store,
   Globe,
@@ -49,6 +48,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
 /* ═══════════════════════════════════════════════════════════════
@@ -389,7 +389,6 @@ export default function AfricaMarketplacePage({
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [wishlist, setWishlist] = useState<string[]>([]);
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(resolvedParams.category || null);
   const [trackedCategoryParam, setTrackedCategoryParam] = useState(resolvedParams.category);
@@ -527,16 +526,6 @@ export default function AfricaMarketplacePage({
   const showToast = (msg: string) => {
     setToastNotification(msg);
     setTimeout(() => setToastNotification(null), 3500);
-  };
-
-  const toggleWishlist = (id: string) => {
-    if (!requireAuth()) return;
-    setWishlist((prev) => {
-      const isExist = prev.includes(id);
-      const next = isExist ? prev.filter((x) => x !== id) : [...prev, id];
-      showToast(isExist ? "Removed from Wishlist" : "❤️ Added to Wishlist!");
-      return next;
-    });
   };
 
   const addToCart = (product: ProductItem, qty: number = 1) => {
@@ -1006,13 +995,10 @@ export default function AfricaMarketplacePage({
                   key={prod.id}
                   className="flex w-[165px] flex-shrink-0 flex-col rounded-2xl bg-white border border-slate-100 shadow-2xs overflow-hidden relative"
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleWishlist(prod.id)}
-                    className="absolute top-2 right-2 z-10 p-1.5 rounded-full bg-white/80 border border-slate-100 text-slate-400 hover:text-red-500 transition"
-                  >
-                    <Heart className={`w-3.5 h-3.5 ${wishlist.includes(prod.id) ? "fill-red-500 text-red-500" : ""}`} />
-                  </button>
+                  <SaveProductButton
+                    africaProductId={prod.id}
+                    className="absolute top-2 right-2 z-10 h-8 w-8"
+                  />
                   <div className="relative h-32 w-full bg-slate-50 flex items-center justify-center p-2">
                     <Image
                       src={prod.image}
@@ -1441,8 +1427,6 @@ export default function AfricaMarketplacePage({
               <FeaturedCard
                 key={product.id}
                 product={product}
-                wishlist={wishlist}
-                toggleWishlist={toggleWishlist}
                 onClick={() => {
                   setActiveProduct(product);
                   setOrderQuantity(1);
@@ -1494,8 +1478,6 @@ export default function AfricaMarketplacePage({
                   <FeaturedCard
                     key={product.id}
                     product={product}
-                    wishlist={wishlist}
-                    toggleWishlist={toggleWishlist}
                     onClick={() => {
                       setActiveProduct(product);
                       setOrderQuantity(1);
@@ -2131,13 +2113,9 @@ function DealCard({
 
 function FeaturedCard({
   product,
-  wishlist,
-  toggleWishlist,
   onClick,
 }: {
   product: ProductItem;
-  wishlist: string[];
-  toggleWishlist: (id: string) => void;
   onClick: () => void;
 }) {
   return (
@@ -2145,24 +2123,10 @@ function FeaturedCard({
       href={`/marketplace/africa/product/${product.id}`}
       className="group relative cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md"
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleWishlist(product.id);
-        }}
-        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/80 shadow-sm transition hover:bg-white"
-        aria-label="Add to wishlist"
-      >
-        <Heart
-          className={`h-3.5 w-3.5 transition ${
-            wishlist.includes(product.id)
-              ? "fill-red-500 text-red-500"
-              : "text-gray-400"
-          }`}
-        />
-      </button>
+      <SaveProductButton
+        africaProductId={product.id}
+        className="absolute right-2 top-2 z-10 h-7 w-7"
+      />
 
       <div className="relative aspect-square w-full overflow-hidden bg-gray-50">
         <Image
