@@ -22,6 +22,7 @@ export interface AEProduct {
 }
 
 export interface AEResponse {
+  ae_source?: "aliexpress" | "mock" | "unavailable";
   aliexpress_ds_recommend_feed_get_response?: {
     result?: {
       products?: {
@@ -47,6 +48,7 @@ export interface AESearchProduct {
 }
 
 export interface AESearchResponse {
+  ae_source?: "aliexpress" | "mock" | "unavailable";
   aliexpress_ds_text_search_response?: {
     code?: string;
     data?: {
@@ -87,7 +89,7 @@ export function sortByDiscountDesc(products: AEProduct[]): AEProduct[] {
   return [...products].sort((a, b) => discountValue(b) - discountValue(a));
 }
 
-const CACHE_PREFIX = "ae_catalog_cache_";
+const CACHE_PREFIX = "ae_catalog_cache_v2_live_";
 const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes: fast repeat visits, still reasonably fresh
 
 interface CacheEntry {

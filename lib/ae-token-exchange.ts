@@ -78,3 +78,47 @@ export async function saveAeToken(
     },
   });
 }
+
+export async function getValidAeAccessToken(): Promise<string | null> {
+  const current = await prisma.aeAccessToken.findFirst({
+    orderBy: { id: 'desc' },
+  });
+
+  if (!current?.accessToken) {
+    return null;
+  }
+
+  const expireTime = Number(current.expireTime);
+  const refreshTokenValidTime = Number(current.refreshTokenValidTime);
+  const isExpired = Number.isFinite(expireTime) && expireTime <= Date.now();
+  const shouldRefresh = Number.isFinite(expireTime) && expireTime <= Date.now() + 5 * 60 * 1000;
+  const canRefresh =
+    Boolean(current.refreshToken) &&
+    (!Number.isFinite(refreshTokenValidTime) || refreshTokenValidTime > Date.now());
+
+  if (!shouldRefresh || !canRefresh) {
+    return isExpired ? null : current.accessToken;
+  }
+
+  try {
+    const data = await refreshAeToken(current.refreshToken);
+    if (!data.access_token) {
+      console.error('AliExpress automatic token refresh failed:', data.error_response ?? data);
+      return isExpired ? null : current.accessToken;
+    }
+
+    const refreshed = await saveAeToken(current.userId, data, current.code, {
+      refreshToken: current.refreshToken,
+      havanaId: current.havanaId,
+      refreshTokenValidTime: current.refreshTokenValidTime,
+      refreshExpiresIn: current.refreshExpiresIn,
+      expiresIn: current.expiresIn,
+      expireTime: current.expireTime,
+    });
+
+    return refreshed.accessToken;
+  } catch (err) {
+    console.error('AliExpress automatic token refresh exception:', err);
+    return isExpired ? null : current.accessToken;
+  }
+}

@@ -1,7 +1,8 @@
 import { signApiRequest, type SignApiRequestParams } from '@/lib/aeURLOld';
-import prisma from '@/lib/prisma';
 import { getCachedResponse, setCachedResponse } from '@/lib/ae-response-cache';
 import { getPaginatedMockProducts } from '@/lib/ae-mock-catalog';
+import { isAeMockCatalogFallbackEnabled } from '@/lib/ae-route-fallback';
+import { getValidAeAccessToken } from '@/lib/ae-token-exchange';
 import { NextRequest, NextResponse } from 'next/server';
 
 const CACHE_TTL_MS = 45_000; // Search result pages are stable enough to reuse for 45s.
@@ -26,6 +27,7 @@ const getMockSearchResponse = (keyWord: string | null, pageIndex: number = 1, pa
   }));
 
   return {
+    ae_source: 'mock',
     aliexpress_ds_text_search_response: {
       data: {
         products: {
@@ -58,13 +60,16 @@ export const GET = async (req: NextRequest) => {
   }
 
   try {
-    const tokens = await prisma.aeAccessToken.findMany({
-      orderBy: { id: 'desc' },
-      take: 1,
-    });
-    const access_token = tokens[0]?.accessToken;
+    const access_token = await getValidAeAccessToken();
 
     if (!access_token) {
+      if (!isAeMockCatalogFallbackEnabled()) {
+        return NextResponse.json(
+          { error: 'AliExpress is not connected. Authorize AE before searching Global marketplace products.', ae_source: 'unavailable' },
+          { status: 503 }
+        );
+      }
+
       const payload = getMockSearchResponse(keyWord, Number(pageIndex), Number(pageSize));
       setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
       return NextResponse.json(payload);
@@ -123,15 +128,32 @@ export const GET = async (req: NextRequest) => {
                      errorCode !== 'OK');
 
     if (isError) {
+      if (!isAeMockCatalogFallbackEnabled()) {
+        console.warn("AliExpress Search API returned error.", data);
+        return NextResponse.json(
+          { error: 'AliExpress product search failed', ae_source: 'unavailable', details: data.error_response },
+          { status: 502 }
+        );
+      }
+
       console.warn("AliExpress Search API returned error, falling back to mock search filtering.", data);
       const payload = getMockSearchResponse(keyWord);
       setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
       return NextResponse.json(payload);
     }
 
-    setCachedResponse(cacheKey, data, CACHE_TTL_MS);
-    return NextResponse.json(data);
+    const payload = { ...data, ae_source: 'aliexpress' };
+    setCachedResponse(cacheKey, payload, CACHE_TTL_MS);
+    return NextResponse.json(payload);
   } catch (error: unknown) {
+    if (!isAeMockCatalogFallbackEnabled()) {
+      console.error('Search Route Exception fetching AliExpress results:', error);
+      return NextResponse.json(
+        { error: 'AliExpress product search failed', ae_source: 'unavailable' },
+        { status: 502 }
+      );
+    }
+
     console.error('Search Route Exception, falling back to mock search filtering:', error);
     return NextResponse.json(getMockSearchResponse(keyWord));
   }
