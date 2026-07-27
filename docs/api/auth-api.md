@@ -46,7 +46,7 @@ Required deployment configuration:
 - `GOOGLE_CLIENT_SECRET`
 - Google OAuth authorized redirect URI: `{BETTER_AUTH_URL}/api/auth/callback/google`
 
-For production, use `https://market.tradethiopia.com/api/auth/callback/google`.
+For production, use `https://tradethiopia.com/api/auth/callback/google`.
 
 ## Admin Impersonation Flow (Better Auth Admin Plugin)
 

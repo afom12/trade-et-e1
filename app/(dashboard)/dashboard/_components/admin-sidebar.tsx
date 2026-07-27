@@ -83,11 +83,6 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
     };
   }, []);
 
-  const callbackUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/api/ae/callback`
-      : "https://tradethiopia.com/api/ae/callback";
-
   return (
     <aside
       className={cn(
@@ -295,10 +290,8 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
 
           {/* AliExpress Token Status Cards */}
           <div className="space-y-1.5 pt-1 px-1">
-            <a
-              href={`https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=${encodeURIComponent(
-                callbackUrl
-              )}&client_id=${process.env.NEXT_PUBLIC_ALIEXPRESS_APP_KEY}`}
+            <Link
+              href="/api/ae/authorize"
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-violet-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
@@ -310,9 +303,9 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
               <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md dark:bg-emerald-500/20 dark:text-emerald-400 shrink-0">
                 {timeRemaining > 0 ? `${timeRemaining.toFixed(1)}h` : "Expired"}
               </span>
-            </a>
+            </Link>
 
-            <a
+            <Link
               href="/api/ae/refresh-access-token?from=dashboard"
               className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
             >
@@ -325,7 +318,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
                   ? `${refreshTimeRemaining.toFixed(1)}h`
                   : "Expired"}
               </span>
-            </a>
+            </Link>
           </div>
         </div>
       </div>
