@@ -32,7 +32,14 @@ export const GET = async (req: NextRequest) => {
       return NextResponse.redirect(new URL(`${redirectTarget}?ae_error=refresh_failed`, origin));
     }
 
-    await saveAeToken(current.userId, data, current.code);
+    await saveAeToken(current.userId, data, current.code, {
+      refreshToken: current.refreshToken,
+      havanaId: current.havanaId,
+      refreshTokenValidTime: current.refreshTokenValidTime,
+      refreshExpiresIn: current.refreshExpiresIn,
+      expiresIn: current.expiresIn,
+      expireTime: current.expireTime,
+    });
     return NextResponse.redirect(new URL(`${redirectTarget}?ae_refreshed=1`, origin));
   } catch (err) {
     console.error('AliExpress refresh-access-token error:', err);

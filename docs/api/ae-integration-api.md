@@ -14,6 +14,12 @@ Most routes check for a valid internal user session using `better-auth`. However
 ### `GET /api/ae/callback`
 Handles the OAuth callback from AliExpress.
 - **Purpose**: Receives the `code` parameter after an admin authorizes the app on AliExpress, fetches the system access token, and stores it in the `AeAccessToken` database.
+- **Authorization flow**: Admins should start from `/api/ae/authorize`, which builds the AliExpress OAuth URL server-side using `ALIEXPRESS_APP_KEY` and a callback of `{baseUrl}/api/ae/callback`. The base URL resolves from `NEXT_BASE_URL`, then `NEXT_PUBLIC_APP_URL`, then `BETTER_AUTH_URL`, then the request origin.
+- **Access control**: Requires a signed-in internal admin session before saving tokens. AliExpress `user_id`/`havana_id` are stored as provider metadata only; `AeAccessToken.userId` stores the internal admin user ID.
+
+### `GET /api/ae/authorize`
+Redirects an admin to AliExpress OAuth.
+- **Purpose**: Centralizes the authorize URL so deployed domain changes only require the runtime base URL/request origin to be correct. The client does not need `NEXT_PUBLIC_ALIEXPRESS_APP_KEY`.
 
 ### `GET /api/ae/get-access-token`
 Retrieves a valid access token for API requests.
@@ -22,6 +28,7 @@ Retrieves a valid access token for API requests.
 ### `GET /api/ae/refresh-access-token`
 Refreshes an expired access token.
 - **Purpose**: Contacts AliExpress with the stored refresh token to get a new access token and updates the database.
+- **Refresh behavior**: Uses the newest stored `AeAccessToken.refreshToken`. If AliExpress returns only a fresh access token, the server carries forward the previous refresh token and existing provider metadata.
 
 ### `GET /api/ae/categories`
 Fetches standard AliExpress product categories.

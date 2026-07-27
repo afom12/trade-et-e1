@@ -1,7 +1,14 @@
 import { signApiRequest } from '@/lib/aeURL';
 import prisma from '@/lib/prisma';
 
-const APP_KEY = process.env.ALIEXPRESS_APP_KEY!;
+export interface AeTokenFallbacks {
+  refreshToken?: string;
+  havanaId?: string;
+  refreshTokenValidTime?: string;
+  refreshExpiresIn?: string;
+  expiresIn?: string;
+  expireTime?: string;
+}
 
 export interface AeTokenResponse {
   access_token?: string;
@@ -21,7 +28,7 @@ export async function exchangeAeCodeForToken(code: string): Promise<AeTokenRespo
   const API_NAME = '/auth/token/create';
   const timestamp = Date.now();
   const params = { code, timestamp };
-  const url = `https://api-sg.aliexpress.com/rest${API_NAME}?code=${encodeURIComponent(code)}&app_key=${APP_KEY}&sign_method=sha256&timestamp=${timestamp}&sign=${signApiRequest(params, API_NAME)}`;
+  const url = `https://api-sg.aliexpress.com/rest${API_NAME}?code=${encodeURIComponent(code)}&app_key=${process.env.ALIEXPRESS_APP_KEY!}&sign_method=sha256&timestamp=${timestamp}&sign=${signApiRequest(params, API_NAME)}`;
 
   const response = await fetch(url, { method: 'GET', cache: 'no-cache', signal: AbortSignal.timeout(8000) });
   return response.json();
@@ -32,7 +39,7 @@ export async function refreshAeToken(refreshToken: string): Promise<AeTokenRespo
   const API_NAME = '/auth/token/refresh';
   const timestamp = Date.now();
   const params = { refresh_token: refreshToken, timestamp };
-  const url = `https://api-sg.aliexpress.com/rest${API_NAME}?refresh_token=${encodeURIComponent(refreshToken)}&app_key=${APP_KEY}&sign_method=sha256&timestamp=${timestamp}&sign=${signApiRequest(params, API_NAME)}`;
+  const url = `https://api-sg.aliexpress.com/rest${API_NAME}?refresh_token=${encodeURIComponent(refreshToken)}&app_key=${process.env.ALIEXPRESS_APP_KEY!}&sign_method=sha256&timestamp=${timestamp}&sign=${signApiRequest(params, API_NAME)}`;
 
   const response = await fetch(url, { method: 'GET', cache: 'no-cache', signal: AbortSignal.timeout(8000) });
   return response.json();
@@ -44,17 +51,29 @@ export async function refreshAeToken(refreshToken: string): Promise<AeTokenRespo
  * — those aren't rows in our `user` table and writing them into the FK
  * column throws a foreign-key violation.
  */
-export async function saveAeToken(userId: string, data: AeTokenResponse, fallbackCode: string) {
+export async function saveAeToken(
+  userId: string,
+  data: AeTokenResponse,
+  fallbackCode: string,
+  fallbackTokens: AeTokenFallbacks = {}
+) {
+  const accessToken = data.access_token;
+  const refreshToken = data.refresh_token ?? fallbackTokens.refreshToken;
+
+  if (!accessToken || !refreshToken) {
+    throw new Error('AliExpress token response did not include a usable token pair');
+  }
+
   return prisma.aeAccessToken.create({
     data: {
       userId,
-      refreshTokenValidTime: String(data.refresh_token_valid_time ?? ''),
-      accessToken: data.access_token!,
-      refreshToken: data.refresh_token!,
-      havanaId: String(data.havana_id ?? ''),
-      refreshExpiresIn: String(data.refresh_expires_in ?? ''),
-      expiresIn: String(data.expires_in ?? ''),
-      expireTime: String(data.expire_time ?? ''),
+      refreshTokenValidTime: String(data.refresh_token_valid_time ?? fallbackTokens.refreshTokenValidTime ?? ''),
+      accessToken,
+      refreshToken,
+      havanaId: String(data.havana_id ?? fallbackTokens.havanaId ?? ''),
+      refreshExpiresIn: String(data.refresh_expires_in ?? fallbackTokens.refreshExpiresIn ?? ''),
+      expiresIn: String(data.expires_in ?? fallbackTokens.expiresIn ?? ''),
+      expireTime: String(data.expire_time ?? fallbackTokens.expireTime ?? ''),
       code: fallbackCode,
     },
   });
