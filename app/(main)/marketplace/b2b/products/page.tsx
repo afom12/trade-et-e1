@@ -11,11 +11,15 @@ import {
   ArrowRight,
   X,
   SlidersHorizontal,
+  Send,
+  MessageSquare,
+  Eye,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SmartLeadModal } from "@/components/smart-lead-modal";
 
 const ProductCardSkeleton = () => (
   <div className="rounded-3xl bg-white p-3.5 border border-slate-200/80 shadow-2xs space-y-3">
@@ -112,6 +116,19 @@ export default function B2BProductsListingPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
+
+  // Instant Sourcing & Lead Request modal state
+  const [leadModalOpen, setLeadModalOpen] = useState(false);
+  const [leadPrefill, setLeadPrefill] = useState<{ title: string; moq: string; id: string }>({
+    title: "",
+    moq: "",
+    id: "",
+  });
+
+  const openLeadModal = (item: B2BProductItem) => {
+    setLeadPrefill({ title: item.title, moq: item.moq, id: item.id });
+    setLeadModalOpen(true);
+  };
 
   const [liveProducts, setLiveProducts] = useState<RawB2BProduct[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -467,6 +484,26 @@ export default function B2BProductsListingPage() {
                           </div>
                         </div>
                       </Link>
+
+                      {/* B2B Action Buttons — Get Quote opens the Instant Sourcing & Lead Request form,
+                          View Details navigates to the product detail page */}
+                      <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100">
+                        <button
+                          type="button"
+                          onClick={() => openLeadModal(item)}
+                          className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95"
+                        >
+                          <Send className="h-3 w-3" />
+                          <span>Get Quote</span>
+                        </button>
+                        <Link
+                          href={item.detailUrl}
+                          className="w-full py-2 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-teal-200/80 active:scale-95"
+                        >
+                          <Eye className="h-3 w-3" />
+                          <span>View Details</span>
+                        </Link>
+                      </div>
                     </div>
                   );
                 })}
@@ -515,6 +552,26 @@ export default function B2BProductsListingPage() {
                         </div>
                       </div>
                     </Link>
+
+                    {/* List-view action buttons — open the Instant Sourcing & Lead Request form */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openLeadModal(item)}
+                        className="py-2.5 px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center gap-1.5 shadow-2xs active:scale-95"
+                      >
+                        <Send className="h-3 w-3" />
+                        <span>Get Quote</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openLeadModal(item)}
+                        className="py-2.5 px-4 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center gap-1.5 border border-teal-200/80 active:scale-95"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        <span>Contact Supplier</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -541,6 +598,24 @@ export default function B2BProductsListingPage() {
 
       {/* WORLD-CLASS MARKETPLACE FOOTER */}
       <MarketplaceFooter />
+
+      {/* ═══════════════════════════════════════════════════════════
+          INSTANT SOURCING & LEAD REQUEST MODAL
+          Opened from both "Get Quote" and "Contact Supplier" buttons.
+          Item name is automatically pre-filled from the product card.
+          ═══════════════════════════════════════════════════════════ */}
+      <SmartLeadModal
+        isOpen={leadModalOpen}
+        onClose={() => {
+          setLeadModalOpen(false);
+          setLeadPrefill({ title: "", moq: "", id: "" });
+        }}
+        defaultItemRequested={leadPrefill.title}
+        defaultAmount={leadPrefill.moq}
+        source="PRODUCT_INQUIRY"
+        track="international_b2b"
+        b2bProductId={leadPrefill.id || undefined}
+      />
 
       {/* ═══════════════════════════════════════════════════════════
           MOBILE CATEGORIES MODAL SHEET

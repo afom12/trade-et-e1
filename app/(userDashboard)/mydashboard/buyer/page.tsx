@@ -23,6 +23,7 @@ import {
   Trash2,
   Sparkles,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatRelativeTime } from "@/lib/format-relative-time";
@@ -30,6 +31,7 @@ import { toast } from "@/hooks/use-toast";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
 import { LockedFeatureTile } from "@/features/buyer-dashboard/components/locked-feature-tile";
+import { LeadThread } from "@/features/leads/components/lead-thread";
 import { SuppliersSection } from "@/features/buyer-dashboard/components/suppliers-section";
 
 interface LeadItem {
@@ -42,6 +44,8 @@ interface LeadItem {
   targetCompany: { id: string; displayName: string } | null;
   b2bProduct: { id: string; productName: string; slug: string | null } | null;
   localProduct: { id: string; title: string; slug: string | null } | null;
+  replyCount?: number;
+  unreadCount?: number;
 }
 
 interface SavedProductItem {
@@ -88,6 +92,7 @@ function BuyerDashboardContent() {
   const [removingSavedId, setRemovingSavedId] = useState<string | null>(null);
   const [quoteTarget, setQuoteTarget] = useState<QuoteTarget | null>(null);
   const [hasActivePackage, setHasActivePackage] = useState(false);
+  const [conversationLead, setConversationLead] = useState<LeadItem | null>(null);
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
@@ -123,6 +128,20 @@ function BuyerDashboardContent() {
   useEffect(() => {
     fetchSaved();
   }, [fetchSaved]);
+
+  useEffect(() => {
+    if (!conversationLead) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setConversationLead(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [conversationLead]);
 
   useEffect(() => {
     fetch("/api/packages")
@@ -224,6 +243,7 @@ function BuyerDashboardContent() {
               {/* Action Buttons */}
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <Link
+                  data-tour="buyer-browse"
                   href="/marketplace/b2b"
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
                 >
@@ -232,6 +252,7 @@ function BuyerDashboardContent() {
                 </Link>
 
                 <button
+                  data-tour="buyer-post-rfq"
                   onClick={() => setRequestModalOpen(true)}
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
                 >
@@ -240,6 +261,7 @@ function BuyerDashboardContent() {
                 </button>
 
                 <button
+                  data-tour="buyer-sell"
                   onClick={() => setSellModalOpen(true)}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-95"
                 >
@@ -394,7 +416,7 @@ function BuyerDashboardContent() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
 
         {/* ── Left Column: My Requests Table (lg:col-span-2) ── */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726] lg:col-span-2">
+        <div data-tour="buyer-requests" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726] lg:col-span-2">
           
           {/* Header Bar with Tabs */}
           <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80 sm:flex-row sm:items-center sm:justify-between">
@@ -456,6 +478,7 @@ function BuyerDashboardContent() {
                     <th className="py-2.5 px-3">Marketplace</th>
                     <th className="py-2.5 px-3">Status</th>
                     <th className="py-2.5 px-3">Updated</th>
+                    <th className="py-2.5 px-3">Conversation</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -484,6 +507,21 @@ function BuyerDashboardContent() {
                         </td>
                         <td className="py-3 px-3 text-slate-500 dark:text-slate-400">
                           {formatRelativeTime(lead.createdAt)}
+                        </td>
+                        <td className="py-3 px-3 align-top">
+                          <button
+                            type="button"
+                            onClick={() => setConversationLead(lead)}
+                            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 text-[10px] font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            {lead.replyCount ? "View messages" : "Message supplier"}
+                            {(lead.unreadCount ?? 0) > 0 && (
+                              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
+                                {lead.unreadCount}
+                              </span>
+                            )}
+                          </button>
                         </td>
                       </tr>
                     );
@@ -569,13 +607,13 @@ function BuyerDashboardContent() {
       </div>
 
       {/* ── 4b. Saved Products ── */}
-      <div id="saved-products" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726]">
-        <div className="mb-4 flex items-center justify-between">
+      <div id="saved-products" data-tour="buyer-saved" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726] sm:p-4">
+        <div className="mb-3 flex items-start justify-between gap-3 sm:items-center">
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0f172a] dark:text-white">
               <Heart className="h-4 w-4 text-rose-500" /> Saved Products
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 hidden text-[11px] text-slate-400 sm:block">
               Products you&apos;ve favorited. Request a quote for one whenever you&apos;re ready.
             </p>
           </div>
@@ -587,25 +625,28 @@ function BuyerDashboardContent() {
         </div>
 
         {savedLoading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse space-y-2 rounded-xl border border-slate-100 p-2.5 dark:border-slate-800">
-                <div className="aspect-square rounded-lg bg-slate-200 dark:bg-white/10" />
-                <div className="h-3 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
-                <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-white/10" />
+              <div key={i} className="flex h-24 animate-pulse gap-2.5 rounded-xl border border-slate-100 p-2 dark:border-slate-800">
+                <div className="h-20 w-20 shrink-0 rounded-lg bg-slate-200 dark:bg-white/10" />
+                <div className="flex-1 space-y-2 pt-1">
+                  <div className="h-3 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
+                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-white/10" />
+                  <div className="h-6 w-full rounded bg-slate-200 dark:bg-white/10" />
+                </div>
               </div>
             ))}
           </div>
         ) : savedProducts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-10 text-center dark:border-slate-800">
-            <Heart className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+          <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 py-6 text-center dark:border-slate-800">
+            <Heart className="h-6 w-6 text-slate-300 dark:text-slate-600" />
             <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No saved products yet</p>
             <p className="max-w-xs text-xs text-slate-400">
               Tap the heart icon on any product to save it here for later.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {savedProducts.map((item) => {
               const product = item.b2bProduct
                 ? { title: item.b2bProduct.productName, price: item.b2bProduct.price, image: item.b2bProduct.image, isIntl: true }
@@ -617,23 +658,23 @@ function BuyerDashboardContent() {
               return (
                 <div
                   key={item.id}
-                  className="group relative overflow-hidden rounded-xl border border-slate-100 bg-white transition hover:shadow-md dark:border-slate-800 dark:bg-[#101827]"
+                  className="group relative flex min-h-24 overflow-hidden rounded-xl border border-slate-100 bg-white p-2 transition hover:border-slate-200 hover:shadow-sm dark:border-slate-800 dark:bg-[#101827] dark:hover:border-slate-700"
                 >
                   <button
                     onClick={() => handleRemoveSaved(item)}
                     disabled={removingSavedId === item.id}
                     aria-label="Remove from saved"
-                    className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-slate-500 shadow-sm transition hover:text-rose-600 dark:bg-black/60 dark:text-slate-300"
+                    className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm ring-1 ring-slate-100 transition hover:text-rose-600 dark:bg-black/70 dark:text-slate-300 dark:ring-white/10"
                   >
                     {removingSavedId === item.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                   </button>
-                  <div className="relative aspect-square w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:h-24 sm:w-24 dark:bg-slate-800">
                     {product.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={product.image} alt={product.title} className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-slate-300">
-                        <Package className="h-8 w-8" />
+                        <Package className="h-6 w-6" />
                       </div>
                     )}
                     <span
@@ -645,16 +686,16 @@ function BuyerDashboardContent() {
                       {product.isIntl ? "Global" : "Local"}
                     </span>
                   </div>
-                  <div className="p-2.5">
-                    <p className="line-clamp-2 text-xs font-bold leading-tight text-[#0f172a] dark:text-white">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 pl-2.5 pr-5">
+                    <p className="line-clamp-2 text-[11px] font-bold leading-snug text-[#0f172a] dark:text-white sm:text-xs">
                       {product.title}
                     </p>
-                    <p className="mt-1 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                       {product.price || "Inquire for price"}
                     </p>
                     <button
                       onClick={() => handleRequestQuoteForSaved(item)}
-                      className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       <Sparkles className="h-3 w-3" /> Request Quote
                     </button>
@@ -704,6 +745,78 @@ function BuyerDashboardContent() {
           </button>
         </div>
       </div>
+
+      {conversationLead && (
+        <div
+          className="fixed inset-0 z-[80]"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Conversation about ${conversationLead.itemRequested}`}
+        >
+          <button
+            type="button"
+            aria-label="Close conversation"
+            onClick={() => setConversationLead(null)}
+            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+          />
+          <aside className="absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl dark:bg-[#0f172a] sm:w-[min(92vw,460px)] lg:w-[520px]">
+            <header className="border-b border-slate-200 px-4 py-4 dark:border-white/10 sm:px-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+                      <MessageSquare className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-extrabold text-slate-900 dark:text-white">
+                        {conversationLead.targetCompany?.displayName || "Supplier conversation"}
+                      </h3>
+                      <p className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Live messages · refreshes automatically
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-white/5">
+                    <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                      {conversationLead.itemRequested}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                      {conversationLead.requestedAmount || "Quantity not specified"} · Request{" "}
+                      {conversationLead.id.substring(0, 8).toUpperCase()}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConversationLead(null)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
+                  aria-label="Close conversation"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-hidden px-4 py-3 sm:px-5">
+              <LeadThread
+                key={conversationLead.id}
+                leadId={conversationLead.id}
+                replyCount={conversationLead.replyCount}
+                unreadCount={conversationLead.unreadCount}
+                onReplied={fetchLeads}
+                alwaysOpen
+                hideTrigger
+                bare
+              />
+            </div>
+
+            <footer className="border-t border-slate-200 px-4 py-2 text-center text-[10px] text-slate-400 dark:border-white/10">
+              Messages refresh every 5 seconds while this conversation is open.
+            </footer>
+          </aside>
+        </div>
+      )}
 
       <SmartLeadModal
         isOpen={requestModalOpen}

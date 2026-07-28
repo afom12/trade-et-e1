@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyMember, getActiveCompanyMemberUserIds } from "@/lib/company-membership";
 import { updateLeadStatusSchema } from "@/lib/validation/lead";
+import { companyInboxLeadFilter, isCompanyLeadOwner } from "@/lib/lead-routing";
 
 export async function GET(request: Request) {
   const authResult = await requireAuthApi();
@@ -27,14 +28,22 @@ export async function GET(request: Request) {
 
   let leads;
   if (role === "seller") {
-    // Incoming RFQs/inquiries directed at this company's listings.
+    // Incoming RFQs/inquiries directed at this company's listings. Matched by
+    // listing ownership as well as targetCompanyId, so inquiries captured
+    // before routing was derived server-side still reach the right supplier.
     leads = await prisma.lead.findMany({
-      where: { targetCompanyId: companyId, ...statusFilter },
+      where: { ...companyInboxLeadFilter(companyId), ...statusFilter },
       orderBy: { createdAt: "desc" },
       include: {
         user: { select: { id: true, name: true, email: true } },
         b2bProduct: { select: { id: true, productName: true, slug: true } },
         localProduct: { select: { id: true, title: true, slug: true } },
+        _count: { select: { replies: true } },
+        // Unread here means: sent by the buyer and not yet read by this company.
+        replies: {
+          where: { readAt: null, authorType: "BUYER" },
+          select: { id: true },
+        },
       },
     });
   } else {
@@ -52,11 +61,24 @@ export async function GET(request: Request) {
         targetCompany: { select: { id: true, displayName: true } },
         b2bProduct: { select: { id: true, productName: true, slug: true } },
         localProduct: { select: { id: true, title: true, slug: true } },
+        _count: { select: { replies: true } },
+        // Unread here means: sent by the supplier/admin and not yet read by us.
+        replies: {
+          where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
+          select: { id: true },
+        },
       },
     });
   }
 
-  return NextResponse.json({ leads });
+  // Flatten the unread probe into a count so clients don't handle raw rows.
+  const shaped = leads.map(({ replies, _count, ...lead }) => ({
+    ...lead,
+    replyCount: _count.replies,
+    unreadCount: replies.length,
+  }));
+
+  return NextResponse.json({ leads: shaped });
 }
 
 export async function PATCH(request: Request) {
@@ -76,8 +98,18 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
   }
 
-  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
-  if (!lead || lead.targetCompanyId !== companyId) {
+  // Ownership must mirror companyInboxLeadFilter — anything the inbox shows has
+  // to be actionable, including leads routed via listing ownership alone.
+  const lead = await prisma.lead.findUnique({
+    where: { id: leadId },
+    select: {
+      id: true,
+      targetCompanyId: true,
+      b2bProduct: { select: { companyId: true } },
+      localProduct: { select: { companyId: true } },
+    },
+  });
+  if (!lead || !isCompanyLeadOwner(lead, companyId)) {
     return NextResponse.json({ error: "Lead not found for this company." }, { status: 404 });
   }
 
@@ -95,4 +127,41 @@ export async function PATCH(request: Request) {
   });
 
   return NextResponse.json({ lead: updated });
+}
+
+export async function DELETE(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const { searchParams } = new URL(request.url);
+  const companyId = searchParams.get("companyId");
+  const leadId = searchParams.get("id");
+
+  if (!companyId || !leadId) {
+    return NextResponse.json({ error: "companyId and id are required." }, { status: 400 });
+  }
+
+  const membership = await requireCompanyMember(session.user.id, companyId);
+  if (!membership) {
+    return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
+  }
+
+  const lead = await prisma.lead.findUnique({
+    where: { id: leadId },
+    select: {
+      id: true,
+      targetCompanyId: true,
+      b2bProduct: { select: { companyId: true } },
+      localProduct: { select: { companyId: true } },
+    },
+  });
+
+  if (!lead || !isCompanyLeadOwner(lead, companyId)) {
+    return NextResponse.json({ error: "Lead not found for this company." }, { status: 404 });
+  }
+
+  await prisma.lead.delete({ where: { id: leadId } });
+
+  return NextResponse.json({ deleted: true });
 }

@@ -31,7 +31,9 @@ export function MobileTradexBanner() {
               Business. Information. Growth.
             </p>
             <Link
-              href="/tradex-tv"
+              href="https://www.tradextv.com"
+              target="_blank"
+              rel="noopener noreferrer"
               className="mt-2.5 inline-flex items-center gap-1 rounded bg-white px-3 py-1 text-[10px] font-bold text-[#720e18] shadow transition hover:bg-gray-100"
             >
               Watch Now

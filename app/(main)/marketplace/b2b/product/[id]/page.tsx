@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use, useMemo } from "react";
+import React, { useState, use, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,7 +22,6 @@ import {
   Plus,
   Minus,
   Share2,
-  Send,
   X,
   FileText,
   Boxes,
@@ -1096,26 +1095,13 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
   const pathname = usePathname();
   const { data: session } = authClient.useSession();
 
+  // Supplier RFQ and package callbacks both run through SmartLeadModal, so
+  // there is a single lead-capture code path rather than a bespoke form per
+  // page that can silently drift out of sync with the API.
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
   const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedPkgForLead, setSelectedPkgForLead] = useState<any>(null);
-  const [rfqName, setRfqName] = useState("");
-  const [rfqPhone, setRfqPhone] = useState("");
-  const [rfqEmail, setRfqEmail] = useState("");
-  const [rfqQuantity, setRfqQuantity] = useState("100");
-  const [rfqNotes, setRfqNotes] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-
-  // Prefill from the signed-in account so the RFQ is attributable back to a
-  // real registered buyer, not just whatever was typed. Still editable.
-  useEffect(() => {
-    if (rfqModalOpen && session?.user) {
-      setRfqName((prev) => prev || session.user.name || "");
-      setRfqEmail((prev) => prev || session.user.email || "");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rfqModalOpen, session?.user]);
 
   const requireAuth = () => {
     if (!session?.user) {
@@ -1128,37 +1114,6 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
   const openRfqModal = () => {
     if (!requireAuth()) return;
     setRfqModalOpen(true);
-  };
-
-  const handleRfqSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    try {
-      await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: rfqName || session?.user?.name || "B2B Buyer",
-          phone: rfqPhone,
-          email: rfqEmail || session?.user?.email || undefined,
-          itemRequested: product.title,
-          requestedAmount: rfqQuantity || "100",
-          notes: rfqNotes,
-          source: "PRODUCT_INQUIRY",
-          track: "international_b2b",
-          // Fallback/demo catalog entries aren't real DB rows, so only attach
-          // routing IDs when this is a live, DB-backed product.
-          targetCompanyId: liveProduct?.companyId || undefined,
-          b2bProductId: liveProduct?.id || undefined,
-        }),
-      });
-    } catch (err) {
-      console.error("Failed to post product RFQ lead:", err);
-    }
-    setTimeout(() => {
-      setRfqModalOpen(false);
-      setSubmitted(false);
-    }, 2000);
   };
 
   if (!liveProduct) {
@@ -1567,10 +1522,13 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
           setLeadModalOpen(false);
           setSelectedPkgForLead(null);
         }}
+        // A sales/subscription lead, not a supplier inquiry — deliberately
+        // carries no product or company id so it stays with the trade desk.
+        // The product name is included purely as context for whoever answers.
         defaultItemRequested={
           selectedPkgForLead
-            ? `Subscription Request for ${selectedPkgForLead.name}`
-            : `Inquiry for Supplier Profile (${product.supplier.name})`
+            ? `Subscription Request for ${selectedPkgForLead.name} — enquired from "${product.title}"`
+            : `Supplier Profile Access — "${product.title}" (${product.supplier.name})`
         }
         defaultAmount={selectedPkgForLead ? `${selectedPkgForLead.price} ETB / Year` : ""}
         source="PACKAGE_UPGRADE"
@@ -1580,123 +1538,18 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
       {/* WORLD-CLASS MARKETPLACE FOOTER */}
       <MarketplaceFooter />
 
-      {/* RFQ Modal */}
-      {rfqModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <button
-              type="button"
-              onClick={() => setRfqModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            {submitted ? (
-              <div className="py-8 text-center space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Quotation Request Sent!
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {product.supplier.name} has received your inquiry.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleRfqSubmit} className="space-y-4">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                    Direct Supplier RFQ
-                  </span>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1">
-                    {product.title}
-                  </h3>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Your Name <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={rfqName}
-                        onChange={(e) => setRfqName(e.target.value)}
-                        placeholder="e.g. Abebe Bikila"
-                        required
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Contact Phone <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={rfqPhone}
-                        onChange={(e) => setRfqPhone(e.target.value)}
-                        placeholder="+251 911 223 344"
-                        required
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Email Address (Optional)
-                    </label>
-                    <input
-                      type="email"
-                      value={rfqEmail}
-                      onChange={(e) => setRfqEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Required Quantity <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={rfqQuantity}
-                      onChange={(e) => setRfqQuantity(e.target.value)}
-                      placeholder="e.g. 5 units"
-                      required
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Target Destination Port / Notes
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={rfqNotes}
-                      onChange={(e) => setRfqNotes(e.target.value)}
-                      placeholder="Specify port of destination, custom specs, timeline..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all"
-                >
-                  <Send className="h-4 w-4" /> Send Request for Quote
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Direct supplier RFQ — same lead-capture component used everywhere,
+          targeted at this listing so it lands in the supplier's leads inbox. */}
+      <SmartLeadModal
+        isOpen={rfqModalOpen}
+        onClose={() => setRfqModalOpen(false)}
+        defaultItemRequested={product.title}
+        defaultAmount={product.moq || ""}
+        source="PRODUCT_INQUIRY"
+        track="international_b2b"
+        targetCompanyId={liveProduct?.companyId || undefined}
+        b2bProductId={liveProduct?.id || undefined}
+      />
 
     </div>
   );

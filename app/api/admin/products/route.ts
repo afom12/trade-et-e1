@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSession, isAdminUser, requireAdminApi } from "@/lib/require-admin";
+import { resolvePosterCompanyId } from "@/lib/lead-routing";
 import {
   getPageInfo,
   getPublicProductCacheHeaders,
@@ -188,6 +189,14 @@ export async function POST(request: Request) {
       // Everyone else's submissions go through moderation as PENDING.
       const requestedStatus = String(body.status || "APPROVED").toUpperCase();
       const normalizedStatus = isAdmin ? requestedStatus : "PENDING";
+
+      // Link the listing to the poster's company when they have exactly one.
+      // Without this the row carries only a userId, and every buyer inquiry
+      // against it is unroutable — it can never reach a supplier's leads inbox.
+      const companyId = isAdmin
+        ? null
+        : await resolvePosterCompanyId(session.user.id, "international_b2b");
+
       const txType =
         body.transaction === "Buyer"
           ? "BUYER_RFQ"
@@ -218,6 +227,7 @@ export async function POST(request: Request) {
                 ? "REJECTED"
                 : "APPROVED",
           userId: session.user.id,
+          companyId,
         },
       });
 

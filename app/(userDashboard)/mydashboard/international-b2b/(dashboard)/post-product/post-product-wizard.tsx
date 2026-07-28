@@ -25,6 +25,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
+import {
+  B2B_CATEGORIES,
+  CURRENCIES,
+  LOCAL_CATEGORIES,
+  PAYMENT_TERMS,
+  QUALITY_GRADES,
+} from "@/lib/listing-options";
 
 /* ── Constants ── */
 
@@ -35,41 +42,8 @@ const STEPS = [
   { id: 4, label: "Review & Submit", icon: CheckCircle2 },
 ] as const;
 
-const CATEGORIES = [
-  { id: 1, name: "Coffee" },
-  { id: 2, name: "Oilseeds (Sesame, Niger, Linseed)" },
-  { id: 3, name: "Pulses & Legumes" },
-  { id: 4, name: "Spices (Turmeric, Ginger, Cardamom)" },
-  { id: 5, name: "Cereals & Grains" },
-  { id: 6, name: "Leather & Hides" },
-  { id: 7, name: "Textiles & Garments" },
-  { id: 8, name: "Flowers & Horticulture" },
-  { id: 9, name: "Minerals & Mining" },
-  { id: 10, name: "Machinery & Equipment" },
-  { id: 11, name: "Food & Beverages" },
-  { id: 12, name: "Chemicals & Plastics" },
-  { id: 13, name: "Construction Materials" },
-  { id: 14, name: "Energy & Power" },
-  { id: 15, name: "Other" },
-];
-
-const QUALITY_GRADES = ["Grade 1", "Grade 2", "Grade 3", "Premium", "Standard", "Organic Certified", "Custom"];
-
-const PAYMENT_TERMS = ["LC (Letter of Credit)", "TT (Telegraphic Transfer)", "Escrow", "CAD (Cash Against Documents)", "Negotiable"];
-
-const CURRENCIES = ["USD", "ETB", "EUR"];
-
-const LOCAL_CATEGORIES = [
-  "Bulk Grains & Produce",
-  "Agriculture & Farming Tools",
-  "Textiles & Garments",
-  "Construction Materials",
-  "Electronics",
-  "Handicrafts",
-  "Packaging Materials",
-  "Vehicles & Machinery",
-  "Other",
-];
+// Option sets live in lib/listing-options so the My Listings editor stays in sync.
+const CATEGORIES = B2B_CATEGORIES;
 
 type ListingKind = "b2b" | "local";
 
@@ -967,7 +941,7 @@ function SelectDropdown({
 }: {
   id: string;
   value: string;
-  options: string[];
+  options: readonly string[];
   onChange: (val: string) => void;
   className?: string;
 }) {

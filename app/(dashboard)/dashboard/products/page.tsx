@@ -107,6 +107,17 @@ interface ProductPagination {
   hasMore?: boolean;
 }
 
+interface StatusTally {
+  approved: number;
+  pending: number;
+  rejected: number;
+  total: number;
+}
+
+type MarketplaceKey = "all" | "b2b" | "local-b2b" | "local-b2c" | "africa";
+
+const EMPTY_TALLY: StatusTally = { approved: 0, pending: 0, rejected: 0, total: 0 };
+
 const B2B_CATEGORIES: Record<number, string> = {
   1: "Coffee & Tea",
   2: "Fruits & Veggies",
@@ -151,6 +162,11 @@ export default function AdminB2BProductsPage() {
 
   // Multi-Select Bulk Actions State
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+
+  // Server-side status breakdown. Derived from grouped COUNT queries rather than
+  // the loaded rows, so the KPI cards and tab counts stay correct no matter
+  // which status tab is active or how far the table has been paginated.
+  const [counts, setCounts] = useState<Record<MarketplaceKey, StatusTally> | null>(null);
 
   // Modals & Image Mode
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -325,13 +341,13 @@ export default function AdminB2BProductsPage() {
       const data = await res.json();
       if (data.success) {
         setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new listings.`);
-        await fetchProducts();
+        await Promise.all([fetchProducts(), fetchCounts()]);
         setTimeout(() => setSyncStatus(null), 5000);
       } else {
         setSyncStatus(`Sync issue: ${data.error}`);
       }
-    } catch (err: any) {
-      setSyncStatus(`Sync error: ${err.message}`);
+    } catch (err) {
+      setSyncStatus(`Sync error: ${err instanceof Error ? err.message : "Unknown error"}`);
     } finally {
       setIsSyncing(false);
     }
@@ -344,13 +360,13 @@ export default function AdminB2BProductsPage() {
       const data = await res.json();
       if (data.success) {
         setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new African listings.`);
-        await fetchProducts();
+        await Promise.all([fetchProducts(), fetchCounts()]);
         setTimeout(() => setSyncStatus(null), 5000);
       } else {
         setSyncStatus(`Sync issue: ${data.error}`);
       }
-    } catch (err: any) {
-      setSyncStatus(`Sync error: ${err.message}`);
+    } catch (err) {
+      setSyncStatus(`Sync error: ${err instanceof Error ? err.message : "Unknown error"}`);
     } finally {
       setIsSyncing(false);
     }
@@ -468,9 +484,26 @@ export default function AdminB2BProductsPage() {
     }
   };
 
+  const fetchCounts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/pending-counts");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.byMarketplace) setCounts(data.byMarketplace);
+    } catch (err) {
+      console.error("Error loading product counts:", err);
+    }
+  }, []);
+
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
+
+  // Counts are marketplace-wide, so they only need refetching when the
+  // underlying data changes — not when filters or search change.
+  useEffect(() => {
+    fetchCounts();
+  }, [fetchCounts]);
 
   // Keep Add-Product form defaults sensible when switching marketplace tabs
   useEffect(() => {
@@ -490,14 +523,9 @@ export default function AdminB2BProductsPage() {
     }
   }, [selectedMarketplace]);
 
-  // Compute KPI Statistics
-  const stats = useMemo(() => {
-    const total = products.length;
-    const approved = products.filter((p) => p.status === "Approved").length;
-    const pending = products.filter((p) => p.status === "Pending").length;
-    const rejected = products.filter((p) => p.status === "Rejected").length;
-    return { total, approved, pending, rejected };
-  }, [products]);
+  // KPI statistics for the marketplace currently in view, straight from the
+  // aggregate endpoint (null until the first load resolves).
+  const stats = counts ? counts[selectedMarketplace as MarketplaceKey] ?? EMPTY_TALLY : null;
 
   // Filtered Products List for instant search UX
   const filteredProducts = useMemo(() => {
@@ -561,6 +589,7 @@ export default function AdminB2BProductsPage() {
       setProducts(previousProducts);
     } finally {
       setUpdatingId(null);
+      fetchCounts();
     }
   };
 
@@ -622,6 +651,8 @@ export default function AdminB2BProductsPage() {
     } catch (err) {
       console.error("Error deleting product:", err);
       setProducts(previousProducts);
+    } finally {
+      fetchCounts();
     }
   };
 
@@ -681,6 +712,8 @@ export default function AdminB2BProductsPage() {
     } catch (err) {
       console.error("Bulk status update error:", err);
       setProducts(previousProducts);
+    } finally {
+      fetchCounts();
     }
   };
 
@@ -714,6 +747,8 @@ export default function AdminB2BProductsPage() {
     } catch (err) {
       console.error("Bulk delete error:", err);
       setProducts(previousProducts);
+    } finally {
+      fetchCounts();
     }
   };
 
@@ -814,6 +849,7 @@ export default function AdminB2BProductsPage() {
               },
         );
         fetchProducts();
+        fetchCounts();
       } else {
         alert(data.error || "Failed to create product listing.");
       }
@@ -841,7 +877,10 @@ export default function AdminB2BProductsPage() {
 
         <div className="flex items-center gap-3">
           <Button
-            onClick={() => fetchProducts()}
+            onClick={() => {
+              fetchProducts();
+              fetchCounts();
+            }}
             variant="outline"
             size="sm"
             className="border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm"
@@ -905,7 +944,7 @@ export default function AdminB2BProductsPage() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total B2B Products</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats.total}</h3>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.total : "—"}</h3>
               <p className="text-[10px] text-slate-400">All submitted products</p>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -918,7 +957,7 @@ export default function AdminB2BProductsPage() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Active / Approved</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats.approved}</h3>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.approved : "—"}</h3>
               <p className="text-[10px] text-slate-400">Live and visible listings</p>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -927,15 +966,30 @@ export default function AdminB2BProductsPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl">
+        <Card
+          onClick={() => stats && stats.pending > 0 && setStatusFilter("Pending")}
+          className={`bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl transition ${
+            stats && stats.pending > 0
+              ? "border-amber-300 dark:border-amber-700/60 ring-1 ring-amber-200/70 dark:ring-amber-800/40 cursor-pointer hover:border-amber-400"
+              : "border-slate-200/80 dark:border-slate-800"
+          }`}
+        >
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Pending Moderation</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats.pending}</h3>
-              <p className="text-[10px] text-slate-400">Awaiting review</p>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.pending : "—"}</h3>
+              <p className="text-[10px] text-slate-400">
+                {stats && stats.pending > 0 ? "Click to review now" : "Awaiting review"}
+              </p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <div className="relative w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Clock className="w-6 h-6" />
+              {stats && stats.pending > 0 ? (
+                <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
+                </span>
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -944,7 +998,7 @@ export default function AdminB2BProductsPage() {
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">Rejected / Inactive</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats.rejected}</h3>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.rejected : "—"}</h3>
               <p className="text-[10px] text-slate-400">Not approved listings</p>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-100 dark:border-red-800/40 text-red-600 dark:text-red-400 flex items-center justify-center">
@@ -965,43 +1019,80 @@ export default function AdminB2BProductsPage() {
               { id: "local-b2b", label: "Local B2B Wholesale", badge: "ET" },
               { id: "local-b2c", label: "Retail B2C", icon: <Store className="w-3.5 h-3.5" /> },
               { id: "africa", label: "Africa Marketplace", icon: <Compass className="w-3.5 h-3.5" /> },
-            ].map((m) => (
-              <button
-                key={m.id}
-                onClick={() => setSelectedMarketplace(m.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-                  selectedMarketplace === m.id
-                    ? "bg-emerald-50 text-emerald-700 border-b-2 border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-400 font-bold"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                }`}
-              >
-                {m.badge ? (
-                  <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                    {m.badge}
-                  </span>
-                ) : (
-                  m.icon
-                )}
-                {m.label}
-              </button>
-            ))}
+            ].map((m) => {
+              const marketPending = counts?.[m.id as MarketplaceKey]?.pending ?? 0;
+
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => setSelectedMarketplace(m.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
+                    selectedMarketplace === m.id
+                      ? "bg-emerald-50 text-emerald-700 border-b-2 border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-400 font-bold"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  }`}
+                >
+                  {m.badge ? (
+                    <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                      {m.badge}
+                    </span>
+                  ) : (
+                    m.icon
+                  )}
+                  {m.label}
+                  {/* Pending-only: nothing renders when this track is clear. */}
+                  {marketPending > 0 ? (
+                    <span
+                      title={`${marketPending} awaiting approval`}
+                      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold tabular-nums text-white"
+                    >
+                      {marketPending > 99 ? "99+" : marketPending}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
           {/* Status Tabs */}
           <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs font-medium">
-            {["ALL", "Approved", "Pending", "Rejected"].map((status) => (
-              <button
-                key={status}
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer ${
-                  statusFilter === status
-                    ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-sm"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                {status}
-              </button>
-            ))}
+            {(["ALL", "Approved", "Pending", "Rejected"] as const).map((status) => {
+              const count = stats
+                ? status === "ALL"
+                  ? stats.total
+                  : status === "Approved"
+                  ? stats.approved
+                  : status === "Pending"
+                  ? stats.pending
+                  : stats.rejected
+                : null;
+              const isPendingAlert = status === "Pending" && count !== null && count > 0;
+
+              return (
+                <button
+                  key={status}
+                  onClick={() => setStatusFilter(status)}
+                  className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer flex items-center gap-1.5 ${
+                    statusFilter === status
+                      ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-sm"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  {status}
+                  {count !== null && (
+                    <span
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums ${
+                        isPendingAlert
+                          ? "bg-amber-500 text-white"
+                          : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {count > 99 ? "99+" : count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -26,6 +26,8 @@ interface SmartLeadModalProps {
   targetCompanyId?: string;
   b2bProductId?: string;
   localProductId?: string;
+  /** Fired once the server has actually stored the lead. */
+  onSuccess?: () => void;
 }
 
 export function SmartLeadModal({
@@ -38,6 +40,7 @@ export function SmartLeadModal({
   targetCompanyId,
   b2bProductId,
   localProductId,
+  onSuccess,
 }: SmartLeadModalProps) {
   const { data: session } = authClient.useSession();
 
@@ -71,6 +74,16 @@ export function SmartLeadModal({
       setSelectedTrack(track === "local_ecommerce" ? "local_ecommerce" : "international_b2b");
     }
   }, [isOpen, track]);
+
+  // Re-seed the item fields on every open. handleReset() clears them on close,
+  // and a single instance is reused across different products, so without this
+  // the modal would reopen blank or still showing the previous product.
+  useEffect(() => {
+    if (isOpen) {
+      setItemRequested(defaultItemRequested);
+      setRequestedAmount(defaultAmount);
+    }
+  }, [isOpen, defaultItemRequested, defaultAmount]);
 
   const [budget, setBudget] = useState("");
   const [notes, setNotes] = useState("");
@@ -111,6 +124,7 @@ export function SmartLeadModal({
       }
 
       setSuccessMessage(data.message || "Request submitted successfully!");
+      onSuccess?.();
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message);

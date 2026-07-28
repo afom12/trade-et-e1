@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { CompanyProfileView } from "@/components/company-profile-view";
+import { CompanyProfileEditor } from "@/features/company-dashboard/components/company-profile-editor";
 
 type PageProps = {
   searchParams?: Promise<{
@@ -115,7 +116,25 @@ export default async function LocalCompanyProfilePage({ searchParams }: PageProp
         <h1 className="mt-1 text-2xl font-bold">{company.displayName}</h1>
       </header>
 
-      <div className="p-5 md:p-8">
+      <div className="space-y-5 p-5 md:p-8">
+        <CompanyProfileEditor
+          company={{
+            id: company.id,
+            legalName: company.legalName,
+            displayName: company.displayName,
+            registrationNo: company.registrationNo,
+            tinNumber: company.tinNumber,
+            region: company.region,
+            city: company.city,
+            addressLine1: company.addressLine1,
+            addressLine2: company.addressLine2,
+            phone: company.phone,
+            email: company.email,
+            website: company.website,
+            verificationStatus: company.verification?.status ?? "NOT_SUBMITTED",
+          }}
+        />
+
         <CompanyProfileView
           company={{
             id: company.id,

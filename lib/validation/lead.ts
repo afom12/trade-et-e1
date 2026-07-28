@@ -56,3 +56,14 @@ export const replyLeadSchema = z.object({
 });
 
 export type ReplyLeadInput = z.infer<typeof replyLeadSchema>;
+
+/** A message posted into a lead's conversation thread (buyer or seller side). */
+export const leadThreadReplySchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Message cannot be empty.")
+    .max(5000, "Message is too long (5000 characters maximum)."),
+});
+
+export type LeadThreadReplyInput = z.infer<typeof leadThreadReplySchema>;

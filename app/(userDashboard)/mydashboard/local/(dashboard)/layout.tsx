@@ -7,9 +7,12 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { CompanySwitcher } from "@/components/company-switcher";
+import { LocalSellerDashboardTour } from "@/features/onboarding/components/dashboard-tours";
+import { SupplierDashboardTopbar } from "@/features/company-dashboard/components/supplier-dashboard-topbar";
 import {
   Building2,
   CircleDollarSign,
+  FileText,
   Inbox,
   LayoutDashboard,
   MessageSquare,
@@ -95,7 +98,7 @@ export default async function LocalDashboardLayout({
   return (
     <main className="h-screen overflow-hidden bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
       <div className="grid h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
-        <aside className="flex h-screen flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
+        <aside className="hidden h-screen flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927] lg:flex">
           <Link href="/" className="mb-5 flex items-center gap-2 transition-opacity hover:opacity-80">
             <div className="rounded-lg bg-[#dbeafe] p-2 text-[#2563eb] dark:bg-blue-500/20 dark:text-blue-300">
               <ShoppingCart className="h-5 w-5" />
@@ -133,29 +136,32 @@ export default async function LocalDashboardLayout({
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Wholesale (B2B)</p>
           <div className="space-y-1">
-            <SideLink href={`/mydashboard/local/post-product${companyQuery}`} icon={<PenLine className="h-4 w-4" />} active={activePathname === "/mydashboard/local/post-product"}>
+            <SideLink tour="local-post-product" href={`/mydashboard/local/post-product${companyQuery}`} icon={<PenLine className="h-4 w-4" />} active={activePathname === "/mydashboard/local/post-product"}>
               Post Product
             </SideLink>
-            <SideLink href={`/mydashboard/local/listings${companyQuery}`} icon={<Package className="h-4 w-4" />} active={activePathname === "/mydashboard/local/listings"}>
+            <SideLink tour="local-listings" href={`/mydashboard/local/listings${companyQuery}`} icon={<Package className="h-4 w-4" />} active={activePathname === "/mydashboard/local/listings"}>
               My Listings
             </SideLink>
-            <SideLink href={`/mydashboard/local/leads-inbox${companyQuery}`} icon={<Inbox className="h-4 w-4" />} active={activePathname === "/mydashboard/local/leads-inbox"}>
+            <SideLink tour="local-leads-inbox" href={`/mydashboard/local/leads-inbox${companyQuery}`} icon={<Inbox className="h-4 w-4" />} active={activePathname === "/mydashboard/local/leads-inbox"}>
               Leads Inbox
             </SideLink>
             <SideLink href={`/mydashboard/local/my-requests${companyQuery}`} icon={<ShoppingCart className="h-4 w-4" />} active={activePathname === "/mydashboard/local/my-requests"}>
               My Requests
             </SideLink>
-            <SideLink href={`/mydashboard/local/packages${companyQuery}`} icon={<Tag className="h-4 w-4" />} active={activePathname === "/mydashboard/local/packages"}>
+            <SideLink tour="local-packages" href={`/mydashboard/local/packages${companyQuery}`} icon={<Tag className="h-4 w-4" />} active={activePathname === "/mydashboard/local/packages"}>
               Packages
             </SideLink>
           </div>
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Company</p>
           <div className="space-y-1">
-            <SideLink href={`/mydashboard/local/company-profile${companyQuery}`} icon={<Building2 className="h-4 w-4" />} active={activePathname === "/mydashboard/local/company-profile"}>
+            <SideLink tour="local-company-profile" href={`/mydashboard/local/company-profile${companyQuery}`} icon={<Building2 className="h-4 w-4" />} active={activePathname === "/mydashboard/local/company-profile"}>
               Company Profile
             </SideLink>
-            <SideLink href={`/mydashboard/local/verification-status${companyQuery}`} icon={<ShieldCheck className="h-4 w-4" />} active={activePathname === "/mydashboard/local/verification-status"}>
+            <SideLink tour="local-documents" href={`/mydashboard/local/documents${companyQuery}`} icon={<FileText className="h-4 w-4" />} active={activePathname === "/mydashboard/local/documents"}>
+              Verification Documents
+            </SideLink>
+            <SideLink tour="local-verification" href={`/mydashboard/local/verification-status${companyQuery}`} icon={<ShieldCheck className="h-4 w-4" />} active={activePathname === "/mydashboard/local/verification-status"}>
               Verification Status
             </SideLink>
           </div>
@@ -173,18 +179,18 @@ export default async function LocalDashboardLayout({
           </div>
         </aside>
 
-        <section className="min-w-0 overflow-y-auto">{children}</section>
+        <section className="min-w-0 overflow-y-auto">
+          <SupplierDashboardTopbar
+            companyId={activeCompanyId}
+            companyName={companies.find((company) => company.id === activeCompanyId)?.displayName ?? "Supplier account"}
+            inboxHref={`/mydashboard/local/leads-inbox${companyQuery}`}
+          />
+          {children}
+        </section>
       </div>
-    </main>
-  );
-}
 
-function SideStatic({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#4b5563] transition-colors hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-white/10">
-      {icon}
-      {children}
-    </button>
+      <LocalSellerDashboardTour />
+    </main>
   );
 }
 
@@ -193,15 +199,19 @@ function SideLink({
   icon,
   children,
   active = false,
+  tour,
 }: {
   href: string;
   icon: ReactNode;
   children: ReactNode;
   active?: boolean;
+  /** Anchor id for the guided tour to spotlight this item. */
+  tour?: string;
 }) {
   return (
     <Link
       href={href}
+      data-tour={tour}
       className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
         active
           ? "bg-[#2563eb]/10 text-[#2563eb] dark:bg-blue-500/15 dark:text-blue-300"

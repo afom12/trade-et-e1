@@ -51,7 +51,9 @@ export function TradexTvSection() {
       {/* Black Navy Action Button at Bottom */}
       <div className="p-4 pt-0">
         <Link
-          href="/tradex-tv"
+          href="https://www.tradextv.com"
+          target="_blank"
+          rel="noopener noreferrer"
           className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0b1e3d] hover:bg-[#132c54] px-4 py-3.5 text-xs font-bold text-white shadow-md transition-all active:scale-95"
         >
           Watch Live Now

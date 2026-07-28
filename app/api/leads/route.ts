@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { buyerLeadConfirmationEmail, sellerNewLeadEmail } from "@/lib/email/templates";
 import { leadCaptureSchema } from "@/lib/validation/lead";
+import { resolveTargetCompanyId } from "@/lib/lead-routing";
 
 export async function POST(request: Request) {
   try {
@@ -21,6 +22,16 @@ export async function POST(request: Request) {
       headers: requestHeaders,
     });
 
+    // Route from the listing rather than trusting the form to send the right
+    // company. Several buyer entry points never sent `targetCompanyId`, which
+    // produced leads no supplier could ever see. The listing's owner is the
+    // authoritative answer, so it wins over whatever the client supplied.
+    const derivedTargetCompanyId = await resolveTargetCompanyId({
+      b2bProductId: parsed.data.b2bProductId,
+      localProductId: parsed.data.localProductId,
+    });
+    const targetCompanyId = derivedTargetCompanyId ?? parsed.data.targetCompanyId ?? null;
+
     const lead = await prisma.lead.create({
       data: {
         name: parsed.data.name,
@@ -34,7 +45,7 @@ export async function POST(request: Request) {
         source: parsed.data.source,
         userId: session?.user?.id || null,
         requesterCompanyId: parsed.data.requesterCompanyId,
-        targetCompanyId: parsed.data.targetCompanyId,
+        targetCompanyId,
         b2bProductId: parsed.data.b2bProductId,
         localProductId: parsed.data.localProductId,
       },
@@ -73,9 +84,9 @@ export async function POST(request: Request) {
     // Notify the supplier this inquiry was aimed at, so they don't have to be
     // logged in to discover they have business waiting.
     let targetCompanyName: string | null = null;
-    if (parsed.data.targetCompanyId) {
+    if (targetCompanyId) {
       const targetCompany = await prisma.company.findUnique({
-        where: { id: parsed.data.targetCompanyId },
+        where: { id: targetCompanyId },
         select: { displayName: true, email: true, businessTrack: true },
       });
 
@@ -103,7 +114,7 @@ export async function POST(request: Request) {
           sendTransactionalEmail({ kind: "lead.seller-notify", to: targetCompany.email, subject, html });
         } else {
           console.warn(
-            `[email:lead.seller-notify] company ${parsed.data.targetCompanyId} has no email on file — supplier not notified for lead ${lead.id}`
+            `[email:lead.seller-notify] company ${targetCompanyId} has no email on file — supplier not notified for lead ${lead.id}`
           );
         }
       }

@@ -1,0 +1,174 @@
+import { createHash } from "crypto";
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireAuthApi } from "@/lib/require-auth";
+import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membership";
+import { companyDocumentSchema } from "@/lib/validation/company-document";
+
+/** Reads a company's uploaded verification documents. */
+export async function GET(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const { searchParams } = new URL(request.url);
+  const companyId = searchParams.get("companyId");
+  if (!companyId) {
+    return NextResponse.json({ error: "companyId is required." }, { status: 400 });
+  }
+
+  const membership = await requireCompanyMember(session.user.id, companyId);
+  if (!membership) {
+    return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
+  }
+
+  const documents = await prisma.companyDocument.findMany({
+    where: { companyId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      type: true,
+      fileUrl: true,
+      originalFileName: true,
+      mimeType: true,
+      status: true,
+      issueDate: true,
+      expiryDate: true,
+      createdAt: true,
+    },
+  });
+
+  const verification = await prisma.companyVerification.findUnique({
+    where: { companyId },
+    select: { status: true, submittedAt: true, rejectionReason: true },
+  });
+
+  return NextResponse.json({ documents, verification });
+}
+
+/**
+ * Records a document the company has uploaded for verification.
+ *
+ * The file itself is already in storage (uploaded via /api/upload); this stores
+ * the reference plus a content hash so duplicates can be detected. Creating a
+ * document also opens the company's verification record if one doesn't exist —
+ * previously nothing ever created that row, so admin review had nothing to
+ * track against.
+ */
+export async function POST(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const body = await request.json().catch(() => null);
+  const parsed = companyDocumentSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid document payload." }, { status: 400 });
+  }
+
+  const { companyId, type, fileUrl, originalFileName, mimeType, issueDate, expiryDate } = parsed.data;
+
+  // Uploading verification documents is an owner/admin action, not something
+  // any team member should be able to do.
+  const membership = await requireCompanyManager(session.user.id, companyId);
+  if (!membership) {
+    return NextResponse.json(
+      { error: "Only a company owner or admin can upload verification documents." },
+      { status: 403 }
+    );
+  }
+
+  // The schema requires a hash for duplicate detection. We hash the stored file
+  // URL rather than the bytes: the file already lives in Appwrite and re-reading
+  // it here would mean a second network round-trip on every upload.
+  const fileHash = createHash("sha256").update(`${companyId}:${fileUrl}`).digest("hex");
+
+  try {
+    const [document] = await prisma.$transaction([
+      prisma.companyDocument.create({
+        data: {
+          companyId,
+          type,
+          fileUrl,
+          fileHash,
+          originalFileName: originalFileName ?? null,
+          mimeType: mimeType ?? null,
+          issueDate: issueDate ? new Date(issueDate) : null,
+          expiryDate: expiryDate ? new Date(expiryDate) : null,
+          status: "IN_REVIEW",
+          uploadedByUserId: session.user.id,
+        },
+        select: {
+          id: true,
+          type: true,
+          fileUrl: true,
+          originalFileName: true,
+          mimeType: true,
+          status: true,
+          issueDate: true,
+          expiryDate: true,
+          createdAt: true,
+        },
+      }),
+      // Open the verification record on first upload so the admin review queue
+      // and the supplier's status tracker have something to work with.
+      prisma.companyVerification.upsert({
+        where: { companyId },
+        create: { companyId, status: "IN_REVIEW", submittedAt: new Date() },
+        update: {},
+      }),
+    ]);
+
+    return NextResponse.json({ document }, { status: 201 });
+  } catch (error: unknown) {
+    // Unique violation on (companyId, fileHash) — the same company re-uploading
+    // an identical file. Surface it as a clear message, not a 500.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json(
+        { error: "You have already uploaded this exact file. Choose a different document." },
+        { status: 409 }
+      );
+    }
+    console.error("Failed to record company document:", error);
+    return NextResponse.json({ error: "Failed to save the document." }, { status: 500 });
+  }
+}
+
+/** Removes a document the company uploaded, while it is still under review. */
+export async function DELETE(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+  const companyId = searchParams.get("companyId");
+  if (!id || !companyId) {
+    return NextResponse.json({ error: "id and companyId are required." }, { status: 400 });
+  }
+
+  const membership = await requireCompanyManager(session.user.id, companyId);
+  if (!membership) {
+    return NextResponse.json(
+      { error: "Only a company owner or admin can remove documents." },
+      { status: 403 }
+    );
+  }
+
+  const existing = await prisma.companyDocument.findUnique({
+    where: { id },
+    select: { companyId: true, status: true },
+  });
+  if (!existing || existing.companyId !== companyId) {
+    return NextResponse.json({ error: "Document not found for this company." }, { status: 404 });
+  }
+  if (existing.status === "APPROVED") {
+    return NextResponse.json(
+      { error: "An approved document can't be removed. Contact support if it needs replacing." },
+      { status: 409 }
+    );
+  }
+
+  await prisma.companyDocument.delete({ where: { id } });
+  return NextResponse.json({ success: true });
+}

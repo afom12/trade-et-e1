@@ -63,9 +63,9 @@ const ecosystemLinks = [
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
   { icon: Plane, label: "Expo", href: "/expo" },
-  { icon: Compass, label: "ShebaLandTour", href: "/shebalandtour" },
-  { icon: Coffee, label: "BunaTale Coffee", href: "/bunatale" },
-  { icon: Tv, label: "TradEx TV Media", href: "https://tradextv.com", external: true },
+  { icon: Compass, label: "ShebaLandTour", href: "https://www.shebalandtour.com", external: true },
+  { icon: Coffee, label: "BunaTale Coffee", href: "https://www.bunatalecoffee.com", external: true },
+  { icon: Tv, label: "TradEx TV Media", href: "https://www.tradextv.com", external: true },
 ];
 
 const sellerTracks = [

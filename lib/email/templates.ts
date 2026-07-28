@@ -160,3 +160,155 @@ export function listingDecisionEmail(opts: {
     }),
   };
 }
+
+/** Sent to a company when an admin reviews one of their verification documents. */
+export function documentDecisionEmail(opts: {
+  companyName: string;
+  documentLabel: string;
+  result: "PASS" | "FAIL" | "WARNING";
+  details?: string | null;
+  dashboardPath: string;
+}) {
+  const passed = opts.result === "PASS";
+  const failed = opts.result === "FAIL";
+
+  const heading = passed
+    ? "Document accepted"
+    : failed
+      ? "Document needs to be replaced"
+      : "Document needs another look";
+
+  const intro = passed
+    ? `Your <strong>${esc(opts.documentLabel)}</strong> has been reviewed and accepted.`
+    : failed
+      ? `Your <strong>${esc(opts.documentLabel)}</strong> could not be accepted as submitted. Please upload a corrected copy to continue verification.`
+      : `Your <strong>${esc(opts.documentLabel)}</strong> has been reviewed and flagged for follow-up. Our team may contact you for clarification.`;
+
+  return {
+    subject: passed
+      ? `Document accepted: ${opts.documentLabel}`
+      : `Action needed on your ${opts.documentLabel}`,
+    html: shell({
+      heading,
+      intro,
+      body: detailRows([
+        ["Company", opts.companyName],
+        ["Document", opts.documentLabel],
+        ["Outcome", passed ? "Accepted" : failed ? "Not accepted" : "Flagged for review"],
+        ["Reviewer notes", opts.details],
+      ]),
+      ctaLabel: passed ? "View your documents" : "Upload a replacement",
+      ctaHref: `${baseUrl()}${opts.dashboardPath}`,
+    }),
+  };
+}
+
+/** Sent to a company when its overall verification status changes. */
+export function companyVerificationDecisionEmail(opts: {
+  companyName: string;
+  status: "APPROVED" | "REJECTED" | "ESCALATED" | "IN_REVIEW" | "NOT_SUBMITTED";
+  reason?: string | null;
+  dashboardPath: string;
+}) {
+  if (opts.status === "APPROVED") {
+    return {
+      subject: `${opts.companyName} is now verified on TradeEthiopia`,
+      html: shell({
+        heading: "Your company is verified",
+        intro: `Congratulations — <strong>${esc(opts.companyName)}</strong> has passed verification. Your verified badge is now visible to buyers, which significantly improves how your listings are trusted and ranked.`,
+        body: detailRows([
+          ["Company", opts.companyName],
+          ["Status", "Verified"],
+        ]),
+        ctaLabel: "Go to your dashboard",
+        ctaHref: `${baseUrl()}${opts.dashboardPath}`,
+      }),
+    };
+  }
+
+  if (opts.status === "REJECTED") {
+    return {
+      subject: `Verification unsuccessful for ${opts.companyName}`,
+      html: shell({
+        heading: "Verification was not approved",
+        intro: `We reviewed <strong>${esc(opts.companyName)}</strong> and could not complete verification with the documents provided. You can upload corrected documents and we'll review again — there's no penalty for resubmitting.`,
+        body: detailRows([
+          ["Company", opts.companyName],
+          ["Status", "Not approved"],
+          ["Reason", opts.reason],
+        ]),
+        ctaLabel: "Update your documents",
+        ctaHref: `${baseUrl()}${opts.dashboardPath}`,
+      }),
+    };
+  }
+
+  if (opts.status === "ESCALATED") {
+    return {
+      subject: `Your verification needs additional review`,
+      html: shell({
+        heading: "Additional review in progress",
+        intro: `<strong>${esc(opts.companyName)}</strong> has been passed to our senior review team for a closer look. No action is needed from you right now — we'll be in touch if we need anything further.`,
+        body: detailRows([
+          ["Company", opts.companyName],
+          ["Status", "Escalated for review"],
+          ["Notes", opts.reason],
+        ]),
+        ctaLabel: "Check your status",
+        ctaHref: `${baseUrl()}${opts.dashboardPath}`,
+      }),
+    };
+  }
+
+  return {
+    subject: `Verification status updated for ${opts.companyName}`,
+    html: shell({
+      heading: "Your verification status changed",
+      intro: `The verification status for <strong>${esc(opts.companyName)}</strong> is now <strong>${esc(opts.status.replaceAll("_", " ").toLowerCase())}</strong>.`,
+      body: detailRows([
+        ["Company", opts.companyName],
+        ["Status", opts.status.replaceAll("_", " ")],
+        ["Notes", opts.reason],
+      ]),
+      ctaLabel: "Check your status",
+      ctaHref: `${baseUrl()}${opts.dashboardPath}`,
+    }),
+  };
+}
+
+/**
+ * Sent when someone posts a message into a lead's conversation thread.
+ *
+ * `audience` is who receives it: a buyer hearing back from a supplier, or a
+ * supplier hearing back from a buyer.
+ */
+export function leadReplyEmail(opts: {
+  audience: "BUYER" | "SELLER";
+  senderName: string;
+  itemRequested: string;
+  message: string;
+}) {
+  const toBuyer = opts.audience === "BUYER";
+
+  // Preserve the author's line breaks without allowing any markup through.
+  const quoted = esc(opts.message).replace(/\n/g, "<br/>");
+
+  return {
+    subject: toBuyer
+      ? `${opts.senderName} replied to your request: ${opts.itemRequested}`
+      : `New message about: ${opts.itemRequested}`,
+    html: shell({
+      heading: toBuyer ? "You have a reply" : "A buyer has replied",
+      intro: toBuyer
+        ? `<strong>${esc(opts.senderName)}</strong> responded to your request for <strong>${esc(opts.itemRequested)}</strong>.`
+        : `<strong>${esc(opts.senderName)}</strong> sent a message about <strong>${esc(opts.itemRequested)}</strong>.`,
+      body: `<div style="border-left:3px solid ${BRAND_GREEN};padding:10px 14px;background:#f8fafc;border-radius:0 8px 8px 0;">
+        <p style="margin:0;font-size:14px;line-height:1.6;color:#334155;">${quoted}</p>
+      </div>`,
+      ctaLabel: "Open the conversation",
+      ctaHref: toBuyer
+        ? `${baseUrl()}/mydashboard/buyer`
+        : `${baseUrl()}/mydashboard`,
+    }),
+  };
+}

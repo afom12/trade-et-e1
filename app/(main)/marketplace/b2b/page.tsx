@@ -74,15 +74,6 @@ interface VerifiedSupplier {
   responseTime: string;
 }
 
-interface RFQItem {
-  id: string;
-  title: string;
-  quantity: string;
-  country: string;
-  timeAgo: string;
-  status: "Active" | "Quoted" | "Pending";
-}
-
 const RECOMMENDED_PACKAGES = [
   {
     id: "pkg-1",
@@ -217,41 +208,6 @@ const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
   },
 ];
 
-const INITIAL_RFQS: RFQItem[] = [
-  {
-    id: "rfq-1",
-    title: "Looking for Green Coffee Beans Grade 1",
-    quantity: "500 Tons",
-    country: "Germany",
-    timeAgo: "10 mins ago",
-    status: "Active",
-  },
-  {
-    id: "rfq-2",
-    title: "Need Heavy Duty Construction Tractors",
-    quantity: "10 Units",
-    country: "USA",
-    timeAgo: "1 hour ago",
-    status: "Active",
-  },
-  {
-    id: "rfq-3",
-    title: "Bulk Purchase - Humera Sesame Seeds",
-    quantity: "200 Tons",
-    country: "China",
-    timeAgo: "2 hours ago",
-    status: "Quoted",
-  },
-  {
-    id: "rfq-4",
-    title: "High Efficiency 550W Solar Panels",
-    quantity: "1,000 Pcs",
-    country: "UK",
-    timeAgo: "3 hours ago",
-    status: "Active",
-  },
-];
-
 const GLOBAL_PARTNER_LOGOS = [
   { name: "Siemens", logo: "/Partners/p1.png" },
   { name: "Samsung", logo: "/Partners/p2.png" },
@@ -310,7 +266,14 @@ export default function EnhancedB2BMarketplacePage({
 
   // Modals & Interactive States
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
-  const [rfqPrepopulate, setRfqPrepopulate] = useState<{ title?: string; quantity?: string }>({});
+  // Routing ids travel with the prefill so a quote raised from a product card
+  // reaches that supplier's leads inbox, instead of becoming an untargeted RFQ.
+  const [rfqPrepopulate, setRfqPrepopulate] = useState<{
+    title?: string;
+    quantity?: string;
+    b2bProductId?: string;
+    companyId?: string;
+  }>({});
   const [supplierModalOpen, setSupplierModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<VerifiedSupplier | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -320,8 +283,6 @@ export default function EnhancedB2BMarketplacePage({
   const [aiResults, setAiResults] = useState<VerifiedSupplier[] | null>(null);
 
   const [mobileCatSheetOpen, setMobileCatSheetOpen] = useState(false);
-  const [rfqList, setRfqList] = useState<RFQItem[]>(INITIAL_RFQS);
-  const [rfqSuccess, setRfqSuccess] = useState(false);
   const [supplierMsgSuccess, setSupplierMsgSuccess] = useState(false);
   const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
   const [selectedSupplierForGating, setSelectedSupplierForGating] = useState<VerifiedSupplier | null>(null);
@@ -362,6 +323,7 @@ export default function EnhancedB2BMarketplacePage({
   const UNIFIED_B2B_PRODUCTS = [
     ...activeListings.map((item: any) => ({
       id: String(item.id),
+      companyId: item.companyId ?? null,
       title: item.productName || item.title,
       subtitle: item.quality || item.subtitle,
       category: item.category || "Agriculture & Food",
@@ -403,64 +365,26 @@ export default function EnhancedB2BMarketplacePage({
 
   const openRfqModal = () => {
     if (!requireAuth()) return;
+    // Untargeted: an open sourcing request rather than an inquiry to one supplier.
+    setRfqPrepopulate({});
     setRfqModalOpen(true);
   };
 
-  const openRfqModalWithProduct = (productTitle: string, moqText: string) => {
+  const openRfqModalWithProduct = (
+    productTitle: string,
+    moqText: string,
+    routing?: { b2bProductId?: string; companyId?: string | null }
+  ) => {
     if (!requireAuth()) return;
-    setRfqPrepopulate({ title: productTitle, quantity: moqText });
+    setRfqPrepopulate({
+      title: productTitle,
+      quantity: moqText,
+      b2bProductId: routing?.b2bProductId,
+      companyId: routing?.companyId ?? undefined,
+    });
     setRfqModalOpen(true);
   };
 
-  const handleRfqSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name") as string;
-    const phone = formData.get("phone") as string;
-    const email = formData.get("email") as string;
-    const title = formData.get("title") as string;
-    const quantity = formData.get("quantity") as string;
-    const country = formData.get("country") as string;
-    const specs = formData.get("specs") as string;
-
-    try {
-      await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name || "Anonymous Buyer",
-          phone,
-          email: email || undefined,
-          itemRequested: title || "Bulk Purchase Order",
-          requestedAmount: quantity || "100 Units",
-          budget: country,
-          notes: specs,
-          source: "SERVICE_REQUEST",
-        }),
-      });
-    } catch (err) {
-      console.error("Failed to persist RFQ lead:", err);
-    }
-
-    const newRfq: RFQItem = {
-      id: `rfq-${Date.now()}`,
-      title: title || "Bulk Purchase Order",
-      quantity: quantity || "100 Units",
-      country: country || "Ethiopia",
-      timeAgo: "Just now",
-      status: "Active",
-    };
-
-    setRfqList((prev) => [newRfq, ...prev]);
-    setLiveStats((prev) => ({ ...prev, rfqs: prev.rfqs + 1 }));
-    setRfqSuccess(true);
-
-    setTimeout(() => {
-      setRfqModalOpen(false);
-      setRfqSuccess(false);
-      setRfqPrepopulate({});
-    }, 2000);
-  };
 
   const handleSupplierContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1180,7 +1104,12 @@ export default function EnhancedB2BMarketplacePage({
 
                         <button
                           type="button"
-                          onClick={() => openRfqModalWithProduct(item.title, item.moq)}
+                          onClick={() =>
+                            openRfqModalWithProduct(item.title, item.moq, {
+                              b2bProductId: item.id,
+                              companyId: item.companyId,
+                            })
+                          }
                           className="w-full py-2 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-teal-200/80 active:scale-95"
                         >
                           <Send className="h-3 w-3" />
@@ -2047,150 +1976,24 @@ export default function EnhancedB2BMarketplacePage({
       {/* WORLD-CLASS MARKETPLACE FOOTER */}
       <MarketplaceFooter />
 
-      {/* MODAL: POST RFQ (REQUEST FOR QUOTATION) */}
-      {rfqModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4">
-            <button
-              type="button"
-              onClick={() => {
-                setRfqModalOpen(false);
-                setRfqPrepopulate({});
-              }}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            {rfqSuccess ? (
-              <div className="py-8 text-center space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-[#0d9488]">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  RFQ Published Successfully!
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Verified global manufacturers have been notified and will send quotes directly to your account.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleRfqSubmit} className="space-y-4">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#0d9488]">
-                    Global Buying Request
-                  </span>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Submit RFQ & Get Direct Quotes
-                  </h3>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Your Full Name <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        name="name"
-                        type="text"
-                        placeholder="e.g. Abebe Bikila"
-                        required
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Contact Phone <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        name="phone"
-                        type="text"
-                        placeholder="+251 911 223 344"
-                        required
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Email Address (Optional)
-                    </label>
-                    <input
-                      name="email"
-                      type="email"
-                      placeholder="name@company.com"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Product / Sourcing Title <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      name="title"
-                      type="text"
-                      defaultValue={rfqPrepopulate.title || ""}
-                      placeholder="e.g. Ethiopian Arabica Green Coffee Beans"
-                      required
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Quantity <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        name="quantity"
-                        type="text"
-                        defaultValue={rfqPrepopulate.quantity || ""}
-                        placeholder="e.g. 500 Tons"
-                        required
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Destination Country
-                      </label>
-                      <input
-                        name="country"
-                        type="text"
-                        placeholder="e.g. Germany"
-                        required
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Specifications & Requirements
-                    </label>
-                    <textarea
-                      name="specs"
-                      rows={3}
-                      placeholder="Specify quality grade, packaging type, shipment terms (FOB/CIF)..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold text-xs shadow-md transition-all"
-                >
-                  <Send className="h-4 w-4" /> Publish Buying RFQ
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Buying request — the same lead-capture component used across the site.
+          Opened from a product card it carries that listing's routing ids, so it
+          reaches the supplier's inbox; opened from the generic RFQ button it
+          stays an open sourcing request for the trade desk. */}
+      <SmartLeadModal
+        isOpen={rfqModalOpen}
+        onClose={() => {
+          setRfqModalOpen(false);
+          setRfqPrepopulate({});
+        }}
+        defaultItemRequested={rfqPrepopulate.title || ""}
+        defaultAmount={rfqPrepopulate.quantity || ""}
+        source={rfqPrepopulate.b2bProductId ? "PRODUCT_INQUIRY" : "SERVICE_REQUEST"}
+        track="international_b2b"
+        targetCompanyId={rfqPrepopulate.companyId}
+        b2bProductId={rfqPrepopulate.b2bProductId}
+        onSuccess={() => setLiveStats((prev) => ({ ...prev, rfqs: prev.rfqs + 1 }))}
+      />
 
       {/* MODAL: DIRECT SUPPLIER INQUIRY */}
       {supplierModalOpen && selectedSupplier && (

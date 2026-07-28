@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membership";
 import { FREE_TIER_LISTING_CAP, getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
+import { ACTIVE_LISTING_STATUSES, isListingStatus } from "@/lib/listing-options";
+
+/** `legacyId` is a BigInt, which JSON.stringify cannot serialize. */
+function serialize<T extends { legacyId?: bigint | null }>(product: T) {
+  return { ...product, legacyId: product.legacyId?.toString() ?? null };
+}
 
 export async function GET(request: Request) {
   const authResult = await requireAuthApi();
@@ -20,12 +27,65 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
   }
 
-  const products = await prisma.localProduct.findMany({
-    where: { companyId, track: "B2B_WHOLESALE" },
-    orderBy: { createdAt: "desc" },
-  });
+  const q = searchParams.get("q")?.trim() ?? "";
+  const statusParam = searchParams.get("status")?.toUpperCase() ?? "";
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize")) || 12));
 
-  return NextResponse.json({ products });
+  const where: Prisma.LocalProductWhereInput = { companyId, track: "B2B_WHOLESALE" };
+  if (isListingStatus(statusParam)) {
+    where.status = statusParam;
+  }
+  if (q) {
+    where.OR = [
+      { title: { contains: q, mode: "insensitive" } },
+      { description: { contains: q, mode: "insensitive" } },
+      { category: { contains: q, mode: "insensitive" } },
+    ];
+  }
+
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { businessTrack: true },
+  });
+  const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+
+  const [products, total, statusGroups, access] = await Promise.all([
+    prisma.localProduct.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.localProduct.count({ where }),
+    prisma.localProduct.groupBy({
+      by: ["status"],
+      where: { companyId, track: "B2B_WHOLESALE" },
+      _count: true,
+    }),
+    track ? getCompanyAccessLevel(companyId, track) : null,
+  ]);
+
+  const counts = statusGroups.reduce<Record<string, number>>((acc, group) => {
+    acc[group.status] = group._count;
+    return acc;
+  }, {});
+  const activeUsed = ACTIVE_LISTING_STATUSES.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+
+  return NextResponse.json({
+    products: products.map(serialize),
+    total,
+    page,
+    pageSize,
+    counts,
+    quota: {
+      used: activeUsed,
+      // Paid packages are effectively uncapped; `null` means "unlimited".
+      max: access?.hasActiveSubscription ? null : (access?.maxListings ?? FREE_TIER_LISTING_CAP),
+      packageName: access?.packageName ?? null,
+      hasActiveSubscription: access?.hasActiveSubscription ?? false,
+    },
+  });
 }
 
 export async function POST(request: Request) {
@@ -101,10 +161,7 @@ export async function POST(request: Request) {
     },
   });
 
-  return NextResponse.json(
-    { product: { ...created, legacyId: created.legacyId?.toString() ?? null } },
-    { status: 201 }
-  );
+  return NextResponse.json({ product: serialize(created) }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
@@ -113,7 +170,7 @@ export async function PATCH(request: Request) {
   const { session } = authResult;
 
   const body = await request.json().catch(() => null);
-  const { id, companyId } = body || {};
+  const { id, companyId, action } = body || {};
   if (!id || !companyId) {
     return NextResponse.json({ error: "id and companyId are required." }, { status: 400 });
   }
@@ -128,7 +185,56 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Listing not found for this company." }, { status: 404 });
   }
 
-  const { title, subtitle, description, brand, category, district, price, moq, unit, contact, email, image, condition } = body;
+  // ── Archive: reversible take-down. Frees a slot against the listing cap. ──
+  if (action === "archive") {
+    if (existing.status === "ARCHIVED") {
+      return NextResponse.json({ error: "This listing is already archived." }, { status: 400 });
+    }
+    const archived = await prisma.localProduct.update({
+      where: { id },
+      data: { status: "ARCHIVED" },
+    });
+    return NextResponse.json({ product: serialize(archived) });
+  }
+
+  // ── Restore: back into the review queue, so it must fit the cap again. ──
+  if (action === "restore") {
+    if (existing.status !== "ARCHIVED") {
+      return NextResponse.json({ error: "Only archived listings can be restored." }, { status: 400 });
+    }
+
+    const company = await prisma.company.findUnique({ where: { id: companyId } });
+    const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+    if (!track) {
+      return NextResponse.json({ error: "Company not found." }, { status: 404 });
+    }
+
+    const activeCount = await prisma.localProduct.count({
+      where: { companyId, track: "B2B_WHOLESALE", status: { in: [...ACTIVE_LISTING_STATUSES] } },
+    });
+    const access = await getCompanyAccessLevel(companyId, track);
+    if (activeCount >= access.maxListings) {
+      return NextResponse.json(
+        {
+          error: access.hasActiveSubscription
+            ? "You have reached your package's listing limit. Archive another listing first."
+            : `Free accounts are limited to ${FREE_TIER_LISTING_CAP} active listings. Archive another listing or request a package.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    const restored = await prisma.localProduct.update({
+      where: { id },
+      data: { status: "PENDING" },
+    });
+    return NextResponse.json({ product: serialize(restored) });
+  }
+
+  const {
+    title, subtitle, description, brand, category, district, city, region,
+    price, currency, moq, unit, contact, email, image, condition,
+  } = body;
 
   const updated = await prisma.localProduct.update({
     where: { id },
@@ -139,18 +245,23 @@ export async function PATCH(request: Request) {
       ...(brand !== undefined && { brand }),
       ...(category && { category: String(category).trim() }),
       ...(district !== undefined && { district }),
+      ...(city !== undefined && { city }),
+      ...(region !== undefined && { region }),
       ...(price !== undefined && { price }),
+      ...(currency !== undefined && { currency }),
       ...(moq !== undefined && { moq }),
       ...(unit !== undefined && { unit }),
       ...(contact && { contact: String(contact).trim() }),
       ...(email !== undefined && { email }),
       ...(image !== undefined && { image }),
       ...(condition !== undefined && { condition }),
-      ...(existing.status === "APPROVED" && { status: "PENDING" }),
+      // Edits go back to PENDING for re-moderation. Archived listings stay
+      // archived — restoring is an explicit action.
+      ...(existing.status === "APPROVED" && { status: "PENDING" as const }),
     },
   });
 
-  return NextResponse.json({ product: { ...updated, legacyId: updated.legacyId?.toString() ?? null } });
+  return NextResponse.json({ product: serialize(updated) });
 }
 
 export async function DELETE(request: Request) {
