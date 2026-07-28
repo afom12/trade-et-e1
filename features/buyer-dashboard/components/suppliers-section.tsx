@@ -44,6 +44,7 @@ export function SuppliersSection() {
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [packagesLoading, setPackagesLoading] = useState(false);
   const [requestingId, setRequestingId] = useState<string | null>(null);
+  const [purchasingId, setPurchasingId] = useState<string | null>(null);
   const [contactTarget, setContactTarget] = useState<GrantItem | null>(null);
 
   const fetchData = useCallback(async () => {
@@ -99,6 +100,36 @@ export function SuppliersSection() {
       console.error("Failed to request buyer package:", err);
     } finally {
       setRequestingId(null);
+    }
+  };
+
+  const handlePurchasePackage = async (packageId: string) => {
+    setPurchasingId(packageId);
+    try {
+      const res = await fetch("/api/packages/stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packageId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        toast({
+          title: "Couldn't start payment",
+          description: data.error || "Stripe checkout could not be initialized.",
+          variant: "destructive",
+        });
+        return;
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      console.error("Failed to start buyer package payment:", err);
+      toast({
+        title: "Couldn't start payment",
+        description: "Stripe checkout could not be initialized.",
+        variant: "destructive",
+      });
+    } finally {
+      setPurchasingId(null);
     }
   };
 
@@ -159,12 +190,22 @@ export function SuppliersSection() {
                   </p>
                   <Button
                     size="sm"
-                    disabled={requestingId === pkg.id}
-                    onClick={() => handleRequestPackage(pkg.id)}
+                    disabled={purchasingId === pkg.id}
+                    onClick={() => handlePurchasePackage(pkg.id)}
                     className="mt-1 gap-1.5"
                   >
+                    {purchasingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Pay with Card
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={requestingId === pkg.id}
+                    onClick={() => handleRequestPackage(pkg.id)}
+                    className="gap-1.5"
+                  >
                     {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Request Package
+                    Request Sales Approval
                   </Button>
                 </Card>
               ))}

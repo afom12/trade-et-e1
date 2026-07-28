@@ -60,8 +60,10 @@ Calculates live AliExpress freight for the selected product, SKU, quantity, and 
 Submits a dropshipping order to AliExpress.
 - **Body Params**: Requires product IDs, logistics information, and shipping address.
 - **Purpose**: Constructs the `aliexpress.trade.buy.placeorder` payload and submits it.
-- **Checkout flow**: Global product cards route buyers to the product detail page first. The detail page fetches SKU options and `/api/ae/get-freight-info`, stores the selected SKU/logistics option in the local cart, and `/cart` submits the mapped cart payload here. Buyers should not be sent directly to AliExpress for the primary buy flow.
+- **Checkout flow**: Global product cards route buyers to the product detail page first. The detail page fetches SKU options and `/api/ae/get-freight-info`, stores the selected SKU/logistics option in the local cart, and `/cart` initializes Stripe payment through `/api/ae/stripe`. The Stripe webhook calls the same server-side order placement helper after payment succeeds. Buyers should not be sent directly to AliExpress for the primary buy flow.
 - **Fallback policy**: Does not create a sourcing-lead success response by default. If AliExpress rejects the order, the route returns an error and the cart remains intact.
+- **Access control**: Requires a signed-in TradeEthiopia user session when called directly.
+- **Direct placement guard**: Disabled by default. Set `AE_ALLOW_DIRECT_PLACE_ORDER=true` only for controlled admin/testing scenarios; paid checkout should use Stripe and the webhook.
 
 ### `GET /api/ae/order-detail`
 Retrieves details of an existing AliExpress order.
@@ -70,7 +72,18 @@ Retrieves details of an existing AliExpress order.
 
 ### `POST /api/ae/stripe`
 Handles payment initialization for AliExpress orders.
-- **Note**: Currently mocks the Stripe logic, returning a success redirect URL for testing. To be fully integrated with real Stripe webhooks/sessions in production.
+- **Purpose**: Validates the signed-in user's cart, stores a pending `AeCheckoutSession`, creates a Stripe Checkout Session, and returns the hosted checkout URL.
+- **Body Params**: `{ cart: string }`, where `cart` is a JSON string of cart items containing product ID, SKU attributes, quantity, item price, currency, and selected logistics.
+- **Success URL**: Redirects to `/global/thank-you?session_id={CHECKOUT_SESSION_ID}`.
+- **Cancel URL**: Redirects to `/cart?payment=cancelled`.
+- **Webhook dependency**: Payment capture and AliExpress order placement are completed by `POST /api/webhook` on `checkout.session.completed`.
+- **Environment**: Requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SIGNING_SECRET`, `AE_ALLOW_DIRECT_PLACE_ORDER=false`, and a public base URL from `NEXT_BASE_URL`, `NEXT_PUBLIC_APP_URL`, or `BETTER_AUTH_URL`.
+
+### `POST /api/webhook`
+Handles Stripe webhooks.
+- **Purpose**: Verifies the Stripe signature, handles `checkout.session.completed` for `ALIEXPRESS_ORDER` sessions, records `AePayment` rows, submits the AliExpress order, stores returned `AeOrder` IDs, and marks the checkout session complete.
+- **Idempotency**: Reuses the Stripe PaymentIntent ID to avoid duplicate payment rows when Stripe retries webhook delivery.
+- **Failure state**: If payment succeeds but AliExpress placement fails, the `AeCheckoutSession` status is set to `AE_FAILED` with an error message for support review and webhook retry.
 
 ## Signatures
 Utilities under `lib/aeURL.ts` and `lib/aeURLOld.ts` generate SHA256 signatures of the parameters using the `ALIEXPRESS_SECRET` to securely communicate with the AliExpress API without exposing the secret.

@@ -14,15 +14,20 @@ import {
   ArrowLeft,
   CreditCard,
   Info,
-  CheckCircle2,
   Loader2
 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+
+interface CartLogistics {
+  service_name?: string;
+  estimated_delivery_time?: string | number;
+  freight?: {
+    cent?: number;
+  };
+}
 
 interface CartItem {
   cartId: string;
@@ -35,7 +40,7 @@ interface CartItem {
   quantity: number;
   image: string;
   properties: Record<string, string>;
-  logistics: any;
+  logistics?: CartLogistics;
   storeName: string;
   addedAt: string;
 }
@@ -44,9 +49,7 @@ export default function CartPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const router = useRouter();
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   useEffect(() => {
     const loadCart = () => {
@@ -64,16 +67,6 @@ export default function CartPage() {
 
     loadCart();
     
-    // Debug: log cart items to check names
-    const checkNames = () => {
-      const saved = localStorage.getItem('cart');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        console.log('Current cart items:', parsed.map((i: any) => ({ cid: i.cartId, name: i.name })));
-      }
-    };
-    checkNames();
-
     // Listen for storage changes (e.g. from other tabs)
     window.addEventListener('storage', loadCart);
     return () => window.removeEventListener('storage', loadCart);
@@ -111,14 +104,18 @@ export default function CartPage() {
     setIsCheckoutLoading(true);
     try {
       const mappedCartData = cart.map(item => ({
-        product_id: parseInt(item.productId || "0"),
+        product_id: item.productId,
         sku_attr: (item.sku_attr || item.skuId || "").toString(),
         product_count: item.quantity,
         logistics_service_name: item.logistics?.service_name || 'Aliexpress Selection Standard',
-        order_memo: ''
+        order_memo: '',
+        name: item.name,
+        price: item.price,
+        currency: item.currency,
+        logistics: item.logistics
       }));
 
-      const response = await fetch('/api/ae/place-order', {
+      const response = await fetch('/api/ae/stripe', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -130,20 +127,17 @@ export default function CartPage() {
 
       const data = await response.json().catch(() => ({}));
 
-      if (!response.ok || data?.success === false || data?.error) {
-        throw new Error(data?.error || 'AliExpress order placement failed');
+      if (!response.ok || data?.error || !data?.url) {
+        throw new Error(data?.error || 'Stripe checkout initialization failed');
       }
 
-      setShowSuccessModal(true);
-      localStorage.removeItem('cart');
-      setCart([]);
-      window.dispatchEvent(new Event('cartUpdated'));
+      window.location.href = data.url;
 
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'AliExpress order placement failed';
+      const message = error instanceof Error ? error.message : 'Stripe checkout initialization failed';
       console.warn('Checkout failed:', error);
       toast({
-        title: "Order was not placed",
+        title: "Checkout could not start",
         description: message,
         variant: "destructive",
       });
@@ -180,7 +174,7 @@ export default function CartPage() {
           </div>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Your cart is empty</h1>
           <p className="text-slate-500 dark:text-slate-400 mb-8 max-w-md mx-auto">
-            Looks like you haven't added anything to your cart yet. Explore our global marketplace for amazing deals!
+            Looks like you haven&apos;t added anything to your cart yet. Explore our global marketplace for amazing deals!
           </p>
           <Link href="/global">
             <Button size="lg" className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-8 h-12 font-bold transition-all">
@@ -383,36 +377,6 @@ export default function CartPage() {
             </div>
           </div>
         </div>
-      {/* Success Confirmation Modal */}
-      {showSuccessModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" />
-          <div className="relative bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border border-slate-100 dark:border-slate-800 animate-in fade-in zoom-in duration-300">
-            <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle2 className="w-12 h-12 text-green-600 dark:text-green-400" />
-            </div>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Order Placed!</h2>
-            <p className="text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-              Your global order has been placed successfully. You can track your shipment status in your dashboard.
-            </p>
-            <div className="space-y-3">
-              <Button 
-                onClick={() => router.push('/global')}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-12 font-bold transition-all"
-              >
-                Return to Marketplace
-              </Button>
-              <Button 
-                variant="ghost"
-                onClick={() => router.push('/dashboard')}
-                className="w-full text-slate-500 hover:text-slate-900 dark:hover:text-white font-semibold"
-              >
-                Go to Dashboard
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
       </div>
     </div>
   );

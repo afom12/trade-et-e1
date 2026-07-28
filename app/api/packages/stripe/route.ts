@@ -1,0 +1,149 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
+import { requireCompanyManager } from "@/lib/company-membership";
+import prisma from "@/lib/prisma";
+import { stripe } from "@/lib/stripe";
+
+export const runtime = "nodejs";
+
+const packageCheckoutSchema = z.object({
+  packageId: z.string().min(1),
+  companyId: z.string().min(1).optional(),
+});
+
+function resolveBaseUrl(req: NextRequest) {
+  return (
+    process.env.NEXT_BASE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.BETTER_AUTH_URL ||
+    req.nextUrl.origin
+  ).replace(/\/$/, "");
+}
+
+export async function POST(req: NextRequest) {
+  const session = await auth.api.getSession({ headers: req.headers });
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const parsed = packageCheckoutSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid package checkout request." },
+      { status: 400 }
+    );
+  }
+
+  const { packageId, companyId } = parsed.data;
+  const targetPackage = await prisma.servicePackage.findFirst({
+    where: { id: packageId, isActive: true },
+  });
+  if (!targetPackage) {
+    return NextResponse.json({ error: "Selected package is not available." }, { status: 404 });
+  }
+
+  if (companyId) {
+    const membership = await requireCompanyManager(session.user.id, companyId);
+    if (!membership) {
+      return NextResponse.json(
+        { error: "Only a company owner or admin can purchase this package." },
+        { status: 403 }
+      );
+    }
+
+    const company = await prisma.company.findUnique({ where: { id: companyId } });
+    const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+    if (!company || !track || targetPackage.audience !== "SELLER" || targetPackage.track !== track) {
+      return NextResponse.json(
+        { error: "Selected package is not available for this company." },
+        { status: 400 }
+      );
+    }
+
+    const active = await prisma.userSubscription.findFirst({
+      where: { companyId, status: "ACTIVE", package: { track } },
+    });
+    if (active) {
+      return NextResponse.json(
+        { error: "This company already has an active package subscription." },
+        { status: 409 }
+      );
+    }
+  } else if (targetPackage.audience !== "BUYER") {
+    return NextResponse.json(
+      { error: "Seller package purchases must be started from a company dashboard." },
+      { status: 400 }
+    );
+  } else {
+    const active = await prisma.userSubscription.findFirst({
+      where: {
+        userId: session.user.id,
+        companyId: null,
+        status: "ACTIVE",
+        package: { audience: "BUYER", track: targetPackage.track },
+      },
+    });
+    if (active) {
+      return NextResponse.json(
+        { error: "You already have an active buyer package for this service." },
+        { status: 409 }
+      );
+    }
+  }
+
+  const amount = Number(targetPackage.price);
+  const amountInMinorUnits = Math.round(amount * 100);
+  if (!Number.isFinite(amountInMinorUnits) || amountInMinorUnits < 50) {
+    return NextResponse.json(
+      { error: "Package price is below Stripe's minimum charge amount." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const baseUrl = resolveBaseUrl(req);
+    const stripeSession = await stripe.checkout.sessions.create({
+      success_url: `${baseUrl}/packages?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${baseUrl}/packages?payment=cancelled`,
+      payment_method_types: ["card"],
+      mode: "payment",
+      billing_address_collection: "auto",
+      customer_email: session.user.email,
+      line_items: [
+        {
+          price_data: {
+            currency: targetPackage.currency.toLowerCase(),
+            product_data: {
+              name: targetPackage.name,
+              description: targetPackage.description,
+            },
+            unit_amount: amountInMinorUnits,
+          },
+          quantity: 1,
+        },
+      ],
+      metadata: {
+        flow: "PACKAGE_PURCHASE",
+        userId: session.user.id,
+        packageId: targetPackage.id,
+        companyId: companyId ?? "",
+      },
+      payment_intent_data: {
+        metadata: {
+          flow: "PACKAGE_PURCHASE",
+          userId: session.user.id,
+          packageId: targetPackage.id,
+          companyId: companyId ?? "",
+        },
+      },
+    });
+
+    return NextResponse.json({ url: stripeSession.url });
+  } catch (error) {
+    console.error("Stripe package checkout creation failed:", error);
+    return new NextResponse("Internal server error", { status: 500 });
+  }
+}

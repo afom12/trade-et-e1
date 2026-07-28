@@ -15,5 +15,8 @@ TradeEthiopia introduces a dual-layer monetization and lead acquisition engine:
 
 ## User Experience Flow
 1. Visitor browses products/services or clicks "Service Packages".
-2. Visitor fills out the **Smart Lead Capture Modal** or selects a **Service Package**.
-3. Sourcing desk receives the lead record in `/dashboard/leads` and contacts the customer via phone/WhatsApp.
+2. Buyer dashboard users can pay for buyer sourcing packages by card through Stripe, or request sales-assisted approval.
+3. Company owners/admins can pay for seller packages by card from the company dashboard, or request sales-assisted approval.
+4. Successful Stripe payment activates the package automatically through the webhook.
+5. Sales-assisted requests create pending subscriptions for `/dashboard/packages` admin approval.
+6. Sourcing desk receives lead records in `/dashboard/leads` and contacts customers by phone/WhatsApp when a lead callback is submitted.

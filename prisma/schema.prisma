@@ -43,6 +43,7 @@ model User {
   aePayments             AePayment[]            @relation("UserAePayments")
   aeTokens               AeAccessToken[]        @relation("UserAeTokens")
   aeOrders               AeOrder[]              @relation("UserAeOrders")
+  aeCheckoutSessions     AeCheckoutSession[]    @relation("UserAeCheckoutSessions")
 
   // Package, Lead, B2B & Local Product back-relations
   leads                  Lead[]                 @relation("UserLeads")
@@ -338,6 +339,25 @@ model AePayment {
 
   @@index([userId])
   @@map("ae_payments")
+}
+
+model AeCheckoutSession {
+  id                    String   @id @default(cuid())
+  userId                String?  @map("user_id")
+  stripeSessionId       String?  @unique @map("stripe_session_id") @db.VarChar(256)
+  stripePaymentIntentId String?  @unique @map("stripe_payment_intent_id") @db.VarChar(256)
+  amount                Decimal  @db.Decimal(10, 2)
+  currency              String   @default("USD") @db.VarChar(16)
+  cart                  Json
+  status                String   @default("PENDING") @db.VarChar(32)
+  error                 String?
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user User? @relation("UserAeCheckoutSessions", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@map("ae_checkout_sessions")
 }
 
 model AeAccessToken {
