@@ -1,48 +1,51 @@
 # AliExpress Integration Schema
 
 ## Overview
-The AliExpress integration connects the internal application with AliExpress for fetching products, categories, placing orders, and handling access tokens. It was migrated from Drizzle ORM to Prisma ORM.
+The AliExpress integration connects TradeEthiopia to AliExpress for product discovery, freight calculation, paid checkout, order placement, order lookup, and token storage. The current implementation uses Prisma models with Better Auth string user IDs.
 
 ## Models
 
-### 1. `AePayment`
+### `AeCheckoutSession`
+Stores the local checkout state created before redirecting the buyer to Stripe.
+- `id` - Internal checkout ID stored in Stripe metadata and `client_reference_id`.
+- `userId` - Optional relation to `User`; set null if the user is deleted.
+- `stripeSessionId` - Stripe Checkout Session ID, unique when present.
+- `stripePaymentIntentId` - Stripe PaymentIntent ID, unique when present.
+- `amount`, `currency` - Total amount submitted to Stripe.
+- `cart` - Normalized AliExpress order payload and supporting checkout fields.
+- `status` - `PENDING`, `PROCESSING`, `PAYMENT_FAILED`, `AE_FAILED`, or `COMPLETE`.
+- `error` - Latest processing error for support review.
+- `createdAt`, `updatedAt`.
+
+### `AePayment`
 Records payment transactions related to AliExpress orders.
-- `id` (String, @id, @default(cuid()))
-- `userId` (String) - Foreign key to `User` table (migrated from integer in Drizzle to match Next.js App Router Better Auth string keys).
-- `amount` (String)
-- `currency` (String)
-- `status` (String)
-- `transactionId` (String)
-- `createdAt` (DateTime)
-- `updatedAt` (DateTime)
+- `id` - Auto-incrementing internal ID.
+- `userId` - Optional relation to `User`.
+- `productId`, `skuAttr`, `productCount` - Purchased item information.
+- `stripePaymentId`, `stripePaymentCurrency`, `stripePrice` - Stripe PaymentIntent details.
+- `createdAt`.
 
-### 2. `AeAccessToken`
-Stores short-lived access tokens and refresh tokens required to make authenticated requests to the AliExpress API on behalf of the user or system.
-- `id` (String, @id, @default(cuid()))
-- `access_token` (String?)
-- `refresh_token` (String?)
-- `expire_time` (String?)
-- `refresh_token_valid_time` (String?)
-- `user_id` (String) - Foreign key to `User` table.
-- `createdAt` (DateTime)
-- `updatedAt` (DateTime)
+### `AeAccessToken`
+Stores AliExpress access tokens and refresh tokens required to make authenticated requests.
+- `id` - Auto-incrementing internal ID.
+- `userId` - Internal admin user that authorized or refreshed the token.
+- `accessToken`, `refreshToken`, `expireTime`, `refreshTokenValidTime`, and provider metadata.
 
-### 3. `AeOrder`
-Tracks AliExpress product orders placed through the platform.
-- `id` (String, @id, @default(cuid()))
-- `userId` (String) - Foreign key to `User` table.
-- `aliexpressOrderId` (String)
-- `status` (String)
-- `totalAmount` (String)
-- `currency` (String)
-- `shippingAddress` (Json?)
-- `items` (Json?)
-- `createdAt` (DateTime)
-- `updatedAt` (DateTime)
+### `AeOrder`
+Tracks AliExpress order IDs created through the platform.
+- `id` - Auto-incrementing internal ID.
+- `userId` - Optional relation to `User`.
+- `orderId` - AliExpress order ID.
+
+## Checkout Flow
+1. `/cart` posts the normalized cart to `POST /api/ae/stripe`.
+2. The API creates an `AeCheckoutSession`, then creates a Stripe Checkout Session.
+3. Stripe redirects the buyer to hosted checkout.
+4. Stripe calls `POST /api/webhook` with `checkout.session.completed`.
+5. The webhook verifies the signature, records `AePayment` rows, places the AliExpress order through the shared server helper, stores returned `AeOrder` IDs, and marks the checkout `COMPLETE`.
 
 ## Relationships
+- A `User` can have multiple `AeCheckoutSession` records.
 - A `User` can have multiple `AePayment` records.
-- A `User` can have multiple `AeAccessToken` records (typically one active).
-- A `User` can have multiple `AeOrder` records. 
-
-*Note: In the migration from Drizzle to Prisma, the raw AliExpress integer `userId` columns were converted into `String` foreign keys to align with the core application's user identity system.*
+- A `User` can have multiple `AeAccessToken` records.
+- A `User` can have multiple `AeOrder` records.

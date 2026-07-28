@@ -42,14 +42,33 @@ Submit a new lead capture request.
 Fetch all active service packages and current user subscription status.
 
 ### `POST /api/packages`
-Subscribe user to a service package.
+Retired direct package subscription endpoint.
+
+**Response:** `410 Gone`. Use Stripe checkout or the sales-assisted package request APIs below.
+
+### `POST /api/packages/stripe`
+Creates a Stripe Checkout Session for a service package purchase. The Stripe webhook activates the `UserSubscription` after payment succeeds.
 
 **Payload:**
 ```json
 {
-  "packageId": "pkg_silver_b2b"
+  "packageId": "pkg_silver_b2b",
+  "companyId": "company_123"
 }
 ```
+
+- `companyId` is required for seller/company packages and must belong to a company where the signed-in user is an owner or admin.
+- Buyer sourcing packages omit `companyId` and activate against the signed-in user.
+- Requires `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SIGNING_SECRET`.
+
+### `POST /api/company/packages/request`
+Creates a pending seller package request for sales-assisted approval.
+
+### `POST /api/buyer/packages/request`
+Creates a pending buyer package request for sales-assisted approval.
+
+### `POST /api/webhook`
+Handles Stripe `checkout.session.completed` events for package purchases. For `PACKAGE_PURCHASE` metadata, it verifies the PaymentIntent succeeded, expires any conflicting active subscription for the same company/user track, then creates or updates an `ACTIVE` `UserSubscription` with `paymentReference = stripe:{paymentIntentId}`.
 
 ---
 

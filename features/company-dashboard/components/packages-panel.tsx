@@ -30,6 +30,7 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
+  const [purchasingId, setPurchasingId] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -73,6 +74,36 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
     }
   };
 
+  const handlePurchase = async (packageId: string) => {
+    setPurchasingId(packageId);
+    try {
+      const res = await fetch("/api/packages/stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, packageId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) {
+        toast({
+          title: "Couldn't start payment",
+          description: data.error || "Stripe checkout could not be initialized.",
+          variant: "destructive",
+        });
+        return;
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      console.error("Failed to start package payment:", err);
+      toast({
+        title: "Couldn't start payment",
+        description: "Stripe checkout could not be initialized.",
+        variant: "destructive",
+      });
+    } finally {
+      setPurchasingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -86,7 +117,7 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
       <div>
         <h2 className="text-lg font-bold text-[#0f172a] dark:text-white">Packages</h2>
         <p className="text-xs text-[#64748b] dark:text-slate-400">
-          No payment is collected online yet — request a package and our sales team will follow up to activate it.
+          Pay online with Stripe for instant activation, or request a package for sales-assisted approval.
         </p>
       </div>
 
@@ -131,12 +162,22 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
               <Button
                 size="sm"
                 variant={isCurrent ? "outline" : "default"}
-                disabled={!!subscription || requestingId === pkg.id}
-                onClick={() => handleRequest(pkg.id)}
+                disabled={!!subscription || purchasingId === pkg.id}
+                onClick={() => handlePurchase(pkg.id)}
                 className="mt-auto gap-2"
               >
+                {purchasingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {isCurrent ? "Current Package" : subscription ? "Unavailable" : "Pay with Card"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!!subscription || requestingId === pkg.id}
+                onClick={() => handleRequest(pkg.id)}
+                className="gap-2"
+              >
                 {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {isCurrent ? "Current Package" : subscription ? "Unavailable" : "Request Package"}
+                Request Sales Approval
               </Button>
             </Card>
           );

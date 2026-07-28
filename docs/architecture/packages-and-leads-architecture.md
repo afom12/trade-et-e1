@@ -53,17 +53,28 @@ model ServicePackage {
 model UserSubscription {
   id                String             @id @default(cuid())
   userId            String
+  companyId         String?
   packageId         String
   status            SubscriptionStatus @default(ACTIVE)
   startDate         DateTime           @default(now())
   endDate           DateTime
   requestsRemaining Int
+  paymentReference  String?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
   user    User           @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  company Company?       @relation("CompanySubscriptions", fields: [companyId], references: [id], onDelete: SetNull)
   package ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
 
   @@map("user_subscriptions")
 }
 ```
+
+## Package Payment Activation
+- Seller package purchases start from a company dashboard and require owner/admin membership. The subscription is tied to `companyId`.
+- Buyer sourcing package purchases start from the buyer dashboard and are tied directly to `userId`.
+- `POST /api/packages/stripe` creates the Stripe Checkout Session.
+- `POST /api/webhook` handles `PACKAGE_PURCHASE` sessions after Stripe payment succeeds.
+- Stripe-activated subscriptions store `paymentReference` as `stripe:{paymentIntentId}`.
+- Sales-assisted package requests still create `PENDING` subscriptions and are activated by admins.

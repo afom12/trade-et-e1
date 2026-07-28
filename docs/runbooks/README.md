@@ -7,3 +7,4 @@ Suggested files:
 - `rollback.md`
 - `incident-response.md`
 - `payment-failure-playbook.md`
+- `stripe-checkout-webhook.md`
