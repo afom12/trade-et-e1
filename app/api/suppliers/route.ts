@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthSession } from "@/lib/require-auth";
+import {
+  getBuyerSupplierQuota,
+  mapBusinessTrackToBuyerPackageTrack,
+} from "@/lib/supplier-access";
 
 // Public directory of real suppliers (companies with at least one approved
 // listing). Names/contact details are withheld server-side unless the
@@ -43,13 +47,20 @@ export async function GET(request: Request) {
     take: 60,
   });
 
+  const packageTrack = mapBusinessTrackToBuyerPackageTrack(businessTrack);
+
   let grantedCompanyIds = new Set<string>();
+  let quota = null;
   if (session?.user?.id) {
-    const grants = await prisma.supplierAccessGrant.findMany({
-      where: { userId: session.user.id, companyId: { in: companies.map((c) => c.id) } },
-      select: { companyId: true },
-    });
+    const [grants, buyerQuota] = await Promise.all([
+      prisma.supplierAccessGrant.findMany({
+        where: { userId: session.user.id, companyId: { in: companies.map((c) => c.id) } },
+        select: { companyId: true },
+      }),
+      packageTrack ? getBuyerSupplierQuota(session.user.id, packageTrack) : null,
+    ]);
     grantedCompanyIds = new Set(grants.map((g) => g.companyId));
+    quota = buyerQuota;
   }
 
   const suppliers = companies.map((c) => {
@@ -82,5 +93,14 @@ export async function GET(request: Request) {
         };
   });
 
-  return NextResponse.json({ suppliers });
+  return NextResponse.json({
+    suppliers,
+    // Lets the directory render "Unlock (3 left)" vs "Get a package" without a
+    // second round trip. Null for signed-out visitors.
+    quota,
+    canUnlock:
+      !!quota?.hasActiveSubscription &&
+      quota.selfServeUnlock &&
+      (quota.isUnlimited || quota.remaining > 0),
+  });
 }

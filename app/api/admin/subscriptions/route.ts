@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { adminSubscriptionActionSchema } from "@/lib/validation/package-request";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { packageApprovalEmail } from "@/lib/email/templates";
 
 export async function GET(request: Request) {
   try {
@@ -13,10 +15,15 @@ export async function GET(request: Request) {
     const trackParam = searchParams.get("track");
 
     const whereClause: Record<string, unknown> = {};
-    if (statusParam && statusParam !== "ALL") {
+    if (statusParam === "EXPIRING_SOON") {
+      const now = new Date();
+      const thirtyDays = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      whereClause.status = "ACTIVE";
+      whereClause.endDate = { gte: now, lte: thirtyDays };
+    } else if (statusParam && statusParam !== "ALL") {
       whereClause.status = statusParam;
     }
-    if (trackParam && trackParam !== "ALL") {
+    if (trackParam === "INTERNATIONAL_B2B" || trackParam === "LOCAL_B2B") {
       whereClause.package = { track: trackParam };
     }
 
@@ -53,7 +60,11 @@ export async function PATCH(request: Request) {
 
     const subscription = await prisma.userSubscription.findUnique({
       where: { id },
-      include: { package: true },
+      include: {
+        package: true,
+        user: { select: { id: true, name: true, email: true } },
+        company: { select: { id: true, displayName: true } },
+      },
     });
     if (!subscription) {
       return NextResponse.json({ error: "Subscription request not found." }, { status: 404 });
@@ -74,9 +85,6 @@ export async function PATCH(request: Request) {
     const endDate = new Date(now.getTime() + subscription.package.durationDays * 24 * 60 * 60 * 1000);
 
     const updated = await prisma.$transaction(async (tx) => {
-      // For seller (company) packages, deactivate any other ACTIVE company
-      // subscription. For buyer packages (no companyId), deactivate any
-      // other ACTIVE buyer subscription this user holds for the same track.
       if (subscription.companyId) {
         await tx.userSubscription.updateMany({
           where: { companyId: subscription.companyId, status: "ACTIVE", id: { not: id } },
@@ -105,6 +113,24 @@ export async function PATCH(request: Request) {
         },
       });
     });
+
+    // Send transactional email to user upon package approval
+    const recipientEmail = subscription.user?.email;
+    const recipientName = subscription.company?.displayName || subscription.user?.name || "Subscriber";
+    if (recipientEmail) {
+      const emailContent = packageApprovalEmail({
+        userName: recipientName,
+        packageName: subscription.package.name,
+        durationDays: subscription.package.durationDays,
+        paymentReference: paymentReference || updated.paymentReference,
+      });
+      sendTransactionalEmail({
+        to: recipientEmail,
+        subject: emailContent.subject,
+        html: emailContent.html,
+        kind: "package-approval-notification",
+      });
+    }
 
     return NextResponse.json({ subscription: updated });
   } catch (error: unknown) {

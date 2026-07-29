@@ -327,7 +327,6 @@ const services = [
   { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
   { icon: Tv, label: "TradeEx TV\nMedia", href: "https://www.tradextv.com", color: "#ef4444" },
   { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },
-  { icon: Ship, label: "Import/Export\nDeals", href: "/import-export", color: "#2563eb" },
   { icon: Coffee, label: "BunaTale\nCoffee", href: "https://www.bunatalecoffee.com", color: "#854d0e" },
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];

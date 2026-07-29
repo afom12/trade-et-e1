@@ -54,6 +54,12 @@ model User {
   savedProducts          SavedProduct[]         @relation("UserSavedProducts")
   supplierGrantsReceived SupplierAccessGrant[]  @relation("BuyerSupplierGrants")
   supplierGrantsIssued   SupplierAccessGrant[]  @relation("SupplierGrantsGivenByAdmin")
+  companyReviews         CompanyReview[]        @relation("UserCompanyReviews")
+
+  // Demand board back-relations
+  buyerDemands           BuyerDemand[]          @relation("UserBuyerDemands")
+  buyerDemandsReviewed   BuyerDemand[]          @relation("BuyerDemandsReviewedBy")
+  demandContactRequests  DemandContactRequest[] @relation("UserDemandContactRequests")
 
   @@unique([email])
   @@index([createdAt])
@@ -205,6 +211,34 @@ model Company {
   phone           String?
   email           String?
   website         String?
+  // ── Storefront content: every field below is owned and edited by the company
+  // itself from the dashboard profile editor. Nothing here is invented by the
+  // platform — an empty value hides its section on the public profile.
+  tagline         String?
+  description     String?
+  logoUrl         String?
+  bannerUrl       String?
+  aboutImageUrl   String?
+  yearEstablished Int?
+  employeeCount   String?
+  facilitiesCount Int?
+  /// "Country:Share%" pairs, comma separated.
+  exportMarkets   String?
+  /// One capability per line.
+  exportCapabilities String?
+  /// "YYYY-MM-DD|Announcement" per line.
+  companyUpdates     String?
+  /// "Certification name|Issuing body" per line.
+  certifications     String?
+  shippingTerms      String?
+  packagingDetails   String?
+  oemCapability      String?
+  paymentTerms       String?
+  /// One selling point per line.
+  whyBuyReasons      String?
+  operatingHours     String?
+  /// Self-declared on-time shipment rate (0-100), shown only when set.
+  onTimeDeliveryRate Int?
   status          CompanyStatus @default(DRAFT)
   isTrustBadge    Boolean       @default(false)
   trustBadgeLevel String?
@@ -221,6 +255,9 @@ model Company {
   targetedLeads   Lead[]             @relation("LeadTargetCompany")
   leadReplies     LeadReply[]        @relation("LeadReplyCompany")
   supplierAccessGrants SupplierAccessGrant[] @relation("CompanySupplierGrants")
+  reviews         CompanyReview[]       @relation("CompanyReviews")
+  buyerDemands    BuyerDemand[]         @relation("CompanyBuyerDemands")
+  demandContactRequests DemandContactRequest[] @relation("CompanyDemandContactRequests")
 
   @@unique([registrationNo])
   @@unique([tinNumber])
@@ -525,7 +562,29 @@ model ServicePackage {
   price        Decimal         @db.Decimal(10, 2)
   currency     String          @default("ETB")
   durationDays Int             @default(30)
+  // For SELLER packages this is the verified-buyer lead allowance; for BUYER
+  // packages it is how many suppliers' contact details may be unlocked.
   maxRequests  Int             @default(10)
+  // --- SELLER-only entitlements (see lib/company-access.ts) ---
+  maxListings  Int             @default(5)
+  featuredListings       Boolean @default(false)
+  verifiedBadgeEligible  Boolean @default(false)
+  leadAccess             Boolean @default(false)
+  marketplaceVisibility  Boolean @default(true)
+  maxTeamMembers         Int     @default(1)
+  // --- BUYER-only entitlements (see lib/buyer-access.ts) ---
+  // Buyer demand is the inventory sold to sellers, so this is an anti-spam
+  // ceiling rather than a sales lever — set it high. 999+ means unlimited.
+  buyerMaxRfqs           Int     @default(100)
+  // Defaults above the unlimited threshold: a wishlist cap annoys buyers and
+  // protects nothing. Kept configurable only for abuse cases.
+  buyerMaxSavedProducts  Int     @default(999)
+  // When true the buyer unlocks suppliers themselves from the dashboard,
+  // instead of waiting for the sourcing desk to grant them one by one.
+  buyerSelfServeUnlock   Boolean @default(true)
+  // --- Applies to both audiences ---
+  analyticsAccess        Boolean @default(false)
+  prioritySupport        Boolean @default(false)
   features     Json            @default("[]")
   track        PackageTrack
   audience     PackageAudience @default(SELLER)
@@ -729,4 +788,111 @@ model AfricaProduct {
   @@index([category, status])
   @@index([countryCode, status])
   @@map("africa_products")
+}
+
+model CompanyReview {
+  id              String   @id @default(cuid())
+  companyId       String
+  authorId        String?
+  reviewerName    String
+  reviewerCountry String   @default("ET")
+  rating          Int      @default(5)
+  comment         String
+  isVerifiedBuyer Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  company Company @relation("CompanyReviews", fields: [companyId], references: [id], onDelete: Cascade)
+  author  User?   @relation("UserCompanyReviews", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, createdAt])
+  @@map("company_reviews")
+}
+
+// -------------------- Buyer Demand Board --------------------
+
+enum DemandStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  CLOSED
+  EXPIRED
+}
+
+enum DemandContactRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// A buying demand a buyer posts publicly so suppliers can come to them.
+///
+/// Deliberately NOT a `Lead`: a Lead is an inbound inquiry aimed at one
+/// seller, while a demand is outbound, public, moderated and time-boxed.
+/// Overloading Lead would have meant bolting visibility + moderation +
+/// expiry onto every private inquiry in the system.
+model BuyerDemand {
+  id          String        @id @default(cuid())
+  userId      String
+  /// Set when the buyer posted on behalf of a company workspace.
+  companyId   String?
+  title       String
+  description String
+  category    String?
+  quantity    String
+  budget      String?
+  destination String?
+  track       BusinessTrack @default(international_b2b)
+
+  /// Contact details stay server-side until the buyer accepts a supplier.
+  contactName  String
+  contactPhone String
+  contactEmail String?
+
+  status         DemandStatus @default(PENDING_REVIEW)
+  moderationNote String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+
+  /// A stale demand burns a supplier's paid lead credit, so every post expires.
+  expiresAt DateTime
+  /// Caps how many suppliers may reach one buyer, so the inbox stays usable.
+  maxResponders Int @default(10)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user            User                   @relation("UserBuyerDemands", fields: [userId], references: [id], onDelete: Cascade)
+  company         Company?               @relation("CompanyBuyerDemands", fields: [companyId], references: [id], onDelete: SetNull)
+  reviewedBy      User?                  @relation("BuyerDemandsReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  contactRequests DemandContactRequest[]
+
+  @@index([status, expiresAt])
+  @@index([track, status])
+  @@index([userId])
+  @@map("buyer_demands")
+}
+
+/// A supplier asking to be connected to the buyer behind a demand. Spends one
+/// of the supplier's package lead credits; the buyer decides whether their
+/// contact details are revealed.
+model DemandContactRequest {
+  id        String                     @id @default(cuid())
+  demandId  String
+  companyId String
+  userId    String
+  message   String?
+  status    DemandContactRequestStatus @default(PENDING)
+  respondedAt DateTime?
+  createdAt DateTime                   @default(now())
+  updatedAt DateTime                   @updatedAt
+
+  demand  BuyerDemand @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  company Company     @relation("CompanyDemandContactRequests", fields: [companyId], references: [id], onDelete: Cascade)
+  user    User        @relation("UserDemandContactRequests", fields: [userId], references: [id], onDelete: Cascade)
+
+  /// One request per supplier company per demand.
+  @@unique([demandId, companyId])
+  @@index([companyId, status])
+  @@index([demandId, status])
+  @@map("demand_contact_requests")
 }

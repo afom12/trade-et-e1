@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, LogOut, MoonStar, Sun } from "lucide-react";
+import { LayoutDashboard, Lock, LogOut, MoonStar, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { authClient } from "@/lib/auth-client";
@@ -33,10 +34,15 @@ export function DashboardProfileMenu({
   const { theme, setTheme } = useTheme();
   const { data: session } = authClient.useSession();
   const passwordResetClient = authClient as unknown as PasswordResetClient;
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const currentTheme = theme === "system" ? "light" : theme;
-  const userName = session?.user?.name || "Account";
-  const userEmail = session?.user?.email || "No email";
+  const userName = (mounted && session?.user?.name) ? session.user.name : "Account";
+  const userEmail = (mounted && session?.user?.email) ? session.user.email : "No email";
   const initials = userName
     .split(" ")
     .filter(Boolean)
@@ -80,23 +86,30 @@ export function DashboardProfileMenu({
           )}
           variant="ghost"
         >
-          <span className={cn("mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white", compact && "mr-0 h-8 w-8")}>
+          <span
+            suppressHydrationWarning
+            className={cn("mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white", compact && "mr-0 h-8 w-8")}
+          >
             {initials}
           </span>
           {!compact && (
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{userName}</span>
-              <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</span>
+            <span className="min-w-0" suppressHydrationWarning>
+              <span className="block truncate text-sm font-semibold" suppressHydrationWarning>{userName}</span>
+              <span className="block truncate text-xs text-slate-500 dark:text-slate-400" suppressHydrationWarning>{userEmail}</span>
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" sideOffset={8} className={cn("w-72 shadow-xl", contentClassName)}>
-        <DropdownMenuLabel className="pb-3">
-          <p className="truncate text-sm font-semibold">{userName}</p>
-          <p className="truncate text-xs font-normal text-slate-500">{userEmail}</p>
+        <DropdownMenuLabel className="pb-3" suppressHydrationWarning>
+          <p className="truncate text-sm font-semibold" suppressHydrationWarning>{userName}</p>
+          <p className="truncate text-xs font-normal text-slate-500" suppressHydrationWarning>{userEmail}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => router.push("/mydashboard")}>
+          <LayoutDashboard className="h-4 w-4" />
+          My Dashboard
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={handleChangePassword}>
           <Lock className="h-4 w-4" />
           Change Password

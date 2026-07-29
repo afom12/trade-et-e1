@@ -83,188 +83,7 @@ interface ProductData {
   }>;
 }
 
-const productDatabase: Record<string, ProductData> = {
-  "deal-1": {
-    id: "deal-1",
-    title: "100HP Heavy Duty Agricultural Tractor",
-    subtitle: "4WD Diesel Engine with Full Hydraulic Attachments & Accessories",
-    category: "Machinery & Equipment",
-    country: "Nigeria",
-    countryCode: "ng",
-    price: "ETB 2,850,000",
-    numericPrice: 2850000,
-    originalPrice: "ETB 3,360,000",
-    discount: "-15%",
-    rating: 4.9,
-    reviewsCount: 42,
-    mainImage: "/images/tractor-100hp.png",
-    gallery: ["/images/tractor-100hp.png", "/images/rice-milling-machine.png", "/images/solar-water-pump.png"],
-    moq: "1 unit",
-    supplyAbility: "50 units / month",
-    leadTime: "10-15 business days",
-    port: "Lagos Port / Port Harcourt",
-    tierPricing: [
-      { min: "1", max: "2 units", price: "ETB 2,850,000" },
-      { min: "3", max: "5 units", price: "ETB 2,650,000" },
-      { min: "6+", max: "units", price: "ETB 2,400,000" },
-    ],
-    specs: {
-      "Engine Power": "100 HP (73.5 kW)",
-      "Drive Type": "4WD Four-Wheel Drive",
-      "Fuel Type": "Diesel Euro III Engine",
-      "Transmission": "12F + 12R Synchromesh",
-      "PTO Speed": "540 / 1000 RPM",
-      "Weight": "4,100 kg",
-      "Warranty": "2 Years International Warranty",
-    },
-    supplier: {
-      name: "Dangote Agri Machinery Heavy Industries Ltd",
-      logo: "👑",
-      verified: true,
-      years: 8,
-      businessType: "Manufacturer & Exporter",
-      responseRate: "98.4%",
-      onTimeRate: "99.1%",
-      location: "Lagos, Nigeria",
-      certifications: ["ISO 9001", "CE Certified", "Bureau Veritas Verified"],
-    },
-    description: "Built for tough African terrains, this 100HP heavy-duty agricultural tractor features high ground clearance, turbocharged fuel efficiency, and universal PTO connections for plows, harrows, and seeders. Ideal for commercial farming enterprises across West and East Africa.",
-    reviews: [
-      {
-        id: "r1",
-        userName: "Tewodros Assefa",
-        userCountry: "Ethiopia",
-        userCode: "et",
-        rating: 5,
-        date: "May 14, 2026",
-        comment: "Excellent machinery. Shipped via Djibouti port in 12 days. Engine performance on heavy black soil in Hawassa has been outstanding.",
-      },
-      {
-        id: "r2",
-        userName: "Kwami Mensah",
-        userCountry: "Ghana",
-        userCode: "gh",
-        rating: 5,
-        date: "April 28, 2026",
-        comment: "Very durable build quality and easy access to spare parts. Dangote team provided online technical training for our operators.",
-      },
-    ],
-  },
-  "deal-2": {
-    id: "deal-2",
-    title: "Premium Grade A Sun-Dried Cocoa Beans",
-    subtitle: "100% Organic Raw Cocoa Beans from Ashanti Region",
-    category: "Agriculture & Agro",
-    country: "Ghana",
-    countryCode: "gh",
-    price: "ETB 125 / kg",
-    numericPrice: 125,
-    originalPrice: "ETB 139 / kg",
-    discount: "-10%",
-    rating: 4.8,
-    reviewsCount: 156,
-    mainImage: "/images/cocoa-beans.png",
-    gallery: ["/images/cocoa-beans.png", "/images/cashew-nuts.png", "/images/coffee.png"],
-    moq: "500 kg",
-    supplyAbility: "100 Metric Tons / month",
-    leadTime: "5-7 business days",
-    port: "Tema Port, Accra",
-    tierPricing: [
-      { min: "500", max: "2,000 kg", price: "ETB 125 / kg" },
-      { min: "2,001", max: "10,000 kg", price: "ETB 112 / kg" },
-      { min: "10,001+", max: "kg", price: "ETB 98 / kg" },
-    ],
-    specs: {
-      "Bean Count": "95-105 beans per 100g",
-      "Moisture Content": "Max 7.5%",
-      "Fermentation Rate": "Min 85% fully fermented",
-      "Moldy Beans": "Max 2%",
-      "Packaging": "60kg Jute Bags / Bulk Containers",
-      "Certification": "Rainforest Alliance & Fairtrade",
-    },
-    supplier: {
-      name: "Ashanti Cocoa & Spice Exporters Ltd",
-      logo: "🌱",
-      verified: true,
-      years: 12,
-      businessType: "Exporter & Processing Cooperative",
-      responseRate: "99.2%",
-      onTimeRate: "100%",
-      location: "Kumasi, Ghana",
-      certifications: ["Fairtrade Certified", "USDA Organic", "GlobalGAP"],
-    },
-    description: "Hand-harvested and sun-dried in the fertile Ashanti rainforest region, our cocoa beans offer rich chocolate aroma and high cocoa butter content. Fully tested for export compliance to European, Asian, and Pan-African confectionery industries.",
-    reviews: [
-      {
-        id: "r1",
-        userName: "Ahmed Mansour",
-        userCountry: "Egypt",
-        userCode: "eg",
-        rating: 5,
-        date: "June 02, 2026",
-        comment: "Imported 5 tons for our chocolate processing plant in Cairo. Quality parameters matched the laboratory certificate perfectly.",
-      },
-    ],
-  },
-};
-
-// Default fallback product if ID not found in static list
-const fallbackProduct: ProductData = {
-  id: "feat-2",
-  title: "BunaTale Single Origin Premium Roast Coffee",
-  subtitle: "100% Arabica Coffee Beans from Yirgacheffe Highlands",
-  category: "Agriculture & Agro",
-  country: "Ethiopia",
-  countryCode: "et",
-  price: "ETB 850 / kg",
-  numericPrice: 850,
-  originalPrice: "ETB 980 / kg",
-  discount: "-13%",
-  rating: 4.9,
-  reviewsCount: 210,
-  mainImage: "/images/bunatale-coffee.png",
-  gallery: ["/images/bunatale-coffee.png", "/images/spices-bundle.png", "/images/honey_jar.png"],
-  moq: "10 kg",
-  supplyAbility: "25 Metric Tons / month",
-  leadTime: "3-5 business days",
-  port: "Modjo Dry Port / Bole Airport Cargo",
-  tierPricing: [
-    { min: "10", max: "50 kg", price: "ETB 850" },
-    { min: "51", max: "200 kg", price: "ETB 760" },
-    { min: "201+", max: "kg", price: "ETB 680" },
-  ],
-  specs: {
-    "Origin": "Yirgacheffe, Sidama Region",
-    "Altitude": "1,900 - 2,200 meters",
-    "Process": "Washed & Sun Dried",
-    "Roast Level": "Medium Dark Roast",
-    "Flavor Notes": "Jasmine, Citrus, Wild Honey",
-    "Packaging": "Vacuum Sealed Degassing Bags (1kg)",
-  },
-  supplier: {
-    name: "BunaTale Specialty Coffee Exporters PLC",
-    logo: "☕",
-    verified: true,
-    years: 9,
-    businessType: "Producer & Direct Exporter",
-    responseRate: "99.8%",
-    onTimeRate: "98.7%",
-    location: "Addis Ababa, Ethiopia",
-    certifications: ["Specialty Coffee Association", "Organic Certified", "ISO 22000"],
-  },
-  description: "World-renowned Yirgacheffe Arabica coffee, ethically sourced directly from smallholder farmers. Featuring floral jasmine aroma, bright citrus acidity, and a smooth sweet chocolate finish.",
-  reviews: [
-    {
-      id: "r1",
-      userName: "Sipho Dlamini",
-      userCountry: "South Africa",
-      userCode: "za",
-      rating: 5,
-      date: "June 18, 2026",
-      comment: "Unbelievable floral aroma! Our roastery in Cape Town has ordered 500kg. Shipping via Ethiopian Airlines Cargo was super fast.",
-    },
-  ],
-};
+const productDatabase: Record<string, ProductData> = {};
 
 /* ═══════════════════════════════════════════════════════════════
    PAGE COMPONENT
@@ -279,15 +98,17 @@ export default function ProductDetailPage({
   const productId = resolvedParams.id;
 
   const [listings, setListings] = useState<Record<string, ProductData>>({});
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
     fetch(`/api/marketplace/africa/sync?id=${encodeURIComponent(productId)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.listings) {
           const newDb: Record<string, ProductData> = {};
           data.listings.forEach((item: any) => {
-            const cleanPrice = item.price.replace(/[^\d]/g, "");
+            const cleanPrice = item.price ? item.price.replace(/[^\d]/g, "") : "";
             const numericPrice = cleanPrice ? parseInt(cleanPrice) : 1200;
             
             newDb[item.id] = {
@@ -297,7 +118,7 @@ export default function ProductDetailPage({
               category: item.category,
               country: item.country,
               countryCode: item.countryCode,
-              price: item.price,
+              price: item.price || "ETB 1,200",
               numericPrice,
               originalPrice: `ETB ${(numericPrice * 1.15).toFixed(0)}`,
               discount: "-15%",
@@ -310,7 +131,7 @@ export default function ProductDetailPage({
               leadTime: "7-12 business days",
               port: "Lagos Port / Port of Mombasa / Tema Port",
               tierPricing: [
-                { min: "10", max: "49 units", price: item.price },
+                { min: "10", max: "49 units", price: item.price || "ETB 1,200" },
                 { min: "50", max: "99 units", price: `ETB ${(numericPrice * 0.95).toFixed(0)}` },
                 { min: "100+", max: "units", price: `ETB ${(numericPrice * 0.90).toFixed(0)}` },
               ],
@@ -349,23 +170,22 @@ export default function ProductDetailPage({
           setListings(newDb);
         }
       })
-      .catch((err) => console.error("Error loading details sync database:", err));
+      .catch((err) => console.error("Error loading details sync database:", err))
+      .finally(() => setLoading(false));
   }, [productId]);
 
-  const product = useMemo(() => {
-    return listings[productId] || productDatabase[productId] || fallbackProduct;
-  }, [listings, productId]);
+  const product = listings[productId] || null;
 
-  // Only DB-backed listings can be saved — the hardcoded demo/fallback entries
-  // have no africa_products row, so a save would fail a foreign-key check.
-  const isSaveableProduct = !!listings[productId];
+  const isSaveableProduct = !!product;
 
   const { toast } = useToast();
-  const [selectedImage, setSelectedImage] = useState(product.mainImage);
+  const [selectedImage, setSelectedImage] = useState<string>("");
 
   useEffect(() => {
-    setSelectedImage(product.mainImage);
-  }, [product.mainImage]);
+    if (product?.mainImage) {
+      setSelectedImage(product.mainImage);
+    }
+  }, [product?.mainImage]);
 
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"specs" | "supplier" | "shipping" | "reviews">("specs");
@@ -384,7 +204,7 @@ export default function ProductDetailPage({
   const [chatMessages, setChatMessages] = useState([
     {
       sender: "supplier",
-      text: `Hello! I am direct export representative for ${product.supplier.name}. How can I assist your order for ${product.title}?`,
+      text: `Hello! I am direct export representative for ${product?.supplier?.name || "this supplier"}. How can I assist your order for ${product?.title || "this product"}?`,
       time: "Just now",
     },
   ]);

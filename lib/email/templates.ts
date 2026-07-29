@@ -312,3 +312,59 @@ export function leadReplyEmail(opts: {
     }),
   };
 }
+
+/**
+ * Sent to subscribers when their package membership is expiring within 30 days.
+ */
+export function packageExpirationReminderEmail(opts: {
+  userName: string;
+  packageName: string;
+  daysRemaining: number;
+  expirationDate: string;
+}) {
+  return {
+    subject: `⚠️ Reminder: Your ${opts.packageName} expires in ${opts.daysRemaining} days`,
+    html: shell({
+      heading: "Package Renewal Reminder",
+      intro: `Hello <strong>${esc(opts.userName)}</strong>, your subscription for <strong>${esc(opts.packageName)}</strong> is expiring soon.`,
+      body:
+        detailRows([
+          ["Membership Package", opts.packageName],
+          ["Expiration Date", opts.expirationDate],
+          ["Time Remaining", `${opts.daysRemaining} days`],
+          ["Status", "EXPIRING SOON"],
+        ]) +
+        `<p style="margin:16px 0 0;font-size:13px;color:#64748b;">Renewing your package ensures uninterrupted access to verified supplier profiles, buyer lead access, direct mobile contacts, and marketplace privileges.</p>`,
+      ctaLabel: "Renew Package Now",
+      ctaHref: `${baseUrl()}/packages`,
+    }),
+  };
+}
+
+/**
+ * Sent to a subscriber when their package subscription request is approved by an admin.
+ */
+export function packageApprovalEmail(opts: {
+  userName: string;
+  packageName: string;
+  durationDays: number;
+  paymentReference?: string | null;
+}) {
+  return {
+    subject: `🎉 Your ${opts.packageName} Subscription is Approved & Active!`,
+    html: shell({
+      heading: "Package Membership Approved",
+      intro: `Great news <strong>${esc(opts.userName)}</strong>! Your subscription request for <strong>${esc(opts.packageName)}</strong> has been approved and activated by TradeEthiopia.`,
+      body:
+        detailRows([
+          ["Membership Package", opts.packageName],
+          ["Duration", `${opts.durationDays} days`],
+          ["Payment Reference", opts.paymentReference || "Confirmed"],
+          ["Status", "ACTIVE"],
+        ]) +
+        `<p style="margin:16px 0 0;font-size:13px;color:#64748b;">All membership privileges, supplier profiles, factory certificates, direct contacts, and buyer leads are now fully unlocked for your account.</p>`,
+      ctaLabel: "Access Dashboard",
+      ctaHref: `${baseUrl()}/mydashboard`,
+    }),
+  };
+}

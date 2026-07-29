@@ -120,7 +120,7 @@ export default function AdminDashboardPage() {
                 href="/dashboard/packages"
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-white/20"
               >
-                Package Requests <ArrowRight className="h-3.5 w-3.5" />
+                Package Payments <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </CardHeader>

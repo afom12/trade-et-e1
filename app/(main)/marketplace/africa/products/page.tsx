@@ -73,51 +73,6 @@ interface DisplayProduct {
   moq: string;
 }
 
-const staticB2BProducts = [
-  {
-    id: "deal-1",
-    title: "100HP Heavy Duty Agricultural Tractor",
-    subtitle: "Dangote Agri Equipment Ltd • Manufacturer",
-    category: "Machinery",
-    price: "ETB 2,850,000",
-    priceNum: 2850000,
-    image: "/images/tractor-100hp.png",
-    brand: "Dangote Agri",
-    contact: "+2348031234567",
-    location: "Lagos Port",
-    condition: "Brand New",
-    verified: true,
-    description: "4WD Diesel Engine agricultural tractor featuring universal PTO connections.",
-    rating: 4.9,
-    reviews: 42,
-    country: "Nigeria",
-    countryCode: "ng",
-    flag: "🇳🇬",
-    moq: "1 unit"
-  },
-  {
-    id: "deal-2",
-    title: "Premium Grade A Cocoa Beans",
-    subtitle: "Ghana Cocoa Marketing Board • Cooperative",
-    category: "Agriculture",
-    price: "ETB 125 / kg",
-    priceNum: 125,
-    image: "/images/cocoa-beans.png",
-    brand: "Ghana Cocoa",
-    contact: "+233241234567",
-    location: "Tema Port",
-    condition: "Raw / Organic",
-    verified: true,
-    description: "Export grade organic cocoa beans dried naturally under West African sun.",
-    rating: 4.8,
-    reviews: 98,
-    country: "Ghana",
-    countryCode: "gh",
-    flag: "🇬🇭",
-    moq: "1000 kg"
-  }
-];
-
 const AFRICA_CATEGORIES = [
   { id: "All", label: "All Categories", icon: LayoutGrid },
   ...AFRICA_MARKETPLACE_CATEGORIES,
@@ -165,14 +120,14 @@ function AfricaProductsContent() {
 
   const mapRawListings = (rawListings: RawProduct[]): DisplayProduct[] => {
     return rawListings.map((item) => {
-      const cleanPrice = item.price.replace(/[^\d]/g, "");
+      const cleanPrice = item.price ? item.price.replace(/[^\d]/g, "") : "";
       const priceNum = cleanPrice ? parseInt(cleanPrice) : 1200;
       return {
         id: item.id,
         title: item.title,
         subtitle: `${item.seller} • Verified Supplier`,
         category: item.category,
-        price: item.price,
+        price: item.price || "ETB 1,200",
         priceNum,
         image: item.image,
         brand: item.seller,
@@ -185,7 +140,7 @@ function AfricaProductsContent() {
         reviews: 12 + (item.title.charCodeAt(0) % 30),
         country: item.country,
         countryCode: item.countryCode,
-        flag: item.flag,
+        flag: item.flag || "🌍",
         moq: item.moq || "10 units"
       };
     });
@@ -201,6 +156,9 @@ function AfricaProductsContent() {
       if (selectedCategory && selectedCategory !== "All") {
         url.searchParams.set("category", selectedCategory);
       }
+      if (selectedCountry && selectedCountry !== "All Countries") {
+        url.searchParams.set("country", selectedCountry);
+      }
       const response = await fetch(url.toString());
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to load products");
@@ -214,7 +172,7 @@ function AfricaProductsContent() {
     } finally {
       setIsSyncing(false);
     }
-  }, [searchQuery, selectedCategory]);
+  }, [searchQuery, selectedCategory, selectedCountry]);
 
   useEffect(() => {
     const timeout = setTimeout(() => void loadDatabasePage(), 300);

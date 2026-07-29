@@ -55,7 +55,6 @@ const ecosystemLinks = [
   { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
   { icon: Globe, label: "Global Marketplace", href: "/global" },
   { icon: Handshake, label: "B2B Trade", href: "/marketplace/b2b" },
-  { icon: Package, label: "Import Export", href: "/import-export" },
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
   { icon: Plane, label: "Expo", href: "/expo" },

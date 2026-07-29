@@ -16,6 +16,14 @@ interface PackageItem {
   durationDays: number;
   maxRequests: number;
   isPopular: boolean;
+  maxListings: number;
+  featuredListings: boolean;
+  verifiedBadgeEligible: boolean;
+  leadAccess: boolean;
+  analyticsAccess: boolean;
+  prioritySupport: boolean;
+  marketplaceVisibility: boolean;
+  maxTeamMembers: number;
 }
 
 interface SubscriptionInfo {
@@ -159,6 +167,17 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
               <p className="text-xs text-[#94a3b8] dark:text-slate-500">
                 {pkg.maxRequests} requests · {pkg.durationDays} days
               </p>
+              <div className="flex flex-wrap gap-1">
+                <Badge variant="outline" className="text-[9px]">
+                  {pkg.maxListings >= 9999 ? "Unlimited" : pkg.maxListings} posts
+                </Badge>
+                {pkg.featuredListings && <Badge variant="outline" className="text-[9px]">Featured</Badge>}
+                {pkg.verifiedBadgeEligible && <Badge variant="outline" className="text-[9px]">Badge eligible</Badge>}
+                {pkg.leadAccess && <Badge variant="outline" className="text-[9px]">Buyer leads</Badge>}
+                {pkg.analyticsAccess && <Badge variant="outline" className="text-[9px]">Analytics</Badge>}
+                {pkg.prioritySupport && <Badge variant="outline" className="text-[9px]">Priority support</Badge>}
+                {!pkg.marketplaceVisibility && <Badge variant="outline" className="text-[9px] text-rose-500">No marketplace visibility</Badge>}
+              </div>
               <Button
                 size="sm"
                 variant={isCurrent ? "outline" : "default"}

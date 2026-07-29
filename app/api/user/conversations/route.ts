@@ -1,0 +1,88 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { requireAuthApi } from "@/lib/require-auth";
+import { companyInboxLeadFilter } from "@/lib/lead-routing";
+
+export async function GET() {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+  const userId = session.user.id;
+
+  try {
+    // 1. Fetch user's buying conversations (inquiries sent by this user)
+    const buyingLeads = await prisma.lead.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        targetCompany: { select: { id: true, displayName: true, legalName: true } },
+        b2bProduct: { select: { id: true, productName: true, slug: true } },
+        localProduct: { select: { id: true, title: true, slug: true } },
+        _count: { select: { replies: true } },
+        replies: {
+          where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
+          select: { id: true },
+        },
+      },
+    });
+
+    const shapedBuying = buyingLeads.map(({ replies, _count, ...lead }) => ({
+      ...lead,
+      conversationType: "BUYING" as const,
+      replyCount: _count.replies,
+      unreadCount: replies.length,
+      counterpartyName: lead.targetCompany?.displayName || lead.targetCompany?.legalName || "Supplier",
+    }));
+
+    // 2. Fetch user's selling conversations (inquiries received by companies user belongs to)
+    const userMemberships = await prisma.companyMember.findMany({
+      where: { userId, status: "ACTIVE" },
+      select: { companyId: true, company: { select: { displayName: true } } },
+    });
+
+    let shapedSelling: any[] = [];
+    if (userMemberships.length > 0) {
+      const companyIds = userMemberships.map((m) => m.companyId);
+
+      const sellingLeads = await prisma.lead.findMany({
+        where: {
+          OR: companyIds.map((cId) => companyInboxLeadFilter(cId)),
+        },
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+          targetCompany: { select: { id: true, displayName: true } },
+          b2bProduct: { select: { id: true, productName: true, slug: true } },
+          localProduct: { select: { id: true, title: true, slug: true } },
+          _count: { select: { replies: true } },
+          replies: {
+            where: { readAt: null, authorType: "BUYER" },
+            select: { id: true },
+          },
+        },
+      });
+
+      shapedSelling = sellingLeads.map(({ replies, _count, ...lead }) => ({
+        ...lead,
+        conversationType: "SELLING" as const,
+        replyCount: _count.replies,
+        unreadCount: replies.length,
+        counterpartyName: lead.user?.name || lead.name || lead.email || "Buyer",
+      }));
+    }
+
+    const totalUnread =
+      shapedBuying.reduce((sum, item) => sum + item.unreadCount, 0) +
+      shapedSelling.reduce((sum, item) => sum + item.unreadCount, 0);
+
+    return NextResponse.json({
+      success: true,
+      buying: shapedBuying,
+      selling: shapedSelling,
+      totalUnread,
+    });
+  } catch (error: any) {
+    console.error("Error fetching user conversations:", error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

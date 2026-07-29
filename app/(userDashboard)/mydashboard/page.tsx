@@ -167,6 +167,15 @@ export default async function MyDashboardIndexPage() {
     redirect("/mydashboard/buyer");
   }
 
+  /* ── single company auto-redirection ───────── */
+  if (routableCompanies.length === 1) {
+    const single = routableCompanies[0];
+    const targetHref = trackConfig[single.businessTrack].href;
+    if (targetHref) {
+      redirect(`${targetHref}?companyId=${single.id}`);
+    }
+  }
+
   /* ── supplier role / no companies ──────────── */
   if (companies.length === 0) {
     return (

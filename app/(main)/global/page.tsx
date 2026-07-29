@@ -73,7 +73,6 @@ const quickLinks = [
   { label: "Deals", href: "/global#global-deals", icon: Tag },
   { label: "Trade Leads", href: "/global/products", icon: FileText },
   { label: "B2B Trade", href: "/b2b", icon: Handshake },
-  { label: "Import/Export", href: "/import-export", icon: Ship },
   { label: "Countries", href: "/global#shop-by-region", icon: Globe },
   { label: "More", href: "/global/products", icon: MoreHorizontal },
 ];
@@ -341,12 +340,7 @@ export default function GlobalMarketplaceLandingPage() {
               <span className="text-[9.5px] font-extrabold text-slate-800 leading-none text-center">B2B Trade</span>
             </Link>
 
-            <Link href="/import-export" className="flex flex-col items-center justify-center p-2 rounded-2xl bg-white border border-slate-100 shadow-2xs hover:border-[#1565c0] transition-all">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1565c0] flex items-center justify-center mb-1">
-                <Ship className="w-4 h-4" />
-              </div>
-              <span className="text-[9.5px] font-extrabold text-slate-800 leading-none text-center">Import/Export</span>
-            </Link>
+
 
             <Link href="#shop-by-region" className="flex flex-col items-center justify-center p-2 rounded-2xl bg-white border border-slate-100 shadow-2xs hover:border-[#1565c0] transition-all">
               <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1565c0] flex items-center justify-center mb-1">

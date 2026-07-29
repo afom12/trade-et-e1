@@ -48,8 +48,11 @@ import {
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { DemandFeed } from "@/features/demands/components/demand-feed";
+import { PostDemandModal } from "@/features/demands/components/post-demand-modal";
+import { MarketplacePackageGrid } from "@/components/marketplace-package-grid";
+import type { PackageData } from "@/components/package-card";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,41 +76,6 @@ interface VerifiedSupplier {
   moq: string;
   responseTime: string;
 }
-
-const RECOMMENDED_PACKAGES = [
-  {
-    id: "pkg-1",
-    name: "Package 1: Starter B2B",
-    price: "15,900",
-    description: "Essential package for verified supplier listing & basic leads.",
-    popular: false,
-    highlights: ["12 Verified Buyer Leads/yr", "Directory Listing", "Basic Contact Support"],
-  },
-  {
-    id: "pkg-2",
-    name: "Package 2: Standard Exporter",
-    price: "35,000",
-    description: "Most popular for growing exporters and wholesalers.",
-    popular: true,
-    highlights: ["20 Direct Buyer Connections/yr", "Physical Expo Invitation", "Verified Audit Badge"],
-  },
-  {
-    id: "pkg-3",
-    name: "Package 3: Premium Partner",
-    price: "75,000",
-    description: "Maximum visibility & physical booth access.",
-    popular: false,
-    highlights: ["Unlimited Profile Unlocks", "Physical Booth Space", "Video Promo & Sourcing Desk"],
-  },
-  {
-    id: "pkg-4",
-    name: "Package 4: Enterprise",
-    price: "120,000",
-    description: "Enterprise tier for large international trade houses.",
-    popular: false,
-    highlights: ["Priority Matchmaking", "Trade History Audits", "Custom Escrow Support"],
-  },
-];
 
 const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
   {
@@ -266,6 +234,7 @@ export default function EnhancedB2BMarketplacePage({
 
   // Modals & Interactive States
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
+  const [postDemandOpen, setPostDemandOpen] = useState(false);
   // Routing ids travel with the prefill so a quote raised from a product card
   // reaches that supplier's leads inbox, instead of becoming an untargeted RFQ.
   const [rfqPrepopulate, setRfqPrepopulate] = useState<{
@@ -288,7 +257,7 @@ export default function EnhancedB2BMarketplacePage({
   const [selectedSupplierForGating, setSelectedSupplierForGating] = useState<VerifiedSupplier | null>(null);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedSupplierForLead, setSelectedSupplierForLead] = useState<VerifiedSupplier | null>(null);
-  const [selectedPkgForLead, setSelectedPkgForLead] = useState<any>(null);
+  const [selectedPkgForLead, setSelectedPkgForLead] = useState<PackageData | null>(null);
   const [liveStats, setLiveStats] = useState({
     rfqs: 12450,
     products: 8950,
@@ -1308,95 +1277,13 @@ export default function EnhancedB2BMarketplacePage({
                     </button>
                   </div>
 
-                  {/* Sample Demanded Products Feed Cards */}
-                  <div className="space-y-3">
-                    {[
-                      {
-                        id: "dem-1",
-                        title: "Fresh Avocado (Hass) Needed",
-                        quantity: "2 Containers (FCL)",
-                        country: "Rotterdam, Netherlands",
-                        image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-                        buyer: "European Agri Import GmbH",
-                        time: "10 mins ago",
-                      },
-                      {
-                        id: "dem-2",
-                        title: "Sidama Grade 4 Coffee Needed",
-                        quantity: "5 Containers",
-                        country: "Jebel Ali, UAE",
-                        image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/hgo2kdwl1i9/view?project=66fa8216001614a2f7cd",
-                        buyer: "Gulf Coffee Roasters FZ",
-                        time: "25 mins ago",
-                      },
-                      {
-                        id: "dem-3",
-                        title: "Lupini Beans 99% Cleaned",
-                        quantity: "1 Container (20ft)",
-                        country: "Marseille, France",
-                        image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/y6q1w5050n/view?project=66fa8216001614a2f7cd",
-                        buyer: "Medit Pulses Trade SAS",
-                        time: "1 hour ago",
-                      },
-                      {
-                        id: "dem-4",
-                        title: "Mareko Red Chile Pepper",
-                        quantity: "500 kg Air Freight",
-                        country: "London, UK",
-                        image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/iutvlxausfj/view?project=66fa8216001614a2f7cd",
-                        buyer: "Global Spices Direct Ltd",
-                        time: "2 hours ago",
-                      },
-                    ].map((item) => (
-                      <div
-                        key={item.id}
-                        className="group relative p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-teal-400 hover:bg-white transition duration-200 space-y-2 shadow-2xs"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="relative h-12 w-12 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={item.image}
-                              alt={item.title}
-                              className="h-full w-full object-cover group-hover:scale-105 transition"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = "/images/spices-bundle.png";
-                              }}
-                            />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-xs font-extrabold text-slate-900 truncate group-hover:text-[#0d9488] transition">
-                              {item.title}
-                            </h4>
-                            <div className="text-[10px] text-slate-500 font-medium">
-                              <span>Req: <strong className="text-slate-700">{item.quantity}</strong></span>
-                            </div>
-                            <div className="text-[9.5px] text-slate-400 font-medium flex items-center justify-between">
-                              <span>📍 {item.country}</span>
-                              <span>{item.time}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => openRfqModalWithProduct(item.title, item.quantity)}
-                          className="w-full py-1.5 rounded-xl bg-[#0c244b] hover:bg-[#0d9488] text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                        >
-                          <Send className="w-3 h-3 text-teal-300" />
-                          <span>Message Buyer / Offer Quote</span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={openRfqModal}
-                    className="w-full py-2.5 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-extrabold text-xs shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5"
-                  >
-                    <span>Post Your Buying Demand 🚀</span>
-                  </button>
+                  {/* Live buyer demands. Contact details are masked server-side;
+                      suppliers request them and the buyer decides. */}
+                  <DemandFeed
+                    track="international_b2b"
+                    limit={6}
+                    onPostDemand={() => setPostDemandOpen(true)}
+                  />
 
                   {/* ETHIOPIAN EXPORT COMMODITY MARKET LIVE INDEX (Inspired by TradeEthiopia.com) */}
                   <div className="rounded-2xl bg-slate-900 p-3.5 text-white space-y-2.5 border border-slate-800 shadow-md">
@@ -1886,52 +1773,14 @@ export default function EnhancedB2BMarketplacePage({
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Unlock Profiles Instantly</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {RECOMMENDED_PACKAGES.map((pkg) => (
-                  <div
-                    key={pkg.id}
-                    className={`relative flex flex-col justify-between rounded-2xl p-4 border transition-all ${pkg.popular
-                      ? "bg-gradient-to-b from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/40 dark:to-slate-900 border-emerald-500/50 shadow-md"
-                      : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
-                      }`}
-                  >
-                    {pkg.popular && (
-                      <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold text-[9px] uppercase tracking-wider">
-                        Most Popular
-                      </span>
-                    )}
-
-                    <div className="space-y-2">
-                      <h5 className="font-extrabold text-slate-900 dark:text-white text-sm">{pkg.name}</h5>
-                      <div className="text-lg font-black text-emerald-700 dark:text-emerald-400">
-                        {pkg.price} <span className="text-[10px] text-slate-500 font-normal">ETB/Yr</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">{pkg.description}</p>
-
-                      <ul className="space-y-1 pt-1 text-[10.5px] text-slate-600 dark:text-slate-400">
-                        {pkg.highlights.map((h, i) => (
-                          <li key={i} className="flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        setProfileGatingModalOpen(false);
-                        setSelectedPkgForLead(pkg);
-                        setLeadModalOpen(true);
-                      }}
-                      className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl py-2 shadow-xs"
-                    >
-                      Contact Sales
-                    </Button>
-                  </div>
-                ))}
-              </div>
+              <MarketplacePackageGrid
+                track="INTERNATIONAL_B2B"
+                onContactSales={(pkg) => {
+                  setProfileGatingModalOpen(false);
+                  setSelectedPkgForLead(pkg);
+                  setLeadModalOpen(true);
+                }}
+              />
             </div>
 
             {/* Footer / Direct WhatsApp Option */}
@@ -1974,6 +1823,12 @@ export default function EnhancedB2BMarketplacePage({
       />
 
       {/* WORLD-CLASS MARKETPLACE FOOTER */}
+      <PostDemandModal
+        isOpen={postDemandOpen}
+        onClose={() => setPostDemandOpen(false)}
+        defaultTrack="international_b2b"
+      />
+
       <MarketplaceFooter />
 
       {/* Buying request — the same lead-capture component used across the site.

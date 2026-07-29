@@ -1,6 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -23,6 +31,7 @@ import {
   Trash2,
   Sparkles,
   ShieldCheck,
+  Earth,
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -30,9 +39,9 @@ import { formatRelativeTime } from "@/lib/format-relative-time";
 import { toast } from "@/hooks/use-toast";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
-import { LockedFeatureTile } from "@/features/buyer-dashboard/components/locked-feature-tile";
 import { LeadThread } from "@/features/leads/components/lead-thread";
 import { SuppliersSection } from "@/features/buyer-dashboard/components/suppliers-section";
+import { MyDemandsSection } from "@/features/demands/components/my-demands-section";
 
 interface LeadItem {
   id: string;
@@ -53,6 +62,9 @@ interface SavedProductItem {
   createdAt: string;
   b2bProduct: { id: string; productName: string; slug: string | null; price: string | null; image: string | null; companyId: string | null; status: string } | null;
   localProduct: { id: string; title: string; slug: string | null; price: string | null; image: string | null; companyId: string | null; status: string } | null;
+  // /api/saved-products also returns Africa marketplace saves. Without this the
+  // card rendered as null while still counting toward the "N saved" total.
+  africaProduct: { id: string; title: string; price: string | null; image: string | null; category: string | null; country: string | null; status: string } | null;
 }
 
 interface QuoteTarget {
@@ -69,6 +81,12 @@ const TRACKS = [
   { value: "local_ecommerce", label: "Local B2B" },
 ];
 
+const SAVED_ORIGIN_BADGE = {
+  GLOBAL: { label: "Global", className: "bg-emerald-600", icon: Globe2 },
+  LOCAL: { label: "Local", className: "bg-blue-600", icon: Store },
+  AFRICA: { label: "Africa", className: "bg-amber-600", icon: Earth },
+} as const;
+
 function getGreeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "GOOD MORNING";
@@ -76,11 +94,20 @@ function getGreeting() {
   return "GOOD EVENING";
 }
 
+function useHydrated() {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false
+  );
+}
+
 function BuyerDashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTrack = searchParams.get("track") || "ALL";
   const { data: session } = authClient.useSession();
+  const hydrated = useHydrated();
 
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -144,7 +171,9 @@ function BuyerDashboardContent() {
   }, [conversationLead]);
 
   useEffect(() => {
-    fetch("/api/packages")
+    // This is a buyer dashboard: without `audience=BUYER` the packages API
+    // defaults to SELLER and every buyer looks unsubscribed forever.
+    fetch("/api/packages?audience=BUYER")
       .then((res) => res.json())
       .then((data) => setHasActivePackage(!!data.currentSubscription))
       .catch((err) => console.error("Failed to load package status:", err));
@@ -199,9 +228,10 @@ function BuyerDashboardContent() {
     return { total, pending, inDiscussion, fulfilled };
   }, [leads]);
 
-  const userDisplayName = session?.user?.name || "Trader Buyer";
+  const hydratedUser = hydrated ? session?.user : null;
+  const userDisplayName = hydratedUser?.name || "Trader Buyer";
   const initials =
-    session?.user?.name
+    hydratedUser?.name
       ?.split(" ")
       .filter(Boolean)
       .slice(0, 2)
@@ -231,7 +261,7 @@ function BuyerDashboardContent() {
 
             <div className="min-w-0">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#60a5fa]">
-                {getGreeting()}
+                {hydrated ? getGreeting() : "WELCOME"}
               </p>
               <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl text-white">
                 Welcome back, {userDisplayName} 👋
@@ -555,19 +585,35 @@ function BuyerDashboardContent() {
               </div>
             </Link>
 
-            {/* Tool 2: Messages (package-gated, feature not yet built) */}
-            <LockedFeatureTile
-              icon={MessageSquare}
-              label="Messages"
-              note={hasActivePackage ? "Launching soon" : "Unlock with a package"}
-            />
+            {/* Tool 2: Messages (live — /messages is shipped and ungated) */}
+            <Link
+              href="/messages"
+              className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
+                <MessageSquare className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Messages</p>
+                <p className="truncate text-[10px] text-slate-400">Your supplier conversations</p>
+              </div>
+            </Link>
 
-            {/* Tool 3: Recently Viewed (package-gated, feature not yet built) */}
-            <LockedFeatureTile
-              icon={Eye}
-              label="Recently Viewed"
-              note={hasActivePackage ? "Launching soon" : "Unlock with a package"}
-            />
+            {/* Tool 3: Browse verified suppliers — the place unlocks are spent */}
+            <Link
+              href="/marketplace/b2b/suppliers"
+              className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
+                <Eye className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Browse Suppliers</p>
+                <p className="truncate text-[10px] text-slate-400">
+                  {hasActivePackage ? "Unlock with your package" : "Verified exporters directory"}
+                </p>
+              </div>
+            </Link>
 
             {/* Tool 4: My Wishlist (real, linked to Saved Products section) */}
             <Link
@@ -649,11 +695,18 @@ function BuyerDashboardContent() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {savedProducts.map((item) => {
               const product = item.b2bProduct
-                ? { title: item.b2bProduct.productName, price: item.b2bProduct.price, image: item.b2bProduct.image, isIntl: true }
+                ? { title: item.b2bProduct.productName, price: item.b2bProduct.price, image: item.b2bProduct.image, origin: "GLOBAL" as const }
                 : item.localProduct
-                  ? { title: item.localProduct.title, price: item.localProduct.price, image: item.localProduct.image, isIntl: false }
-                  : null;
+                  ? { title: item.localProduct.title, price: item.localProduct.price, image: item.localProduct.image, origin: "LOCAL" as const }
+                  : item.africaProduct
+                    ? { title: item.africaProduct.title, price: item.africaProduct.price, image: item.africaProduct.image, origin: "AFRICA" as const }
+                    : null;
               if (!product) return null;
+
+              // Africa listings are catalog items with no supplier company to
+              // route an RFQ to, so they link to the listing instead.
+              const badge = SAVED_ORIGIN_BADGE[product.origin];
+              const BadgeIcon = badge.icon;
 
               return (
                 <div
@@ -678,12 +731,10 @@ function BuyerDashboardContent() {
                       </div>
                     )}
                     <span
-                      className={`absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold text-white ${
-                        product.isIntl ? "bg-emerald-600" : "bg-blue-600"
-                      }`}
+                      className={`absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold text-white ${badge.className}`}
                     >
-                      {product.isIntl ? <Globe2 className="h-2.5 w-2.5" /> : <Store className="h-2.5 w-2.5" />}
-                      {product.isIntl ? "Global" : "Local"}
+                      <BadgeIcon className="h-2.5 w-2.5" />
+                      {badge.label}
                     </span>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 pl-2.5 pr-5">
@@ -693,12 +744,21 @@ function BuyerDashboardContent() {
                     <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                       {product.price || "Inquire for price"}
                     </p>
-                    <button
-                      onClick={() => handleRequestQuoteForSaved(item)}
-                      className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                    >
-                      <Sparkles className="h-3 w-3" /> Request Quote
-                    </button>
+                    {item.africaProduct ? (
+                      <Link
+                        href={`/marketplace/africa/product/${item.africaProduct.id}`}
+                        className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      >
+                        <ArrowRight className="h-3 w-3" /> View Listing
+                      </Link>
+                    ) : (
+                      <button
+                        onClick={() => handleRequestQuoteForSaved(item)}
+                        className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      >
+                        <Sparkles className="h-3 w-3" /> Request Quote
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -708,6 +768,9 @@ function BuyerDashboardContent() {
       </div>
 
       {/* ── 4c. Suppliers ── */}
+      {/* ── Buyer demand board: post what you need, suppliers come to you ── */}
+      <MyDemandsSection />
+
       <SuppliersSection />
 
       {/* ── 5. Bottom Dark Banner: Grow your business on TradeEthiopia ── */}

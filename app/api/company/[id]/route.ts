@@ -1,0 +1,286 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import {
+  computeResponseMetrics,
+  formatDocumentType,
+  parseCompanyUpdates,
+  parseExportMarkets,
+  parseLabelledEntries,
+  parseLines,
+} from "@/lib/company-profile";
+import { getAuthSession } from "@/lib/require-auth";
+import {
+  getBuyerSupplierQuota,
+  mapBusinessTrackToBuyerPackageTrack,
+} from "@/lib/supplier-access";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+/**
+ * Contact details are a paid unlock, so they are masked here rather than in the
+ * UI — a client-side mask still ships the real value in the JSON payload, which
+ * makes the paywall trivially bypassable with devtools.
+ */
+function maskPhone(phone: string | null) {
+  if (!phone) return null;
+  return `${phone.slice(0, Math.min(6, phone.length))}••• •••`;
+}
+
+function maskEmail(email: string | null) {
+  if (!email) return null;
+  const [name, domain] = email.split("@");
+  if (!domain) return "•••••";
+  return `${name.slice(0, 2)}•••@${domain}`;
+}
+
+function maskWebsite(website: string | null) {
+  if (!website) return null;
+  return "••••••••••";
+}
+
+/**
+ * Public company storefront data.
+ *
+ * Everything returned here is either stored by the company through its profile
+ * editor or derived from its real activity (approved listings, its lead inbox,
+ * buyer reviews, verified documents). Fields the company has not filled in come
+ * back null/empty so the storefront can hide the section — no placeholder copy
+ * is substituted, because a buyer reading this page treats it as fact.
+ */
+export async function GET(_request: Request, context: RouteContext) {
+  const { id } = await context.params;
+
+  try {
+    const company = await prisma.company.findFirst({
+      where: {
+        OR: [{ id }, { legalName: { equals: id, mode: "insensitive" } }, { displayName: { equals: id, mode: "insensitive" } }],
+      },
+      include: {
+        verification: true,
+        documents: {
+          where: { status: "APPROVED" },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            type: true,
+            status: true,
+            originalFileName: true,
+            issueDate: true,
+            expiryDate: true,
+            createdAt: true,
+          },
+        },
+        b2bProducts: {
+          where: { status: "APPROVED" },
+          orderBy: { createdAt: "desc" },
+          take: 24,
+          select: {
+            id: true,
+            productName: true,
+            slug: true,
+            description: true,
+            price: true,
+            currency: true,
+            quantity: true,
+            image: true,
+          },
+        },
+        localProducts: {
+          where: { status: "APPROVED" },
+          orderBy: { createdAt: "desc" },
+          take: 24,
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            description: true,
+            price: true,
+            image: true,
+          },
+        },
+        subscriptions: {
+          where: { status: "ACTIVE", endDate: { gte: new Date() } },
+          take: 1,
+          include: { package: true },
+        },
+        reviews: {
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        },
+        _count: {
+          select: {
+            // Only approved listings are publicly visible, so only those are counted.
+            b2bProducts: { where: { status: "APPROVED" } },
+            localProducts: { where: { status: "APPROVED" } },
+            members: true,
+            reviews: true,
+          },
+        },
+      },
+    });
+
+    if (!company) {
+      return NextResponse.json({ error: "Company profile not found." }, { status: 404 });
+    }
+
+    // Response performance is measured from the company's own inbox: an
+    // inquiry counts as answered once the company has replied to it.
+    const inquiries = await prisma.lead.findMany({
+      where: { targetCompanyId: company.id },
+      select: {
+        createdAt: true,
+        replies: {
+          where: { authorCompanyId: company.id },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: { createdAt: true },
+        },
+      },
+    });
+
+    const responseMetrics = computeResponseMetrics(inquiries);
+
+    const reviewAggregate = await prisma.companyReview.aggregate({
+      where: { companyId: company.id },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+
+    const reviewCount = reviewAggregate._count._all;
+    const averageRating = reviewAggregate._avg.rating
+      ? Number(reviewAggregate._avg.rating.toFixed(1))
+      : null;
+
+    const isVerified =
+      company.verification?.status === "APPROVED" || company.status === "VERIFIED";
+
+    const exportMarkets = parseExportMarkets(company.exportMarkets);
+
+    // Whether *this viewer* may see contact details — a supplier's own
+    // subscription is irrelevant here; what matters is the buyer's unlock.
+    const session = await getAuthSession();
+    const packageTrack = mapBusinessTrackToBuyerPackageTrack(company.businessTrack);
+    let unlocked = false;
+    let quota = null;
+    if (session?.user?.id) {
+      const [grant, buyerQuota] = await Promise.all([
+        prisma.supplierAccessGrant.findUnique({
+          where: { userId_companyId: { userId: session.user.id, companyId: company.id } },
+          select: { id: true },
+        }),
+        packageTrack ? getBuyerSupplierQuota(session.user.id, packageTrack) : null,
+      ]);
+      unlocked = !!grant;
+      quota = buyerQuota;
+
+      // The company's own team always sees its real details.
+      if (!unlocked) {
+        const membership = await prisma.companyMember.findFirst({
+          where: { userId: session.user.id, companyId: company.id, status: "ACTIVE" },
+          select: { userId: true },
+        });
+        if (membership) unlocked = true;
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      company: {
+        id: company.id,
+        legalName: company.legalName,
+        displayName: company.displayName,
+        tagline: company.tagline || null,
+        description: company.description || null,
+        logoUrl: company.logoUrl || null,
+        bannerUrl: company.bannerUrl || null,
+        aboutImageUrl: company.aboutImageUrl || null,
+        countryCode: company.countryCode,
+        region: company.region,
+        city: company.city,
+        addressLine1: company.addressLine1,
+        addressLine2: company.addressLine2,
+        phone: unlocked ? company.phone : maskPhone(company.phone),
+        email: unlocked ? company.email : maskEmail(company.email),
+        website: unlocked ? company.website : maskWebsite(company.website),
+        registrationNo: company.registrationNo,
+        tinNumber: company.tinNumber,
+        status: company.status,
+        isVerified,
+        isTrustBadge: company.isTrustBadge,
+        // The gold/verified badge is only shown when an admin actually granted it.
+        trustBadgeLevel: company.isTrustBadge ? company.trustBadgeLevel : null,
+        businessTrack: company.businessTrack,
+        memberSince: company.createdAt,
+
+        // ── Company-authored storefront content ──
+        yearEstablished: company.yearEstablished,
+        employeeCount: company.employeeCount || null,
+        facilitiesCount: company.facilitiesCount,
+        operatingHours: company.operatingHours || null,
+        onTimeDeliveryRate: company.onTimeDeliveryRate,
+        exportMarkets,
+        exportCapabilities: parseLines(company.exportCapabilities),
+        companyUpdates: parseCompanyUpdates(company.companyUpdates),
+        certifications: parseLabelledEntries(company.certifications),
+        whyBuyReasons: parseLines(company.whyBuyReasons),
+        shippingTerms: company.shippingTerms || null,
+        packagingDetails: company.packagingDetails || null,
+        oemCapability: company.oemCapability || null,
+        paymentTerms: company.paymentTerms || null,
+
+        // ── Derived from real activity ──
+        exportMarketsCount: exportMarkets.length,
+        productsCount: company._count.b2bProducts + company._count.localProducts,
+        b2bProductsCount: company._count.b2bProducts,
+        localProductsCount: company._count.localProducts,
+        teamSize: company._count.members,
+        responseRate: responseMetrics.responseRate,
+        avgResponseHours: responseMetrics.avgResponseHours,
+        totalInquiries: responseMetrics.totalInquiries,
+        reviewCount,
+        averageRating,
+
+        // What the *viewer* is entitled to on this profile.
+        viewerAccess: {
+          unlocked,
+          hasActiveSubscription: !!quota?.hasActiveSubscription,
+          isPending: !!quota?.isPending,
+          canUnlock:
+            !unlocked &&
+            !!quota?.hasActiveSubscription &&
+            quota.selfServeUnlock &&
+            (quota.isUnlimited || quota.remaining > 0),
+          /** Quota exists but only the sourcing desk can spend it. */
+          deskCurated: !unlocked && !!quota?.hasActiveSubscription && !quota.selfServeUnlock,
+          packageName: quota?.packageName ?? null,
+          remaining: quota?.isUnlimited ? null : quota?.remaining ?? 0,
+          isUnlimited: !!quota?.isUnlimited,
+        },
+        /** The supplier's own membership — a trust signal, not an access grant. */
+        supplierHasActivePackage: company.subscriptions.length > 0,
+        verification: company.verification
+          ? {
+              status: company.verification.status,
+              verifiedAt: company.verification.reviewedAt,
+            }
+          : null,
+        // Only approved documents are surfaced, and only as a label + validity —
+        // never the file itself, which stays behind the company's control.
+        documents: company.documents.map((doc) => ({
+          id: doc.id,
+          type: doc.type,
+          label: formatDocumentType(doc.type),
+          status: doc.status,
+          issueDate: doc.issueDate,
+          expiryDate: doc.expiryDate,
+        })),
+        reviews: company.reviews,
+        b2bProducts: company.b2bProducts,
+        localProducts: company.localProducts,
+      },
+    });
+  } catch (error: any) {
+    console.error("Error loading company profile:", error);
+    return NextResponse.json({ error: "Failed to load company profile." }, { status: 500 });
+  }
+}
