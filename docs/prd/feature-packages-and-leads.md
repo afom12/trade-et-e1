@@ -7,6 +7,7 @@ TradeEthiopia introduces a dual-layer monetization and lead acquisition engine:
 
 ## Key Features
 - **Public & Authenticated Lead Submissions**: Captures Name, Ethiopian Phone (+251/09/07), Item Wanted, Quantity/Amount, and Notes.
+- **Account Dropdown Promotion**: Signed-in users see their package status in the account icon dropdown. Free users are invited to buy a package; subscribed users see their current package and an upgrade/manage CTA.
 - **Service Package Tiers**:
   - `Starter Lead Package`: Free tier with basic requests.
   - `Silver B2B Trader Package`: 2,500 ETB / month with 25 priority RFQs & escrow guarantee.

@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
     const baseUrl = resolveBaseUrl(req);
     const stripeSession = await stripe.checkout.sessions.create({
       success_url: `${baseUrl}/global/thank-you?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/cart?payment=cancelled`,
+      cancel_url: `${baseUrl}/global/cart?payment=cancelled`,
       payment_method_types: ["card"],
       mode: "payment",
       billing_address_collection: "auto",

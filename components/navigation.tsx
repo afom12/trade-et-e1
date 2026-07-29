@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useRouter, usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import { GLOBAL_TOP_CATEGORIES, globalCategoryHref } from "@/features/marketplaces/data/global-categories";
 import {
@@ -44,6 +44,7 @@ import {
   FileText,
   MapPin,
   Building2,
+  Sparkles,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -52,6 +53,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { getCartItemCount, parseStoredCart } from "@/lib/cart-storage";
 
 /* ─── Secondary nav items (ecosystem links) ─── */
 const ecosystemLinks = [
@@ -95,6 +97,80 @@ const sellerTracks = [
   },
 ] as const;
 
+type AccountPackagePlan = {
+  status: "ACTIVE" | "PENDING";
+  endDate: string;
+  requestsRemaining: number;
+  package: {
+    name: string;
+    audience: "SELLER" | "BUYER";
+    track: "INTERNATIONAL_B2B" | "LOCAL_B2B";
+  };
+  company: { displayName: string } | null;
+};
+
+function AccountPackagePromo() {
+  const [plan, setPlan] = useState<AccountPackagePlan | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    fetch("/api/packages/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!ignore) setPlan(data?.plan ?? null);
+      })
+      .catch(() => {
+        if (!ignore) setPlan(null);
+      })
+      .finally(() => {
+        if (!ignore) setLoaded(true);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const hasPlan = Boolean(plan);
+  const statusLabel = plan?.status === "PENDING" ? "Pending approval" : "Active package";
+  const title = plan?.package.name ?? "Free account";
+  const detail = plan
+    ? plan.company?.displayName ??
+      (plan.package.audience === "BUYER" ? "Buyer sourcing access" : "Seller package")
+    : "Start free, then unlock more visibility, leads, and supplier access.";
+  const href = hasPlan ? "/packages" : "/packages";
+
+  return (
+    <Link
+      href={href}
+      className="mx-1 block rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-left transition hover:border-amber-300 hover:bg-amber-50"
+    >
+      <div className="flex items-start gap-2.5">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+          {hasPlan ? <Package className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex items-center gap-1.5">
+            <span className="truncate text-xs font-black text-slate-900">
+              {loaded ? title : "Checking package..."}
+            </span>
+            <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-black uppercase text-amber-700">
+              {hasPlan ? statusLabel : "Free"}
+            </span>
+          </div>
+          <p className="line-clamp-2 text-[11px] font-medium leading-4 text-slate-600">
+            {detail}
+          </p>
+          <p className="mt-2 text-[11px] font-black text-amber-700">
+            {hasPlan ? "View packages / upgrade" : "Buy a package"}
+          </p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 /* ─── Global Marketplace secondary nav (in-marketplace section links) ─── */
 const globalMarketplaceLinks = [
   { label: "Products", href: "/global/products" },
@@ -130,6 +206,22 @@ export function Navigation() {
   const [searchLocation, setSearchLocation] = useState("All Locations");
   const [mainCategoriesDropdownOpen, setMainCategoriesDropdownOpen] = useState(false);
   const [globalCategoriesDropdownOpen, setGlobalCategoriesDropdownOpen] = useState(false);
+  const [cartItemCount, setCartItemCount] = useState(0);
+
+  useEffect(() => {
+    const syncCartItemCount = () => {
+      setCartItemCount(getCartItemCount(parseStoredCart(window.localStorage.getItem("cart"))));
+    };
+
+    syncCartItemCount();
+    window.addEventListener("cartUpdated", syncCartItemCount);
+    window.addEventListener("storage", syncCartItemCount);
+
+    return () => {
+      window.removeEventListener("cartUpdated", syncCartItemCount);
+      window.removeEventListener("storage", syncCartItemCount);
+    };
+  }, []);
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -271,18 +363,6 @@ export function Navigation() {
                   </span>
                 </button>
 
-                {/* Shopping Bag with green badge 2 */}
-                <Link
-                  href="/cart"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition"
-                  aria-label="Cart"
-                >
-                  <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-extrabold text-white">
-                    2
-                  </span>
-                </Link>
-
                 <div className="hidden h-4 w-px bg-slate-200 sm:block" />
 
                 {/* User/Auth */}
@@ -314,6 +394,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
+                      <AccountPackagePromo />
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -685,18 +766,6 @@ export function Navigation() {
                   <Heart className="h-5 w-5" />
                 </Link>
 
-                {/* Cart */}
-                <Link
-                  href="/cart"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Cart"
-                >
-                  <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                    2
-                  </span>
-                </Link>
-
                 {/* User/Auth */}
                 {session ? (
                   <DropdownMenu>
@@ -726,6 +795,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
+                      <AccountPackagePromo />
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -1010,17 +1080,6 @@ export function Navigation() {
                   <Heart className="h-5 w-5" />
                 </Link>
 
-                <Link
-                  href="/cart"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Cart"
-                >
-                  <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                    2
-                  </span>
-                </Link>
-
                 {session ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -1049,6 +1108,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
+                      <AccountPackagePromo />
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -1314,14 +1374,16 @@ export function Navigation() {
                 </Link>
 
                 <Link
-                  href="/cart"
+                  href="/global/cart"
                   className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
                   aria-label="Cart"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                    2
-                  </span>
+                  {cartItemCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
+                      {cartItemCount}
+                    </span>
+                  )}
                 </Link>
 
                 {session ? (
@@ -1352,6 +1414,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
+                      <AccountPackagePromo />
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -1770,7 +1833,8 @@ export function Navigation() {
                           {session.user.email}
                         </p>
                       </div>
-                    </div>
+                      </div>
+                    <AccountPackagePromo />
                     <DropdownMenuSeparator className="mx-1 my-2" />
                     {isAdmin ? (
                       <DropdownMenuItem
