@@ -41,6 +41,27 @@ Submit a new lead capture request.
 ### `GET /api/packages`
 Fetch all active service packages and current user subscription status.
 
+### `GET /api/packages/me`
+Fetches the signed-in user's package summary for lightweight UI surfaces such as the account dropdown.
+
+**Response:**
+```json
+{
+  "plan": {
+    "status": "ACTIVE",
+    "package": {
+      "name": "Sourcing Growth",
+      "audience": "BUYER",
+      "track": "INTERNATIONAL_B2B"
+    },
+    "company": null
+  },
+  "subscriptionsCount": 1
+}
+```
+
+If the user has no active or pending package, `plan` is `null`.
+
 ### `POST /api/packages`
 Retired direct package subscription endpoint.
 
