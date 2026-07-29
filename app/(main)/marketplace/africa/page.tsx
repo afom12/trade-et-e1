@@ -2065,13 +2065,13 @@ export default function AfricaMarketplacePage({
                   </div>
                 </div>
 
-                <Link
-                  href="/cart"
-                  onClick={() => setCartDrawerOpen(false)}
-                  className="w-full rounded-lg bg-[#15803d] py-3 text-xs font-bold text-white shadow-lg transition hover:bg-[#166534] flex items-center justify-center gap-2"
+                <button
+                  type="button"
+                  disabled
+                  className="w-full rounded-lg bg-slate-300 py-3 text-xs font-bold text-white shadow-lg flex items-center justify-center gap-2 cursor-not-allowed"
                 >
-                  Proceed to Escrow Checkout →
-                </Link>
+                  Escrow checkout coming soon
+                </button>
               </div>
             )}
           </div>

@@ -392,7 +392,7 @@ export default function ProductDetailPage() {
         description: `${quantity} item${quantity > 1 ? 's' : ''} added successfully`,
       });
 
-      router.push('/cart');
+      router.push('/global/cart');
     } catch (e) {
       console.error('Failed to add to cart', e);
       toast({

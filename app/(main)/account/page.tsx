@@ -167,7 +167,7 @@ export default function AccountPage() {
               icon={ShoppingBag}
               title="My Cart"
               subtitle="Review items ready for checkout"
-              href="/cart"
+              href="/global/cart"
               iconColor="text-indigo-600"
               iconBg="bg-indigo-50"
             />

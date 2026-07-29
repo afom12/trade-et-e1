@@ -363,20 +363,6 @@ export function Navigation() {
                   </span>
                 </button>
 
-                {/* Shopping Bag */}
-                <Link
-                  href="/cart"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition"
-                  aria-label="Cart"
-                >
-                  <ShoppingBag className="h-5 w-5" />
-                  {cartItemCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-extrabold text-white">
-                      {cartItemCount}
-                    </span>
-                  )}
-                </Link>
-
                 <div className="hidden h-4 w-px bg-slate-200 sm:block" />
 
                 {/* User/Auth */}
@@ -780,20 +766,6 @@ export function Navigation() {
                   <Heart className="h-5 w-5" />
                 </Link>
 
-                {/* Cart */}
-                <Link
-                  href="/cart"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Cart"
-                >
-                  <ShoppingBag className="h-5 w-5" />
-                  {cartItemCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                      {cartItemCount}
-                    </span>
-                  )}
-                </Link>
-
                 {/* User/Auth */}
                 {session ? (
                   <DropdownMenu>
@@ -1108,19 +1080,6 @@ export function Navigation() {
                   <Heart className="h-5 w-5" />
                 </Link>
 
-                <Link
-                  href="/cart"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Cart"
-                >
-                  <ShoppingBag className="h-5 w-5" />
-                  {cartItemCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                      {cartItemCount}
-                    </span>
-                  )}
-                </Link>
-
                 {session ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -1415,7 +1374,7 @@ export function Navigation() {
                 </Link>
 
                 <Link
-                  href="/cart"
+                  href="/global/cart"
                   className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
                   aria-label="Cart"
                 >

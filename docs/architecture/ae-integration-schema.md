@@ -38,7 +38,7 @@ Tracks AliExpress order IDs created through the platform.
 - `orderId` - AliExpress order ID.
 
 ## Checkout Flow
-1. `/cart` posts the normalized cart to `POST /api/ae/stripe`.
+1. `/global/cart` posts the normalized cart to `POST /api/ae/stripe`.
 2. The API creates an `AeCheckoutSession`, then creates a Stripe Checkout Session.
 3. Stripe redirects the buyer to hosted checkout.
 4. Stripe calls `POST /api/webhook` with `checkout.session.completed`.
