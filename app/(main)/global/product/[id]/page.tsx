@@ -31,6 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { type AEProduct, type AEResponse } from '@/features/marketplaces/lib/ae-catalog';
+import { parseStoredCart } from '@/lib/cart-storage';
 
 // --- Interfaces based on AliExpress Item API ---
 
@@ -347,13 +348,21 @@ export default function ProductDetailPage() {
 
     const productId = product.ae_item_base_info_dto?.product_id || product.product_id;
     const productName = product.ae_item_base_info_dto?.subject || product.subject;
+    if (!productId) {
+      toast({
+        title: "Product unavailable",
+        description: "This product cannot be added to the cart right now.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const cartItem = {
       cartId: `${productId}-${selectedSku.sku_id}-${JSON.stringify(selectedProperties)}`,
-      productId: productId,
+      productId: String(productId),
       skuId: selectedSku.sku_id,
       sku_attr: selectedSku.sku_attr,
-      name: productName,
+      name: productName || "Product",
       price: selectedSku.offer_sale_price,
       currency: selectedSku.currency_code,
       quantity: quantity,
@@ -366,7 +375,7 @@ export default function ProductDetailPage() {
     };
 
     try {
-      const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
+      const existingCart = parseStoredCart(localStorage.getItem('cart'));
       const existingIdx = existingCart.findIndex((item: { cartId: string }) => item.cartId === cartItem.cartId);
 
       if (existingIdx > -1) {

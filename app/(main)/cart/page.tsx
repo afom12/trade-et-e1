@@ -20,30 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-
-interface CartLogistics {
-  service_name?: string;
-  estimated_delivery_time?: string | number;
-  freight?: {
-    cent?: number;
-  };
-}
-
-interface CartItem {
-  cartId: string;
-  productId: string;
-  skuId: string;
-  sku_attr?: string;
-  name: string;
-  price: string;
-  currency: string;
-  quantity: number;
-  image: string;
-  properties: Record<string, string>;
-  logistics?: CartLogistics;
-  storeName: string;
-  addedAt: string;
-}
+import { type CartItem, parseStoredCart } from '@/lib/cart-storage';
 
 export default function CartPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -55,9 +32,9 @@ export default function CartPage() {
     const loadCart = () => {
       try {
         const savedCart = localStorage.getItem('cart');
-        if (savedCart) {
-          setCart(JSON.parse(savedCart));
-        }
+        const parsedCart = parseStoredCart(savedCart);
+        setCart(parsedCart);
+        if (savedCart && parsedCart.length === 0) localStorage.removeItem('cart');
       } catch (e) {
         console.error('Failed to load cart', e);
       } finally {
