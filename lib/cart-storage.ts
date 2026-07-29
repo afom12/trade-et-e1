@@ -62,3 +62,7 @@ export function parseStoredCart(savedCart: string | null): CartItem[] {
     return [];
   }
 }
+
+export function getCartItemCount(cart: CartItem[]): number {
+  return cart.reduce((total, item) => total + item.quantity, 0);
+}

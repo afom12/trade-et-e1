@@ -53,6 +53,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { getCartItemCount, parseStoredCart } from "@/lib/cart-storage";
 
 /* ─── Secondary nav items (ecosystem links) ─── */
 const ecosystemLinks = [
@@ -205,6 +206,22 @@ export function Navigation() {
   const [searchLocation, setSearchLocation] = useState("All Locations");
   const [mainCategoriesDropdownOpen, setMainCategoriesDropdownOpen] = useState(false);
   const [globalCategoriesDropdownOpen, setGlobalCategoriesDropdownOpen] = useState(false);
+  const [cartItemCount, setCartItemCount] = useState(0);
+
+  useEffect(() => {
+    const syncCartItemCount = () => {
+      setCartItemCount(getCartItemCount(parseStoredCart(window.localStorage.getItem("cart"))));
+    };
+
+    syncCartItemCount();
+    window.addEventListener("cartUpdated", syncCartItemCount);
+    window.addEventListener("storage", syncCartItemCount);
+
+    return () => {
+      window.removeEventListener("cartUpdated", syncCartItemCount);
+      window.removeEventListener("storage", syncCartItemCount);
+    };
+  }, []);
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -346,16 +363,18 @@ export function Navigation() {
                   </span>
                 </button>
 
-                {/* Shopping Bag with green badge 2 */}
+                {/* Shopping Bag */}
                 <Link
                   href="/cart"
                   className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition"
                   aria-label="Cart"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-extrabold text-white">
-                    2
-                  </span>
+                  {cartItemCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[9px] font-extrabold text-white">
+                      {cartItemCount}
+                    </span>
+                  )}
                 </Link>
 
                 <div className="hidden h-4 w-px bg-slate-200 sm:block" />
@@ -768,9 +787,11 @@ export function Navigation() {
                   aria-label="Cart"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                    2
-                  </span>
+                  {cartItemCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
+                      {cartItemCount}
+                    </span>
+                  )}
                 </Link>
 
                 {/* User/Auth */}
@@ -1093,9 +1114,11 @@ export function Navigation() {
                   aria-label="Cart"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                    2
-                  </span>
+                  {cartItemCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
+                      {cartItemCount}
+                    </span>
+                  )}
                 </Link>
 
                 {session ? (
@@ -1397,9 +1420,11 @@ export function Navigation() {
                   aria-label="Cart"
                 >
                   <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
-                    2
-                  </span>
+                  {cartItemCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#16a34a] px-1 text-[9px] font-bold text-white leading-none">
+                      {cartItemCount}
+                    </span>
+                  )}
                 </Link>
 
                 {session ? (
