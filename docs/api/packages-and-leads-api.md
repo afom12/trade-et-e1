@@ -72,6 +72,28 @@ Handles Stripe `checkout.session.completed` events for package purchases. For `P
 
 ---
 
+## Company Leads Inbox API (Protected)
+
+All company inbox operations require an authenticated active member of the
+specified company. Seller operations additionally verify that the lead targets
+the company directly or belongs to one of its listings.
+
+### `GET /api/company/leads?companyId=<id>&role=seller`
+
+Returns the company's incoming buyer requests, linked listings, reply totals,
+and unread reply counts.
+
+### `PATCH /api/company/leads`
+
+Updates an owned lead's workflow status or notes.
+
+### `DELETE /api/company/leads?companyId=<id>&id=<lead-id>`
+
+Permanently deletes an owned lead and its conversation replies. The supplier UI
+requires confirmation before calling this endpoint.
+
+---
+
 ## Admin Leads API (Protected)
 
 ### `GET /api/admin/leads?status=NEW`

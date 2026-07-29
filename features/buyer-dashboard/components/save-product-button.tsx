@@ -1,31 +1,61 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Heart, Loader2 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import {
+  useSavedProductsContext,
+  SAVED_PRODUCT_QUERY_KEY,
+  type SavedProductKind,
+} from "./saved-products-provider";
 
 interface SaveProductButtonProps {
   b2bProductId?: string;
   localProductId?: string;
+  africaProductId?: string;
   className?: string;
   variant?: "icon" | "labeled";
 }
 
-export function SaveProductButton({ b2bProductId, localProductId, className, variant = "icon" }: SaveProductButtonProps) {
+export function SaveProductButton({
+  b2bProductId,
+  localProductId,
+  africaProductId,
+  className,
+  variant = "icon",
+}: SaveProductButtonProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { toast } = useToast();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const shared = useSavedProductsContext();
+  const userId = session?.user?.id ?? null;
 
-  const [saved, setSaved] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const kind: SavedProductKind | null = b2bProductId
+    ? "b2b"
+    : localProductId
+      ? "local"
+      : africaProductId
+        ? "africa"
+        : null;
+  const productId = b2bProductId ?? localProductId ?? africaProductId ?? null;
+  const query = kind && productId ? `${SAVED_PRODUCT_QUERY_KEY[kind]}=${encodeURIComponent(productId)}` : null;
+
+  // Standalone state — only used when no SavedProductsProvider is present.
+  const [standaloneSaved, setStandaloneSaved] = useState(false);
+  const [checking, setChecking] = useState(!shared);
   const [toggling, setToggling] = useState(false);
 
-  const query = b2bProductId ? `b2bProductId=${b2bProductId}` : `localProductId=${localProductId}`;
-
   useEffect(() => {
-    if (!session?.user || sessionPending) {
+    // With a provider, saved state is already hydrated in one shared request.
+    if (shared || !query) {
+      setChecking(false);
+      return;
+    }
+    if (!userId || sessionPending) {
       setChecking(false);
       return;
     }
@@ -34,7 +64,7 @@ export function SaveProductButton({ b2bProductId, localProductId, className, var
     fetch(`/api/saved-products?${query}`)
       .then((res) => res.json())
       .then((data) => {
-        if (!cancelled) setSaved(!!data.saved);
+        if (!cancelled) setStandaloneSaved(!!data.saved);
       })
       .catch(() => {})
       .finally(() => {
@@ -43,37 +73,64 @@ export function SaveProductButton({ b2bProductId, localProductId, className, var
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user?.id, sessionPending, query]);
+  }, [shared, query, userId, sessionPending]);
 
-  async function handleToggle(e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
+  const saved = shared && kind && productId ? shared.isSaved(kind, productId) : standaloneSaved;
 
-    if (!session?.user) {
-      router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/")}`);
-      return;
-    }
+  const handleToggle = useCallback(
+    async (e: React.MouseEvent) => {
+      // These buttons commonly sit inside product cards that are themselves links.
+      e.preventDefault();
+      e.stopPropagation();
 
-    setToggling(true);
-    try {
-      if (saved) {
-        await fetch(`/api/saved-products?${query}`, { method: "DELETE" });
-        setSaved(false);
-      } else {
-        await fetch("/api/saved-products", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ b2bProductId, localProductId }),
-        });
-        setSaved(true);
+      if (!kind || !productId || !query) return;
+
+      if (!userId) {
+        router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/")}`);
+        return;
       }
-    } catch (err) {
-      console.error("Failed to toggle saved product:", err);
-    } finally {
-      setToggling(false);
-    }
-  }
+
+      setToggling(true);
+      try {
+        let nowSaved: boolean;
+
+        if (shared) {
+          nowSaved = await shared.toggle(kind, productId);
+        } else if (saved) {
+          const res = await fetch(`/api/saved-products?${query}`, { method: "DELETE" });
+          if (!res.ok) throw new Error(`Request failed with ${res.status}`);
+          setStandaloneSaved(false);
+          nowSaved = false;
+        } else {
+          const res = await fetch("/api/saved-products", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ [SAVED_PRODUCT_QUERY_KEY[kind]]: productId }),
+          });
+          if (!res.ok) throw new Error(`Request failed with ${res.status}`);
+          setStandaloneSaved(true);
+          nowSaved = true;
+        }
+
+        toast({
+          title: nowSaved ? "Saved to your wishlist" : "Removed from your wishlist",
+          description: nowSaved ? "Find it anytime in My Dashboard → Saved Products." : undefined,
+        });
+      } catch (err) {
+        console.error("Failed to toggle saved product:", err);
+        toast({
+          title: "Couldn't update your wishlist",
+          description: "Please check your connection and try again.",
+          variant: "destructive",
+        });
+      } finally {
+        setToggling(false);
+      }
+    },
+    [kind, productId, query, userId, router, pathname, shared, saved, toast]
+  );
+
+  if (!kind || !productId) return null;
 
   const busy = checking || toggling;
 
@@ -83,6 +140,7 @@ export function SaveProductButton({ b2bProductId, localProductId, className, var
         type="button"
         onClick={handleToggle}
         disabled={busy}
+        aria-pressed={saved}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all",
           saved
@@ -102,6 +160,7 @@ export function SaveProductButton({ b2bProductId, localProductId, className, var
       type="button"
       onClick={handleToggle}
       disabled={busy}
+      aria-pressed={saved}
       aria-label={saved ? "Remove from saved" : "Save product"}
       className={cn(
         "flex h-9 w-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-all active:scale-90",

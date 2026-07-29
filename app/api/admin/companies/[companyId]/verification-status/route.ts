@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { updateCompanyVerificationSchema } from "@/lib/validation/admin-company-verification";
+import { resolveCompanyNotifyEmail } from "@/lib/company-notify";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { companyVerificationDecisionEmail } from "@/lib/email/templates";
 
 type RouteContext = {
   params: Promise<{
@@ -49,7 +52,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const company = await prisma.company.findUnique({
       where: { id: companyId },
-      select: { id: true },
+      select: { id: true, displayName: true, legalName: true, businessTrack: true },
     });
 
     if (!company) {
@@ -150,6 +153,26 @@ export async function PATCH(request: Request, context: RouteContext) {
         });
       }
     });
+
+    // Only tell the company about outcomes that actually mean something to
+    // them — internal moves back to IN_REVIEW/NOT_SUBMITTED aren't worth an email.
+    if (status === "APPROVED" || status === "REJECTED" || status === "ESCALATED") {
+      const to = await resolveCompanyNotifyEmail(companyId);
+      if (to) {
+        const { subject, html } = companyVerificationDecisionEmail({
+          companyName: company.displayName || company.legalName,
+          status,
+          reason: reason || null,
+          dashboardPath:
+            company.businessTrack === "local_ecommerce"
+              ? "/mydashboard/local/verification-status"
+              : "/mydashboard/international-b2b/verification-status",
+        });
+        sendTransactionalEmail({ to, subject, html, kind: "verification.decision" });
+      } else {
+        console.warn(`[email:verification.decision] no reachable address for company ${companyId}`);
+      }
+    }
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {

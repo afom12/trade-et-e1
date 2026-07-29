@@ -1,52 +1,449 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Inbox, Phone, Calendar, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import {
+  Loader2,
+  Inbox,
+  Phone,
+  ShieldCheck,
+  Package,
+  RefreshCw,
+  Search,
+  TrendingUp,
+  Clock,
+  CheckCircle2,
+  Zap,
+  Mail,
+  Tag,
+  ChevronRight,
+  BarChart3,
+  MessageSquare,
+  ExternalLink,
+  Trash2,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { LeadThread } from "@/features/leads/components/lead-thread";
+import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
+import { useLeadActivityToasts } from "@/features/leads/hooks/use-lead-activity-toasts";
 
 interface LeadItem {
   id: string;
   name: string;
   phone: string;
+  email?: string | null;
   itemRequested: string;
   requestedAmount: string;
+  budget?: string | null;
+  notes?: string | null;
   status: "NEW" | "CONTACTED" | "IN_PROGRESS" | "CONVERTED" | "CLOSED";
   createdAt: string;
   user: { id: string; name: string; email: string } | null;
   b2bProduct: { id: string; productName: string } | null;
   localProduct: { id: string; title: string } | null;
+  replyCount?: number;
+  unreadCount?: number;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  NEW: "bg-amber-500/10 text-amber-600 border-amber-500/30 dark:text-amber-400",
-  CONTACTED: "bg-blue-500/10 text-blue-600 border-blue-500/30 dark:text-blue-400",
-  IN_PROGRESS: "bg-purple-500/10 text-purple-600 border-purple-500/30 dark:text-purple-400",
-  CONVERTED: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 dark:text-emerald-400",
-  CLOSED: "bg-zinc-500/10 text-zinc-600 border-zinc-500/30 dark:text-zinc-400",
+type StatusFilter = "ALL" | "NEW" | "CONTACTED" | "IN_PROGRESS" | "CONVERTED" | "CLOSED";
+
+const STATUS_META: Record<
+  string,
+  { label: string; color: string; bg: string; dotColor: string }
+> = {
+  NEW: {
+    label: "New",
+    color: "text-amber-700 dark:text-amber-400",
+    bg: "bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30",
+    dotColor: "bg-amber-500",
+  },
+  CONTACTED: {
+    label: "Contacted",
+    color: "text-blue-700 dark:text-blue-400",
+    bg: "bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30",
+    dotColor: "bg-blue-500",
+  },
+  IN_PROGRESS: {
+    label: "In Progress",
+    color: "text-purple-700 dark:text-purple-400",
+    bg: "bg-purple-50 border-purple-200 dark:bg-purple-500/10 dark:border-purple-500/30",
+    dotColor: "bg-purple-500",
+  },
+  CONVERTED: {
+    label: "Converted",
+    color: "text-emerald-700 dark:text-emerald-400",
+    bg: "bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/30",
+    dotColor: "bg-emerald-500",
+  },
+  CLOSED: {
+    label: "Closed",
+    color: "text-zinc-600 dark:text-zinc-400",
+    bg: "bg-zinc-50 border-zinc-200 dark:bg-zinc-500/10 dark:border-zinc-500/30",
+    dotColor: "bg-zinc-400",
+  },
 };
 
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function LeadCard({
+  lead,
+  updatingId,
+  onStatusChange,
+  onDelete,
+  deletingId,
+  onOpenConversation,
+}: {
+  lead: LeadItem;
+  updatingId: string | null;
+  onStatusChange: (id: string, status: string) => void;
+  onDelete: (lead: LeadItem) => void;
+  deletingId: string | null;
+  onOpenConversation: (lead: LeadItem) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  const meta = STATUS_META[lead.status];
+  const product = lead.b2bProduct?.productName || lead.localProduct?.title;
+  const initials = lead.name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  const isNew = lead.status === "NEW";
+  const listingHref = lead.b2bProduct
+    ? `/marketplace/b2b/product/${lead.b2bProduct.id}`
+    : lead.localProduct
+      ? `/marketplace/local/product/${lead.localProduct.id}`
+      : null;
+
+  return (
+    <div
+      className={`relative rounded-2xl border bg-white dark:bg-[#0f172a] transition-all duration-200 overflow-hidden ${
+        isNew
+          ? "border-amber-300 dark:border-amber-500/40 shadow-sm"
+          : "border-slate-200/80 dark:border-white/10"
+      } ${expanded ? "shadow-md" : "hover:shadow-sm"}`}
+    >
+      {/* new-lead accent strip */}
+      {isNew && (
+        <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-amber-400 dark:bg-amber-500" />
+      )}
+
+      {/* ── COLLAPSED HEADER ROW — always visible, click to toggle ── */}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        aria-controls={`lead-details-${lead.id}`}
+        className="w-full text-left pl-5 pr-4 py-3.5 flex items-center gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.03] transition-colors"
+      >
+        {/* Avatar */}
+        <div
+          className={`h-9 w-9 rounded-full flex items-center justify-center font-extrabold text-sm shrink-0 ring-2 ${
+            isNew
+              ? "bg-amber-100 text-amber-700 ring-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:ring-amber-500/30"
+              : "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-white/10"
+          }`}
+        >
+          {initials}
+        </div>
+
+        {/* Name + summary */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{lead.name}</p>
+            {lead.user && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
+                <ShieldCheck className="h-2.5 w-2.5" /> Registered
+              </span>
+            )}
+            {(lead.unreadCount ?? 0) > 0 && (
+              <span className="flex items-center gap-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white whitespace-nowrap">
+                <MessageSquare className="h-2.5 w-2.5" />
+                {lead.unreadCount}
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">
+              {lead.itemRequested}
+            </span>
+            {lead.requestedAmount ? ` · ${lead.requestedAmount}` : ""}
+            {product ? ` · ${product}` : ""}
+          </p>
+        </div>
+
+        {/* Right: status + time + chevron */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenConversation(lead);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                onOpenConversation(lead);
+              }
+            }}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Reply</span>
+            {(lead.unreadCount ?? 0) > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
+                {lead.unreadCount}
+              </span>
+            )}
+          </span>
+          <span className={`hidden sm:inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta.bg} ${meta.color}`}>
+            <span className={`mr-1 inline-block w-1.5 h-1.5 rounded-full my-auto ${meta.dotColor}`} />
+            {meta.label}
+          </span>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">
+            <Clock className="h-2.5 w-2.5 inline mr-0.5" />
+            {timeAgo(lead.createdAt)}
+          </span>
+          <ChevronRight
+            className={`h-4 w-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${
+              expanded ? "rotate-90" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {/* ── EXPANDED BODY — slide open/close ── */}
+      {expanded && (
+        <div
+          id={`lead-details-${lead.id}`}
+          className="border-t border-slate-100 dark:border-white/10 px-4 sm:px-5 pb-4 pt-3 space-y-3"
+        >
+
+          {/* Status selector row */}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Update Status
+            </p>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {updatingId === lead.id && (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+              )}
+              <select
+                value={lead.status}
+                disabled={updatingId === lead.id}
+                onChange={(e) => onStatusChange(lead.id, e.target.value)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer focus:outline-none transition-colors ${meta.bg} ${meta.color}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {Object.entries(STATUS_META).map(([val, m]) => (
+                  <option key={val} value={val}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* ── Request Detail Box ── */}
+          <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-3 space-y-2 border border-slate-100 dark:border-white/10">
+            <div className="flex items-start gap-2">
+              <Package className="h-3.5 w-3.5 text-primary mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
+                  Item Requested
+                </p>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 break-words">
+                  {lead.itemRequested}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-white/10">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
+                  Qty / Amount
+                </p>
+                <p className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {lead.requestedAmount || "—"}
+                </p>
+              </div>
+              {lead.budget && (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-0.5">
+                    Budget
+                  </p>
+                  <p className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400">{lead.budget}</p>
+                </div>
+              )}
+            </div>
+
+          {product && (
+            <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-white/10">
+              <Tag className="h-3 w-3 text-slate-400 shrink-0" />
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                Product:{" "}
+                <span className="font-semibold text-slate-700 dark:text-slate-300">{product}</span>
+              </p>
+            </div>
+          )}
+
+          {lead.notes && (
+            <div className="flex items-start gap-1.5 pt-1 border-t border-slate-100 dark:border-white/10">
+              <ChevronRight className="h-3 w-3 text-slate-400 mt-0.5 shrink-0" />
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2 italic">
+                {lead.notes}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* ── Contact Actions ── */}
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2">
+          <a
+            href={`tel:${lead.phone}`}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition active:scale-95 shadow-sm"
+          >
+            <Phone className="h-3 w-3" /> {lead.phone}
+          </a>
+
+          {(lead.email || lead.user?.email) && (
+            <a
+              href={`mailto:${lead.email || lead.user?.email}`}
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 text-[11px] font-bold transition active:scale-95"
+            >
+              <Mail className="h-3 w-3" /> {lead.email || lead.user?.email}
+            </a>
+          )}
+
+          {listingHref && (
+            <Link
+              href={listingHref}
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              <ExternalLink className="h-3 w-3" /> View listing
+            </Link>
+          )}
+
+          <button
+            type="button"
+            disabled={deletingId === lead.id}
+            onClick={() => onDelete(lead)}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-[11px] font-bold text-rose-600 transition hover:bg-rose-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10 sm:ml-auto"
+          >
+            {deletingId === lead.id ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <Trash2 className="h-3 w-3" />
+            )}
+            Delete request
+          </button>
+        </div>
+
+      </div>
+    )}
+    </div>
+  );
+}
+
+
 export function LeadsInboxPanel({ companyId }: { companyId: string }) {
+  const { toast } = useToast();
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [conversationLead, setConversationLead] = useState<LeadItem | null>(null);
 
-  const fetchLeads = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/company/leads?companyId=${companyId}&role=seller`);
-      const data = await res.json();
-      if (res.ok) setLeads(data.leads || []);
-    } catch (err) {
-      console.error("Failed to load leads inbox:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [companyId]);
+  const fetchLeads = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (opts?.silent) setRefreshing(true);
+      else setLoading(true);
+      try {
+        const res = await fetch(`/api/company/leads?companyId=${companyId}&role=seller`);
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          if (!opts?.silent) {
+            toast({
+              title: "Couldn't load your inbox",
+              description: data?.error || "Please try again.",
+              variant: "destructive",
+            });
+          }
+          return;
+        }
+        setLeads(data?.leads || []);
+      } catch (err) {
+        console.error("Failed to load leads inbox:", err);
+        if (!opts?.silent) toast({ title: "Couldn't load your inbox", variant: "destructive" });
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [companyId, toast]
+  );
 
   useEffect(() => {
     fetchLeads();
   }, [fetchLeads]);
+
+  // Keeps the inbox current without a manual refresh; pauses on hidden tabs.
+  useLivePoll(() => fetchLeads({ silent: true }), 15000);
+
+  useEffect(() => {
+    if (!conversationLead) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setConversationLead(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [conversationLead]);
+
+  useLeadActivityToasts(leads, {
+    onNewLeads: (added) =>
+      toast({
+        title: added.length === 1 ? "New buyer request" : `${added.length} new buyer requests`,
+        description:
+          added.length === 1
+            ? `${added[0].name} — ${added[0].itemRequested}`
+            : "Scroll your inbox to review them.",
+      }),
+    onNewReplies: (updated) =>
+      toast({
+        title: updated.length === 1 ? "New message" : `${updated.length} new messages`,
+        description:
+          updated.length === 1
+            ? `${updated[0].name} replied about ${updated[0].itemRequested}`
+            : "You have unread replies from buyers.",
+      }),
+  });
 
   const handleStatusChange = async (id: string, status: string) => {
     setUpdatingId(id);
@@ -57,7 +454,9 @@ export function LeadsInboxPanel({ companyId }: { companyId: string }) {
         body: JSON.stringify({ id, companyId, status }),
       });
       if (res.ok) {
-        setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status: status as LeadItem["status"] } : l)));
+        setLeads((prev) =>
+          prev.map((l) => (l.id === id ? { ...l, status: status as LeadItem["status"] } : l))
+        );
       }
     } catch (err) {
       console.error("Failed to update lead status:", err);
@@ -66,69 +465,361 @@ export function LeadsInboxPanel({ companyId }: { companyId: string }) {
     }
   };
 
+  const handleDelete = async (lead: LeadItem) => {
+    const confirmed = window.confirm(
+      `Delete the request from ${lead.name} for "${lead.itemRequested}"? This also removes its conversation and cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(lead.id);
+    try {
+      const params = new URLSearchParams({ companyId, id: lead.id });
+      const res = await fetch(`/api/company/leads?${params.toString()}`, { method: "DELETE" });
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(data?.error || "The request could not be deleted.");
+      }
+
+      setLeads((current) => current.filter((item) => item.id !== lead.id));
+      toast({
+        title: "Request deleted",
+        description: `${lead.name}'s request was removed from the inbox.`,
+      });
+    } catch (err) {
+      toast({
+        title: "Couldn't delete request",
+        description: err instanceof Error ? err.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  // ── Stats ─────────────────────────────────────────────────────────────
+  const totalUnread = leads.reduce((sum, l) => sum + (l.unreadCount ?? 0), 0);
+
+  const stats = {
+    total: leads.length,
+    newCount: leads.filter((l) => l.status === "NEW").length,
+    inProgress: leads.filter(
+      (l) => l.status === "CONTACTED" || l.status === "IN_PROGRESS"
+    ).length,
+    converted: leads.filter((l) => l.status === "CONVERTED").length,
+  };
+
+  // Mirror unread messages into the tab title so they're visible from another tab.
+  useEffect(() => {
+    const stripped = document.title.replace(/^\(\d+\)\s*/, "");
+    document.title = totalUnread > 0 ? `(${totalUnread}) ${stripped}` : stripped;
+    return () => {
+      document.title = document.title.replace(/^\(\d+\)\s*/, "");
+    };
+  }, [totalUnread]);
+
+  // ── Filtered + sorted list ─────────────────────────────────────────────
+  const filtered = leads
+    .filter((l) => {
+      if (statusFilter !== "ALL" && l.status !== statusFilter) return false;
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        l.name.toLowerCase().includes(q) ||
+        l.phone.includes(q) ||
+        l.itemRequested.toLowerCase().includes(q) ||
+        (l.email ?? "").toLowerCase().includes(q) ||
+        (l.b2bProduct?.productName ?? "").toLowerCase().includes(q) ||
+        (l.localProduct?.title ?? "").toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (a.status === "NEW" && b.status !== "NEW") return -1;
+      if (b.status === "NEW" && a.status !== "NEW") return 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+  const STATUS_TABS: { key: StatusFilter; label: string }[] = [
+    { key: "ALL", label: "All" },
+    { key: "NEW", label: "New" },
+    { key: "CONTACTED", label: "Contacted" },
+    { key: "IN_PROGRESS", label: "In Progress" },
+    { key: "CONVERTED", label: "Converted" },
+    { key: "CLOSED", label: "Closed" },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-[#0f172a] dark:text-white">Leads Inbox</h2>
-        <p className="text-xs text-[#64748b] dark:text-slate-400">Buyer requests directed at your listings.</p>
+    <div className="space-y-5">
+
+      {/* ── Header ──────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <Inbox className="w-5 h-5 text-primary" />
+            Leads Inbox
+            {totalUnread > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
+                {totalUnread}
+              </span>
+            )}
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Buyer requests and sourcing inquiries directed at your listings. Updates automatically.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => fetchLeads()}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 transition active:scale-95 shrink-0"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading || refreshing ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+      {/* ── Stat cards ──────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          {
+            label: "Total Leads",
+            value: stats.total,
+            icon: <BarChart3 className="w-4 h-4" />,
+            color: "text-slate-700 dark:text-slate-300",
+            bg: "bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10",
+          },
+          {
+            label: "New / Unread",
+            value: stats.newCount,
+            icon: <Zap className="w-4 h-4" />,
+            color: "text-amber-700 dark:text-amber-400",
+            bg: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30",
+          },
+          {
+            label: "In Progress",
+            value: stats.inProgress,
+            icon: <TrendingUp className="w-4 h-4" />,
+            color: "text-blue-700 dark:text-blue-400",
+            bg: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30",
+          },
+          {
+            label: "Converted",
+            value: stats.converted,
+            icon: <CheckCircle2 className="w-4 h-4" />,
+            color: "text-emerald-700 dark:text-emerald-400",
+            bg: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30",
+          },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className={`rounded-2xl border p-3.5 flex items-center gap-3 ${stat.bg}`}
+          >
+            <div className={`shrink-0 ${stat.color}`}>{stat.icon}</div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {stat.label}
+              </p>
+              <p className={`text-2xl font-extrabold leading-tight ${stat.color}`}>
+                {stat.value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Search + Status tabs ─────────────────────────────────────── */}
+      <div className="space-y-3 bg-white dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10 p-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+          <Input
+            placeholder="Search by buyer name, phone, product, or item…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-8 text-xs h-9 rounded-xl"
+          />
         </div>
-      ) : leads.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 p-12 text-center">
-          <Inbox className="h-10 w-10 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm text-[#64748b] dark:text-slate-400">No buyer requests yet.</p>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {leads.map((lead) => (
-            <Card key={lead.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold text-[#0f172a] dark:text-white">{lead.name}</p>
-                  <Badge variant="outline" className="text-[10px]">{lead.requestedAmount}</Badge>
-                </div>
-                {lead.user && (
-                  <div className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                    <ShieldCheck className="h-2.5 w-2.5" /> Registered: {lead.user.name}
-                  </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {STATUS_TABS.map(({ key, label }) => {
+            const count =
+              key === "ALL"
+                ? leads.length
+                : leads.filter((l) => l.status === key).length;
+            const isActive = statusFilter === key;
+            const meta = key !== "ALL" ? STATUS_META[key] : null;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95 ${
+                  isActive
+                    ? meta
+                      ? `${meta.bg} ${meta.color}`
+                      : "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
+                    : "bg-white dark:bg-transparent text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10"
+                }`}
+              >
+                {meta && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      isActive ? meta.dotColor : "bg-slate-300 dark:bg-slate-600"
+                    }`}
+                  />
                 )}
-                <p className="truncate text-xs text-[#64748b] dark:text-slate-400">
-                  {lead.itemRequested}
-                  {(lead.b2bProduct || lead.localProduct) && (
-                    <> · {lead.b2bProduct?.productName || lead.localProduct?.title}</>
-                  )}
-                </p>
-                <div className="flex items-center gap-3 text-xs text-[#94a3b8] dark:text-slate-500">
-                  <a href={`tel:${lead.phone}`} className="flex items-center gap-1 text-emerald-600 hover:underline dark:text-emerald-400">
-                    <Phone className="h-3 w-3" /> {lead.phone}
-                  </a>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    {new Date(lead.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                  </span>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <select
-                  value={lead.status}
-                  disabled={updatingId === lead.id}
-                  onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none ${STATUS_COLORS[lead.status]}`}
+                {label}
+                <span
+                  className={`ml-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
+                    isActive
+                      ? "bg-white/30 dark:bg-black/20 text-current"
+                      : "bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400"
+                  }`}
                 >
-                  <option value="NEW">New</option>
-                  <option value="CONTACTED">Contacted</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="CONVERTED">Converted</option>
-                  <option value="CLOSED">Closed</option>
-                </select>
-                {updatingId === lead.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />}
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Lead Cards ───────────────────────────────────────────────── */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 gap-3">
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">Loading your leads…</p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-16 rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-center">
+          {leads.length === 0 ? (
+            <>
+              <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center">
+                <Inbox className="w-7 h-7 text-slate-400 dark:text-slate-500" />
               </div>
-            </Card>
+              <div>
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                  No buyer requests yet
+                </p>
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-xs mx-auto">
+                  When buyers send sourcing requests for your listings, they will appear here.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <Search className="w-8 h-8 text-slate-300 dark:text-slate-600" />
+              <p className="text-sm font-semibold text-slate-600 dark:text-slate-400">
+                No leads match your filter
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                }}
+                className="text-xs font-bold text-primary hover:underline"
+              >
+                Clear filters
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium px-0.5">
+            Showing{" "}
+            <span className="font-bold text-slate-700 dark:text-slate-300">
+              {filtered.length}
+            </span>{" "}
+            {filtered.length === 1 ? "lead" : "leads"}
+            {statusFilter !== "ALL" && (
+              <>
+                {" "}· filtered by{" "}
+                <span className="font-bold text-slate-700 dark:text-slate-300">
+                  {STATUS_META[statusFilter]?.label}
+                </span>
+              </>
+            )}
+          </p>
+
+          {filtered.map((lead) => (
+            <LeadCard
+              key={lead.id}
+              lead={lead}
+              updatingId={updatingId}
+              deletingId={deletingId}
+              onStatusChange={handleStatusChange}
+              onDelete={handleDelete}
+              onOpenConversation={setConversationLead}
+            />
           ))}
+        </div>
+      )}
+
+      {conversationLead && (
+        <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label={`Conversation with ${conversationLead.name}`}>
+          <button
+            type="button"
+            aria-label="Close conversation"
+            onClick={() => setConversationLead(null)}
+            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+          />
+          <aside className="absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl dark:bg-[#0f172a] sm:w-[min(92vw,460px)] lg:w-[520px]">
+            <header className="border-b border-slate-200 px-4 py-4 dark:border-white/10 sm:px-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-extrabold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                      {conversationLead.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-extrabold text-slate-900 dark:text-white">
+                        {conversationLead.name}
+                      </h3>
+                      <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Live conversation · refreshes automatically
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-white/5">
+                    <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                      {conversationLead.itemRequested}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                      {conversationLead.requestedAmount || "Quantity not specified"}
+                      {conversationLead.budget ? ` · Budget ${conversationLead.budget}` : ""}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConversationLead(null)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
+                  aria-label="Close conversation"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-hidden px-4 py-3 sm:px-5">
+              <LeadThread
+                key={conversationLead.id}
+                leadId={conversationLead.id}
+                replyCount={conversationLead.replyCount}
+                unreadCount={conversationLead.unreadCount}
+                onReplied={() => fetchLeads({ silent: true })}
+                alwaysOpen
+                hideTrigger
+                bare
+              />
+            </div>
+
+            <footer className="border-t border-slate-200 px-4 py-2 text-center text-[10px] text-slate-400 dark:border-white/10">
+              Messages refresh every 5 seconds while this conversation is open.
+            </footer>
+          </aside>
         </div>
       )}
     </div>

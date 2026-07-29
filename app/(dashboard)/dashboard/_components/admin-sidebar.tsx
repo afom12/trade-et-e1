@@ -61,7 +61,8 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
         const res = await fetch("/api/admin/pending-counts");
         if (res.ok && !cancelled) {
           const data = await res.json();
-          const count = data.products || 0;
+          // Pending-only: the badge must never reflect approved/rejected totals.
+          const count = data.pending?.total ?? 0;
           if (knownPendingCount.current !== null && count > knownPendingCount.current) {
             toast({
               title: "New product awaiting approval",
@@ -203,7 +204,11 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             label="B2B Products Catalog"
             trailing={
               pendingProducts > 0 ? (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                <span
+                  title={`${pendingProducts} product${pendingProducts === 1 ? "" : "s"} awaiting approval`}
+                  aria-label={`${pendingProducts} product${pendingProducts === 1 ? "" : "s"} awaiting approval`}
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white"
+                >
                   {pendingProducts > 99 ? "99+" : pendingProducts}
                 </span>
               ) : undefined

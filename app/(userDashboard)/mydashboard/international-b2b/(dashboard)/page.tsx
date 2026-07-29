@@ -26,6 +26,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { resolveActiveCompanyId } from "@/lib/resolve-active-company";
 import { getActiveCompanyMemberUserIds } from "@/lib/company-membership";
+import { companyInboxLeadFilter } from "@/lib/lead-routing";
 
 type PageProps = { searchParams?: Promise<{ companyId?: string }> };
 
@@ -46,7 +47,7 @@ export default async function InternationalB2BDashboardHomePage({ searchParams }
       },
     }),
     prisma.b2bProduct.groupBy({ by: ["status"], where: { companyId }, _count: true }),
-    prisma.lead.count({ where: { targetCompanyId: companyId, status: "NEW" } }),
+    prisma.lead.count({ where: { ...companyInboxLeadFilter(companyId), status: "NEW" } }),
     (async () => {
       const memberUserIds = await getActiveCompanyMemberUserIds(companyId);
       return prisma.lead.count({
@@ -59,7 +60,7 @@ export default async function InternationalB2BDashboardHomePage({ searchParams }
       orderBy: { createdAt: "desc" },
     }),
     prisma.lead.findMany({
-      where: { targetCompanyId: companyId },
+      where: companyInboxLeadFilter(companyId),
       orderBy: { createdAt: "desc" },
       take: 5,
       select: {

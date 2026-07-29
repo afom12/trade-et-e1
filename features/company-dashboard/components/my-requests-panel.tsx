@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Package, Building2, Calendar } from "lucide-react";
+import { Loader2, Package, Building2, Calendar, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { LeadThread } from "@/features/leads/components/lead-thread";
+import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
+import { useLeadActivityToasts } from "@/features/leads/hooks/use-lead-activity-toasts";
 
 interface LeadItem {
   id: string;
@@ -12,6 +17,8 @@ interface LeadItem {
   status: "NEW" | "CONTACTED" | "IN_PROGRESS" | "CONVERTED" | "CLOSED";
   createdAt: string;
   targetCompany: { id: string; displayName: string } | null;
+  replyCount?: number;
+  unreadCount?: number;
 }
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
@@ -23,33 +30,83 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
 };
 
 export function MyRequestsPanel({ companyId }: { companyId: string }) {
+  const { toast } = useToast();
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const fetchLeads = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/company/leads?companyId=${companyId}&role=buyer`);
-      const data = await res.json();
-      if (res.ok) setLeads(data.leads || []);
-    } catch (err) {
-      console.error("Failed to load requests:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [companyId]);
+  const fetchLeads = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (opts?.silent) setRefreshing(true);
+      else setLoading(true);
+      try {
+        const res = await fetch(`/api/company/leads?companyId=${companyId}&role=buyer`);
+        const data = await res.json().catch(() => null);
+        if (res.ok) setLeads(data?.leads || []);
+        else if (!opts?.silent) {
+          toast({
+            title: "Couldn't load your requests",
+            description: data?.error || "Please try again.",
+            variant: "destructive",
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load requests:", err);
+        if (!opts?.silent) toast({ title: "Couldn't load your requests", variant: "destructive" });
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [companyId, toast]
+  );
 
   useEffect(() => {
     fetchLeads();
   }, [fetchLeads]);
 
+  // Keeps replies from suppliers arriving without a manual refresh.
+  useLivePoll(() => fetchLeads({ silent: true }), 15000);
+
+  useLeadActivityToasts(leads, {
+    onNewReplies: (updated) =>
+      toast({
+        title: updated.length === 1 ? "New reply from supplier" : `${updated.length} new replies`,
+        description:
+          updated.length === 1
+            ? `${updated[0].targetCompany?.displayName ?? "A supplier"} replied about ${updated[0].itemRequested}`
+            : "You have unread replies on your requests.",
+      }),
+  });
+
+  const totalUnread = leads.reduce((sum, l) => sum + (l.unreadCount ?? 0), 0);
+
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold text-[#0f172a] dark:text-white">My Requests</h2>
-        <p className="text-xs text-[#64748b] dark:text-slate-400">
-          Requests your team has sent to other suppliers.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-[#0f172a] dark:text-white">
+            My Requests
+            {totalUnread > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
+                {totalUnread}
+              </span>
+            )}
+          </h2>
+          <p className="text-xs text-[#64748b] dark:text-slate-400">
+            Requests your team has sent to other suppliers. Updates automatically.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => fetchLeads()}
+          disabled={loading}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          <RefreshCw className={cn("h-3.5 w-3.5", (loading || refreshing) && "animate-spin")} />
+          Refresh
+        </button>
       </div>
 
       {loading ? (
@@ -66,7 +123,8 @@ export function MyRequestsPanel({ companyId }: { companyId: string }) {
           {leads.map((lead) => {
             const statusMeta = STATUS_LABELS[lead.status] || STATUS_LABELS.NEW;
             return (
-              <Card key={lead.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <Card key={lead.id} className="flex flex-col gap-3 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-semibold text-[#0f172a] dark:text-white">{lead.itemRequested}</p>
@@ -85,6 +143,15 @@ export function MyRequestsPanel({ companyId }: { companyId: string }) {
                 <span className={`shrink-0 self-start rounded-full border px-3 py-1 text-xs font-semibold sm:self-center ${statusMeta.className}`}>
                   {statusMeta.label}
                 </span>
+                </div>
+
+                <LeadThread
+                  leadId={lead.id}
+                  replyCount={lead.replyCount}
+                  unreadCount={lead.unreadCount}
+                  // Silent: a reply shouldn't blank the list behind a spinner.
+                  onReplied={() => fetchLeads({ silent: true })}
+                />
               </Card>
             );
           })}

@@ -7,9 +7,10 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { CompanySwitcher } from "@/components/company-switcher";
+import { InternationalB2BDashboardTour } from "@/features/onboarding/components/dashboard-tours";
+import { SupplierDashboardTopbar } from "@/features/company-dashboard/components/supplier-dashboard-topbar";
 import {
   Building2,
-  CircleDollarSign,
   FileText,
   Inbox,
   LayoutDashboard,
@@ -18,7 +19,6 @@ import {
   ShieldCheck,
   ShoppingCart,
   Tag,
-  Users,
 } from "lucide-react";
 
 type B2BDashboardLayoutProps = {
@@ -95,7 +95,7 @@ export default async function InternationalB2BDashboardLayout({
   return (
     <main className="h-screen overflow-hidden bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
       <div className="grid h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
-        <aside className="flex h-screen flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927]">
+        <aside className="hidden h-screen flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927] lg:flex">
           <Link href="/" className="mb-5 flex items-center gap-2 transition-opacity hover:opacity-80">
             <div className="rounded-lg bg-[#dcfce7] p-2 text-[#16a34a] dark:bg-green-500/20 dark:text-green-300">
               <ShoppingCart className="h-5 w-5" />
@@ -117,45 +117,36 @@ export default async function InternationalB2BDashboardLayout({
             <SideLink href={`/mydashboard/international-b2b${companyQuery}`} icon={<LayoutDashboard className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b"}>
               Overview
             </SideLink>
-            <SideLink href={`/mydashboard/international-b2b?tab=rfqs&companyId=${activeCompanyId}`} icon={<FileText className="h-4 w-4" />}>
-              RFQs
-            </SideLink>
-            <SideLink href={`/mydashboard/international-b2b?tab=trade-leads&companyId=${activeCompanyId}`} icon={<ShoppingCart className="h-4 w-4" />}>
-              Trade Leads
-            </SideLink>
-            <SideLink href={`/mydashboard/international-b2b?tab=buyers&companyId=${activeCompanyId}`} icon={<Users className="h-4 w-4" />}>
-              Buyers
-            </SideLink>
-            <SideLink href={`/mydashboard/international-b2b?tab=settlements&companyId=${activeCompanyId}`} icon={<CircleDollarSign className="h-4 w-4" />}>
-              Settlements
-            </SideLink>
           </div>
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Trade (B2B)</p>
           <div className="space-y-1">
-            <SideLink href={`/mydashboard/international-b2b/post-product${companyQuery}`} icon={<PenLine className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/post-product"}>
+            <SideLink tour="international-b2b-post-product" href={`/mydashboard/international-b2b/post-product${companyQuery}`} icon={<PenLine className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/post-product"}>
               Post Product
             </SideLink>
-            <SideLink href={`/mydashboard/international-b2b/listings${companyQuery}`} icon={<Package className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/listings"}>
+            <SideLink tour="international-b2b-listings" href={`/mydashboard/international-b2b/listings${companyQuery}`} icon={<Package className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/listings"}>
               My Listings
             </SideLink>
-            <SideLink href={`/mydashboard/international-b2b/leads-inbox${companyQuery}`} icon={<Inbox className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/leads-inbox"}>
+            <SideLink tour="international-b2b-leads-inbox" href={`/mydashboard/international-b2b/leads-inbox${companyQuery}`} icon={<Inbox className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/leads-inbox"}>
               Leads Inbox
             </SideLink>
             <SideLink href={`/mydashboard/international-b2b/my-requests${companyQuery}`} icon={<ShoppingCart className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/my-requests"}>
               My Requests
             </SideLink>
-            <SideLink href={`/mydashboard/international-b2b/packages${companyQuery}`} icon={<Tag className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/packages"}>
+            <SideLink tour="international-b2b-packages" href={`/mydashboard/international-b2b/packages${companyQuery}`} icon={<Tag className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/packages"}>
               Packages
             </SideLink>
           </div>
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Company</p>
           <div className="space-y-1">
-            <SideLink href={`/mydashboard/international-b2b/company-profile${companyQuery}`} icon={<Building2 className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/company-profile"}>
+            <SideLink tour="international-b2b-company-profile" href={`/mydashboard/international-b2b/company-profile${companyQuery}`} icon={<Building2 className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/company-profile"}>
               Company Profile
             </SideLink>
-            <SideLink href={`/mydashboard/international-b2b/verification-status${companyQuery}`} icon={<ShieldCheck className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/verification-status"}>
+            <SideLink tour="international-b2b-documents" href={`/mydashboard/international-b2b/documents${companyQuery}`} icon={<FileText className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/documents"}>
+              Verification Documents
+            </SideLink>
+            <SideLink tour="international-b2b-verification" href={`/mydashboard/international-b2b/verification-status${companyQuery}`} icon={<ShieldCheck className="h-4 w-4" />} active={activePathname === "/mydashboard/international-b2b/verification-status"}>
               Verification Status
             </SideLink>
           </div>
@@ -173,18 +164,18 @@ export default async function InternationalB2BDashboardLayout({
           </div>
         </aside>
 
-        <section className="min-w-0 overflow-y-auto">{children}</section>
+        <section className="min-w-0 overflow-y-auto">
+          <SupplierDashboardTopbar
+            companyId={activeCompanyId}
+            companyName={companies.find((company) => company.id === activeCompanyId)?.displayName ?? "Supplier account"}
+            inboxHref={`/mydashboard/international-b2b/leads-inbox${companyQuery}`}
+          />
+          {children}
+        </section>
       </div>
-    </main>
-  );
-}
 
-function SideStatic({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <button className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#4b5563] transition-colors hover:bg-[#f3f4f6] dark:text-slate-300 dark:hover:bg-white/10">
-      {icon}
-      {children}
-    </button>
+      <InternationalB2BDashboardTour />
+    </main>
   );
 }
 
@@ -193,15 +184,19 @@ function SideLink({
   icon,
   children,
   active = false,
+  tour,
 }: {
   href: string;
   icon: ReactNode;
   children: ReactNode;
   active?: boolean;
+  /** Anchor id for the guided tour to spotlight this item. */
+  tour?: string;
 }) {
   return (
     <Link
       href={href}
+      data-tour={tour}
       className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
         active
           ? "bg-[#16a34a]/10 text-[#16a34a] dark:bg-green-500/15 dark:text-green-300"
@@ -213,4 +208,3 @@ function SideLink({
     </Link>
   );
 }
-

@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { resolveActiveCompanyId } from "@/lib/resolve-active-company";
 import { getActiveCompanyMemberUserIds } from "@/lib/company-membership";
+import { companyInboxLeadFilter } from "@/lib/lead-routing";
 
 type PageProps = { searchParams?: Promise<{ companyId?: string }> };
 
@@ -20,7 +21,7 @@ export default async function LocalDashboardHomePage({ searchParams }: PageProps
   const [company, listingCounts, newLeadsCount, myRequestsCount, subscription] = await Promise.all([
     prisma.company.findUnique({ where: { id: companyId }, select: { displayName: true } }),
     prisma.localProduct.groupBy({ by: ["status"], where: { companyId, track: "B2B_WHOLESALE" }, _count: true }),
-    prisma.lead.count({ where: { targetCompanyId: companyId, status: "NEW" } }),
+    prisma.lead.count({ where: { ...companyInboxLeadFilter(companyId), status: "NEW" } }),
     (async () => {
       const memberUserIds = await getActiveCompanyMemberUserIds(companyId);
       return prisma.lead.count({ where: { OR: [{ requesterCompanyId: companyId }, { userId: { in: memberUserIds } }] } });

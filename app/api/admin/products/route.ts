@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getSession, isAdminUser, requireAdminApi } from "@/lib/require-admin";
+import { resolvePosterCompanyId } from "@/lib/lead-routing";
 import {
   getPageInfo,
   getPublicProductCacheHeaders,
   parseProductPageQuery,
 } from "@/lib/validation/product-query";
 import { b2bProductPatchSchema } from "@/lib/validation/product-mutation";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { listingDecisionEmail } from "@/lib/email/templates";
 
 export interface B2BProductItem {
   id: number | string;
@@ -186,6 +189,14 @@ export async function POST(request: Request) {
       // Everyone else's submissions go through moderation as PENDING.
       const requestedStatus = String(body.status || "APPROVED").toUpperCase();
       const normalizedStatus = isAdmin ? requestedStatus : "PENDING";
+
+      // Link the listing to the poster's company when they have exactly one.
+      // Without this the row carries only a userId, and every buyer inquiry
+      // against it is unroutable — it can never reach a supplier's leads inbox.
+      const companyId = isAdmin
+        ? null
+        : await resolvePosterCompanyId(session.user.id, "international_b2b");
+
       const txType =
         body.transaction === "Buyer"
           ? "BUYER_RFQ"
@@ -216,6 +227,7 @@ export async function POST(request: Request) {
                 ? "REJECTED"
                 : "APPROVED",
           userId: session.user.id,
+          companyId,
         },
       });
 
@@ -274,6 +286,35 @@ export async function PATCH(request: Request) {
           }),
         },
       });
+      // Tell the supplier when a moderation decision lands, so a listing sitting
+      // in PENDING doesn't leave them guessing whether the platform is broken.
+      if (status === "APPROVED" || status === "REJECTED") {
+        const company = updated.companyId
+          ? await prisma.company.findUnique({
+              where: { id: updated.companyId },
+              select: { displayName: true, email: true, businessTrack: true },
+            })
+          : null;
+
+        const recipient = company?.email ?? updated.email;
+
+        if (recipient) {
+          const dashboardPath =
+            company?.businessTrack === "local_ecommerce"
+              ? "/mydashboard/local/listings"
+              : "/mydashboard/international-b2b/listings";
+
+          const { subject, html } = listingDecisionEmail({
+            productName: updated.productName,
+            approved: status === "APPROVED",
+            companyName: company?.displayName ?? null,
+            dashboardPath,
+          });
+
+          sendTransactionalEmail({ kind: `listing.${status.toLowerCase()}`, to: recipient, subject, html });
+        }
+      }
+
       return NextResponse.json(
         {
           product: { ...updated, legacyId: updated.legacyId?.toString() ?? null },

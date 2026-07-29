@@ -13,7 +13,6 @@ import {
   Building2,
   BadgeCheck,
   CheckCircle2,
-  Heart,
   ShoppingCart,
   MessageCircle,
   FileSpreadsheet,
@@ -34,6 +33,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 
 /* ═══════════════════════════════════════════════════════════════
    PRODUCT DATABASE FOR AFRICA MARKETPLACE
@@ -356,6 +356,10 @@ export default function ProductDetailPage({
     return listings[productId] || productDatabase[productId] || fallbackProduct;
   }, [listings, productId]);
 
+  // Only DB-backed listings can be saved — the hardcoded demo/fallback entries
+  // have no africa_products row, so a save would fail a foreign-key check.
+  const isSaveableProduct = !!listings[productId];
+
   const { toast } = useToast();
   const [selectedImage, setSelectedImage] = useState(product.mainImage);
 
@@ -365,7 +369,6 @@ export default function ProductDetailPage({
 
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"specs" | "supplier" | "shipping" | "reviews">("specs");
-  const [isWishlisted, setIsWishlisted] = useState(false);
 
   // Destination Port Shipping Calculator
   const [destinationCountry, setDestinationCountry] = useState("Ethiopia");
@@ -460,15 +463,12 @@ export default function ProductDetailPage({
               <span className="absolute top-3 left-3 rounded-md bg-[#15803d] px-2.5 py-1 text-[10px] font-bold text-white uppercase tracking-wider shadow">
                 {product.country} Verified
               </span>
-              <button
-                type="button"
-                onClick={() => setIsWishlisted(!isWishlisted)}
-                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow transition hover:bg-white"
-              >
-                <Heart
-                  className={`h-5 w-5 ${isWishlisted ? "fill-red-500 text-red-500" : "text-gray-400"}`}
+              {isSaveableProduct && (
+                <SaveProductButton
+                  africaProductId={productId}
+                  className="absolute top-3 right-3 h-9 w-9 shadow"
                 />
-              </button>
+              )}
             </div>
 
             {/* Thumbnail switcher */}

@@ -47,6 +47,7 @@ model User {
 
   // Package, Lead, B2B & Local Product back-relations
   leads                  Lead[]                 @relation("UserLeads")
+  leadReplies            LeadReply[]            @relation("LeadReplyAuthor")
   subscriptions          UserSubscription[]     @relation("UserSubscriptions")
   b2bProducts            B2bProduct[]           @relation("UserB2bProducts")
   localProducts          LocalProduct[]         @relation("UserLocalProducts")
@@ -218,6 +219,7 @@ model Company {
   subscriptions   UserSubscription[] @relation("CompanySubscriptions")
   requestedLeads  Lead[]             @relation("LeadRequesterCompany")
   targetedLeads   Lead[]             @relation("LeadTargetCompany")
+  leadReplies     LeadReply[]        @relation("LeadReplyCompany")
   supplierAccessGrants SupplierAccessGrant[] @relation("CompanySupplierGrants")
 
   @@unique([registrationNo])
@@ -269,7 +271,10 @@ model CompanyDocument {
   uploadedBy User?               @relation("CompanyDocumentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
   checks     VerificationCheck[]
 
-  @@unique([fileHash])
+  // Scoped per company: two different companies may legitimately upload a
+  // byte-identical file (a blank template, the same standard form), but the
+  // same company should not upload the same document twice.
+  @@unique([companyId, fileHash])
   @@index([companyId, type, status])
   @@index([companyId, expiryDate])
 }
@@ -436,6 +441,7 @@ model Lead {
   targetCompany    Company?    @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
   b2bProduct       B2bProduct? @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
   localProduct     LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: SetNull)
+  replies          LeadReply[]
 
   @@index([status])
   @@index([userId])
@@ -447,19 +453,49 @@ model Lead {
   @@map("leads")
 }
 
-model SavedProduct {
-  id             String   @id @default(cuid())
-  userId         String
-  b2bProductId   String?
-  localProductId String?
-  createdAt      DateTime @default(now())
+enum LeadReplyAuthor {
+  BUYER
+  SELLER
+  ADMIN
+}
 
-  user         User          @relation("UserSavedProducts", fields: [userId], references: [id], onDelete: Cascade)
-  b2bProduct   B2bProduct?   @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
-  localProduct LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: Cascade)
+/// A single message in a lead's conversation thread. Replaces the previous
+/// practice of appending reply text into the overloaded `Lead.notes` field.
+model LeadReply {
+  id              String          @id @default(cuid())
+  leadId          String
+  authorType      LeadReplyAuthor
+  authorUserId    String?
+  authorCompanyId String?
+  body            String
+  /// Set when the counterparty (not the author) has read this message.
+  readAt          DateTime?
+  createdAt       DateTime        @default(now())
+
+  lead          Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorUser    User?    @relation("LeadReplyAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorCompany Company? @relation("LeadReplyCompany", fields: [authorCompanyId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@map("lead_replies")
+}
+
+model SavedProduct {
+  id              String   @id @default(cuid())
+  userId          String
+  b2bProductId    String?
+  localProductId  String?
+  africaProductId String?
+  createdAt       DateTime @default(now())
+
+  user          User           @relation("UserSavedProducts", fields: [userId], references: [id], onDelete: Cascade)
+  b2bProduct    B2bProduct?    @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
+  localProduct  LocalProduct?  @relation(fields: [localProductId], references: [id], onDelete: Cascade)
+  africaProduct AfricaProduct? @relation(fields: [africaProductId], references: [id], onDelete: Cascade)
 
   @@unique([userId, b2bProductId])
   @@unique([userId, localProductId])
+  @@unique([userId, africaProductId])
   @@index([userId])
   @@map("saved_products")
 }
@@ -686,6 +722,8 @@ model AfricaProduct {
   status      LocalProductStatus @default(APPROVED)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  savedBy     SavedProduct[]
 
   @@index([status, createdAt])
   @@index([category, status])

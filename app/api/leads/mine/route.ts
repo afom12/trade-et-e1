@@ -24,8 +24,20 @@ export async function GET(request: Request) {
       targetCompany: { select: { id: true, displayName: true } },
       b2bProduct: { select: { id: true, productName: true, slug: true } },
       localProduct: { select: { id: true, title: true, slug: true } },
+      _count: { select: { replies: true } },
+      // Unread here means: sent by the supplier/admin and not yet read by the buyer.
+      replies: {
+        where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
+        select: { id: true },
+      },
     },
   });
 
-  return NextResponse.json({ leads });
+  const shaped = leads.map(({ replies, _count, ...lead }) => ({
+    ...lead,
+    replyCount: _count.replies,
+    unreadCount: replies.length,
+  }));
+
+  return NextResponse.json({ leads: shaped });
 }

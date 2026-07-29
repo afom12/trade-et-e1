@@ -26,6 +26,14 @@ The Global (China) dashboard route has been removed from this module.
   - Animated stat cards (Active Listings, New Leads with pulse indicator, My Requests, Package/Subscription)
   - Quick actions grid with "Post New Product" as primary CTA, links to Manage Listings, Leads Inbox, Packages, Company Profile
   - Recent inquiries feed showing latest 5 leads with status badges and timestamps
+  - Leads Inbox uses compact, collapsible request cards. Expanded cards expose request details,
+    conversation history, status management, direct phone/email actions, listing navigation,
+    and an ownership-protected delete action with confirmation.
+  - Lead replies open in a focused conversation drawer on desktop and a full-width sheet on
+    mobile. The active thread refreshes every five seconds, supports optimistic sending, and
+    keeps the buyer's request context visible while the supplier responds.
+  - Supplier dashboards share a sticky responsive top bar with the active company name,
+    account menu, and live unread-message/new-request indicators linked to Leads Inbox.
   - Subscription status card showing current tier, requests remaining, and upgrade CTA
   - "Post Product" link added to sidebar navigation under "Trade (B2B)" section
 - Sidebar bottom includes a profile menu with:
@@ -34,6 +42,13 @@ The Global (China) dashboard route has been removed from this module.
   - dark/light mode toggle
   - sign out
 - Seller dashboard shells use viewport-fixed height with independent content scrolling so sidebar profile controls remain visible while content grows.
+- Buyer Saved Products uses compact horizontal cards with fixed thumbnails and
+  responsive one-, two-, and three-column layouts to minimize dashboard height
+  while preserving marketplace, price, remove, and quote actions.
+- Buyer request conversations use the same focused communication pattern as the
+  supplier inbox: a right-side drawer on desktop and a full-width sheet on
+  mobile, with request context, unread badges, optimistic replies, and active
+  five-second message refresh.
 
 ## Route Behavior
 

@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   ShieldAlert,
   ArrowLeft,
-  Heart,
   MessageCircle,
   Share2,
   AlertTriangle,
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 
 interface RawProduct {
   id: string;
@@ -142,7 +142,6 @@ export default function LocalProductDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const { data: session, isPending } = authClient.useSession();
-  const [wishlisted, setWishlisted] = useState(false);
   const [showNumber, setShowNumber] = useState(false);
   const [listings, setListings] = useState<RawProduct[]>([]);
 
@@ -287,15 +286,7 @@ export default function LocalProductDetailPage() {
               
               {/* Share & Wishlist overlay */}
               <div className="absolute top-4 right-4 flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => setWishlisted(!wishlisted)}
-                  className={`p-2.5 rounded-full bg-white shadow-md border border-slate-100 transition active:scale-90 ${
-                    wishlisted ? "text-red-500" : "text-slate-400 hover:text-red-500"
-                  }`}
-                >
-                  <Heart className={`w-4 h-4 ${wishlisted ? "fill-red-500" : ""}`} />
-                </button>
+                <SaveProductButton localProductId={id} className="h-10 w-10 shadow-md" />
                 <button
                   type="button"
                   className="p-2.5 rounded-full bg-white shadow-md border border-slate-100 text-slate-400 hover:text-[#ff6600] transition active:scale-90"

@@ -23,9 +23,11 @@ type PasswordResetClient = {
 export function DashboardProfileMenu({
   triggerClassName,
   contentClassName,
+  compact = false,
 }: {
   triggerClassName?: string;
   contentClassName?: string;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -73,17 +75,20 @@ export function DashboardProfileMenu({
         <Button
           className={cn(
             "h-auto w-full justify-start rounded-xl border border-slate-300/80 bg-white px-3 py-3 text-left text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10",
+            compact && "w-10 justify-center p-0",
             triggerClassName
           )}
           variant="ghost"
         >
-          <span className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">
+          <span className={cn("mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white", compact && "mr-0 h-8 w-8")}>
             {initials}
           </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{userName}</span>
-            <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</span>
-          </span>
+          {!compact && (
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{userName}</span>
+              <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</span>
+            </span>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" sideOffset={8} className={cn("w-72 shadow-xl", contentClassName)}>

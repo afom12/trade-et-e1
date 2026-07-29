@@ -18,7 +18,6 @@ import {
   Grid,
   LayoutGrid,
   Star,
-  Heart,
   Medal,
   ThumbsUp,
   Tag,
@@ -44,6 +43,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
@@ -325,10 +325,10 @@ const services = [
   { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
   { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
   { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
-  { icon: Tv, label: "TradeEx TV\nMedia", href: "/tradex-tv", color: "#ef4444" },
+  { icon: Tv, label: "TradeEx TV\nMedia", href: "https://www.tradextv.com", color: "#ef4444" },
   { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },
   { icon: Ship, label: "Import/Export\nDeals", href: "/import-export", color: "#2563eb" },
-  { icon: Coffee, label: "BunaTale\nCoffee", href: "/bunatale", color: "#854d0e" },
+  { icon: Coffee, label: "BunaTale\nCoffee", href: "https://www.bunatalecoffee.com", color: "#854d0e" },
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];
 
@@ -351,7 +351,6 @@ const formatPhoneNumber = (num?: string) => {
 
 export default function LocalMarketplacePage() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [wishlist, setWishlist] = useState<string[]>([]);
   const [hoveredProduct, setHoveredProduct] = useState<string | null>(null);
   const [activeListingTab, setActiveListingTab] = useState<"all" | "jiji" | "artisans">("all");
   const [selectedJijiProduct, setSelectedJijiProduct] = useState<Product | null>(null);
@@ -422,12 +421,6 @@ export default function LocalMarketplacePage() {
     return () => clearInterval(timer);
   }, []);
 
-  const toggleWishlist = (id: string) => {
-    setWishlist((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
   return (
     <div className="min-h-screen bg-[#fafbfc] text-slate-900 pb-0 font-sans">
       
@@ -497,6 +490,8 @@ export default function LocalMarketplacePage() {
               <Link
                 key={service.label}
                 href={service.href}
+                target={service.href.startsWith("http") ? "_blank" : undefined}
+                rel={service.href.startsWith("http") ? "noopener noreferrer" : undefined}
                 className="flex flex-col items-center gap-1.5 transition active:scale-95 group"
               >
                 <div className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-100 bg-white shadow-sm transition-transform duration-300 group-hover:scale-105">
@@ -1077,7 +1072,6 @@ export default function LocalMarketplacePage() {
             <div className="relative">
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 {displayProducts.map((prod) => {
-                  const isWishlisted = wishlist.includes(prod.id);
                   return (
                     <div
                       key={prod.id}
@@ -1092,16 +1086,10 @@ export default function LocalMarketplacePage() {
                       onMouseEnter={() => setHoveredProduct(prod.id)}
                       onMouseLeave={() => setHoveredProduct(null)}
                     >
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleWishlist(prod.id);
-                        }}
-                        className="absolute top-2.5 right-2.5 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm border border-slate-100 text-slate-400 hover:text-red-500 hover:scale-105 active:scale-95 transition-all shadow-2xs"
-                        aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-                      >
-                        <Heart className={`h-4 w-4 ${isWishlisted ? "fill-red-500 text-red-500" : ""}`} />
-                      </button>
+                      <SaveProductButton
+                        localProductId={prod.id}
+                        className="absolute top-2.5 right-2.5 z-10 h-9 w-9"
+                      />
 
                       <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 mb-2.5 flex items-center justify-center p-2">
                         <Image
@@ -1212,6 +1200,8 @@ export default function LocalMarketplacePage() {
                   <Link
                     key={idx}
                     href={srv.href}
+                    target={srv.href.startsWith("http") ? "_blank" : undefined}
+                    rel={srv.href.startsWith("http") ? "noopener noreferrer" : undefined}
                     className="flex flex-col items-center justify-between p-5 rounded-2xl bg-white border border-slate-200 hover:border-[#0e622e]/40 hover:shadow-lg transition-all duration-300 group text-center"
                   >
                     <div
