@@ -13,20 +13,21 @@ import {
 } from "@/features/marketplaces/data/marketplace-categories";
 
 const MARKETPLACE_TABS: { key: MarketplaceKey; label: string; icon: LucideIcon }[] = [
-  { key: "local", label: "Local", icon: Store },
-  { key: "local_b2b", label: "Local B2B", icon: Building2 },
-  { key: "africa", label: "Africa", icon: Globe },
-  { key: "global", label: "Global", icon: Globe },
   { key: "b2b", label: "Intl B2B", icon: Handshake },
+  { key: "local_b2b", label: "Local B2B", icon: Building2 },
+  { key: "local", label: "Local", icon: Store },
+  { key: "global", label: "Global", icon: Globe },
+  { key: "africa", label: "Africa", icon: Globe },
 ];
 
 function detectMarketplace(pathname: string | null): MarketplaceKey {
-  if (!pathname) return "local";
+  if (!pathname) return "b2b";
   if (typeof window !== "undefined" && window.location.search.includes("scope=local")) return "local_b2b";
   if (pathname.startsWith("/marketplace/b2b") || pathname.startsWith("/b2b")) return "b2b";
-  if (pathname.startsWith("/marketplace/africa")) return "africa";
+  if (pathname.startsWith("/marketplace/local")) return "local";
   if (pathname.startsWith("/global")) return "global";
-  return "local";
+  if (pathname.startsWith("/marketplace/africa")) return "africa";
+  return "b2b";
 }
 
 /** Mirrors the raw-category mapping used by /marketplace/local/products so counts stay accurate. */

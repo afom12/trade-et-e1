@@ -89,6 +89,15 @@ interface Quota {
   max: number | null;
   packageName: string | null;
   hasActiveSubscription: boolean;
+  entitlements?: {
+    featuredListings: boolean;
+    verifiedBadgeEligible: boolean;
+    leadAccess: boolean;
+    analyticsAccess: boolean;
+    prioritySupport: boolean;
+    marketplaceVisibility: boolean;
+    maxTeamMembers: number;
+  } | null;
 }
 
 const STATUS_META: Record<ListingStatus, { label: string; className: string; hint: string }> = {
@@ -461,10 +470,11 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
 
       {/* ── Quota ── */}
       {quota && (
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div className="min-w-0">
+        <Card className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
             <p className="text-xs font-semibold text-[#0f172a] dark:text-white">
-              {quota.max == null ? (
+              {quota.max == null || quota.max >= 9999 ? (
                 <>
                   {quota.used} active {quota.used === 1 ? "listing" : "listings"} ·{" "}
                   <span className="text-emerald-600 dark:text-emerald-400">
@@ -480,8 +490,8 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
             <p className="mt-0.5 text-[11px] text-[#64748b] dark:text-slate-400">
               Live and in-review listings use a slot. Archiving one frees it up.
             </p>
-          </div>
-          {quota.max != null && (
+            </div>
+          {quota.max != null && quota.max < 9999 && (
             <div className="flex items-center gap-3">
               <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                 <div
@@ -494,6 +504,30 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
                   <Link href={`${dashboardBase}/packages?companyId=${companyId}`}>Upgrade</Link>
                 </Button>
               )}
+            </div>
+          )}
+          </div>
+          {quota.entitlements && quota.hasActiveSubscription && (
+            <div className="flex flex-wrap gap-1.5 border-t pt-3">
+              {[
+                ["Marketplace", quota.entitlements.marketplaceVisibility],
+                ["Featured listings", quota.entitlements.featuredListings],
+                ["Badge eligible", quota.entitlements.verifiedBadgeEligible],
+                ["Buyer leads", quota.entitlements.leadAccess],
+                ["Analytics", quota.entitlements.analyticsAccess],
+                ["Priority support", quota.entitlements.prioritySupport],
+              ].map(([label, enabled]) => (
+                <Badge
+                  key={String(label)}
+                  variant="outline"
+                  className={enabled ? "border-emerald-300 text-emerald-700" : "text-muted-foreground opacity-60"}
+                >
+                  {enabled ? "✓" : "×"} {String(label)}
+                </Badge>
+              ))}
+              <Badge variant="outline">
+                {quota.entitlements.maxTeamMembers >= 9999 ? "Unlimited" : quota.entitlements.maxTeamMembers} team members
+              </Badge>
             </div>
           )}
         </Card>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Tag, Plus, Pencil, Trash2, Loader2, AlertCircle, X, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Tag, Pencil, Trash2, Loader2, AlertCircle, X, RefreshCw, Store, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,18 @@ import { toast } from "@/hooks/use-toast";
 type PackageTrack = "INTERNATIONAL_B2B" | "LOCAL_B2B";
 type PackageAudience = "SELLER" | "BUYER";
 
+/**
+ * Seller and buyer packages live on one table but consult different
+ * entitlement columns at runtime (lib/company-access.ts vs lib/buyer-access.ts).
+ * This screen only ever shows the set that the chosen audience actually reads,
+ * so an admin can't quietly configure a limit nothing will enforce.
+ */
+
+/** Seller listing/team limits read as unlimited at this value. */
+const UNLIMITED_SELLER = 9999;
+/** Buyer unlocks, RFQs and wishlist read as unlimited at this value. */
+const UNLIMITED_BUYER = 999;
+
 interface PackageItem {
   id: string;
   slug: string;
@@ -21,6 +33,20 @@ interface PackageItem {
   currency: string;
   durationDays: number;
   maxRequests: number;
+  // Seller-only
+  maxListings: number;
+  featuredListings: boolean;
+  verifiedBadgeEligible: boolean;
+  leadAccess: boolean;
+  marketplaceVisibility: boolean;
+  maxTeamMembers: number;
+  // Buyer-only
+  buyerMaxRfqs: number;
+  buyerMaxSavedProducts: number;
+  buyerSelfServeUnlock: boolean;
+  // Shared
+  analyticsAccess: boolean;
+  prioritySupport: boolean;
   track: PackageTrack;
   audience: PackageAudience;
   isPopular: boolean;
@@ -37,12 +63,27 @@ interface PackageForm {
   currency: string;
   durationDays: string;
   maxRequests: string;
+  maxListings: string;
+  featuredListings: boolean;
+  verifiedBadgeEligible: boolean;
+  leadAccess: boolean;
+  marketplaceVisibility: boolean;
+  maxTeamMembers: string;
+  buyerMaxRfqs: string;
+  buyerMaxSavedProducts: string;
+  buyerSelfServeUnlock: boolean;
+  analyticsAccess: boolean;
+  prioritySupport: boolean;
   track: PackageTrack;
   audience: PackageAudience;
   isPopular: boolean;
   isActive: boolean;
   summaryText: string;
 }
+
+type BooleanFormKey = {
+  [K in keyof PackageForm]: PackageForm[K] extends boolean ? K : never;
+}[keyof PackageForm];
 
 const emptyForm: PackageForm = {
   slug: "",
@@ -52,6 +93,17 @@ const emptyForm: PackageForm = {
   currency: "ETB",
   durationDays: "365",
   maxRequests: "10",
+  maxListings: "5",
+  featuredListings: false,
+  verifiedBadgeEligible: false,
+  leadAccess: false,
+  marketplaceVisibility: true,
+  maxTeamMembers: "1",
+  buyerMaxRfqs: "100",
+  buyerMaxSavedProducts: "999",
+  buyerSelfServeUnlock: true,
+  analyticsAccess: false,
+  prioritySupport: false,
   track: "INTERNATIONAL_B2B",
   audience: "SELLER",
   isPopular: false,
@@ -59,10 +111,45 @@ const emptyForm: PackageForm = {
   summaryText: "",
 };
 
+const SELLER_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
+  { key: "leadAccess", label: "Buyer lead access", hint: "Can open buyer RFQs from the leads inbox." },
+  { key: "featuredListings", label: "Featured listings", hint: "Products can be promoted on marketplace pages." },
+  { key: "verifiedBadgeEligible", label: "Verified badge eligibility", hint: "Company may be reviewed for the verified badge." },
+  { key: "marketplaceVisibility", label: "Marketplace visibility", hint: "Listings appear in public marketplace search." },
+];
+
+const BUYER_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
+  {
+    key: "buyerSelfServeUnlock",
+    label: "Self-serve supplier unlock",
+    hint: "Buyer spends their own quota instead of waiting for the sourcing desk.",
+  },
+];
+
+const SHARED_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
+  { key: "analyticsAccess", label: "Advanced analytics", hint: "Access to the analytics dashboard." },
+  { key: "prioritySupport", label: "Priority support", hint: "Routed ahead of standard support queue." },
+];
+
+const TRACK_LABEL: Record<PackageTrack, string> = {
+  INTERNATIONAL_B2B: "International B2B",
+  LOCAL_B2B: "Local B2B",
+};
+
+/** `maxRequests` is shared storage with a different meaning per audience. */
+function maxRequestsLabel(audience: PackageAudience) {
+  return audience === "BUYER" ? "Supplier contact unlocks" : "Verified buyer leads";
+}
+
+function formatLimit(value: number, unlimitedAt: number) {
+  return value >= unlimitedAt ? "Unlimited" : String(value);
+}
+
 export default function AdminServicePackagesPage() {
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [audienceFilter, setAudienceFilter] = useState<"ALL" | "SELLER" | "BUYER">("ALL");
+  const [audienceFilter, setAudienceFilter] = useState<"ALL" | PackageAudience>("ALL");
+  const [trackFilter, setTrackFilter] = useState<"ALL" | PackageTrack>("ALL");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -73,8 +160,11 @@ export default function AdminServicePackagesPage() {
   const fetchPackages = useCallback(async () => {
     setLoading(true);
     try {
-      const url = audienceFilter === "ALL" ? "/api/admin/service-packages" : `/api/admin/service-packages?audience=${audienceFilter}`;
-      const res = await fetch(url);
+      const params = new URLSearchParams();
+      if (audienceFilter !== "ALL") params.set("audience", audienceFilter);
+      if (trackFilter !== "ALL") params.set("track", trackFilter);
+      const query = params.toString();
+      const res = await fetch(`/api/admin/service-packages${query ? `?${query}` : ""}`);
       const data = await res.json();
       if (res.ok) setPackages(data.packages || []);
     } catch (err) {
@@ -82,15 +172,23 @@ export default function AdminServicePackagesPage() {
     } finally {
       setLoading(false);
     }
-  }, [audienceFilter]);
+  }, [audienceFilter, trackFilter]);
 
   useEffect(() => {
     fetchPackages();
   }, [fetchPackages]);
 
-  const openCreate = () => {
+  const grouped = useMemo(
+    () => ({
+      SELLER: packages.filter((p) => p.audience === "SELLER"),
+      BUYER: packages.filter((p) => p.audience === "BUYER"),
+    }),
+    [packages]
+  );
+
+  const openCreate = (audience: PackageAudience) => {
     setEditingId(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, audience });
     setFormOpen(true);
   };
 
@@ -104,6 +202,17 @@ export default function AdminServicePackagesPage() {
       currency: pkg.currency,
       durationDays: String(pkg.durationDays),
       maxRequests: String(pkg.maxRequests),
+      maxListings: String(pkg.maxListings),
+      featuredListings: pkg.featuredListings,
+      verifiedBadgeEligible: pkg.verifiedBadgeEligible,
+      leadAccess: pkg.leadAccess,
+      marketplaceVisibility: pkg.marketplaceVisibility,
+      maxTeamMembers: String(pkg.maxTeamMembers),
+      buyerMaxRfqs: String(pkg.buyerMaxRfqs),
+      buyerMaxSavedProducts: String(pkg.buyerMaxSavedProducts),
+      buyerSelfServeUnlock: pkg.buyerSelfServeUnlock,
+      analyticsAccess: pkg.analyticsAccess,
+      prioritySupport: pkg.prioritySupport,
       track: pkg.track,
       audience: pkg.audience,
       isPopular: pkg.isPopular,
@@ -125,33 +234,43 @@ export default function AdminServicePackagesPage() {
     try {
       const summary = form.summaryText.split("\n").map((s) => s.trim()).filter(Boolean);
       const isEdit = !!editingId;
-      const body = isEdit
+      const isBuyer = form.audience === "BUYER";
+
+      // Only send the entitlements this audience actually reads, so a buyer
+      // package can never carry stale seller limits (or vice versa).
+      const audienceFields = isBuyer
         ? {
-            id: editingId,
-            name: form.name,
-            description: form.description,
-            price: form.price,
-            currency: form.currency,
-            durationDays: form.durationDays,
-            maxRequests: form.maxRequests,
-            isPopular: form.isPopular,
-            isActive: form.isActive,
-            features: { summary },
+            buyerMaxRfqs: form.buyerMaxRfqs,
+            buyerMaxSavedProducts: form.buyerMaxSavedProducts,
+            buyerSelfServeUnlock: form.buyerSelfServeUnlock,
           }
         : {
-            slug: form.slug,
-            name: form.name,
-            description: form.description,
-            price: form.price,
-            currency: form.currency,
-            durationDays: form.durationDays,
-            maxRequests: form.maxRequests,
-            track: form.track,
-            audience: form.audience,
-            isPopular: form.isPopular,
-            isActive: form.isActive,
-            features: { summary },
+            maxListings: form.maxListings,
+            featuredListings: form.featuredListings,
+            verifiedBadgeEligible: form.verifiedBadgeEligible,
+            leadAccess: form.leadAccess,
+            marketplaceVisibility: form.marketplaceVisibility,
+            maxTeamMembers: form.maxTeamMembers,
           };
+
+      const common = {
+        name: form.name,
+        description: form.description,
+        price: form.price,
+        currency: form.currency,
+        durationDays: form.durationDays,
+        maxRequests: form.maxRequests,
+        ...audienceFields,
+        analyticsAccess: form.analyticsAccess,
+        prioritySupport: form.prioritySupport,
+        isPopular: form.isPopular,
+        isActive: form.isActive,
+        features: { summary },
+      };
+
+      const body = isEdit
+        ? { id: editingId, ...common }
+        : { slug: form.slug, track: form.track, audience: form.audience, ...common };
 
       const res = await fetch("/api/admin/service-packages", {
         method: isEdit ? "PATCH" : "POST",
@@ -208,6 +327,27 @@ export default function AdminServicePackagesPage() {
     }
   };
 
+  const isBuyerForm = form.audience === "BUYER";
+
+  const renderToggles = (toggles: { key: BooleanFormKey; label: string; hint: string }[]) => (
+    <div className="grid gap-2 rounded-xl border p-4 sm:grid-cols-2">
+      {toggles.map(({ key, label, hint }) => (
+        <label key={key} className="flex cursor-pointer items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form[key]}
+            onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.checked }))}
+            className="mt-0.5 h-4 w-4 rounded border-input"
+          />
+          <span>
+            <span className="block font-medium">{label}</span>
+            <span className="block text-[11px] text-muted-foreground">{hint}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+
   return (
     <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -216,39 +356,64 @@ export default function AdminServicePackagesPage() {
             <Tag className="w-7 h-7 text-primary" /> Service Packages
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage pricing and details for every package buyers and sellers can request. Changes apply immediately.
+            Seller packages control selling limits; buyer packages control sourcing limits. Changes apply immediately.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Button onClick={() => fetchPackages()} variant="outline" size="sm" className="gap-1.5">
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh
           </Button>
-          <Button onClick={openCreate} size="sm" className="gap-1.5">
-            <Plus className="w-4 h-4" /> New Package
+          <Button onClick={() => openCreate("SELLER")} size="sm" variant="outline" className="gap-1.5">
+            <Store className="w-4 h-4" /> New Seller Package
+          </Button>
+          <Button onClick={() => openCreate("BUYER")} size="sm" className="gap-1.5">
+            <ShoppingCart className="w-4 h-4" /> New Buyer Package
           </Button>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        {(["ALL", "SELLER", "BUYER"] as const).map((a) => (
-          <Button
-            key={a}
-            variant={audienceFilter === a ? "default" : "outline"}
-            size="sm"
-            onClick={() => setAudienceFilter(a)}
-            className="text-xs"
-          >
-            {a === "ALL" ? "All Packages" : a === "SELLER" ? "Seller Packages" : "Buyer Packages"}
-          </Button>
-        ))}
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {(["ALL", "INTERNATIONAL_B2B", "LOCAL_B2B"] as const).map((track) => (
+            <Button
+              key={track}
+              variant={trackFilter === track ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTrackFilter(track)}
+              className="shrink-0 text-xs"
+            >
+              {track === "ALL" ? "All Services" : TRACK_LABEL[track]}
+            </Button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {(["ALL", "SELLER", "BUYER"] as const).map((audience) => (
+            <Button
+              key={audience}
+              variant={audienceFilter === audience ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => setAudienceFilter(audience)}
+              className="shrink-0 text-xs"
+            >
+              {audience === "ALL" ? "All Audiences" : audience === "SELLER" ? "Sellers" : "Buyers"}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {formOpen && (
         <Card className="bg-card">
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-lg">{editingId ? "Edit Package" : "New Package"}</CardTitle>
-              <CardDescription>Price and duration take effect immediately for new requests.</CardDescription>
+              <CardTitle className="text-lg flex items-center gap-2">
+                {isBuyerForm ? <ShoppingCart className="w-4 h-4" /> : <Store className="w-4 h-4" />}
+                {editingId ? "Edit" : "New"} {isBuyerForm ? "Buyer" : "Seller"} Package
+              </CardTitle>
+              <CardDescription>
+                {isBuyerForm
+                  ? "Sourcing limits for buyers. Demand posting is deliberately near-free — RFQs are the inventory sold to sellers."
+                  : "Selling limits for supplier companies. Price and duration take effect immediately for new requests."}
+              </CardDescription>
             </div>
             <Button variant="ghost" size="icon" onClick={closeForm}>
               <X className="w-4 h-4" />
@@ -260,43 +425,46 @@ export default function AdminServicePackagesPage() {
                 <Label>Name</Label>
                 <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
               </div>
+
               {!editingId && (
-                <div className="space-y-1.5">
-                  <Label>Slug (unique, lowercase-hyphenated)</Label>
-                  <Input
-                    value={form.slug}
-                    onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                    placeholder="e.g. buyer-intl-package-4"
-                    required
-                  />
-                </div>
+                <>
+                  <div className="space-y-1.5">
+                    <Label>Slug (unique, lowercase-hyphenated)</Label>
+                    <Input
+                      value={form.slug}
+                      onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+                      placeholder={isBuyerForm ? "e.g. buyer-intl-package-4" : "e.g. b2b-package-6"}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Audience</Label>
+                    <select
+                      value={form.audience}
+                      onChange={(e) => setForm((f) => ({ ...f, audience: e.target.value as PackageAudience }))}
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
+                    >
+                      <option value="SELLER">Seller — sells on the marketplace</option>
+                      <option value="BUYER">Buyer — sources from the marketplace</option>
+                    </select>
+                    <p className="text-[11px] text-muted-foreground">
+                      Fixed after creation: existing subscriptions resolve their entitlements by audience.
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Track / Service</Label>
+                    <select
+                      value={form.track}
+                      onChange={(e) => setForm((f) => ({ ...f, track: e.target.value as PackageTrack }))}
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
+                    >
+                      <option value="INTERNATIONAL_B2B">International B2B</option>
+                      <option value="LOCAL_B2B">Local B2B</option>
+                    </select>
+                  </div>
+                </>
               )}
-              {!editingId && (
-                <div className="space-y-1.5">
-                  <Label>Audience</Label>
-                  <select
-                    value={form.audience}
-                    onChange={(e) => setForm((f) => ({ ...f, audience: e.target.value as PackageAudience }))}
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
-                  >
-                    <option value="SELLER">Seller</option>
-                    <option value="BUYER">Buyer</option>
-                  </select>
-                </div>
-              )}
-              {!editingId && (
-                <div className="space-y-1.5">
-                  <Label>Track / Service</Label>
-                  <select
-                    value={form.track}
-                    onChange={(e) => setForm((f) => ({ ...f, track: e.target.value as PackageTrack }))}
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
-                  >
-                    <option value="INTERNATIONAL_B2B">International B2B</option>
-                    <option value="LOCAL_B2B">Local B2B</option>
-                  </select>
-                </div>
-              )}
+
               <div className="space-y-1.5">
                 <Label>Price</Label>
                 <Input type="number" min="0" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} required />
@@ -309,10 +477,59 @@ export default function AdminServicePackagesPage() {
                 <Label>Duration (days)</Label>
                 <Input type="number" min="1" value={form.durationDays} onChange={(e) => setForm((f) => ({ ...f, durationDays: e.target.value }))} required />
               </div>
+
               <div className="space-y-1.5">
-                <Label>{form.audience === "BUYER" ? "Max Suppliers Unlocked" : "Max Requests / Leads"}</Label>
+                <Label>{maxRequestsLabel(form.audience)}</Label>
                 <Input type="number" min="1" value={form.maxRequests} onChange={(e) => setForm((f) => ({ ...f, maxRequests: e.target.value }))} required />
+                <p className="text-[11px] text-muted-foreground">
+                  {isBuyerForm
+                    ? `How many suppliers' contact details this buyer may reveal. ${UNLIMITED_BUYER}+ means unlimited.`
+                    : "How many verified buyer leads this seller may open."}
+                </p>
               </div>
+
+              {isBuyerForm ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label>RFQ ceiling (per 30 days)</Label>
+                    <Input type="number" min="1" max="9999" value={form.buyerMaxRfqs} onChange={(e) => setForm((f) => ({ ...f, buyerMaxRfqs: e.target.value }))} required />
+                    <p className="text-[11px] text-muted-foreground">
+                      An abuse ceiling, not a paywall — keep it high. {UNLIMITED_BUYER}+ disables the check entirely.
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Saved products (wishlist) cap</Label>
+                    <Input type="number" min="1" max="9999" value={form.buyerMaxSavedProducts} onChange={(e) => setForm((f) => ({ ...f, buyerMaxSavedProducts: e.target.value }))} required />
+                    <p className="text-[11px] text-muted-foreground">{UNLIMITED_BUYER}+ means unlimited (recommended).</p>
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>Buyer features</Label>
+                    {renderToggles(BUYER_TOGGLES)}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <Label>Maximum active product posts</Label>
+                    <Input type="number" min="1" max="9999" value={form.maxListings} onChange={(e) => setForm((f) => ({ ...f, maxListings: e.target.value }))} required />
+                    <p className="text-[11px] text-muted-foreground">Use {UNLIMITED_SELLER} for an effectively unlimited package.</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Maximum team members</Label>
+                    <Input type="number" min="1" max="9999" value={form.maxTeamMembers} onChange={(e) => setForm((f) => ({ ...f, maxTeamMembers: e.target.value }))} required />
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>Seller features</Label>
+                    {renderToggles(SELLER_TOGGLES)}
+                  </div>
+                </>
+              )}
+
+              <div className="space-y-2 sm:col-span-2">
+                <Label>Shared features</Label>
+                {renderToggles(SHARED_TOGGLES)}
+              </div>
+
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Description</Label>
                 <Input value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} required />
@@ -347,7 +564,7 @@ export default function AdminServicePackagesPage() {
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={submitting} className="gap-2">
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {editingId ? "Save Changes" : "Create Package"}
+                  {editingId ? "Save Changes" : `Create ${isBuyerForm ? "Buyer" : "Seller"} Package`}
                 </Button>
               </div>
             </form>
@@ -355,63 +572,109 @@ export default function AdminServicePackagesPage() {
         </Card>
       )}
 
-      <Card className="bg-card">
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-2">
-              <Loader2 className="w-7 h-7 text-primary animate-spin" />
-            </div>
-          ) : packages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center space-y-2">
-              <AlertCircle className="w-10 h-10 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">No packages found.</p>
-            </div>
-          ) : (
-            <div className="divide-y">
-              {packages.map((pkg) => (
-                <div key={pkg.id} className="flex items-center justify-between gap-3 p-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-semibold text-foreground">{pkg.name}</p>
-                      <Badge variant="outline" className="text-[9px]">{pkg.audience}</Badge>
-                      <Badge variant="outline" className="text-[9px]">{pkg.track === "INTERNATIONAL_B2B" ? "International B2B" : "Local B2B"}</Badge>
-                      {pkg.isPopular && <Badge className="text-[9px] bg-amber-500">Popular</Badge>}
-                      {!pkg.isActive && <Badge variant="outline" className="text-[9px] text-rose-500 border-rose-300">Inactive</Badge>}
+      {loading ? (
+        <Card className="bg-card">
+          <CardContent className="flex items-center justify-center py-16">
+            <Loader2 className="w-7 h-7 text-primary animate-spin" />
+          </CardContent>
+        </Card>
+      ) : packages.length === 0 ? (
+        <Card className="bg-card">
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center space-y-2">
+            <AlertCircle className="w-10 h-10 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">No packages found.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        (["SELLER", "BUYER"] as const)
+          .filter((audience) => grouped[audience].length > 0)
+          .map((audience) => (
+            <Card key={audience} className="bg-card">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  {audience === "BUYER" ? <ShoppingCart className="w-4 h-4" /> : <Store className="w-4 h-4" />}
+                  {audience === "BUYER" ? "Buyer Packages" : "Seller Packages"}
+                  <Badge variant="outline" className="text-[10px]">{grouped[audience].length}</Badge>
+                </CardTitle>
+                <CardDescription>
+                  {audience === "BUYER"
+                    ? "Sourcing limits — supplier unlocks, RFQ ceiling, wishlist."
+                    : "Selling limits — product posts, team seats, lead inbox access."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="divide-y border-t">
+                  {grouped[audience].map((pkg) => (
+                    <div key={pkg.id} className="flex items-center justify-between gap-3 p-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold text-foreground">{pkg.name}</p>
+                          <Badge variant="outline" className="text-[9px]">{TRACK_LABEL[pkg.track]}</Badge>
+                          {pkg.isPopular && <Badge className="text-[9px] bg-amber-500">Popular</Badge>}
+                          {!pkg.isActive && (
+                            <Badge variant="outline" className="text-[9px] text-rose-500 border-rose-300">Inactive</Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">{pkg.description}</p>
+                        <p className="text-xs font-semibold text-foreground mt-1">
+                          {Number(pkg.price).toLocaleString()} {pkg.currency} · {pkg.durationDays}d ·{" "}
+                          {formatLimit(pkg.maxRequests, UNLIMITED_BUYER)} {maxRequestsLabel(pkg.audience).toLowerCase()} ·{" "}
+                          {pkg._count.subscriptions} subscriptions
+                        </p>
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {pkg.audience === "BUYER"
+                            ? [
+                                `${formatLimit(pkg.buyerMaxRfqs, UNLIMITED_BUYER)} RFQs/30d`,
+                                `${formatLimit(pkg.buyerMaxSavedProducts, UNLIMITED_BUYER)} saved`,
+                                pkg.buyerSelfServeUnlock ? "Self-serve unlock" : "Desk-curated unlock",
+                                pkg.analyticsAccess && "Analytics",
+                                pkg.prioritySupport && "Priority support",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : [
+                                `${formatLimit(pkg.maxListings, UNLIMITED_SELLER)} posts`,
+                                `${formatLimit(pkg.maxTeamMembers, UNLIMITED_SELLER)} team members`,
+                                pkg.leadAccess && "Leads",
+                                pkg.featuredListings && "Featured",
+                                pkg.verifiedBadgeEligible && "Badge eligible",
+                                pkg.marketplaceVisibility && "Marketplace",
+                                pkg.analyticsAccess && "Analytics",
+                                pkg.prioritySupport && "Priority support",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <label className="flex items-center cursor-pointer" title={pkg.isActive ? "Active" : "Inactive"}>
+                          <input
+                            type="checkbox"
+                            checked={pkg.isActive}
+                            onChange={() => handleToggleActive(pkg)}
+                            className="h-4 w-4 rounded border-input"
+                          />
+                        </label>
+                        <Button size="icon" variant="ghost" onClick={() => openEdit(pkg)} className="h-8 w-8">
+                          <Pencil className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          disabled={deletingId === pkg.id}
+                          onClick={() => handleDelete(pkg)}
+                          className="h-8 w-8 text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"
+                        >
+                          {deletingId === pkg.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                        </Button>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{pkg.description}</p>
-                    <p className="text-xs font-semibold text-foreground mt-1">
-                      {Number(pkg.price).toLocaleString()} {pkg.currency} · {pkg.durationDays}d · {pkg.maxRequests}{" "}
-                      {pkg.audience === "BUYER" ? "suppliers" : "requests"} · {pkg._count.subscriptions} subscriptions
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <label className="flex items-center cursor-pointer" title={pkg.isActive ? "Active" : "Inactive"}>
-                      <input
-                        type="checkbox"
-                        checked={pkg.isActive}
-                        onChange={() => handleToggleActive(pkg)}
-                        className="h-4 w-4 rounded border-input"
-                      />
-                    </label>
-                    <Button size="icon" variant="ghost" onClick={() => openEdit(pkg)} className="h-8 w-8">
-                      <Pencil className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={deletingId === pkg.id}
-                      onClick={() => handleDelete(pkg)}
-                      className="h-8 w-8 text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"
-                    >
-                      {deletingId === pkg.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                    </Button>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              </CardContent>
+            </Card>
+          ))
+      )}
     </div>
   );
 }

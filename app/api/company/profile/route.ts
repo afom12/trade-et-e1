@@ -1,100 +1,226 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
-import { requireCompanyManager } from "@/lib/company-membership";
-import { companyProfileUpdateSchema, LOCKED_AFTER_APPROVAL } from "@/lib/validation/company-profile";
+import { z } from "zod";
+
+const optionalText = z.string().max(5000).optional();
 
 /**
- * Updates a company's own profile.
- *
- * Contact and address details are always editable. Identity fields
- * (legal name, registration number, TIN) are editable only while verification
- * is still pending: once a company has been approved, those values are what
- * the reviewer checked against the uploaded documents, so allowing changes
- * would let a company verify as one entity and then become another.
+ * Every field a company controls on its own storefront. Anything a buyer sees
+ * on /company/[id] that is not derived from real activity must be settable
+ * here, otherwise the profile would be showing content the company can't own.
  */
+const updateCompanyProfileSchema = z.object({
+  companyId: z.string().min(1),
+
+  // Identity — locked once verification is APPROVED (enforced below).
+  legalName: z.string().min(2).max(200).optional(),
+  registrationNo: z.string().max(100).optional(),
+  tinNumber: z.string().max(100).optional(),
+
+  // Brand
+  displayName: z.string().min(2).max(200).optional(),
+  tagline: optionalText,
+  description: optionalText,
+  logoUrl: optionalText,
+  bannerUrl: optionalText,
+  aboutImageUrl: optionalText,
+
+  // Contact
+  phone: z.string().max(50).optional(),
+  email: z.string().email().optional().or(z.literal("")),
+  website: optionalText,
+
+  // Address
+  city: z.string().max(120).optional(),
+  region: z.string().max(120).optional(),
+  addressLine1: z.string().max(300).optional(),
+  addressLine2: z.string().max(300).optional(),
+
+  // Operations
+  yearEstablished: z.number().int().min(1800).max(new Date().getFullYear()).optional(),
+  employeeCount: z.string().max(120).optional(),
+  facilitiesCount: z.number().int().min(0).max(10_000).optional(),
+  operatingHours: z.string().max(300).optional(),
+  onTimeDeliveryRate: z.number().int().min(0).max(100).optional(),
+
+  // Storefront content blocks
+  exportMarkets: optionalText,
+  exportCapabilities: optionalText,
+  companyUpdates: optionalText,
+  certifications: optionalText,
+  whyBuyReasons: optionalText,
+  shippingTerms: optionalText,
+  packagingDetails: optionalText,
+  oemCapability: optionalText,
+  paymentTerms: optionalText,
+});
+
+/** Fields an approved company can no longer change without re-verification. */
+const IDENTITY_FIELDS = ["legalName", "registrationNo", "tinNumber"] as const;
+
+/** Blank input clears these columns instead of storing an empty string. */
+const NULLABLE_WHEN_BLANK = new Set([
+  "tagline",
+  "description",
+  "logoUrl",
+  "bannerUrl",
+  "aboutImageUrl",
+  "email",
+  "website",
+  "registrationNo",
+  "tinNumber",
+  "employeeCount",
+  "operatingHours",
+  "exportMarkets",
+  "exportCapabilities",
+  "companyUpdates",
+  "certifications",
+  "whyBuyReasons",
+  "shippingTerms",
+  "packagingDetails",
+  "oemCapability",
+  "paymentTerms",
+]);
+
+export async function GET(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const { searchParams } = new URL(request.url);
+  const companyId = searchParams.get("companyId");
+
+  try {
+    const membership = await prisma.companyMember.findFirst({
+      where: {
+        userId: session.user.id,
+        status: "ACTIVE",
+        ...(companyId ? { companyId } : {}),
+      },
+      include: {
+        company: {
+          include: {
+            verification: true,
+            documents: true,
+          },
+        },
+      },
+    });
+
+    if (!membership?.company) {
+      return NextResponse.json({ error: "Company profile not found or access denied." }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, company: membership.company, role: membership.role });
+  } catch (error: any) {
+    console.error("Error loading manager company profile:", error);
+    return NextResponse.json({ error: "Failed to load company profile." }, { status: 500 });
+  }
+}
+
 export async function PATCH(request: Request) {
   const authResult = await requireAuthApi();
   if ("error" in authResult) return authResult.error;
   const { session } = authResult;
 
-  const body = await request.json().catch(() => null);
-  const parsed = companyProfileUpdateSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid profile payload." }, { status: 400 });
-  }
-
-  const { companyId, ...fields } = parsed.data;
-
-  const membership = await requireCompanyManager(session.user.id, companyId);
-  if (!membership) {
-    return NextResponse.json(
-      { error: "Only a company owner or admin can edit the company profile." },
-      { status: 403 }
-    );
-  }
-
-  const company = await prisma.company.findUnique({
-    where: { id: companyId },
-    select: { id: true, verification: { select: { status: true } } },
-  });
-  if (!company) {
-    return NextResponse.json({ error: "Company not found." }, { status: 404 });
-  }
-
-  const isApproved = company.verification?.status === "APPROVED";
-
-  // Build the update from defined values only, so omitted fields are untouched.
-  const data: Record<string, string | null> = {};
-  for (const [key, value] of Object.entries(fields)) {
-    if (value === undefined) continue;
-    if (isApproved && (LOCKED_AFTER_APPROVAL as readonly string[]).includes(key)) continue;
-    // Empty string clears an optional field; required ones are guarded by zod.
-    data[key] = value === "" ? null : value;
-  }
-
-  if (Object.keys(data).length === 0) {
-    return NextResponse.json({ error: "No changes to save." }, { status: 400 });
-  }
-
-  const attemptedLockedChange =
-    isApproved && LOCKED_AFTER_APPROVAL.some((k) => fields[k] !== undefined);
-
   try {
-    const updated = await prisma.company.update({
-      where: { id: companyId },
-      data,
-      select: {
-        id: true,
-        legalName: true,
-        displayName: true,
-        registrationNo: true,
-        tinNumber: true,
-        region: true,
-        city: true,
-        addressLine1: true,
-        addressLine2: true,
-        phone: true,
-        email: true,
-        website: true,
+    const body = await request.json().catch(() => null);
+    const parsed = updateCompanyProfileSchema.safeParse(body);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const field = issue?.path?.join(".");
+      return NextResponse.json(
+        { error: field ? `${field}: ${issue.message}` : issue?.message ?? "Invalid profile data." },
+        { status: 400 }
+      );
+    }
+
+    const { companyId, ...fields } = parsed.data;
+
+    const membership = await prisma.companyMember.findFirst({
+      where: {
+        userId: session.user.id,
+        companyId,
+        status: "ACTIVE",
+        role: { in: ["OWNER", "ADMIN", "STAFF", "FINANCE"] },
       },
     });
 
-    return NextResponse.json({
-      company: updated,
-      // Tell the client if we silently skipped locked fields, so the UI can explain.
-      lockedFieldsIgnored: attemptedLockedChange,
+    if (!membership) {
+      return NextResponse.json(
+        { error: "Forbidden. Only company owners and managers can update profile details." },
+        { status: 403 }
+      );
+    }
+
+    const existing = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: {
+        legalName: true,
+        registrationNo: true,
+        tinNumber: true,
+        verification: { select: { status: true } },
+      },
     });
-  } catch (error: unknown) {
-    // registrationNo and tinNumber are globally unique across companies.
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
-      const target = (error as { meta?: { target?: string[] } }).meta?.target?.join(", ") ?? "value";
+
+    if (!existing) {
+      return NextResponse.json({ error: "Company not found." }, { status: 404 });
+    }
+
+    // Verified identity is what buyers trust the badge for. Once an admin has
+    // approved it, reject silent edits rather than dropping them unnoticed.
+    if (existing.verification?.status === "APPROVED") {
+      const attempted = IDENTITY_FIELDS.filter((key) => {
+        const next = fields[key];
+        return next !== undefined && next !== (existing[key] ?? "");
+      });
+
+      if (attempted.length > 0) {
+        return NextResponse.json(
+          {
+            error:
+              "Your legal identity is verified and locked. Contact support to change legal name, registration number, or TIN.",
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    const data: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === undefined) continue;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        data[key] = trimmed === "" && NULLABLE_WHEN_BLANK.has(key) ? null : trimmed;
+      } else {
+        data[key] = value;
+      }
+    }
+
+    // displayName is required on the storefront — never let it be blanked.
+    if (data.displayName === "" || data.displayName === null) delete data.displayName;
+
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json({ error: "No profile changes were submitted." }, { status: 400 });
+    }
+
+    const updatedCompany = await prisma.company.update({
+      where: { id: companyId },
+      data,
+    });
+
+    return NextResponse.json({ success: true, company: updatedCompany });
+  } catch (error: any) {
+    // registrationNo and tinNumber are unique across companies.
+    if (error?.code === "P2002") {
+      const target = Array.isArray(error?.meta?.target) ? error.meta.target.join(", ") : "value";
       return NextResponse.json(
         { error: `That ${target} is already registered to another company.` },
         { status: 409 }
       );
     }
-    console.error("Failed to update company profile:", error);
-    return NextResponse.json({ error: "Failed to save the profile." }, { status: 500 });
+    console.error("Error updating company profile:", error);
+    return NextResponse.json({ error: "Failed to update company profile." }, { status: 500 });
   }
 }

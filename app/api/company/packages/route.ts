@@ -38,7 +38,11 @@ export async function GET(request: Request) {
   const currentSubscription = await prisma.userSubscription.findFirst({
     where: {
       companyId,
-      status: { in: ["ACTIVE", "PENDING"] },
+      OR: [
+        { status: "PENDING" },
+        { status: "ACTIVE", endDate: { gte: new Date() } },
+      ],
+      package: { track },
     },
     include: { package: true },
     orderBy: { createdAt: "desc" },

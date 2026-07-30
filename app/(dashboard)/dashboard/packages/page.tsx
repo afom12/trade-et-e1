@@ -54,14 +54,18 @@ export default function AdminPackageRequestsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("PENDING");
   const [audienceFilter, setAudienceFilter] = useState<"ALL" | "SELLER" | "BUYER">("ALL");
+  const [trackFilter, setTrackFilter] = useState<"ALL" | "INTERNATIONAL_B2B" | "LOCAL_B2B">("ALL");
   const [actingId, setActingId] = useState<string | null>(null);
   const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
 
   const fetchSubscriptions = useCallback(async () => {
     try {
       setLoading(true);
-      const url = `/api/admin/subscriptions${statusFilter !== "ALL" ? `?status=${statusFilter}` : ""}`;
-      const res = await fetch(url);
+      const params = new URLSearchParams();
+      if (statusFilter !== "ALL") params.set("status", statusFilter);
+      if (trackFilter !== "ALL") params.set("track", trackFilter);
+      const query = params.toString();
+      const res = await fetch(`/api/admin/subscriptions${query ? `?${query}` : ""}`);
       const data = await res.json();
       if (res.ok) setSubscriptions(data.subscriptions || []);
     } catch (err) {
@@ -69,7 +73,7 @@ export default function AdminPackageRequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, trackFilter]);
 
   useEffect(() => {
     fetchSubscriptions();
@@ -117,11 +121,11 @@ export default function AdminPackageRequestsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            <Tag className="w-7 h-7 text-primary" /> Package Requests
+            <Tag className="w-7 h-7 text-primary" /> Package Payments &amp; Subscriptions
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Review seller (company) and buyer package requests, then approve to unlock account features. Approving is
-            the payment gate — only approve once payment is confirmed offline.
+            Manage Local and International B2B subscriptions separately. Stripe-validated purchases appear as active
+            automatically; approve pending requests only after confirming an offline payment.
           </p>
         </div>
         <Button onClick={() => fetchSubscriptions()} variant="outline" size="sm" className="gap-1.5 shrink-0">
@@ -129,7 +133,7 @@ export default function AdminPackageRequestsPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         <Card className="p-4 bg-card">
           <div className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase">Pending Review</div>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
@@ -142,20 +146,34 @@ export default function AdminPackageRequestsPage() {
             {subscriptions.filter((s) => s.status === "ACTIVE").length}
           </div>
         </Card>
-        <Card className="p-4 bg-card">
-          <div className="text-xs font-semibold text-muted-foreground uppercase">Buyer Requests</div>
-          <div className="text-2xl font-bold text-foreground mt-1">
-            {subscriptions.filter((s) => s.package.audience === "BUYER").length}
+        <Card className="p-4 bg-card border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20">
+          <div className="text-xs font-semibold text-amber-700 dark:text-amber-300 uppercase flex items-center gap-1">
+            <AlertCircle className="w-3.5 h-3.5 text-amber-500" /> Expiring Soon (≤30d)
+          </div>
+          <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">
+            {subscriptions.filter((s) => {
+              if (s.status !== "ACTIVE" || !s.endDate) return false;
+              const days = Math.ceil((new Date(s.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+              return days > 0 && days <= 30;
+            }).length}
           </div>
         </Card>
         <Card className="p-4 bg-card">
-          <div className="text-xs font-semibold text-muted-foreground uppercase">Total Requests</div>
-          <div className="text-2xl font-bold text-foreground mt-1">{subscriptions.length}</div>
+          <div className="text-xs font-semibold text-sky-600 uppercase dark:text-sky-400">International B2B</div>
+          <div className="text-2xl font-bold text-foreground mt-1">
+            {subscriptions.filter((s) => s.package.track === "INTERNATIONAL_B2B").length}
+          </div>
+        </Card>
+        <Card className="p-4 bg-card">
+          <div className="text-xs font-semibold text-violet-600 uppercase dark:text-violet-400">Local B2B</div>
+          <div className="text-2xl font-bold text-foreground mt-1">
+            {subscriptions.filter((s) => s.package.track === "LOCAL_B2B").length}
+          </div>
         </Card>
       </div>
 
       <Card className="p-4 bg-card">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex flex-col gap-4">
           <div className="relative w-full sm:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -165,39 +183,58 @@ export default function AdminPackageRequestsPage() {
               className="pl-9"
             />
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
-            {(["ALL", "SELLER", "BUYER"] as const).map((a) => (
+          <div className="flex flex-wrap items-center gap-2">
+            {(["ALL", "INTERNATIONAL_B2B", "LOCAL_B2B"] as const).map((track) => (
               <Button
-                key={a}
-                variant={audienceFilter === a ? "default" : "outline"}
+                key={track}
+                variant={trackFilter === track ? "default" : "outline"}
                 size="sm"
-                onClick={() => setAudienceFilter(a)}
+                onClick={() => setTrackFilter(track)}
                 className="text-xs shrink-0"
               >
-                {a === "ALL" ? "All Requesters" : a === "SELLER" ? "Sellers" : "Buyers"}
+                {track === "ALL" ? "All Services" : TRACK_LABELS[track]}
               </Button>
             ))}
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
-            {["PENDING", "ACTIVE", "EXPIRED", "CANCELLED", "ALL"].map((st) => (
-              <Button
-                key={st}
-                variant={statusFilter === st ? "default" : "outline"}
-                size="sm"
-                onClick={() => setStatusFilter(st)}
-                className="text-xs shrink-0"
-              >
-                {st}
-              </Button>
-            ))}
+          <div className="flex flex-col justify-between gap-3 sm:flex-row">
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {(["ALL", "SELLER", "BUYER"] as const).map((audience) => (
+                <Button
+                  key={audience}
+                  variant={audienceFilter === audience ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setAudienceFilter(audience)}
+                  className="text-xs shrink-0"
+                >
+                  {audience === "ALL" ? "All Requesters" : audience === "SELLER" ? "Sellers" : "Buyers"}
+                </Button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {["PENDING", "ACTIVE", "EXPIRING_SOON", "EXPIRED", "CANCELLED", "ALL"].map((status) => (
+                <Button
+                  key={status}
+                  variant={statusFilter === status ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => setStatusFilter(status)}
+                  className="text-xs shrink-0"
+                >
+                  {status === "EXPIRING_SOON" ? "⚠️ Expiring Soon (≤30d)" : status}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
       </Card>
 
       <Card className="bg-card">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Subscription Requests</CardTitle>
-          <CardDescription>Approving activates the package immediately; rejecting cancels the request.</CardDescription>
+          <CardTitle className="text-lg">
+            {trackFilter === "ALL" ? "All subscriptions" : `${TRACK_LABELS[trackFilter]} subscriptions`}
+          </CardTitle>
+          <CardDescription>
+            Stripe purchases activate automatically. Approve or reject only pending sales-assisted payments.
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
           {loading ? (

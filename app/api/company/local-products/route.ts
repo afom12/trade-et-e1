@@ -80,10 +80,20 @@ export async function GET(request: Request) {
     counts,
     quota: {
       used: activeUsed,
-      // Paid packages are effectively uncapped; `null` means "unlimited".
-      max: access?.hasActiveSubscription ? null : (access?.maxListings ?? FREE_TIER_LISTING_CAP),
+      max: access?.maxListings ?? FREE_TIER_LISTING_CAP,
       packageName: access?.packageName ?? null,
       hasActiveSubscription: access?.hasActiveSubscription ?? false,
+      entitlements: access
+        ? {
+            featuredListings: access.isFeaturedEligible,
+            verifiedBadgeEligible: access.isVerifiedBadgeEligible,
+            leadAccess: access.hasLeadAccess,
+            analyticsAccess: access.hasAnalyticsAccess,
+            prioritySupport: access.hasPrioritySupport,
+            marketplaceVisibility: access.hasMarketplaceVisibility,
+            maxTeamMembers: access.maxTeamMembers,
+          }
+        : null,
     },
   });
 }
@@ -124,6 +134,12 @@ export async function POST(request: Request) {
     where: { companyId, track: "B2B_WHOLESALE", status: { in: ["APPROVED", "PENDING"] } },
   });
   const access = await getCompanyAccessLevel(companyId, track);
+  if (!access.hasMarketplaceVisibility) {
+    return NextResponse.json(
+      { error: "Your current package does not include Local B2B marketplace visibility." },
+      { status: 403 }
+    );
+  }
   if (activeCount >= access.maxListings) {
     return NextResponse.json(
       {
@@ -213,6 +229,12 @@ export async function PATCH(request: Request) {
       where: { companyId, track: "B2B_WHOLESALE", status: { in: [...ACTIVE_LISTING_STATUSES] } },
     });
     const access = await getCompanyAccessLevel(companyId, track);
+    if (!access.hasMarketplaceVisibility) {
+      return NextResponse.json(
+        { error: "Your current package does not include Local B2B marketplace visibility." },
+        { status: 403 }
+      );
+    }
     if (activeCount >= access.maxListings) {
       return NextResponse.json(
         {

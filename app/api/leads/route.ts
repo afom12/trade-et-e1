@@ -6,6 +6,12 @@ import { sendTransactionalEmail } from "@/lib/email/send";
 import { buyerLeadConfirmationEmail, sellerNewLeadEmail } from "@/lib/email/templates";
 import { leadCaptureSchema } from "@/lib/validation/lead";
 import { resolveTargetCompanyId } from "@/lib/lead-routing";
+import {
+  BUYER_RFQ_WINDOW_DAYS,
+  METERED_RFQ_SOURCES,
+  UNLIMITED_THRESHOLD,
+  getBuyerAccessLevel,
+} from "@/lib/buyer-access";
 
 export async function POST(request: Request) {
   try {
@@ -21,6 +27,22 @@ export async function POST(request: Request) {
     const session = await auth.api.getSession({
       headers: requestHeaders,
     });
+
+    // RFQ volume is metered per buyer package (lib/buyer-access.ts). Anonymous
+    // submissions stay uncapped — there is no account to meter them against,
+    // and gating them would close the top of the funnel.
+    if (session?.user?.id && METERED_RFQ_SOURCES.includes(parsed.data.source)) {
+      const { maxRfqs, rfqsUsed } = await getBuyerAccessLevel(session.user.id);
+      if (maxRfqs < UNLIMITED_THRESHOLD && rfqsUsed >= maxRfqs) {
+        return NextResponse.json(
+          {
+            error: `You've used all ${maxRfqs} sourcing requests available in the last ${BUYER_RFQ_WINDOW_DAYS} days. Upgrade your sourcing package for a higher allowance.`,
+            code: "RFQ_LIMIT_REACHED",
+          },
+          { status: 429 }
+        );
+      }
+    }
 
     // Route from the listing rather than trusting the form to send the right
     // company. Several buyer entry points never sent `targetCompanyId`, which

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
+import { UNLIMITED_THRESHOLD, getBuyerAccessLevel } from "@/lib/buyer-access";
 
 /** Exactly one product reference must be supplied on write. */
 function pickProductRef(refs: {
@@ -89,6 +90,20 @@ export async function POST(request: Request) {
   });
   if (existing) {
     return NextResponse.json({ saved: true, savedProductId: existing.id });
+  }
+
+  // Wishlist size is a per-package entitlement (lib/buyer-access.ts). Checked
+  // after the duplicate guard so re-saving an already-saved product at the cap
+  // stays a no-op rather than an error.
+  const { maxSavedProducts, savedProductsUsed } = await getBuyerAccessLevel(session.user.id);
+  if (maxSavedProducts < UNLIMITED_THRESHOLD && savedProductsUsed >= maxSavedProducts) {
+    return NextResponse.json(
+      {
+        error: `Your wishlist is full (${maxSavedProducts} products). Remove one, or upgrade your sourcing package for more space.`,
+        code: "SAVED_PRODUCT_LIMIT_REACHED",
+      },
+      { status: 409 }
+    );
   }
 
   const created = await prisma.savedProduct.create({

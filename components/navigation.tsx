@@ -4,6 +4,7 @@ import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { PublicMobileBottomNav } from "@/components/public-mobile-bottom-nav";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import { GLOBAL_TOP_CATEGORIES, globalCategoryHref } from "@/features/marketplaces/data/global-categories";
 import {
@@ -61,7 +62,7 @@ const ecosystemLinks = [
   { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
   { icon: Globe, label: "Global Marketplace", href: "/global" },
   { icon: Handshake, label: "B2B Trade", href: "/marketplace/b2b" },
-  { icon: Package, label: "Import Export", href: "/import-export" },
+
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
   { icon: Plane, label: "Expo", href: "/expo" },
@@ -179,7 +180,7 @@ const globalMarketplaceLinks = [
   { label: "Deals", href: "/global#global-deals" },
   { label: "Trade Leads", href: "/global/products" },
   { label: "B2B Trade", href: "/b2b" },
-  { label: "Import/Export", href: "/import-export" },
+
   { label: "Countries", href: "/global#shop-by-region" },
   { label: "Industries", href: "/global/products" },
 ];
@@ -190,7 +191,7 @@ const africaMarketplaceLinks = [
   { label: "Companies", href: "/marketplace/africa" },
   { label: "Deals", href: "/marketplace/africa" },
   { label: "B2B Trade", href: "/b2b" },
-  { label: "Import/Export", href: "/import-export" },
+
   { label: "Countries", href: "/marketplace/africa" },
 ];
 
@@ -520,10 +521,7 @@ export function Navigation() {
                   <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Trade Assurance</span>
                 </Link>
-                <Link href="/import-export" className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1">
-                  <Plane className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Import/Export</span>
-                </Link>
+
                 <Link
                   href="/marketplace/b2b#resources"
                   onClick={(e) => scrollToB2BSection("resources", e)}
@@ -590,7 +588,7 @@ export function Navigation() {
                     { label: "Buying RFQs", href: "/marketplace/b2b#latest-rfq", icon: FileText, color: "text-purple-600" },
                     { label: "B2B Services", href: "/marketplace/b2b#b2b-services", icon: Briefcase, color: "text-teal-600" },
                     { label: "Trade Assurance", href: "/marketplace/b2b#b2b-services", icon: ShieldAlert, color: "text-emerald-600" },
-                    { label: "Import & Export", href: "/import-export", icon: Plane, color: "text-indigo-600" },
+
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -629,6 +627,7 @@ export function Navigation() {
             </div>
           </aside>
         </div>
+        <PublicMobileBottomNav />
       </>
     );
   }
@@ -1253,6 +1252,7 @@ export function Navigation() {
             </div>
           </aside>
         </div>
+        <PublicMobileBottomNav />
       </>
     );
   }
@@ -2226,6 +2226,7 @@ export function Navigation() {
           </div>
         </div>
       </div>
+      <PublicMobileBottomNav />
     </>
   );
 }

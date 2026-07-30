@@ -27,6 +27,19 @@ export async function GET() {
     null;
 
   return NextResponse.json({
+    // Every live subscription, so a caller can confirm that one specific
+    // package finished activating (the Stripe webhook lands asynchronously
+    // after the buyer is already back on the site).
+    subscriptions: subscriptions.map((subscription) => ({
+      id: subscription.id,
+      status: subscription.status,
+      packageId: subscription.packageId,
+      endDate: subscription.endDate,
+      track: subscription.package.track,
+      audience: subscription.package.audience,
+      packageName: subscription.package.name,
+      companyId: subscription.companyId,
+    })),
     plan: primary
       ? {
           id: primary.id,

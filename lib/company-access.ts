@@ -22,6 +22,12 @@ export type CompanyAccessLevel = {
   maxListings: number;
   requestsRemaining: number | null;
   isFeaturedEligible: boolean;
+  isVerifiedBadgeEligible: boolean;
+  hasLeadAccess: boolean;
+  hasAnalyticsAccess: boolean;
+  hasPrioritySupport: boolean;
+  hasMarketplaceVisibility: boolean;
+  maxTeamMembers: number;
 };
 
 /**
@@ -51,14 +57,26 @@ export async function getCompanyAccessLevel(
       maxListings: FREE_TIER_LISTING_CAP,
       requestsRemaining: null,
       isFeaturedEligible: false,
+      isVerifiedBadgeEligible: false,
+      hasLeadAccess: false,
+      hasAnalyticsAccess: false,
+      hasPrioritySupport: false,
+      hasMarketplaceVisibility: true,
+      maxTeamMembers: 1,
     };
   }
 
   return {
     hasActiveSubscription: true,
     packageName: subscription.package.name,
-    maxListings: Number.MAX_SAFE_INTEGER,
+    maxListings: subscription.package.maxListings,
     requestsRemaining: subscription.requestsRemaining,
-    isFeaturedEligible: true,
+    isFeaturedEligible: subscription.package.featuredListings,
+    isVerifiedBadgeEligible: subscription.package.verifiedBadgeEligible,
+    hasLeadAccess: subscription.package.leadAccess,
+    hasAnalyticsAccess: subscription.package.analyticsAccess,
+    hasPrioritySupport: subscription.package.prioritySupport,
+    hasMarketplaceVisibility: subscription.package.marketplaceVisibility,
+    maxTeamMembers: subscription.package.maxTeamMembers,
   };
 }

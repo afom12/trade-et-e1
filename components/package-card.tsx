@@ -16,23 +16,39 @@ export interface PackageData {
   maxRequests: number;
   features: Record<string, unknown> | string[] | unknown;
   isPopular?: boolean;
+  maxListings?: number;
+  featuredListings?: boolean;
+  verifiedBadgeEligible?: boolean;
+  leadAccess?: boolean;
+  analyticsAccess?: boolean;
+  prioritySupport?: boolean;
+  marketplaceVisibility?: boolean;
+  maxTeamMembers?: number;
+  track?: "INTERNATIONAL_B2B" | "LOCAL_B2B";
+  audience?: "SELLER" | "BUYER";
 }
 
 interface PackageCardProps {
   pkg: PackageData;
   isCurrentPlan?: boolean;
-  onSubscribe: (pkg: PackageData) => void;
+  hasActivePlan?: boolean;
+  activePlanName?: string;
   onRequestLeadCallback: (pkg: PackageData) => void;
   onInspectDetails: (pkg: PackageData) => void;
+  onPayWithCard?: (pkg: PackageData) => void;
+  purchasing?: boolean;
   loading?: boolean;
 }
 
 export function PackageCard({
   pkg,
   isCurrentPlan = false,
-  onSubscribe,
+  hasActivePlan = false,
+  activePlanName,
   onRequestLeadCallback,
   onInspectDetails,
+  onPayWithCard,
+  purchasing = false,
   loading = false,
 }: PackageCardProps) {
   const priceValue = typeof pkg.price === "number" ? pkg.price : parseFloat(String(pkg.price));
@@ -50,55 +66,65 @@ export function PackageCard({
     summaryList = rawFeatures.slice(0, 4);
   }
 
+  const entitlementHighlights = [
+    pkg.maxListings != null && `${pkg.maxListings >= 9999 ? "Unlimited" : pkg.maxListings} active product posts`,
+    pkg.featuredListings && "Featured listing eligibility",
+    pkg.verifiedBadgeEligible && "Verified badge eligibility",
+    pkg.leadAccess && "Buyer lead access",
+    pkg.analyticsAccess && "Advanced analytics",
+    pkg.prioritySupport && "Priority support",
+  ].filter((item): item is string => Boolean(item));
+  summaryList = Array.from(new Set([...summaryList, ...entitlementHighlights])).slice(0, 5);
+
   return (
     <Card
-      className={`relative flex flex-col h-full transition-all duration-300 hover:shadow-2xl rounded-3xl border overflow-hidden ${
+      className={`relative flex flex-col h-full transition-all duration-300 hover:shadow-lg rounded-2xl sm:rounded-3xl border overflow-hidden ${
         pkg.isPopular
-          ? "border-primary shadow-xl shadow-primary/10 bg-gradient-to-b from-primary/5 via-background to-background"
-          : "border-border hover:border-primary/40 bg-card"
+          ? "border-emerald-500/60 shadow-md shadow-emerald-500/10 bg-gradient-to-b from-emerald-500/5 via-card to-card"
+          : "border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 bg-card"
       }`}
     >
       {pkg.isPopular && (
         <div className="absolute top-0 right-0">
-          <div className="bg-gradient-to-l from-amber-500 to-amber-600 text-white text-xs font-bold px-4 py-1.5 rounded-bl-2xl shadow-sm flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5" /> Most Popular
+          <div className="bg-gradient-to-l from-amber-500 to-amber-600 text-white text-[11px] font-bold px-3.5 py-1 rounded-bl-xl shadow-xs flex items-center gap-1">
+            <Sparkles className="w-3 h-3" /> Most Popular
           </div>
         </div>
       )}
 
-      <CardHeader className="pt-8 pb-4">
-        <CardTitle className="text-xl font-bold text-foreground flex items-center justify-between gap-2 pr-12">
+      <CardHeader className="pt-6 pb-3 px-6">
+        <CardTitle className="text-lg sm:text-xl font-bold text-foreground flex items-center justify-between gap-2 pr-10">
           {pkg.name}
         </CardTitle>
-        <CardDescription className="text-xs sm:text-sm text-muted-foreground line-clamp-2 mt-1">
+        <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
           {pkg.description}
         </CardDescription>
 
-        <div className="mt-5 flex items-baseline gap-1.5">
-          <span className="text-3xl sm:text-4xl font-black tracking-tight text-primary">
+        <div className="mt-4 flex items-baseline gap-1.5">
+          <span className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">
             {priceValue === 0 ? "Free" : `${priceValue.toLocaleString()} ${pkg.currency}`}
           </span>
           {priceValue > 0 && (
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
               / Year
             </span>
           )}
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 space-y-4 py-2">
-        <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 border-t pt-4 flex items-center justify-between">
-          <span>Key Highlights</span>
-          <Badge variant="outline" className="text-[10px] px-2 py-0.5">VAT Excl.</Badge>
+      <CardContent className="flex-1 space-y-3.5 py-2 px-6">
+        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80 pt-3 flex items-center justify-between">
+          <span>Key Highlights &amp; Benefits</span>
+          <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-bold">VAT Excl.</Badge>
         </div>
 
-        <ul className="space-y-2.5">
+        <ul className="space-y-2">
           {summaryList.map((feat, idx) => (
-            <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm">
-              <div className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5 font-bold">
+            <li key={idx} className="flex items-start gap-2.5 text-xs">
+              <div className="w-4 h-4 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
                 <Check className="w-3 h-3" />
               </div>
-              <span className="text-foreground/90 font-medium">{feat}</span>
+              <span className="text-slate-700 dark:text-slate-200 font-medium">{feat}</span>
             </li>
           ))}
         </ul>
@@ -108,42 +134,54 @@ export function PackageCard({
           variant="outline"
           size="sm"
           onClick={() => onInspectDetails(pkg)}
-          className="w-full mt-2 text-xs font-semibold border-primary/30 text-primary hover:bg-primary/10 rounded-xl gap-1.5"
+          className="w-full mt-2 text-xs font-semibold border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 rounded-xl gap-1.5"
         >
-          <Info className="w-3.5 h-3.5" /> View Full Package Details & Requirements
+          <Info className="w-3.5 h-3.5" /> View Full Details &amp; Requirements
         </Button>
       </CardContent>
 
-      <CardFooter className="pt-4 pb-6 flex flex-col gap-2 border-t bg-muted/20">
-        <Button
-          onClick={() => onSubscribe(pkg)}
-          disabled={isCurrentPlan || loading}
-          className={`w-full h-auto min-h-11 whitespace-normal text-center py-2.5 px-3 font-bold rounded-xl shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 ${
-            pkg.isPopular
-              ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-md"
-              : "bg-secondary hover:bg-secondary/80 text-secondary-foreground"
-          }`}
-        >
-          {isCurrentPlan ? (
-            <span className="flex items-center justify-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-              <ShieldCheck className="w-4 h-4 shrink-0" /> Active Package
-            </span>
-          ) : (
-            <span className="flex items-center justify-center gap-1.5 leading-tight">
-              <span className="text-[13px] sm:text-sm">Select Package &amp; Contact Sales</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </span>
-          )}
-        </Button>
+      <CardFooter className="pt-3 pb-5 px-6 flex flex-col gap-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
+        {isCurrentPlan || hasActivePlan ? (
+          <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 shrink-0" />{" "}
+            {isCurrentPlan ? "Active Membership Package" : `Covered by ${activePlanName || "Active Package"}`}
+          </div>
+        ) : (
+          <>
+            {onPayWithCard && (
+              <Button
+                type="button"
+                disabled={purchasing || loading}
+                onClick={() => onPayWithCard(pkg)}
+                className="w-full h-auto min-h-10 py-2.5 px-3 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs transition"
+              >
+                {purchasing ? (
+                  <span className="flex items-center justify-center gap-2">
+                    Processing Payment…
+                  </span>
+                ) : (
+                  <span className="flex items-center justify-center gap-2">
+                    Pay Online with Card <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  </span>
+                )}
+              </Button>
+            )}
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onRequestLeadCallback(pkg)}
-          className="w-full text-xs text-muted-foreground hover:text-foreground gap-1"
-        >
-          <PhoneCall className="w-3.5 h-3.5" /> Contact Sales / Quick Lead
-        </Button>
+            <Button
+              type="button"
+              variant={onPayWithCard ? "outline" : "default"}
+              disabled={loading}
+              onClick={() => onRequestLeadCallback(pkg)}
+              className={`w-full h-auto min-h-10 py-2 px-3 text-xs font-bold rounded-xl transition ${
+                !onPayWithCard && pkg.isPopular
+                  ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                  : ""
+              }`}
+            >
+              <PhoneCall className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400" /> Contact Sales / Request Callback
+            </Button>
+          </>
+        )}
       </CardFooter>
     </Card>
   );

@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Building2, CheckCircle2, Clock, Loader2, Mail, Phone, ShieldCheck, Tag } from "lucide-react";
+import { Building2, CheckCircle2, Clock, Loader2, Mail, Phone, Search, ShieldCheck, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import type { BuyerSupplierQuota } from "@/lib/supplier-access";
 
 type Track = "INTERNATIONAL_B2B" | "LOCAL_B2B";
 
@@ -31,15 +33,26 @@ interface GrantItem {
   company: { id: string; displayName: string; legalName: string; businessTrack: string; phone: string | null; email: string | null; city: string | null; region: string | null };
 }
 
-const TRACKS: { value: Track; label: string; businessTrack: string }[] = [
-  { value: "INTERNATIONAL_B2B", label: "International B2B", businessTrack: "international_b2b" },
-  { value: "LOCAL_B2B", label: "Local B2B", businessTrack: "local_ecommerce" },
+const TRACKS: { value: Track; label: string; businessTrack: string; directoryHref: string }[] = [
+  {
+    value: "INTERNATIONAL_B2B",
+    label: "International B2B",
+    businessTrack: "international_b2b",
+    directoryHref: "/marketplace/b2b/suppliers",
+  },
+  {
+    value: "LOCAL_B2B",
+    label: "Local B2B",
+    businessTrack: "local_ecommerce",
+    directoryHref: "/marketplace/local/wholesale",
+  },
 ];
 
 export function SuppliersSection() {
   const [activeTrack, setActiveTrack] = useState<Track>("INTERNATIONAL_B2B");
   const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>([]);
   const [grants, setGrants] = useState<GrantItem[]>([]);
+  const [quotas, setQuotas] = useState<Record<Track, BuyerSupplierQuota> | null>(null);
   const [loading, setLoading] = useState(true);
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [packagesLoading, setPackagesLoading] = useState(false);
@@ -55,6 +68,7 @@ export function SuppliersSection() {
       if (res.ok) {
         setSubscriptions(data.subscriptions || []);
         setGrants(data.grants || []);
+        setQuotas(data.quotas ?? null);
       }
     } catch (err) {
       console.error("Failed to load supplier access:", err);
@@ -70,6 +84,13 @@ export function SuppliersSection() {
   const trackMeta = TRACKS.find((t) => t.value === activeTrack)!;
   const subscription = subscriptions.find((s) => s.package.track === activeTrack);
   const trackGrants = grants.filter((g) => g.company.businessTrack === trackMeta.businessTrack);
+  const trackQuota = quotas?.[activeTrack] ?? null;
+  const hasUnlocksLeft =
+    !!trackQuota?.hasActiveSubscription &&
+    trackQuota.selfServeUnlock &&
+    (trackQuota.isUnlimited || trackQuota.remaining > 0);
+  /** Package has quota, but only the sourcing desk may spend it. */
+  const isDeskCurated = !!trackQuota?.hasActiveSubscription && !trackQuota.selfServeUnlock;
 
   useEffect(() => {
     if (subscription) return;
@@ -109,7 +130,10 @@ export function SuppliersSection() {
       const res = await fetch("/api/packages/stripe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageId }),
+        body: JSON.stringify({
+          packageId,
+          returnTo: `${window.location.pathname}${window.location.search}`,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
@@ -215,20 +239,38 @@ export function SuppliersSection() {
       ) : (
         <div className="space-y-4">
           {/* Quota status */}
-          <Card className="flex items-center gap-3 border-cyan-200 bg-cyan-50/50 p-4 dark:border-cyan-900 dark:bg-cyan-950/20">
-            {subscription.status === "PENDING" ? (
-              <Clock className="h-5 w-5 shrink-0 text-amber-500" />
-            ) : (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
-            )}
-            <div>
-              <p className="text-sm font-semibold text-[#0f172a] dark:text-white">{subscription.package.name}</p>
-              <p className="text-xs text-[#64748b] dark:text-slate-400">
-                {subscription.status === "PENDING"
-                  ? "Pending admin approval — our sales team will contact you."
-                  : `${trackGrants.length}/${subscription.package.maxRequests >= 999 ? "∞" : subscription.package.maxRequests} suppliers unlocked`}
-              </p>
+          <Card className="flex flex-col gap-3 border-cyan-200 bg-cyan-50/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-cyan-900 dark:bg-cyan-950/20">
+            <div className="flex items-center gap-3">
+              {subscription.status === "PENDING" ? (
+                <Clock className="h-5 w-5 shrink-0 text-amber-500" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+              )}
+              <div>
+                <p className="text-sm font-semibold text-[#0f172a] dark:text-white">{subscription.package.name}</p>
+                <p className="text-xs text-[#64748b] dark:text-slate-400">
+                  {subscription.status === "PENDING"
+                    ? "Pending admin approval — our sales team will contact you."
+                    : trackQuota?.isUnlimited
+                      ? `${trackQuota.used} unlocked · unlimited remaining`
+                      : `${trackQuota?.used ?? trackGrants.length} of ${trackQuota?.max ?? subscription.package.maxRequests} suppliers unlocked · ${trackQuota?.remaining ?? 0} left`}
+                </p>
+              </div>
             </div>
+
+            {subscription.status === "ACTIVE" && !isDeskCurated && (
+              <Button asChild size="sm" variant={hasUnlocksLeft ? "default" : "outline"} className="shrink-0 gap-1.5">
+                <Link href={hasUnlocksLeft ? trackMeta.directoryHref : "/packages?audience=BUYER"}>
+                  {hasUnlocksLeft ? (
+                    <>
+                      <Search className="h-3.5 w-3.5" /> Browse &amp; unlock suppliers
+                    </>
+                  ) : (
+                    "Upgrade for more unlocks"
+                  )}
+                </Link>
+              </Button>
+            )}
           </Card>
 
           {/* Unlocked suppliers */}
@@ -238,10 +280,24 @@ export function SuppliersSection() {
                 <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-10 text-center dark:border-slate-800">
                   <Tag className="h-8 w-8 text-slate-300 dark:text-slate-600" />
                   <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No suppliers unlocked yet</p>
-                  <p className="max-w-xs text-xs text-slate-400">
-                    Our team will curate suppliers for you based on your package. Check back soon, or contact us with
-                    specific suppliers you&apos;re interested in.
-                  </p>
+                  {isDeskCurated ? (
+                    <p className="max-w-xs text-xs text-slate-400">
+                      Your {subscription.package.name} unlocks are arranged by our sourcing desk. Tell us which{" "}
+                      {trackMeta.label} suppliers you want and we&apos;ll open them against your quota.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="max-w-xs text-xs text-slate-400">
+                        Browse the verified {trackMeta.label} directory and unlock any supplier instantly — your
+                        package covers {trackQuota?.isUnlimited ? "unlimited" : trackQuota?.remaining ?? 0} of them.
+                      </p>
+                      <Button asChild size="sm" className="mt-2 gap-1.5">
+                        <Link href={trackMeta.directoryHref}>
+                          <Search className="h-3.5 w-3.5" /> Browse suppliers
+                        </Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               ) : (
                 trackGrants.map((g) => (

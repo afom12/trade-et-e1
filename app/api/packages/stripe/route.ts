@@ -11,6 +11,8 @@ export const runtime = "nodejs";
 const packageCheckoutSchema = z.object({
   packageId: z.string().min(1),
   companyId: z.string().min(1).optional(),
+  /** Where to send the buyer back to after checkout. Relative paths only. */
+  returnTo: z.string().max(512).optional(),
 });
 
 function resolveBaseUrl(req: NextRequest) {
@@ -20,6 +22,24 @@ function resolveBaseUrl(req: NextRequest) {
     process.env.BETTER_AUTH_URL ||
     req.nextUrl.origin
   ).replace(/\/$/, "");
+}
+
+/**
+ * Only same-origin relative paths are accepted — "//evil.com" and absolute
+ * URLs are rejected so a crafted checkout request can't turn the Stripe
+ * redirect into an open redirect.
+ */
+function sanitizeReturnPath(returnTo: string | undefined, fallback: string) {
+  if (!returnTo) return fallback;
+  if (!returnTo.startsWith("/") || returnTo.startsWith("//")) return fallback;
+  return returnTo.split("#")[0];
+}
+
+function appendParams(path: string, params: Record<string, string>) {
+  const [pathname, existingQuery] = path.split("?");
+  const search = new URLSearchParams(existingQuery ?? "");
+  for (const [key, value] of Object.entries(params)) search.set(key, value);
+  return `${pathname}?${search.toString()}`;
 }
 
 export async function POST(req: NextRequest) {
@@ -37,13 +57,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { packageId, companyId } = parsed.data;
+  const { packageId, companyId, returnTo } = parsed.data;
   const targetPackage = await prisma.servicePackage.findFirst({
     where: { id: packageId, isActive: true },
   });
   if (!targetPackage) {
     return NextResponse.json({ error: "Selected package is not available." }, { status: 404 });
   }
+
+  const now = new Date();
 
   if (companyId) {
     const membership = await requireCompanyManager(session.user.id, companyId);
@@ -64,7 +86,12 @@ export async function POST(req: NextRequest) {
     }
 
     const active = await prisma.userSubscription.findFirst({
-      where: { companyId, status: "ACTIVE", package: { track } },
+      where: {
+        companyId,
+        status: "ACTIVE",
+        endDate: { gte: now },
+        package: { track },
+      },
     });
     if (active) {
       return NextResponse.json(
@@ -74,7 +101,7 @@ export async function POST(req: NextRequest) {
     }
   } else if (targetPackage.audience !== "BUYER") {
     return NextResponse.json(
-      { error: "Seller package purchases must be started from a company dashboard." },
+      { error: "Seller package purchases require an eligible company." },
       { status: 400 }
     );
   } else {
@@ -83,6 +110,7 @@ export async function POST(req: NextRequest) {
         userId: session.user.id,
         companyId: null,
         status: "ACTIVE",
+        endDate: { gte: now },
         package: { audience: "BUYER", track: targetPackage.track },
       },
     });
@@ -105,9 +133,19 @@ export async function POST(req: NextRequest) {
 
   try {
     const baseUrl = resolveBaseUrl(req);
+    const returnPath = sanitizeReturnPath(
+      returnTo,
+      `/packages?track=${targetPackage.track}&audience=${targetPackage.audience}`
+    );
+    const successPath = appendParams(returnPath, {
+      payment: "success",
+      packageId: targetPackage.id,
+    });
+    const cancelPath = appendParams(returnPath, { payment: "cancelled" });
+
     const stripeSession = await stripe.checkout.sessions.create({
-      success_url: `${baseUrl}/packages?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/packages?payment=cancelled`,
+      success_url: `${baseUrl}${successPath}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${baseUrl}${cancelPath}`,
       payment_method_types: ["card"],
       mode: "payment",
       billing_address_collection: "auto",

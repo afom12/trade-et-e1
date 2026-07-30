@@ -74,9 +74,11 @@ const steps: { key: StepKey; title: string; description: string; icon: ReactNode
 export function CompanyOnboardingForm({
   track,
   title,
+  redirectTo = "/mydashboard",
 }: {
   track: BusinessTrack;
   title: string;
+  redirectTo?: string;
 }) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
@@ -177,7 +179,7 @@ export function CompanyOnboardingForm({
 
       setSuccess("Company profile created successfully. Setting up your dashboard...");
       setTimeout(() => {
-        router.push("/mydashboard");
+        router.push(redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/mydashboard");
       }, 1500);
     } catch {
       setError("Unexpected error creating company profile.");

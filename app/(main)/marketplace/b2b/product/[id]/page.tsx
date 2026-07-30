@@ -34,44 +34,10 @@ import {
 } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
-import { Button } from "@/components/ui/button";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { MarketplacePackageGrid } from "@/components/marketplace-package-grid";
+import type { PackageData } from "@/components/package-card";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
-
-const RECOMMENDED_PACKAGES = [
-  {
-    id: "pkg-1",
-    name: "Package 1: Starter B2B",
-    price: "15,900",
-    description: "Essential package for verified supplier listing & basic leads.",
-    popular: false,
-    highlights: ["12 Verified Buyer Leads/yr", "Directory Listing", "Basic Contact Support"],
-  },
-  {
-    id: "pkg-2",
-    name: "Package 2: Standard Exporter",
-    price: "35,000",
-    description: "Most popular for growing exporters and wholesalers.",
-    popular: true,
-    highlights: ["20 Direct Buyer Connections/yr", "Physical Expo Invitation", "Verified Audit Badge"],
-  },
-  {
-    id: "pkg-3",
-    name: "Package 3: Premium Partner",
-    price: "75,000",
-    description: "Maximum visibility & physical booth access.",
-    popular: false,
-    highlights: ["Unlimited Profile Unlocks", "Physical Booth Space", "Video Promo & Sourcing Desk"],
-  },
-  {
-    id: "pkg-4",
-    name: "Package 4: Enterprise",
-    price: "120,000",
-    description: "Enterprise tier for large international trade houses.",
-    popular: false,
-    highlights: ["Priority Matchmaking", "Trade History Audits", "Custom Escrow Support"],
-  },
-];
 
 interface B2BProductDetail {
   id: string;
@@ -1101,7 +1067,7 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
   const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
-  const [selectedPkgForLead, setSelectedPkgForLead] = useState<any>(null);
+  const [selectedPkgForLead, setSelectedPkgForLead] = useState<PackageData | null>(null);
 
   const requireAuth = () => {
     if (!session?.user) {
@@ -1290,13 +1256,24 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                 <PhoneCall className="h-4 w-4" /> Contact Supplier
               </button>
 
-              <button
-                type="button"
-                onClick={() => setProfileGatingModalOpen(true)}
-                className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl border-2 border-slate-300 dark:border-slate-700 font-bold text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all active:scale-95"
-              >
-                <Building2 className="h-4 w-4 text-emerald-600" /> Supplier Profile
-              </button>
+              {/* The public storefront is free to browse; only the contact
+                  details inside it are package-gated (and gated server-side). */}
+              {liveProduct?.companyId ? (
+                <Link
+                  href={`/company/${liveProduct.companyId}`}
+                  className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl border-2 border-slate-300 dark:border-slate-700 font-bold text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all active:scale-95"
+                >
+                  <Building2 className="h-4 w-4 text-emerald-600" /> Supplier Profile
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setProfileGatingModalOpen(true)}
+                  className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl border-2 border-slate-300 dark:border-slate-700 font-bold text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all active:scale-95"
+                >
+                  <Building2 className="h-4 w-4 text-emerald-600" /> Supplier Profile
+                </button>
+              )}
 
               {liveProduct && (
                 <SaveProductButton
@@ -1447,52 +1424,14 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Unlock Profiles Instantly</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {RECOMMENDED_PACKAGES.map((pkg) => (
-                  <div
-                    key={pkg.id}
-                    className={`relative flex flex-col justify-between rounded-2xl p-4 border transition-all ${pkg.popular
-                      ? "bg-gradient-to-b from-emerald-50/90 to-emerald-100/40 dark:from-emerald-950/40 dark:to-slate-900 border-emerald-500/50 shadow-md"
-                      : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800"
-                      }`}
-                  >
-                    {pkg.popular && (
-                      <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold text-[9px] uppercase tracking-wider">
-                        Most Popular
-                      </span>
-                    )}
-
-                    <div className="space-y-2">
-                      <h5 className="font-extrabold text-slate-900 dark:text-white text-sm">{pkg.name}</h5>
-                      <div className="text-lg font-black text-emerald-700 dark:text-emerald-400">
-                        {pkg.price} <span className="text-[10px] text-slate-500 font-normal">ETB/Yr</span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">{pkg.description}</p>
-
-                      <ul className="space-y-1 pt-1 text-[10.5px] text-slate-600 dark:text-slate-400">
-                        {pkg.highlights.map((h, i) => (
-                          <li key={i} className="flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        setProfileGatingModalOpen(false);
-                        setSelectedPkgForLead(pkg);
-                        setLeadModalOpen(true);
-                      }}
-                      className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl py-2 shadow-xs"
-                    >
-                      Contact Sales
-                    </Button>
-                  </div>
-                ))}
-              </div>
+              <MarketplacePackageGrid
+                track="INTERNATIONAL_B2B"
+                onContactSales={(pkg) => {
+                  setProfileGatingModalOpen(false);
+                  setSelectedPkgForLead(pkg);
+                  setLeadModalOpen(true);
+                }}
+              />
             </div>
 
             {/* Footer / Direct WhatsApp Option */}

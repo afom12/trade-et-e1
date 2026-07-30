@@ -468,9 +468,15 @@ const BUYER_LOCAL_PACKAGES = [
 
 async function seedPackages() {
   for (const pkg of [...OFFICIAL_PACKAGES, ...LOCAL_B2B_PACKAGES, ...BUYER_INTERNATIONAL_PACKAGES, ...BUYER_LOCAL_PACKAGES]) {
+    // Buyer packages are sold as "unlock N suppliers of your choice", so they
+    // must ship with self-serve unlocking on. Without this a fresh database
+    // falls back to the column default (false) and the quota is unspendable.
+    const buyerSelfServeUnlock = pkg.audience === "BUYER";
+
     await prisma.servicePackage.upsert({
       where: { slug: pkg.slug },
       update: {
+        buyerSelfServeUnlock,
         name: pkg.name,
         description: pkg.description,
         price: pkg.price,
@@ -484,6 +490,7 @@ async function seedPackages() {
         isActive: pkg.isActive,
       },
       create: {
+        buyerSelfServeUnlock,
         slug: pkg.slug,
         name: pkg.name,
         description: pkg.description,
@@ -503,23 +510,27 @@ async function seedPackages() {
 
 export async function GET(request: Request) {
   try {
-    // NOTE: no longer auto-reseeding here. Packages are now managed live from
-    // the admin dashboard (/dashboard/service-packages); re-running the seed
-    // on every request would silently overwrite an admin's price/detail
-    // edits back to these hardcoded defaults. seedPackages() above is kept
-    // only as the one-time source of the original catalog.
-
     const { searchParams } = new URL(request.url);
     const track = searchParams.get("track");
     const validTrack = track === "INTERNATIONAL_B2B" || track === "LOCAL_B2B" ? track : undefined;
     const audienceParam = searchParams.get("audience");
     const validAudience = audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
 
+    // Auto-seed initial catalog if table is empty
+    const totalCount = await prisma.servicePackage.count();
+    if (totalCount === 0) {
+      try {
+        await seedPackages();
+      } catch (seedErr) {
+        console.error("Auto-seeding initial service packages failed:", seedErr);
+      }
+    }
+
     const packages = await prisma.servicePackage.findMany({
       where: {
         isActive: true,
         ...(validTrack ? { track: validTrack } : {}),
-        audience: validAudience ?? "SELLER",
+        ...(validAudience ? { audience: validAudience } : {}),
       },
       orderBy: { price: "asc" },
     });

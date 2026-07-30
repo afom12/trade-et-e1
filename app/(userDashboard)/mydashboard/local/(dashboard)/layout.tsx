@@ -9,6 +9,7 @@ import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { CompanySwitcher } from "@/components/company-switcher";
 import { LocalSellerDashboardTour } from "@/features/onboarding/components/dashboard-tours";
 import { SupplierDashboardTopbar } from "@/features/company-dashboard/components/supplier-dashboard-topbar";
+import { SupplierMobileBottomNav } from "@/features/company-dashboard/components/supplier-mobile-bottom-nav";
 import {
   Building2,
   CircleDollarSign,
@@ -179,7 +180,7 @@ export default async function LocalDashboardLayout({
           </div>
         </aside>
 
-        <section className="min-w-0 overflow-y-auto">
+        <section data-tour="page-content" className="min-w-0 overflow-y-auto pb-20 lg:pb-0">
           <SupplierDashboardTopbar
             companyId={activeCompanyId}
             companyName={companies.find((company) => company.id === activeCompanyId)?.displayName ?? "Supplier account"}
@@ -188,6 +189,14 @@ export default async function LocalDashboardLayout({
           {children}
         </section>
       </div>
+
+      <SupplierMobileBottomNav
+        basePath="/mydashboard/local"
+        activeCompanyId={activeCompanyId}
+        activePathname={activePathname}
+        companies={companies}
+        trackName="Local Wholesale"
+      />
 
       <LocalSellerDashboardTour />
     </main>

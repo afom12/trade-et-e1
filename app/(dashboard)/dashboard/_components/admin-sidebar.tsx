@@ -18,6 +18,7 @@ import {
   X,
   ExternalLink,
   RefreshCw,
+  Megaphone,
 } from "lucide-react";
 
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
@@ -141,7 +142,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           <SideItem
             href="/dashboard/leads"
             icon={<PhoneCall className="h-4 w-4 text-emerald-500" />}
-            label="Sourcing Leads & RFQs"
+            label="Leads"
             active={pathname === "/dashboard/leads"}
             onClick={onClose}
           />
@@ -184,7 +185,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             <div className="ml-5 border-l-2 border-violet-500/40 pl-3 space-y-1">
               <SideItem
                 href="/dashboard/users/roles"
-                label="Roles & Permissions"
+                label="Roles"
                 active={pathname === "/dashboard/users/roles"}
                 compact
                 onClick={onClose}
@@ -194,14 +195,14 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           <SideItem
             href="/dashboard/company-verifications"
             icon={<ShieldCheck className="h-4 w-4 text-teal-500" />}
-            label="Company Verification"
+            label="Verifications"
             active={pathname === "/dashboard/company-verifications"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard/products"
             icon={<Package className="h-4 w-4 text-emerald-500" />}
-            label="B2B Products Catalog"
+            label="Products"
             trailing={
               pendingProducts > 0 ? (
                 <span
@@ -222,14 +223,14 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           <SideItem
             href="/dashboard/service-packages"
             icon={<Tag className="h-4 w-4 text-violet-500" />}
-            label="Service Packages"
+            label="Packages"
             active={pathname === "/dashboard/service-packages"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard/packages"
             icon={<Tag className="h-4 w-4 text-fuchsia-500" />}
-            label="Package Requests"
+            label="Subscriptions"
             active={pathname === "/dashboard/packages"}
             onClick={onClose}
           />
@@ -238,6 +239,13 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             icon={<ShieldCheck className="h-4 w-4 text-cyan-500" />}
             label="Supplier Access"
             active={pathname === "/dashboard/supplier-access"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/demands"
+            icon={<Megaphone className="h-4 w-4 text-amber-500" />}
+            label="Buyer Demands"
+            active={pathname === "/dashboard/demands"}
             onClick={onClose}
           />
           <SideItem
@@ -254,7 +262,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           <SideItem
             href="/dashboard?tab=orders"
             icon={<ShoppingCart className="h-4 w-4 text-orange-500" />}
-            label="Order List"
+            label="Orders"
             active={
               pathname === "/dashboard" &&
               typeof window !== "undefined" &&
@@ -265,7 +273,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           <SideItem
             href="/dashboard?tab=reports"
             icon={<BarChart3 className="h-4 w-4 text-indigo-500" />}
-            label="Reports & Analytics"
+            label="Analytics"
             active={
               pathname === "/dashboard" &&
               typeof window !== "undefined" &&

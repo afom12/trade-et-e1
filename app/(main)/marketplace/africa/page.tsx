@@ -106,259 +106,8 @@ const countries = [
   { name: "All 54 Countries", code: "all", flag: "🌍" },
 ];
 
-const staticTopDeals: ProductItem[] = [
-  {
-    id: "deal-1",
-    title: "Tractor 100HP",
-    subtitle: "Heavy Agricultural Machinery",
-    country: "Nigeria",
-    countryCode: "ng",
-    price: "ETB 2,850,000",
-    numericPrice: 2850000,
-    originalPrice: "ETB 3,360,000",
-    discount: "-15%",
-    rating: 4.9,
-    reviews: 42,
-    image: "/images/tractor-100hp.png",
-    category: "Machinery",
-    moq: "1 unit",
-    supplier: {
-      name: "Dangote Agri Equipment Ltd",
-      verified: true,
-      years: 6,
-      responseTime: "< 15 mins",
-    },
-  },
-  {
-    id: "deal-2",
-    title: "Cocoa Beans",
-    subtitle: "Premium Grade A Cocoa",
-    country: "Ghana",
-    countryCode: "gh",
-    price: "ETB 125 / kg",
-    numericPrice: 125,
-    originalPrice: "ETB 139 / kg",
-    discount: "-10%",
-    rating: 4.8,
-    reviews: 156,
-    image: "/images/cocoa-beans.png",
-    category: "Agriculture",
-    moq: "500 kg",
-    supplier: {
-      name: "Ashanti Cocoa Exporters",
-      verified: true,
-      years: 8,
-      responseTime: "< 30 mins",
-    },
-  },
-  {
-    id: "deal-3",
-    title: "Rice Milling Machine",
-    subtitle: "2000kg/Hour High Capacity",
-    country: "Uganda",
-    countryCode: "ug",
-    price: "ETB 320,000",
-    numericPrice: 320000,
-    originalPrice: "ETB 400,000",
-    discount: "-20%",
-    rating: 4.7,
-    reviews: 38,
-    image: "/images/rice-milling-machine.png",
-    category: "Machinery",
-    moq: "1 unit",
-    supplier: {
-      name: "Nile Agri-Tech Industries",
-      verified: true,
-      years: 4,
-      responseTime: "< 1 hour",
-    },
-  },
-  {
-    id: "deal-4",
-    title: "Extra Virgin Olive Oil",
-    subtitle: "500ml Cold Pressed",
-    country: "Tunisia",
-    countryCode: "tn",
-    price: "ETB 580",
-    numericPrice: 580,
-    originalPrice: "ETB 660",
-    discount: "-12%",
-    rating: 4.9,
-    reviews: 89,
-    image: "/images/olive-oil.png",
-    category: "Agriculture",
-    moq: "50 bottles",
-    supplier: {
-      name: "Carthage Oils & Exports",
-      verified: true,
-      years: 5,
-      responseTime: "< 20 mins",
-    },
-  },
-];
-
-const staticFeaturedProducts: ProductItem[] = [
-  {
-    id: "feat-1",
-    title: "Handwoven Basket",
-    subtitle: "Traditional African Craft",
-    country: "Kenya",
-    countryCode: "ke",
-    price: "ETB 1,250",
-    numericPrice: 1250,
-    rating: 4.7,
-    reviews: 86,
-    image: "/images/handwoven-basket.png",
-    category: "Textile",
-    moq: "10 pieces",
-    supplier: {
-      name: "Rift Valley Artisans Co-op",
-      verified: true,
-      years: 3,
-      responseTime: "< 1 hour",
-    },
-  },
-  {
-    id: "feat-2",
-    title: "BunaTale Coffee",
-    subtitle: "Yirgacheffe Single Origin",
-    country: "Ethiopia",
-    countryCode: "et",
-    price: "ETB 850",
-    numericPrice: 850,
-    rating: 4.9,
-    reviews: 210,
-    image: "/images/bunatale-coffee.png",
-    category: "Agriculture",
-    moq: "20 bags",
-    supplier: {
-      name: "BunaTale Coffee Traders",
-      verified: true,
-      years: 7,
-      responseTime: "< 10 mins",
-    },
-  },
-  {
-    id: "feat-3",
-    title: "Shea Butter",
-    subtitle: "100% Unrefined Organic",
-    country: "Ghana",
-    countryCode: "gh",
-    price: "ETB 950",
-    numericPrice: 950,
-    rating: 4.6,
-    reviews: 72,
-    image: "/images/shea-butter.png",
-    category: "Agriculture",
-    moq: "10 kg",
-    supplier: {
-      name: "Tamale Natural Organics",
-      verified: true,
-      years: 5,
-      responseTime: "< 45 mins",
-    },
-  },
-  {
-    id: "feat-4",
-    title: "Genuine Leather Bag",
-    subtitle: "Full Grain Moroccan Leather",
-    country: "Morocco",
-    countryCode: "ma",
-    price: "ETB 2,600",
-    numericPrice: 2600,
-    rating: 4.9,
-    reviews: 64,
-    image: "/images/leather-bag.png",
-    category: "Textile",
-    moq: "5 pieces",
-    supplier: {
-      name: "Marrakech Leather Guild",
-      verified: true,
-      years: 9,
-      responseTime: "< 15 mins",
-    },
-  },
-  {
-    id: "feat-5",
-    title: "Organic Ethiopian Spices",
-    subtitle: "Authentic Berbere Blend",
-    country: "Ethiopia",
-    countryCode: "et",
-    price: "ETB 450",
-    numericPrice: 450,
-    rating: 4.9,
-    reviews: 112,
-    image: "/images/spices-bundle.png",
-    category: "Agriculture",
-    moq: "5 kg",
-    supplier: {
-      name: "Abyssinia Spice Mills",
-      verified: true,
-      years: 4,
-      responseTime: "< 30 mins",
-    },
-  },
-  {
-    id: "feat-6",
-    title: "Raw Cashew Nuts",
-    subtitle: "W320 Export Grade",
-    country: "Côte d'Ivoire",
-    countryCode: "ci",
-    price: "ETB 780 / kg",
-    numericPrice: 780,
-    rating: 4.8,
-    reviews: 95,
-    image: "/images/cashew-nuts.png",
-    category: "Agriculture",
-    moq: "100 kg",
-    supplier: {
-      name: "Abidjan Cashew Traders",
-      verified: true,
-      years: 6,
-      responseTime: "< 2 hours",
-    },
-  },
-  {
-    id: "feat-7",
-    title: "Ankara Kente Fabric",
-    subtitle: "100% Premium Cotton",
-    country: "Ghana",
-    countryCode: "gh",
-    price: "ETB 1,850",
-    numericPrice: 1850,
-    rating: 4.7,
-    reviews: 58,
-    image: "/images/african-textile.png",
-    category: "Textile",
-    moq: "10 yards",
-    supplier: {
-      name: "Accra Textile Mills",
-      verified: true,
-      years: 5,
-      responseTime: "< 1 hour",
-    },
-  },
-  {
-    id: "feat-8",
-    title: "Solar Water Pump",
-    subtitle: "500W Irrigation System",
-    country: "Kenya",
-    countryCode: "ke",
-    price: "ETB 45,000",
-    numericPrice: 45000,
-    rating: 4.9,
-    reviews: 41,
-    image: "/images/solar-water-pump.png",
-    category: "Machinery",
-    moq: "1 system",
-    supplier: {
-      name: "Nairobi Solar Tech Ltd",
-      verified: true,
-      years: 3,
-      responseTime: "< 20 mins",
-    },
-  },
-];
+const staticTopDeals: ProductItem[] = [];
+const staticFeaturedProducts: ProductItem[] = [];
 
 const popularServices = [
   { icon: Truck, title: "Freight Forwarding", desc: "Fast & reliable shipping across Africa" },
@@ -405,7 +154,7 @@ export default function AfricaMarketplacePage({
 
   const mapRawListings = (rawListings: any[]): ProductItem[] => {
     return rawListings.map((item: any) => {
-      const cleanPrice = item.price.replace(/[^\d]/g, "");
+      const cleanPrice = item.price ? item.price.replace(/[^\d]/g, "") : "";
       const numericPrice = cleanPrice ? parseInt(cleanPrice) : 1200;
       return {
         id: item.id,
@@ -413,7 +162,7 @@ export default function AfricaMarketplacePage({
         subtitle: `${item.seller} • Verified Supplier`,
         country: item.country,
         countryCode: item.countryCode,
-        price: item.price,
+        price: item.price || "ETB 1,200",
         numericPrice,
         originalPrice: `ETB ${(numericPrice * 1.15).toFixed(0)}`,
         discount: "-15%",
@@ -464,7 +213,6 @@ export default function AfricaMarketplacePage({
               .then((d) => {
                 if (d.success && d.listings) {
                   setListingsList(mapRawListings(d.listings));
-                  showToast(`🔄 Synced ${data.newItemsScraped} new products from Anka Africa!`);
                 }
               });
           }
@@ -475,12 +223,11 @@ export default function AfricaMarketplacePage({
   }, [searchQuery, selectedCategory]);
 
   const topDeals = useMemo(() => {
-    const dynamicDeals = listingsList.filter((p) => p.rating >= 4.8);
-    return [...dynamicDeals, ...staticTopDeals];
+    return listingsList;
   }, [listingsList]);
 
   const featuredProducts = useMemo(() => {
-    return [...listingsList, ...staticFeaturedProducts];
+    return listingsList;
   }, [listingsList]);
 
   // Modals & Drawers state

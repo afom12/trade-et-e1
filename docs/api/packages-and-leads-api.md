@@ -81,6 +81,49 @@ Creates a Stripe Checkout Session for a service package purchase. The Stripe web
 - `companyId` is required for seller/company packages and must belong to a company where the signed-in user is an owner or admin.
 - Buyer sourcing packages omit `companyId` and activate against the signed-in user.
 - Requires `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SIGNING_SECRET`.
+- The endpoint always creates hosted Stripe Checkout; missing Stripe configuration is an error and never activates a subscription directly.
+- Another checkout is rejected only while an `ACTIVE` subscription for the same service track has `endDate >= now`. Once expired, the customer may purchase again.
+
+### `GET /api/packages/checkout-context?track=<track>`
+
+Protected pre-check used by the public seller package catalog before calling Stripe.
+
+- Accepts `LOCAL_B2B` or `INTERNATIONAL_B2B`.
+- Returns active companies in that business track where the user is an `OWNER` or `ADMIN`.
+- Returns `hasTrackCompany` so staff members can be told to contact an owner/admin rather than create a duplicate company.
+- Returns the matching seller-onboarding URL when no company profile exists.
+- Does not create a payment or modify a subscription.
+
+### Admin package entitlement fields
+
+`POST /api/admin/service-packages` and `PATCH /api/admin/service-packages` accept these structured seller entitlement fields in addition to the package display and pricing fields:
+
+- `maxListings` — integer from 1 to 9999.
+- `featuredListings`
+- `verifiedBadgeEligible`
+- `leadAccess`
+- `analyticsAccess`
+- `prioritySupport`
+- `marketplaceVisibility`
+- `maxTeamMembers` — integer from 1 to 9999.
+
+Company product-list responses include the resolved values under `quota.entitlements`. Product creation and archived-product restoration return `403` when the active/in-review listing count reaches `quota.max`, or when `marketplaceVisibility` is disabled.
+
+### `GET /api/admin/service-packages`
+
+Returns admin-managed package definitions. Optional filters:
+
+- `track=LOCAL_B2B|INTERNATIONAL_B2B`
+- `audience=SELLER|BUYER`
+
+### `GET /api/admin/subscriptions`
+
+Returns package payment/subscription records for admin management. Optional filters:
+
+- `track=LOCAL_B2B|INTERNATIONAL_B2B`
+- `status=PENDING|ACTIVE|EXPIRED|CANCELLED`
+
+The admin UI uses the track filter server-side so Local and International subscription queues remain operationally separate. Stripe-validated subscriptions appear as `ACTIVE`; `PENDING` records represent sales-assisted payments awaiting admin confirmation.
 
 ### `POST /api/company/packages/request`
 Creates a pending seller package request for sales-assisted approval.

@@ -10,7 +10,7 @@ export default async function BuyerDashboardLayout({ children }: { children: Rea
   return (
     <main className="min-h-screen bg-[#f7faf8] text-[#1f2937] dark:bg-[#070c18] dark:text-slate-100">
       <BuyerDashboardHeader />
-      <div className="mx-auto max-w-[1600px] px-3 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-10">{children}</div>
+      <div data-tour="page-content" className="mx-auto max-w-[1600px] px-3 py-5 pb-20 sm:px-6 sm:py-6 lg:pb-8">{children}</div>
       <MobileBottomNav />
       <BuyerDashboardTour />
     </main>

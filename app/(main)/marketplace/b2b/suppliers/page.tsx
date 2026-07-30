@@ -19,6 +19,8 @@ import {
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { toast } from "@/hooks/use-toast";
+import type { BuyerSupplierQuota } from "@/lib/supplier-access";
 
 interface SupplierApiItem {
   id: string;
@@ -37,8 +39,10 @@ export default function B2BSuppliersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [suppliers, setSuppliers] = useState<SupplierApiItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [quota, setQuota] = useState<BuyerSupplierQuota | null>(null);
 
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierApiItem | null>(null);
 
@@ -47,7 +51,10 @@ export default function B2BSuppliersPage() {
     try {
       const res = await fetch(`/api/suppliers?track=international_b2b${q ? `&search=${encodeURIComponent(q)}` : ""}`);
       const data = await res.json();
-      if (res.ok) setSuppliers(data.suppliers || []);
+      if (res.ok) {
+        setSuppliers(data.suppliers || []);
+        setQuota(data.quota ?? null);
+      }
     } catch (err) {
       console.error("Failed to load suppliers:", err);
     } finally {
@@ -60,9 +67,65 @@ export default function B2BSuppliersPage() {
     return () => clearTimeout(timer);
   }, [searchQuery, fetchSuppliers]);
 
+  const canSpendUnlock =
+    !!quota?.hasActiveSubscription &&
+    quota.selfServeUnlock &&
+    (quota.isUnlimited || quota.remaining > 0);
+  /** Has a package with quota left, but only the sourcing desk can spend it. */
+  const deskCurated = !!quota?.hasActiveSubscription && !quota.selfServeUnlock;
+
   const handleContactSupplier = (sup: SupplierApiItem) => {
     setSelectedSupplier(sup);
     setLeadModalOpen(true);
+  };
+
+  const openUnlockDialog = (sup: SupplierApiItem) => {
+    setSelectedSupplier(sup);
+    setUnlockModalOpen(true);
+  };
+
+  /** Spends one unlock from the buyer's package, then reveals the supplier in place. */
+  const handleConfirmUnlock = async () => {
+    if (!selectedSupplier) return;
+    setUnlocking(true);
+    try {
+      const res = await fetch("/api/buyer/suppliers/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId: selectedSupplier.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        toast({
+          title: data.code === "QUOTA_EXHAUSTED" ? "No unlocks left" : "Couldn't unlock supplier",
+          description: data.error || "Please try again.",
+          variant: "destructive",
+        });
+        if (data.quota) setQuota(data.quota);
+        return;
+      }
+
+      if (data.quota) setQuota(data.quota);
+      setUnlockModalOpen(false);
+      toast({
+        title: data.alreadyUnlocked ? "Already unlocked" : "Supplier unlocked",
+        description: data.alreadyUnlocked
+          ? "This supplier was already part of your unlocked list."
+          : "Full company name and contact details are now visible.",
+      });
+      // Re-fetch so the card renders the now-visible identity from the server.
+      await fetchSuppliers(searchQuery);
+    } catch (err) {
+      console.error("Failed to unlock supplier:", err);
+      toast({
+        title: "Couldn't unlock supplier",
+        description: "Please check your connection and try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUnlocking(false);
+    }
   };
 
   return (
@@ -116,6 +179,28 @@ export default function B2BSuppliersPage() {
           </span>
         </div>
 
+        {quota?.hasActiveSubscription && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+            <div className="flex items-center gap-2 text-xs">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span className="font-bold text-slate-900">{quota.packageName}</span>
+              <span className="text-slate-600">
+                {quota.isUnlimited
+                  ? `${quota.used} unlocked · unlimited remaining`
+                  : `${quota.used} of ${quota.max} suppliers unlocked · ${quota.remaining} left`}
+              </span>
+            </div>
+            {!quota.isUnlimited && quota.remaining === 0 && (
+              <Link
+                href="/packages?track=INTERNATIONAL_B2B&audience=BUYER"
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-500"
+              >
+                Upgrade for more unlocks
+              </Link>
+            )}
+          </div>
+        )}
+
         {loading ? (
           <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
@@ -145,26 +230,25 @@ export default function B2BSuppliersPage() {
                   </div>
 
                   {sup.unlocked ? (
-                    <div className="space-y-1">
+                    <Link href={`/company/${sup.id}`} className="block space-y-1">
                       <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
                         {sup.displayName}
                       </h3>
                       <p className="text-xs text-slate-500 font-medium">{sup.legalName}</p>
-                    </div>
+                    </Link>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedSupplier(sup);
-                        setUnlockModalOpen(true);
-                      }}
+                      onClick={() => openUnlockDialog(sup)}
                       className="space-y-1 text-left w-full"
                     >
                       <div className="flex items-center gap-1.5">
                         <h3 className="text-base font-extrabold text-slate-400 select-none">Verified Supplier</h3>
                         <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       </div>
-                      <p className="text-[10px] font-bold text-amber-600">🔒 Unlock with a Sourcing Package</p>
+                      <p className="text-[10px] font-bold text-amber-600">
+                        {canSpendUnlock ? "🔓 Tap to unlock with your package" : "🔒 Unlock with a Sourcing Package"}
+                      </p>
                     </button>
                   )}
 
@@ -182,10 +266,10 @@ export default function B2BSuppliersPage() {
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                   <Link
-                    href={`/marketplace/b2b/products?supplierId=${sup.id}`}
+                    href={`/company/${sup.id}`}
                     className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-700 text-white font-extrabold text-[11px] transition text-center flex items-center justify-center gap-1 shadow-2xs"
                   >
-                    View Products
+                    View Profile
                   </Link>
 
                   {sup.unlocked ? (
@@ -199,10 +283,7 @@ export default function B2BSuppliersPage() {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedSupplier(sup);
-                        setUnlockModalOpen(true);
-                      }}
+                      onClick={() => openUnlockDialog(sup)}
                       className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-[11px] transition flex items-center justify-center gap-1.5 shadow-md active:scale-95"
                     >
                       <Lock className="w-3.5 h-3.5" /> Unlock
@@ -215,7 +296,8 @@ export default function B2BSuppliersPage() {
         )}
       </main>
 
-      {/* Unlock-with-package explainer modal */}
+      {/* Unlock dialog — a spend-confirmation when the buyer has quota,
+          otherwise the package explainer. */}
       {unlockModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
@@ -227,32 +309,77 @@ export default function B2BSuppliersPage() {
               <X className="h-5 w-5" />
             </button>
 
-            <div className="text-center space-y-2">
-              <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-extrabold uppercase tracking-wider">
-                <Lock className="w-3.5 h-3.5" /> Sourcing Package Required
-              </div>
-              <h3 className="text-xl font-extrabold text-slate-900">Unlock Supplier Details</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Request a Sourcing package from your buyer dashboard. Once approved, our team unlocks your chosen
-                suppliers&apos; full names and contact details, up to your package quota.
-              </p>
-            </div>
+            {canSpendUnlock ? (
+              <>
+                <div className="text-center space-y-2">
+                  <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs font-extrabold uppercase tracking-wider">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {quota?.packageName}
+                  </div>
+                  <h3 className="text-xl font-extrabold text-slate-900">Unlock this supplier?</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    This uses <strong>1</strong> of your{" "}
+                    {quota?.isUnlimited ? "unlimited" : <strong>{quota?.remaining}</strong>} remaining supplier
+                    unlocks. You&apos;ll immediately see the full company name, phone, and email — and it stays
+                    unlocked for the life of your package.
+                  </p>
+                </div>
 
-            <Link
-              href="/mydashboard/buyer#suppliers"
-              className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
-            >
-              Go to My Suppliers
-            </Link>
+                <button
+                  type="button"
+                  onClick={handleConfirmUnlock}
+                  disabled={unlocking}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
+                >
+                  {unlocking && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {unlocking ? "Unlocking…" : "Confirm & unlock"}
+                </button>
 
-            <a
-              href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20want%20to%20unlock%20supplier%20profiles."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 font-bold text-xs hover:bg-emerald-500/20 transition"
-            >
-              <MessageCircle className="w-4 h-4" /> Chat with our Sourcing Desk
-            </a>
+                <button
+                  type="button"
+                  onClick={() => setUnlockModalOpen(false)}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Not now
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="text-center space-y-2">
+                  <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-extrabold uppercase tracking-wider">
+                    <Lock className="w-3.5 h-3.5" />{" "}
+                    {quota?.hasActiveSubscription ? "No Unlocks Remaining" : "Sourcing Package Required"}
+                  </div>
+                  <h3 className="text-xl font-extrabold text-slate-900">Unlock Supplier Details</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {quota?.isPending
+                      ? "Your sourcing package is awaiting approval. We'll email you the moment it's active, then you can unlock suppliers instantly."
+                      : deskCurated
+                        ? `${quota?.packageName} unlocks are arranged by our sourcing desk. Message us with the suppliers you want and we'll open them against your quota.`
+                        : quota?.hasActiveSubscription
+                          ? `You've unlocked all ${quota.max} suppliers included in ${quota.packageName}. Upgrade your package to unlock more.`
+                          : "Get a Sourcing package to reveal full company names and contact details for the suppliers you choose — instantly, no waiting."}
+                  </p>
+                </div>
+
+                {!quota?.isPending && !deskCurated && (
+                  <Link
+                    href="/packages?track=INTERNATIONAL_B2B&audience=BUYER"
+                    className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
+                  >
+                    {quota?.hasActiveSubscription ? "Upgrade my package" : "View Sourcing packages"}
+                  </Link>
+                )}
+
+                <a
+                  href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20want%20to%20unlock%20supplier%20profiles."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 font-bold text-xs hover:bg-emerald-500/20 transition"
+                >
+                  <MessageCircle className="w-4 h-4" /> Chat with our Sourcing Desk
+                </a>
+              </>
+            )}
           </div>
         </div>
       )}

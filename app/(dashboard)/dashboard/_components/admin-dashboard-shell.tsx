@@ -2,10 +2,11 @@
 
 import { ReactNode, useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import { AdminSidebar } from "./admin-sidebar";
 import { ModeToggle } from "@/components/mode-toggle";
+import { AdminDashboardTour } from "@/features/onboarding/components/dashboard-tours";
 
 export function AdminDashboardShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -61,10 +62,11 @@ export function AdminDashboardShell({ children }: { children: ReactNode }) {
 
       {/* ── Main Content Area ── */}
       <div className="flex-1 md:pl-64 flex flex-col min-w-0 min-h-screen">
-        <main className="flex-1 overflow-y-auto min-w-0 p-4 sm:p-6 lg:p-8">
+        <main data-tour="page-content" className="flex-1 overflow-y-auto min-w-0 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
+      <AdminDashboardTour />
     </div>
   );
 }
