@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -31,6 +31,7 @@ import {
   Earth,
   ArrowLeft,
   Search,
+  LockKeyhole,
 } from "lucide-react";
 import { PostDemandModal } from "@/features/demands/components/post-demand-modal";
 import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
@@ -44,6 +45,26 @@ export function MobileBottomNav() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [postDemandOpen, setPostDemandOpen] = useState(false);
   const [becomeSellerOpen, setBecomeSellerOpen] = useState(false);
+  const [canPostBuyingRequests, setCanPostBuyingRequests] = useState(false);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    fetch("/api/buyer/access", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data) => {
+        const tracks: Array<{ track: string; status: string; canPostRequests: boolean }> =
+          data.access?.tracks ?? [];
+        setCanPostBuyingRequests(
+          tracks.some(
+            (item) =>
+              item.track === "INTERNATIONAL_B2B" &&
+              item.status === "ACTIVE" &&
+              item.canPostRequests
+          )
+        );
+      })
+      .catch(() => setCanPostBuyingRequests(false));
+  }, [session?.user?.id]);
 
   const currentTheme = theme === "system" ? "light" : theme;
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "Buyer Account";
@@ -176,11 +197,17 @@ export function MobileBottomNav() {
                 type="button"
                 onClick={() => {
                   setDrawerOpen(false);
-                  setPostDemandOpen(true);
+                  if (canPostBuyingRequests) setPostDemandOpen(true);
+                  else router.push("/packages?audience=BUYER&track=INTERNATIONAL_B2B");
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-blue-500 active:scale-98"
               >
-                <Plus className="h-4 w-4" /> Post Sourcing Request / RFQ
+                {canPostBuyingRequests ? (
+                  <Plus className="h-4 w-4" />
+                ) : (
+                  <LockKeyhole className="h-4 w-4" />
+                )}
+                {canPostBuyingRequests ? "Post Buying Request" : "Unlock Buying Requests"}
               </button>
 
               <button
@@ -216,7 +243,7 @@ export function MobileBottomNav() {
                     icon={<FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
                     onClick={() => setDrawerOpen(false)}
                   >
-                    My Demands &amp; RFQs
+                    My Buying Requests
                   </DrawerLink>
                   <DrawerLink
                     href="/mydashboard/buyer#saved-products"
@@ -249,6 +276,13 @@ export function MobileBottomNav() {
                   Explore Marketplaces
                 </p>
                 <div className="space-y-1">
+                  <DrawerLink
+                    href="/marketplace/b2b?audience=BUYER"
+                    icon={<Globe className="h-4 w-4 text-emerald-600" />}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    International B2B Marketplace
+                  </DrawerLink>
                   <DrawerLink
                     href="/global"
                     icon={<Globe className="h-4 w-4 text-emerald-600" />}
@@ -310,7 +344,7 @@ export function MobileBottomNav() {
         </div>
       )}
 
-      {/* Post Sourcing Demand / RFQ Modal */}
+      {/* Post buying request modal */}
       <PostDemandModal
         isOpen={postDemandOpen}
         onClose={() => setPostDemandOpen(false)}

@@ -17,7 +17,12 @@ export async function GET(request: Request) {
 
   if (!userId) {
     const buyerSubs = await prisma.userSubscription.findMany({
-      where: { status: "ACTIVE", companyId: null, package: { audience: "BUYER" } },
+      where: {
+        status: "ACTIVE",
+        endDate: { gte: new Date() },
+        companyId: null,
+        package: { audience: "BUYER", buyerCanUnlockSupplierContacts: true, isActive: true },
+      },
       orderBy: { createdAt: "desc" },
       include: {
         package: true,
@@ -46,7 +51,13 @@ export async function GET(request: Request) {
   }
 
   const buyerSubs = await prisma.userSubscription.findMany({
-    where: { userId, status: "ACTIVE", companyId: null, package: { audience: "BUYER" } },
+    where: {
+      userId,
+      status: "ACTIVE",
+      endDate: { gte: new Date() },
+      companyId: null,
+      package: { audience: "BUYER", buyerCanUnlockSupplierContacts: true, isActive: true },
+    },
     include: { package: true },
   });
 
@@ -113,7 +124,18 @@ export async function POST(request: Request) {
   }
 
   const subscription = await prisma.userSubscription.findFirst({
-    where: { userId, status: "ACTIVE", companyId: null, package: { audience: "BUYER", track: companyTrack } },
+    where: {
+      userId,
+      status: "ACTIVE",
+      endDate: { gte: new Date() },
+      companyId: null,
+      package: {
+        audience: "BUYER",
+        track: companyTrack,
+        buyerCanUnlockSupplierContacts: true,
+        isActive: true,
+      },
+    },
     include: { package: true },
   });
   if (!subscription) {

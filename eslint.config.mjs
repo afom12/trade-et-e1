@@ -5,13 +5,28 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Legacy marketplace pages still contain loosely typed integration
+      // payloads. Keep them visible while allowing behavioral quality gates to
+      // fail only on correctness rules during the incremental typing cleanup.
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-playwright/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Throwaway local debugging scripts, not shipped code.
+    "scratch/**",
+    "scratch-*.{js,mjs,cjs,ts}",
+    // Generated test output.
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

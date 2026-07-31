@@ -21,6 +21,9 @@ import {
   ExternalLink,
   Trash2,
   X,
+  LockKeyhole,
+  ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
@@ -365,7 +368,75 @@ function LeadCard({
 }
 
 
-export function LeadsInboxPanel({ companyId }: { companyId: string }) {
+type InboxLock = {
+  protectedCount: number;
+  message: string;
+};
+
+function LockedInbox({
+  lock,
+  packagesHref,
+}: {
+  lock: InboxLock;
+  packagesHref: string;
+}) {
+  const placeholderCount = Math.min(Math.max(lock.protectedCount, 3), 5);
+
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-white via-emerald-50/40 to-amber-50/60 shadow-sm dark:border-emerald-500/20 dark:from-slate-950 dark:via-emerald-950/20 dark:to-slate-950">
+      <div aria-hidden="true" className="space-y-3 p-5 opacity-55 blur-[6px] sm:p-7">
+        {Array.from({ length: placeholderCount }).map((_, index) => (
+          <div key={index} className="flex items-center gap-3 rounded-2xl border bg-white/90 p-4 dark:bg-slate-900/90">
+            <div className="h-10 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3 w-32 rounded-full bg-slate-300 dark:bg-slate-700" />
+              <div className="h-2.5 w-3/4 rounded-full bg-slate-200 dark:bg-slate-800" />
+            </div>
+            <div className="h-8 w-20 rounded-full bg-emerald-200 dark:bg-emerald-900" />
+          </div>
+        ))}
+      </div>
+
+      <div className="absolute inset-0 flex items-center justify-center bg-white/45 p-4 backdrop-blur-[2px] dark:bg-slate-950/45">
+        <div className="w-full max-w-lg rounded-3xl border border-white/80 bg-white/95 p-6 text-center shadow-2xl shadow-emerald-950/10 dark:border-white/10 dark:bg-slate-900/95 sm:p-8">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
+            <LockKeyhole className="h-7 w-7" />
+          </div>
+          <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+            <Sparkles className="h-3 w-3" />
+            {lock.protectedCount > 0
+              ? `${lock.protectedCount} protected ${lock.protectedCount === 1 ? "lead" : "leads"} waiting`
+              : "Premium lead inbox"}
+          </div>
+          <h3 className="mt-3 text-xl font-extrabold text-slate-950 dark:text-white">
+            Your leads are safely hidden
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600 dark:text-slate-300">
+            {lock.message} Buyer details and conversations remain private until access is restored.
+          </p>
+          <Link
+            href={packagesHref}
+            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+          >
+            View packages
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <p className="mt-3 text-[11px] text-slate-400">
+            Existing leads are retained. Nothing is deleted.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function LeadsInboxPanel({
+  companyId,
+  packagesHref,
+}: {
+  companyId: string;
+  packagesHref: string;
+}) {
   const { toast } = useToast();
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -375,6 +446,7 @@ export function LeadsInboxPanel({ companyId }: { companyId: string }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [conversationLead, setConversationLead] = useState<LeadItem | null>(null);
+  const [inboxLock, setInboxLock] = useState<InboxLock | null>(null);
 
   const fetchLeads = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -393,6 +465,16 @@ export function LeadsInboxPanel({ companyId }: { companyId: string }) {
           }
           return;
         }
+        if (data?.locked) {
+          setLeads([]);
+          setConversationLead(null);
+          setInboxLock({
+            protectedCount: Number(data.protectedCount) || 0,
+            message: data.message || "Choose a package with lead inbox access to continue.",
+          });
+          return;
+        }
+        setInboxLock(null);
         setLeads(data?.leads || []);
       } catch (err) {
         console.error("Failed to load leads inbox:", err);
@@ -547,6 +629,29 @@ export function LeadsInboxPanel({ companyId }: { companyId: string }) {
     { key: "CONVERTED", label: "Converted" },
     { key: "CLOSED", label: "Closed" },
   ];
+
+  if (!loading && inboxLock) {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 dark:text-white">
+              <Inbox className="h-5 w-5 text-primary" />
+              Leads Inbox
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Buyer requests are retained securely while subscription access is inactive.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+            <LockKeyhole className="h-3.5 w-3.5" />
+            Access inactive
+          </span>
+        </div>
+        <LockedInbox lock={inboxLock} packagesHref={packagesHref} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -813,6 +918,7 @@ export function LeadsInboxPanel({ companyId }: { companyId: string }) {
                 alwaysOpen
                 hideTrigger
                 bare
+                upgradeHref={packagesHref}
               />
             </div>
 

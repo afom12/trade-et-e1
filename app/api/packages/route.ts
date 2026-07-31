@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { resolvePackageAudience } from "@/lib/package-catalog-context";
 
 const OFFICIAL_PACKAGES = [
   {
@@ -472,11 +473,24 @@ async function seedPackages() {
     // must ship with self-serve unlocking on. Without this a fresh database
     // falls back to the column default (false) and the quota is unspendable.
     const buyerSelfServeUnlock = pkg.audience === "BUYER";
+    const buyerFeatureAccess = pkg.audience === "BUYER";
+    const sellerFeatureAccess = pkg.audience === "SELLER";
 
     await prisma.servicePackage.upsert({
       where: { slug: pkg.slug },
       update: {
         buyerSelfServeUnlock,
+        buyerCanPostRequests: buyerFeatureAccess,
+        buyerCanSaveProducts: buyerFeatureAccess,
+        buyerCanViewSupplierProfiles: buyerFeatureAccess,
+        buyerCanUnlockSupplierContacts: buyerFeatureAccess,
+        buyerCanMessageSuppliers: buyerFeatureAccess,
+        sellerCanPostProducts: sellerFeatureAccess,
+        sellerCanMessage: sellerFeatureAccess,
+        sellerCanViewProfiles: sellerFeatureAccess,
+        sellerCanReceiveInquiries: sellerFeatureAccess,
+        sellerCanRespondDemands: sellerFeatureAccess,
+        companyProfileVisibility: sellerFeatureAccess,
         name: pkg.name,
         description: pkg.description,
         price: pkg.price,
@@ -491,6 +505,17 @@ async function seedPackages() {
       },
       create: {
         buyerSelfServeUnlock,
+        buyerCanPostRequests: buyerFeatureAccess,
+        buyerCanSaveProducts: buyerFeatureAccess,
+        buyerCanViewSupplierProfiles: buyerFeatureAccess,
+        buyerCanUnlockSupplierContacts: buyerFeatureAccess,
+        buyerCanMessageSuppliers: buyerFeatureAccess,
+        sellerCanPostProducts: sellerFeatureAccess,
+        sellerCanMessage: sellerFeatureAccess,
+        sellerCanViewProfiles: sellerFeatureAccess,
+        sellerCanReceiveInquiries: sellerFeatureAccess,
+        sellerCanRespondDemands: sellerFeatureAccess,
+        companyProfileVisibility: sellerFeatureAccess,
         slug: pkg.slug,
         name: pkg.name,
         description: pkg.description,
@@ -514,7 +539,8 @@ export async function GET(request: Request) {
     const track = searchParams.get("track");
     const validTrack = track === "INTERNATIONAL_B2B" || track === "LOCAL_B2B" ? track : undefined;
     const audienceParam = searchParams.get("audience");
-    const validAudience = audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
+    const requestedAudience =
+      audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
 
     // Auto-seed initial catalog if table is empty
     const totalCount = await prisma.servicePackage.count();
@@ -526,41 +552,69 @@ export async function GET(request: Request) {
       }
     }
 
-    const packages = await prisma.servicePackage.findMany({
-      where: {
-        isActive: true,
-        ...(validTrack ? { track: validTrack } : {}),
-        ...(validAudience ? { audience: validAudience } : {}),
-      },
-      orderBy: { price: "asc" },
-    });
-
     const requestHeaders = await headers();
     const session = await auth.api.getSession({
       headers: requestHeaders,
     });
 
-    let currentSubscription = null;
+    let hasBuyerWorkspace = false;
+    let hasSellerWorkspace = false;
     if (session?.user?.id) {
+      const sellerMembership = await prisma.companyMember.findFirst({
+        where: { userId: session.user.id, status: "ACTIVE" },
+        select: { companyId: true },
+      });
+      hasBuyerWorkspace = true;
+      hasSellerWorkspace = Boolean(sellerMembership);
+    }
+
+    const resolvedAudience = resolvePackageAudience({
+      requestedAudience,
+      hasBuyerWorkspace,
+      hasSellerWorkspace,
+    });
+
+    const packages = await prisma.servicePackage.findMany({
+      where: {
+        isActive: true,
+        ...(validTrack ? { track: validTrack } : {}),
+        audience: resolvedAudience,
+      },
+      orderBy: { price: "asc" },
+    });
+
+    let currentSubscription = null;
+    // Buyer packages belong to the account. Seller packages belong to a
+    // specific company and are resolved by /api/packages/checkout-context.
+    if (session?.user?.id && resolvedAudience === "BUYER") {
       currentSubscription = await prisma.userSubscription.findFirst({
         where: {
           userId: session.user.id,
-          status: "ACTIVE",
-          endDate: { gte: new Date() },
+          OR: [
+            { status: "PENDING" },
+            { status: "ACTIVE", endDate: { gte: new Date() } },
+          ],
           package: {
-            audience: validAudience ?? "SELLER",
+            audience: "BUYER",
             ...(validTrack ? { track: validTrack } : {}),
           },
         },
         include: {
           package: true,
         },
+        orderBy: { createdAt: "desc" },
       });
     }
 
     return NextResponse.json({
       packages,
       currentSubscription,
+      catalogContext: {
+        audience: resolvedAudience,
+        track: validTrack ?? null,
+        hasBuyerWorkspace,
+        hasSellerWorkspace,
+      },
     });
   } catch (error: unknown) {
     console.error("Fetch packages error:", error);

@@ -27,6 +27,8 @@ export type BuyerSupplierQuota = {
   hasActiveSubscription: boolean;
   /** PENDING means paid/requested but not yet approved — grants no unlocks. */
   isPending: boolean;
+  /** Package awaiting admin approval; lets the UI offer card activation without another request. */
+  pendingPackageId: string | null;
   /**
    * Whether this package lets the buyer spend unlocks themselves. When false
    * the quota is real but sourcing-desk curated: only an admin can issue the
@@ -42,11 +44,12 @@ export type BuyerSupplierQuota = {
   isUnlimited: boolean;
 };
 
-function emptyQuota(track: PackageTrack, isPending: boolean): BuyerSupplierQuota {
+function emptyQuota(track: PackageTrack, pendingPackageId: string | null): BuyerSupplierQuota {
   return {
     track,
     hasActiveSubscription: false,
-    isPending,
+    isPending: Boolean(pendingPackageId),
+    pendingPackageId,
     selfServeUnlock: false,
     packageName: null,
     used: 0,
@@ -90,7 +93,12 @@ export async function getBuyerSupplierQuota(
         companyId: null,
         status: "ACTIVE",
         endDate: { gte: new Date() },
-        package: { audience: "BUYER", track },
+        package: {
+          audience: "BUYER",
+          track,
+          buyerCanUnlockSupplierContacts: true,
+          isActive: true,
+        },
       },
       include: { package: true },
       orderBy: { endDate: "desc" },
@@ -100,9 +108,9 @@ export async function getBuyerSupplierQuota(
         userId,
         companyId: null,
         status: "PENDING",
-        package: { audience: "BUYER", track },
+        package: { audience: "BUYER", track, isActive: true },
       },
-      select: { id: true },
+      select: { packageId: true },
     }),
     prisma.supplierAccessGrant.count({
       where: { userId, company: { businessTrack } },
@@ -110,7 +118,7 @@ export async function getBuyerSupplierQuota(
   ]);
 
   if (!subscription) {
-    const quota = emptyQuota(track, !!pending);
+    const quota = emptyQuota(track, pending?.packageId ?? null);
     // Admin-issued grants can exist without a live package; still report them
     // so the dashboard never shows fewer suppliers than the buyer can see.
     quota.used = used;
@@ -124,6 +132,7 @@ export async function getBuyerSupplierQuota(
     track,
     hasActiveSubscription: true,
     isPending: false,
+    pendingPackageId: null,
     selfServeUnlock: subscription.package.buyerSelfServeUnlock,
     packageName: subscription.package.name,
     used,

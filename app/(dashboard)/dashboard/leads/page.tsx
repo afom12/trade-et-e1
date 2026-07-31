@@ -183,111 +183,118 @@ export default function AdminLeadsPage() {
     });
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-4 w-full min-w-0 pb-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            <Package className="w-7 h-7 text-primary" /> Lead Generation & Sourcing Desk
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            <Package className="w-5 h-5 text-[#0b4627] dark:text-emerald-400 shrink-0" /> Lead Generation & Sourcing Desk
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-3xl">
             Manage incoming buyer requests, phone inquiries, and lead conversions in real-time.
           </p>
         </div>
 
-        <Button onClick={() => fetchLeads()} variant="outline" size="sm" className="gap-1.5 shrink-0">
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh Leads
+        <Button
+          onClick={() => fetchLeads()}
+          variant="outline"
+          size="sm"
+          className="gap-1.5 shrink-0 self-start sm:self-auto border-slate-200 text-[#0b4627] hover:bg-slate-50 font-semibold shadow-2xs rounded-xl dark:border-slate-800 dark:text-emerald-400 text-xs h-8 px-3"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh Leads
         </Button>
       </div>
 
       {/* Overview Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4 bg-card">
-          <div className="text-xs font-semibold text-muted-foreground uppercase">Total Leads</div>
-          <div className="text-2xl font-bold text-foreground mt-1">{leads.length}</div>
-        </Card>
-        <Card className="p-4 bg-card">
-          <div className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> New / Uncontacted
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 uppercase">Total Leads</div>
+          <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{leads.length}</div>
+        </div>
+        <div className="rounded-2xl border border-amber-200/80 bg-[#fffef0] p-3.5 shadow-2xs dark:bg-amber-950/20 dark:border-amber-900/50">
+          <div className="text-[10.5px] font-bold text-amber-700 dark:text-amber-300 uppercase flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" /> New / Uncontacted
           </div>
-          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
+          <div className="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-1">
             {leads.filter((l) => l.status === "NEW").length}
           </div>
-        </Card>
-        <Card className="p-4 bg-card">
-          <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Completed
+        </div>
+        <div className="rounded-2xl border border-emerald-200/80 bg-[#f0fdf4] p-3.5 shadow-2xs dark:bg-emerald-950/20 dark:border-emerald-900/50">
+          <div className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 uppercase flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Completed
           </div>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
             {leads.filter((l) => l.status === "CONVERTED").length}
           </div>
-        </Card>
-        <Card className="p-4 bg-card">
-          <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase">In Progress</div>
-          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+        </div>
+        <div className="rounded-2xl border border-blue-200/80 bg-[#eff6ff] p-3.5 shadow-2xs dark:bg-blue-950/20 dark:border-blue-900/50">
+          <div className="text-[10.5px] font-bold text-blue-700 dark:text-blue-300 uppercase">In Progress</div>
+          <div className="text-2xl font-extrabold text-blue-700 dark:text-blue-300 mt-1">
             {leads.filter((l) => l.status === "IN_PROGRESS" || l.status === "CONTACTED").length}
           </div>
-        </Card>
+        </div>
       </div>
 
       {/* Filters and Controls */}
-      <Card className="p-4 bg-card">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900 min-w-0">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
               placeholder="Search by name, phone, item..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="pl-10 h-9 rounded-xl border-slate-200 bg-slate-50/50 text-xs font-medium focus-visible:ring-[#0b4627] dark:border-slate-800 dark:bg-slate-950"
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-thin">
             {["ALL", "NEW", "CONTACTED", "IN_PROGRESS", "CONVERTED", "CLOSED"].map((st) => (
-              <Button
+              <button
                 key={st}
-                variant={statusFilter === st ? "default" : "outline"}
-                size="sm"
                 onClick={() => setStatusFilter(st)}
-                className="text-xs shrink-0"
+                className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all shrink-0 ${
+                  statusFilter === st
+                    ? "bg-[#0b4627] text-white shadow-2xs dark:bg-[#0b4627]"
+                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300"
+                }`}
               >
-                {st === "ALL" ? "ALL" : STATUS_LABELS[st].toUpperCase()}
-              </Button>
+                {st === "ALL" ? "ALL" : STATUS_LABELS[st] || st}
+              </button>
             ))}
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* Leads Table */}
-      <Card className="bg-card">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Customer Leads Directory</CardTitle>
-          <CardDescription>Click status badge to quickly update lead progress</CardDescription>
+      <Card className="rounded-2xl border-slate-200/80 shadow-2xs overflow-hidden dark:border-slate-800 dark:bg-slate-900 min-w-0">
+        <CardHeader className="p-4 sm:p-5 pb-3 bg-white dark:bg-slate-900">
+          <CardTitle className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Customer Leads Directory</CardTitle>
+          <CardDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Click status badge to quickly update lead progress</CardDescription>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0 overflow-x-auto min-w-0 scrollbar-thin">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-2">
-              <Loader2 className="w-7 h-7 text-primary animate-spin" />
-              <p className="text-sm text-muted-foreground">Loading lead submissions...</p>
+              <Loader2 className="w-7 h-7 text-[#0b4627] animate-spin" />
+              <p className="text-xs font-semibold text-slate-500">Loading lead submissions...</p>
             </div>
           ) : filteredLeads.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center space-y-2">
-              <AlertCircle className="w-10 h-10 text-muted-foreground" />
-              <h4 className="font-semibold text-foreground">No leads found</h4>
-              <p className="text-sm text-muted-foreground">No customer lead submissions matching your filters.</p>
+              <AlertCircle className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+              <h4 className="font-bold text-slate-800 dark:text-slate-200">No leads found</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400">No customer lead submissions matching your filters.</p>
             </div>
           ) : (
-            <Table>
+            <Table className="w-full text-left min-w-[700px]">
               <TableHeader>
-                <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Phone / Contact</TableHead>
-                  <TableHead>Item Wanted</TableHead>
-                  <TableHead>Desired Quantity</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="bg-[#0b4627] hover:bg-[#0b4627] border-none text-white">
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4">Customer</TableHead>
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4">Phone / Contact</TableHead>
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4">Item Wanted</TableHead>
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4">Desired Quantity</TableHead>
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4">Status</TableHead>
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4">Submitted</TableHead>
+                  <TableHead className="text-white font-bold text-xs uppercase tracking-wider py-3.5 px-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

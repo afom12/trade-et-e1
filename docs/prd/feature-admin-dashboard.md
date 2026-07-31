@@ -89,6 +89,10 @@ Access is restricted to authenticated admin users.
   - unauthenticated users are redirected to `/sign-in` (or return `401 Unauthorized`)
   - non-admin users are redirected to `/` (or return `403 Forbidden`)
   - admin access is granted by `session.user.role === "admin"` or by inclusion in `BETTER_AUTH_ADMIN_USER_IDS`
+- The dedicated admin sign-in page validates access through
+  `GET /api/admin/session` before entering the dashboard. This keeps environment
+  allow-list authorization on the server and signs out a successfully
+  authenticated account that does not have admin access.
 - Sidebar now includes a `Users` menu item linked to `/dashboard/users`.
 - Sidebar `Users` section now includes a submenu item `Roles` linked to `/dashboard/users/roles`.
 - Sidebar includes `Company Verification` menu item linked to `/dashboard/company-verifications` (placed after `Users`).

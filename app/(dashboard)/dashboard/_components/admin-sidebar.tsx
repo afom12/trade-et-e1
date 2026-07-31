@@ -17,8 +17,11 @@ import {
   PhoneCall,
   X,
   ExternalLink,
+  Globe2,
   RefreshCw,
   Megaphone,
+  Headphones,
+  Home,
 } from "lucide-react";
 
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
@@ -88,7 +91,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
   return (
     <aside
       className={cn(
-        "flex h-full w-full flex-col bg-[#f8f8fa] px-4 py-4 dark:bg-[#111827]",
+        "flex h-full w-full flex-col bg-[#f8faf9] px-4 py-4 dark:bg-[#0f172a]",
         className
       )}
     >
@@ -97,16 +100,16 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
         <Link
           href="/"
           onClick={onClose}
-          className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
+          className="flex items-center gap-2.5 hover:opacity-85 transition-opacity"
         >
-          <div className="rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 px-2.5 py-1 text-xs font-black text-white shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0b4627] text-xs font-black text-white shadow-xs shrink-0">
             TE
           </div>
           <div>
-            <p className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
+            <p className="text-base font-black tracking-tight text-slate-900 dark:text-white leading-none">
               TradeEthiopia
             </p>
-            <p className="text-[10.5px] font-semibold text-violet-600 dark:text-violet-400 mt-0.5">
+            <p className="text-[10.5px] font-semibold text-[#0b4627] dark:text-emerald-400 mt-0.5">
               Admin Portal
             </p>
           </div>
@@ -134,21 +137,28 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           </p>
           <SideItem
             href="/dashboard"
-            icon={<LayoutDashboard className="h-4 w-4 text-violet-500" />}
+            icon={<LayoutDashboard className="h-4 w-4" />}
             label="Dashboard"
             active={pathname === "/dashboard"}
             onClick={onClose}
           />
           <SideItem
+            href="/marketplace/b2b"
+            icon={<Globe2 className="h-4 w-4" />}
+            label="International B2B Marketplace"
+            active={false}
+            onClick={onClose}
+          />
+          <SideItem
             href="/dashboard/leads"
-            icon={<PhoneCall className="h-4 w-4 text-emerald-500" />}
+            icon={<PhoneCall className="h-4 w-4" />}
             label="Leads"
             active={pathname === "/dashboard/leads"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard?tab=flash-sales"
-            icon={<Tag className="h-4 w-4 text-amber-500" />}
+            icon={<Tag className="h-4 w-4" />}
             label="Flash Sales"
             active={
               pathname === "/dashboard" &&
@@ -166,7 +176,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           </p>
           <SideItem
             href="/dashboard/users"
-            icon={<Users className="h-4 w-4 text-blue-500" />}
+            icon={<Users className="h-4 w-4" />}
             label="Users"
             trailing={
               <ChevronDown
@@ -182,7 +192,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             onClick={onClose}
           />
           {usersMenuOpen ? (
-            <div className="ml-5 border-l-2 border-violet-500/40 pl-3 space-y-1">
+            <div className="ml-5 border-l-2 border-[#0b4627]/40 pl-3 space-y-1">
               <SideItem
                 href="/dashboard/users/roles"
                 label="Roles"
@@ -194,21 +204,21 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           ) : null}
           <SideItem
             href="/dashboard/company-verifications"
-            icon={<ShieldCheck className="h-4 w-4 text-teal-500" />}
+            icon={<ShieldCheck className="h-4 w-4" />}
             label="Verifications"
             active={pathname === "/dashboard/company-verifications"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard/products"
-            icon={<Package className="h-4 w-4 text-emerald-500" />}
+            icon={<Package className="h-4 w-4" />}
             label="Products"
             trailing={
               pendingProducts > 0 ? (
                 <span
                   title={`${pendingProducts} product${pendingProducts === 1 ? "" : "s"} awaiting approval`}
                   aria-label={`${pendingProducts} product${pendingProducts === 1 ? "" : "s"} awaiting approval`}
-                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white"
+                  className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white shadow-2xs"
                 >
                   {pendingProducts > 99 ? "99+" : pendingProducts}
                 </span>
@@ -222,35 +232,35 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           />
           <SideItem
             href="/dashboard/service-packages"
-            icon={<Tag className="h-4 w-4 text-violet-500" />}
+            icon={<Tag className="h-4 w-4" />}
             label="Packages"
             active={pathname === "/dashboard/service-packages"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard/packages"
-            icon={<Tag className="h-4 w-4 text-fuchsia-500" />}
+            icon={<Tag className="h-4 w-4" />}
             label="Subscriptions"
             active={pathname === "/dashboard/packages"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard/supplier-access"
-            icon={<ShieldCheck className="h-4 w-4 text-cyan-500" />}
+            icon={<ShieldCheck className="h-4 w-4" />}
             label="Supplier Access"
             active={pathname === "/dashboard/supplier-access"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard/demands"
-            icon={<Megaphone className="h-4 w-4 text-amber-500" />}
+            icon={<Megaphone className="h-4 w-4" />}
             label="Buyer Demands"
             active={pathname === "/dashboard/demands"}
             onClick={onClose}
           />
           <SideItem
             href="/dashboard?tab=customers"
-            icon={<Users className="h-4 w-4 text-sky-500" />}
+            icon={<Users className="h-4 w-4" />}
             label="Customers"
             active={
               pathname === "/dashboard" &&
@@ -261,7 +271,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           />
           <SideItem
             href="/dashboard?tab=orders"
-            icon={<ShoppingCart className="h-4 w-4 text-orange-500" />}
+            icon={<ShoppingCart className="h-4 w-4" />}
             label="Orders"
             active={
               pathname === "/dashboard" &&
@@ -272,7 +282,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
           />
           <SideItem
             href="/dashboard?tab=reports"
-            icon={<BarChart3 className="h-4 w-4 text-indigo-500" />}
+            icon={<BarChart3 className="h-4 w-4" />}
             label="Analytics"
             active={
               pathname === "/dashboard" &&
@@ -291,7 +301,7 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
 
           <SideItem
             href="/dashboard?tab=settings"
-            icon={<Settings className="h-4 w-4 text-slate-500" />}
+            icon={<Settings className="h-4 w-4" />}
             label="Settings"
             active={
               pathname === "/dashboard" &&
@@ -307,13 +317,13 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
               href="/api/ae/authorize"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-violet-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
+              className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-[#0b4627]/40 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <ExternalLink className="h-3.5 w-3.5 text-violet-500 shrink-0" />
+                <ExternalLink className="h-3.5 w-3.5 text-[#0b4627] dark:text-emerald-400 shrink-0" />
                 <span className="truncate text-[11.5px]">AE Authorize</span>
               </div>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md dark:bg-emerald-500/20 dark:text-emerald-400 shrink-0">
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md dark:bg-emerald-500/20 dark:text-emerald-400 shrink-0">
                 {timeRemaining > 0 ? `${timeRemaining.toFixed(1)}h` : "Expired"}
               </span>
             </Link>
@@ -323,10 +333,10 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
               className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80 transition-all group"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <RefreshCw className="h-3.5 w-3.5 text-emerald-500 shrink-0 group-hover:rotate-180 transition-transform duration-500" />
+                <RefreshCw className="h-3.5 w-3.5 text-emerald-600 shrink-0 group-hover:rotate-180 transition-transform duration-500" />
                 <span className="truncate text-[11.5px]">AE Refresh</span>
               </div>
-              <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-md dark:bg-amber-500/20 dark:text-amber-400 shrink-0">
+              <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-md dark:bg-amber-500/20 dark:text-amber-400 shrink-0">
                 {refreshTimeRemaining > 0
                   ? `${refreshTimeRemaining.toFixed(1)}h`
                   : "Expired"}
@@ -334,18 +344,38 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             </Link>
           </div>
         </div>
+
+        {/* Need Help Banner Card */}
+        <div className="relative overflow-hidden rounded-2xl bg-[#0b4627] p-4 text-white shadow-sm mt-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold leading-tight">Need help?</p>
+              <p className="text-[11px] text-emerald-100/90 leading-tight">We&apos;re here to assist you</p>
+            </div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white shrink-0">
+              <Headphones className="h-5 w-5 text-emerald-200" />
+            </div>
+          </div>
+          <a
+            href="mailto:support@tradeethiopia.com"
+            className="mt-3 block rounded-xl bg-white px-3 py-1.5 text-center text-xs font-bold text-[#0b4627] shadow-2xs hover:bg-emerald-50 transition-colors"
+          >
+            Contact Support
+          </a>
+        </div>
       </div>
 
       {/* ── Fixed Pinned Profile Menu Footer ── */}
       <div className="shrink-0 pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+        <DashboardProfileMenu />
         <Link
           href="/"
           onClick={onClose}
-          className="flex items-center justify-center rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:border-slate-300 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:bg-slate-100 hover:border-slate-300 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-white/5"
         >
+          <Home className="h-3.5 w-3.5 text-slate-500" />
           Back to Home
         </Link>
-        <DashboardProfileMenu />
       </div>
     </aside>
   );
@@ -372,14 +402,14 @@ function SideItem({
     compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 text-sm"
   } transition-all duration-150 ${
     active
-      ? "bg-violet-600 text-white font-semibold shadow-sm dark:bg-violet-600 dark:text-white"
-      : "text-slate-600 font-medium hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+      ? "bg-[#0b4627] text-white font-semibold shadow-xs dark:bg-[#0b4627] dark:text-white"
+      : "text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-slate-800/80 dark:hover:text-white"
   }`;
 
   const content = (
     <>
       <span className="flex items-center gap-2.5 truncate">
-        {icon ? <span className={cn(active && "text-white")}>{icon}</span> : null}
+        {icon ? <span className={cn(active ? "text-white" : "text-slate-500 dark:text-slate-400")}>{icon}</span> : null}
         <span className="truncate">{label}</span>
       </span>
       {trailing}

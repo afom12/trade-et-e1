@@ -2,7 +2,7 @@ import prisma from "@/lib/prisma";
 import type { BusinessTrack, PackageTrack } from "@/app/generated/prisma/client";
 
 /** Active listings a company may have without an admin-approved package. */
-export const FREE_TIER_LISTING_CAP = 5;
+export const FREE_TIER_LISTING_CAP = 0;
 
 /**
  * Local B2B (wholesale) isn't a distinct Company.businessTrack yet — it lives
@@ -21,12 +21,20 @@ export type CompanyAccessLevel = {
   packageName: string | null;
   maxListings: number;
   requestsRemaining: number | null;
+  /** True when the package's lead allowance (maxRequests) has hit zero. */
+  requestsExhausted: boolean;
   isFeaturedEligible: boolean;
   isVerifiedBadgeEligible: boolean;
   hasLeadAccess: boolean;
   hasAnalyticsAccess: boolean;
   hasPrioritySupport: boolean;
   hasMarketplaceVisibility: boolean;
+  canPostProducts: boolean;
+  canMessage: boolean;
+  canViewCompanyProfiles: boolean;
+  canReceiveInquiries: boolean;
+  canRespondToDemands: boolean;
+  hasCompanyProfileVisibility: boolean;
   maxTeamMembers: number;
 };
 
@@ -44,7 +52,7 @@ export async function getCompanyAccessLevel(
       companyId,
       status: "ACTIVE",
       endDate: { gte: new Date() },
-      package: { track },
+      package: { track, audience: "SELLER", isActive: true },
     },
     include: { package: true },
     orderBy: { endDate: "desc" },
@@ -56,27 +64,47 @@ export async function getCompanyAccessLevel(
       packageName: null,
       maxListings: FREE_TIER_LISTING_CAP,
       requestsRemaining: null,
+      requestsExhausted: false,
       isFeaturedEligible: false,
       isVerifiedBadgeEligible: false,
       hasLeadAccess: false,
       hasAnalyticsAccess: false,
       hasPrioritySupport: false,
-      hasMarketplaceVisibility: true,
+      hasMarketplaceVisibility: false,
+      canPostProducts: false,
+      canMessage: false,
+      canViewCompanyProfiles: false,
+      canReceiveInquiries: false,
+      canRespondToDemands: false,
+      hasCompanyProfileVisibility: false,
       maxTeamMembers: 1,
     };
   }
+
+  // The lead allowance is a hard cutoff: once it hits zero the package no
+  // longer grants lead access, even though the subscription's time window
+  // (endDate) hasn't expired. Listing/analytics/etc. entitlements stay tied
+  // to endDate only — they aren't metered by requestsRemaining.
+  const requestsExhausted = subscription.requestsRemaining <= 0;
 
   return {
     hasActiveSubscription: true,
     packageName: subscription.package.name,
     maxListings: subscription.package.maxListings,
     requestsRemaining: subscription.requestsRemaining,
+    requestsExhausted,
     isFeaturedEligible: subscription.package.featuredListings,
     isVerifiedBadgeEligible: subscription.package.verifiedBadgeEligible,
-    hasLeadAccess: subscription.package.leadAccess,
+    hasLeadAccess: subscription.package.leadAccess && !requestsExhausted,
     hasAnalyticsAccess: subscription.package.analyticsAccess,
     hasPrioritySupport: subscription.package.prioritySupport,
     hasMarketplaceVisibility: subscription.package.marketplaceVisibility,
+    canPostProducts: subscription.package.sellerCanPostProducts,
+    canMessage: subscription.package.sellerCanMessage,
+    canViewCompanyProfiles: subscription.package.sellerCanViewProfiles,
+    canReceiveInquiries: subscription.package.sellerCanReceiveInquiries,
+    canRespondToDemands: subscription.package.sellerCanRespondDemands,
+    hasCompanyProfileVisibility: subscription.package.companyProfileVisibility,
     maxTeamMembers: subscription.package.maxTeamMembers,
   };
 }

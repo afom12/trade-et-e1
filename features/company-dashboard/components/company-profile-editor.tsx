@@ -545,7 +545,7 @@ export function CompanyProfileEditor({ company }: { company: EditableCompany }) 
 
               <DerivedNote>
                 Your product count, buyer rating, response rate, and average reply time are measured
-                automatically from your real listings, reviews, and lead inbox — they can't be typed in.
+                automatically from your real listings, reviews, and lead inbox — they can&apos;t be typed in.
               </DerivedNote>
 
               <Field
@@ -660,7 +660,7 @@ export function CompanyProfileEditor({ company }: { company: EditableCompany }) 
 
               <DerivedNote icon={Lock}>
                 Documents you upload for verification appear separately under “Verified by TradeEthiopia”
-                once an admin approves them. That badge can't be self-declared.
+                once an admin approves them. That badge can&apos;t be self-declared.
               </DerivedNote>
 
               <Field

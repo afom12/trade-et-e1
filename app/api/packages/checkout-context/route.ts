@@ -39,6 +39,27 @@ export async function GET(request: Request) {
           legalName: true,
           status: true,
           businessTrack: true,
+          subscriptions: {
+            where: {
+              OR: [
+                { status: "PENDING" },
+                // requestsRemaining > 0: an exhausted lead allowance frees the
+                // company up to buy again before endDate, mirroring the same
+                // rule enforced in /api/packages/stripe.
+                { status: "ACTIVE", endDate: { gte: new Date() }, requestsRemaining: { gt: 0 } },
+              ],
+              package: {
+                audience: "SELLER",
+                track: parsed.data.track,
+              },
+            },
+            select: {
+              status: true,
+              package: { select: { name: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
         },
       },
     },
@@ -48,7 +69,20 @@ export async function GET(request: Request) {
   return NextResponse.json({
     companies: memberships
       .filter(({ role }) => role === "OWNER" || role === "ADMIN")
-      .map(({ company, role }) => ({ ...company, role })),
+      .map(({ company, role }) => {
+        const [subscription] = company.subscriptions;
+        return {
+          id: company.id,
+          displayName: company.displayName,
+          legalName: company.legalName,
+          status: company.status,
+          businessTrack: company.businessTrack,
+          role,
+          subscription: subscription
+            ? { status: subscription.status, packageName: subscription.package.name }
+            : null,
+        };
+      }),
     hasTrackCompany: memberships.length > 0,
     setupUrl:
       parsed.data.track === "INTERNATIONAL_B2B"

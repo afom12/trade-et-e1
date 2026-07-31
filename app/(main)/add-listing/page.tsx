@@ -373,7 +373,7 @@ export default function AddListingPage() {
                     Listing Published Live!
                   </h2>
                   <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
-                    Your product offer <span className="text-emerald-400 font-bold">"{formData.productName}"</span> has been indexed into the global B2B catalog and is active for verified trade inquiries.
+                    Your product offer <span className="text-emerald-400 font-bold">&ldquo;{formData.productName}&rdquo;</span> has been indexed into the global B2B catalog and is active for verified trade inquiries.
                   </p>
                 </div>
 

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { resolvePostAuthRedirect } from "@/lib/post-auth-redirect";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,9 +14,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Lock,
-  LogOut,
   Mail,
-  User,
   ArrowLeft,
   Eye,
   EyeOff,
@@ -66,21 +65,31 @@ const panelSlides = {
 export default function SignInClient({ resetToken }: SignInClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams?.get("callbackUrl") || "/";
-  // Where to land after auth succeeds: resume whatever the user was doing
-  // (e.g. submitting an RFQ) if we know it, otherwise route into the
-  // dashboard resolver so returning users land on their appropriate
-  // dashboard instead of the homepage.
-  const postAuthRedirect = callbackUrl && callbackUrl !== "/" ? callbackUrl : "/mydashboard";
+  const callbackUrl = searchParams?.get("callbackUrl");
+  const postAuthRedirect = resolvePostAuthRedirect(callbackUrl);
   const passwordResetClient = authClient as unknown as PasswordResetClient;
+  const redirectStarted = useRef(false);
 
   const { data: session, isPending } = authClient.useSession();
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
+  const continueAfterAuthentication = useCallback(() => {
+    if (redirectStarted.current) return;
+    redirectStarted.current = true;
+    setIsRedirecting(true);
+    // A document navigation lets the server read the new session cookie and
+    // resolve the authorized workspace before dashboard UI renders.
+    window.location.replace(postAuthRedirect);
+  }, [postAuthRedirect]);
+
+  // The server normally redirects before this client renders. This fallback
+  // covers the short cookie/session race immediately after authentication.
   useEffect(() => {
-    if (session && !isPending) {
-      router.push(postAuthRedirect);
+    if (session?.user?.id && !resetToken && !redirectStarted.current) {
+      redirectStarted.current = true;
+      window.location.replace(postAuthRedirect);
     }
-  }, [session, isPending, router, postAuthRedirect]);
+  }, [postAuthRedirect, resetToken, session?.user?.id]);
 
   const [tab, setTab] = useState<Tab>("signin");
   const [authMode, setAuthMode] = useState<AuthMode>("auth");
@@ -102,6 +111,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const showDashboardRedirect = isRedirecting || Boolean(session?.user?.id);
 
   const activeMode: AuthMode = resetToken ? "reset" : authMode;
   const slide = panelSlides[tab];
@@ -146,11 +156,12 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
       password,
     });
 
-    setLoading(false);
-    if (error) setError(error.message ?? "Sign-up failed");
-    else {
-      setSuccess("Welcome! Taking you to your account setup...");
-      setTimeout(() => router.push("/mydashboard"), 600);
+    if (error) {
+      setLoading(false);
+      setError(error.message ?? "Sign-up failed");
+    } else {
+      setSuccess("Account created. Opening your workspace...");
+      continueAfterAuthentication();
     }
   }
 
@@ -161,11 +172,12 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
 
     const { error } = await authClient.signIn.email({ email, password });
 
-    setLoading(false);
-    if (error) setError(error.message ?? "Sign-in failed");
-    else {
-      setSuccess("Signed in successfully!");
-      router.push(postAuthRedirect);
+    if (error) {
+      setLoading(false);
+      setError(error.message ?? "Sign-in failed");
+    } else {
+      setSuccess("Signed in. Opening your workspace...");
+      continueAfterAuthentication();
     }
   }
 
@@ -249,14 +261,6 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
       setError("Failed to start Google sign-in.");
       setLoading(false);
     }
-  }
-
-  async function handleSignOut() {
-    setLoading(true);
-    resetFeedback();
-    await authClient.signOut();
-    setLoading(false);
-    setSuccess("Signed out.");
   }
 
   return (
@@ -518,40 +522,12 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
             )}
 
             {/* ── State: Loading session ── */}
-            {isPending ? (
+            {isPending || showDashboardRedirect ? (
               <div className="flex flex-col items-center justify-center py-12 space-y-4">
                 <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-[#16a34a]" />
-                <p className="text-sm text-slate-500 dark:text-gray-400">Verifying session...</p>
-              </div>
-
-              /* ── State: Already signed in ── */
-            ) : session ? (
-              <div className="space-y-6">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 backdrop-blur-sm dark:border-white/10 dark:bg-white/5">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#16a34a]/10 text-[#16a34a] dark:bg-[#16a34a]/20">
-                      <User className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <p className="font-semibold">{session.user.name}</p>
-                      <p className="text-sm text-slate-500 dark:text-gray-400">{session.user.email}</p>
-                    </div>
-                  </div>
-                </div>
-                <Button
-                  className="w-full h-12 bg-red-600 hover:bg-red-700 text-white rounded-xl shadow-lg shadow-red-600/10 transition-all"
-                  onClick={handleSignOut}
-                  disabled={loading}
-                >
-                  <LogOut className="mr-2 h-5 w-5" />
-                  {loading ? "Signing out..." : "Sign Out"}
-                </Button>
-                <Link
-                  href="/mydashboard"
-                  className="block w-full text-center text-sm text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white underline underline-offset-4 transition-colors"
-                >
-                  Go to Dashboard
-                </Link>
+                <p className="text-sm font-medium text-slate-600 dark:text-gray-300">
+                  {showDashboardRedirect ? "Opening your dashboard..." : "Verifying session..."}
+                </p>
               </div>
 
               /* ── State: Forgot password ── */

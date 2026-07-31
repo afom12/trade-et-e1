@@ -5,8 +5,18 @@ import { leadThreadReplySchema } from "@/lib/validation/lead";
 import { resolveLeadThreadAccess, resolveReplyRecipient } from "@/lib/lead-thread-access";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { leadReplyEmail } from "@/lib/email/templates";
+import { canBuyerMessageSuppliers } from "@/lib/buyer-access";
+import { getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 
 type RouteContext = { params: Promise<{ leadId: string }> };
+
+async function sellerHasLeadAccess(access: Awaited<ReturnType<typeof resolveLeadThreadAccess>>) {
+  if (!access || access.role !== "SELLER" || !access.sellerCompany) return true;
+  const track = mapBusinessTrackToPackageTrack(access.lead.track);
+  if (!track) return false;
+  const companyAccess = await getCompanyAccessLevel(access.sellerCompany.id, track);
+  return companyAccess.canMessage;
+}
 
 /** Replies written by anyone other than the viewer, i.e. what counts as "incoming". */
 function incomingAuthorTypes(role: "BUYER" | "SELLER" | "ADMIN") {
@@ -25,6 +35,17 @@ export async function GET(_request: Request, context: RouteContext) {
   const access = await resolveLeadThreadAccess(leadId, session.user);
   if (!access) {
     return NextResponse.json({ error: "Forbidden. You don't have access to this request." }, { status: 403 });
+  }
+  if (!(await sellerHasLeadAccess(access))) {
+    return NextResponse.json(
+      {
+        role: access.role,
+        replies: [],
+        locked: true,
+        canReply: false,
+        replyBlockCode: "SELLER_MESSAGE_ACCESS_REQUIRED",
+      }
+    );
   }
 
   const replies = await prisma.leadReply.findMany({
@@ -46,10 +67,24 @@ export async function GET(_request: Request, context: RouteContext) {
     data: { readAt: new Date() },
   });
 
+  const buyerCanMessage =
+    access.role !== "BUYER" ||
+    (await canBuyerMessageSuppliers(session.user.id, access.lead.track));
+
   return NextResponse.json({
     role: access.role,
     // Tells the seller UI whether a reply can actually reach this buyer.
-    canReply: Boolean(resolveReplyRecipient(access, access.role)) || access.role === "BUYER",
+    canReply:
+      buyerCanMessage &&
+      (Boolean(resolveReplyRecipient(access, access.role)) || access.role === "BUYER"),
+    replyBlockCode:
+      access.role === "BUYER" && !buyerCanMessage
+        ? "BUYER_MESSAGE_ACCESS_REQUIRED"
+        : access.role !== "BUYER" &&
+            !resolveReplyRecipient(access, access.role) &&
+            !access.lead.userId
+          ? "BUYER_EMAIL_REQUIRED"
+          : null,
     replies,
   });
 }
@@ -65,11 +100,30 @@ export async function POST(request: Request, context: RouteContext) {
   if (!access) {
     return NextResponse.json({ error: "Forbidden. You don't have access to this request." }, { status: 403 });
   }
+  if (!(await sellerHasLeadAccess(access))) {
+    return NextResponse.json(
+      { error: "An active package with lead access is required.", code: "LEAD_ACCESS_REQUIRED" },
+      { status: 403 }
+    );
+  }
 
   const body = await request.json().catch(() => null);
   const parsed = leadThreadReplySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid message." }, { status: 400 });
+  }
+
+  if (
+    access.role === "BUYER" &&
+    !(await canBuyerMessageSuppliers(session.user.id, access.lead.track))
+  ) {
+    return NextResponse.json(
+      {
+        error: "Your buyer sourcing package does not include supplier messaging.",
+        code: "BUYER_MESSAGE_ACCESS_REQUIRED",
+      },
+      { status: 403 }
+    );
   }
 
   const recipient = resolveReplyRecipient(access, access.role);

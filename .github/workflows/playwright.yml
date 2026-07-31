@@ -26,6 +26,9 @@ jobs:
     env:
       NODE_ENV: test
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tradeet_test?schema=public
+      # prisma.config.ts resolves the CLI datasource from DIRECT_URL; the CI
+      # service database is unpooled, so it matches DATABASE_URL.
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/tradeet_test?schema=public
       BETTER_AUTH_SECRET: placeholder_secret_for_ci_at_least_32_characters_long
       BETTER_AUTH_URL: http://127.0.0.1:3001
       NEXT_PUBLIC_APP_URL: http://127.0.0.1:3001

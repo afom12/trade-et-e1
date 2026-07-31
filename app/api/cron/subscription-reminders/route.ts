@@ -1,82 +1,113 @@
+import { Prisma } from "@/app/generated/prisma/client";
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
-import { sendTransactionalEmail } from "@/lib/email/send";
-import { packageExpirationReminderEmail } from "@/lib/email/templates";
 
-export async function GET() {
+import { sendTransactionalEmailAndWait } from "@/lib/email/send";
+import { packageExpirationReminderEmail } from "@/lib/email/templates";
+import prisma from "@/lib/prisma";
+import {
+  isCronRequestAuthorized,
+  selectSubscriptionReminderMilestone,
+} from "@/lib/subscription-reminders";
+
+export async function GET(request: Request) {
+  if (
+    !isCronRequestAuthorized(
+      request.headers.get("authorization"),
+      process.env.CRON_SECRET,
+    )
+  ) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const now = new Date();
+    await prisma.apiRateLimitBucket.deleteMany({ where: { expiresAt: { lt: now } } });
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-    // Fetch all active subscriptions
     const activeSubscriptions = await prisma.userSubscription.findMany({
       where: {
         status: "ACTIVE",
-        endDate: {
-          gte: now,
-          lte: thirtyDaysFromNow,
-        },
+        endDate: { gte: now, lte: thirtyDaysFromNow },
       },
       include: {
-        user: { select: { id: true, name: true, email: true } },
-        package: { select: { id: true, name: true } },
-        company: { select: { id: true, displayName: true } },
+        user: { select: { name: true, email: true } },
+        package: { select: { name: true } },
+        company: { select: { displayName: true } },
       },
     });
 
     let remindersSent = 0;
-    const items = [];
+    let remindersSkipped = 0;
+    let remindersFailed = 0;
 
-    for (const sub of activeSubscriptions) {
-      const daysRemaining = Math.ceil(
-        (new Date(sub.endDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+    for (const subscription of activeSubscriptions) {
+      const daysRemaining = Math.max(
+        0,
+        Math.ceil((subscription.endDate.getTime() - now.getTime()) / 86_400_000),
       );
+      const milestoneDays = selectSubscriptionReminderMilestone(daysRemaining);
+      const recipientEmail = subscription.user.email;
+      if (milestoneDays === undefined || !recipientEmail) {
+        remindersSkipped++;
+        continue;
+      }
 
-      const recipientEmail = sub.user?.email;
-      const recipientName = sub.company?.displayName || sub.user?.name || "Valued Subscriber";
-      const packageName = sub.package.name;
-      const expirationDateStr = new Date(sub.endDate).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-
-      if (recipientEmail) {
-        const emailContent = packageExpirationReminderEmail({
-          userName: recipientName,
-          packageName,
-          daysRemaining,
-          expirationDate: expirationDateStr,
+      try {
+        const delivery = await prisma.subscriptionReminderDelivery.create({
+          data: { subscriptionId: subscription.id, milestoneDays },
+          select: { id: true },
         });
 
-        sendTransactionalEmail({
+        const email = packageExpirationReminderEmail({
+          userName:
+            subscription.company?.displayName ||
+            subscription.user.name ||
+            "Valued Subscriber",
+          packageName: subscription.package.name,
+          daysRemaining,
+          expirationDate: subscription.endDate.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+        });
+        const delivered = await sendTransactionalEmailAndWait({
           to: recipientEmail,
-          subject: emailContent.subject,
-          html: emailContent.html,
+          subject: email.subject,
+          html: email.html,
           kind: "package-expiration-reminder",
         });
 
-        remindersSent++;
+        if (delivered) {
+          remindersSent++;
+        } else {
+          remindersFailed++;
+          await prisma.subscriptionReminderDelivery.delete({ where: { id: delivery.id } });
+        }
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002"
+        ) {
+          remindersSkipped++;
+          continue;
+        }
+        remindersFailed++;
+        console.error("Subscription reminder delivery failed:", error);
       }
-
-      items.push({
-        id: sub.id,
-        userName: recipientName,
-        userEmail: recipientEmail,
-        packageName,
-        daysRemaining,
-        endDate: sub.endDate,
-      });
     }
 
     return NextResponse.json({
-      success: true,
-      expiringSoonCount: activeSubscriptions.length,
+      success: remindersFailed === 0,
+      subscriptionsChecked: activeSubscriptions.length,
       remindersSent,
-      items,
+      remindersSkipped,
+      remindersFailed,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error running subscription reminders cron:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Subscription reminder run failed." },
+      { status: 500 },
+    );
   }
 }

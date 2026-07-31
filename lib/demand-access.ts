@@ -137,11 +137,11 @@ export async function canCompanyContactDemand({
   }
 
   const access = await getCompanyAccessLevel(matching.company.id, packageTrack);
-  if (!access.hasLeadAccess) {
+  if (!access.canRespondToDemands) {
     return {
       ok: false,
       code: "NO_LEAD_ACCESS",
-      message: "Buyer lead access is included with a paid package. Upgrade to contact buyers directly.",
+      message: "Your package does not include responses to buyer demands.",
     };
   }
 

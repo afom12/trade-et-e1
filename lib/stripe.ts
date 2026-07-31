@@ -1,10 +1,24 @@
 import Stripe from "stripe";
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is required for Stripe checkout.");
-}
+let client: Stripe | null = null;
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
-  typescript: true,
-});
+/**
+ * Resolve the Stripe client lazily.
+ *
+ * The key is read on first use rather than at module evaluation so a missing
+ * `STRIPE_SECRET_KEY` fails the individual request instead of the whole
+ * `next build` (page-data collection evaluates every route module, including
+ * ones that are never called during the build).
+ */
+export function getStripe(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error("STRIPE_SECRET_KEY is required for Stripe checkout.");
+  }
+
+  client ??= new Stripe(process.env.STRIPE_SECRET_KEY, {
+    apiVersion: "2023-10-16",
+    typescript: true,
+  });
+
+  return client;
+}

@@ -39,11 +39,22 @@ interface PackageItem {
   verifiedBadgeEligible: boolean;
   leadAccess: boolean;
   marketplaceVisibility: boolean;
+  sellerCanPostProducts: boolean;
+  sellerCanMessage: boolean;
+  sellerCanViewProfiles: boolean;
+  sellerCanReceiveInquiries: boolean;
+  sellerCanRespondDemands: boolean;
+  companyProfileVisibility: boolean;
   maxTeamMembers: number;
   // Buyer-only
   buyerMaxRfqs: number;
   buyerMaxSavedProducts: number;
+  buyerCanPostRequests: boolean;
+  buyerCanSaveProducts: boolean;
+  buyerCanViewSupplierProfiles: boolean;
+  buyerCanUnlockSupplierContacts: boolean;
   buyerSelfServeUnlock: boolean;
+  buyerCanMessageSuppliers: boolean;
   // Shared
   analyticsAccess: boolean;
   prioritySupport: boolean;
@@ -68,10 +79,21 @@ interface PackageForm {
   verifiedBadgeEligible: boolean;
   leadAccess: boolean;
   marketplaceVisibility: boolean;
+  sellerCanPostProducts: boolean;
+  sellerCanMessage: boolean;
+  sellerCanViewProfiles: boolean;
+  sellerCanReceiveInquiries: boolean;
+  sellerCanRespondDemands: boolean;
+  companyProfileVisibility: boolean;
   maxTeamMembers: string;
   buyerMaxRfqs: string;
   buyerMaxSavedProducts: string;
+  buyerCanPostRequests: boolean;
+  buyerCanSaveProducts: boolean;
+  buyerCanViewSupplierProfiles: boolean;
+  buyerCanUnlockSupplierContacts: boolean;
   buyerSelfServeUnlock: boolean;
+  buyerCanMessageSuppliers: boolean;
   analyticsAccess: boolean;
   prioritySupport: boolean;
   track: PackageTrack;
@@ -98,10 +120,21 @@ const emptyForm: PackageForm = {
   verifiedBadgeEligible: false,
   leadAccess: false,
   marketplaceVisibility: true,
+  sellerCanPostProducts: false,
+  sellerCanMessage: false,
+  sellerCanViewProfiles: false,
+  sellerCanReceiveInquiries: false,
+  sellerCanRespondDemands: false,
+  companyProfileVisibility: false,
   maxTeamMembers: "1",
   buyerMaxRfqs: "100",
   buyerMaxSavedProducts: "999",
-  buyerSelfServeUnlock: true,
+  buyerCanPostRequests: false,
+  buyerCanSaveProducts: false,
+  buyerCanViewSupplierProfiles: false,
+  buyerCanUnlockSupplierContacts: false,
+  buyerSelfServeUnlock: false,
+  buyerCanMessageSuppliers: false,
   analyticsAccess: false,
   prioritySupport: false,
   track: "INTERNATIONAL_B2B",
@@ -112,22 +145,51 @@ const emptyForm: PackageForm = {
 };
 
 const SELLER_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
-  { key: "leadAccess", label: "Buyer lead access", hint: "Can open buyer RFQs from the leads inbox." },
-  { key: "featuredListings", label: "Featured listings", hint: "Products can be promoted on marketplace pages." },
-  { key: "verifiedBadgeEligible", label: "Verified badge eligibility", hint: "Company may be reviewed for the verified badge." },
-  { key: "marketplaceVisibility", label: "Marketplace visibility", hint: "Listings appear in public marketplace search." },
+  { key: "sellerCanPostProducts", label: "Post products", hint: "Create, edit and restore B2B product listings." },
+  { key: "marketplaceVisibility", label: "Show products", hint: "Approved products appear in marketplace results." },
+  { key: "companyProfileVisibility", label: "Show company profile", hint: "The seller profile appears publicly on the platform." },
+  { key: "sellerCanViewProfiles", label: "View company profiles", hint: "Open other companies' full business profiles." },
+  { key: "sellerCanReceiveInquiries", label: "Receive inquiries", hint: "Buyers can send inquiries to this seller." },
+  { key: "leadAccess", label: "Lead inbox", hint: "Open incoming buyer leads and RFQs." },
+  { key: "sellerCanMessage", label: "Message buyers", hint: "Read and reply in buyer conversations." },
+  { key: "sellerCanRespondDemands", label: "Respond to demands", hint: "Contact buyers on matching public demands." },
+  { key: "featuredListings", label: "Featured products", hint: "Products qualify for promoted placement." },
 ];
 
 const BUYER_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
   {
+    key: "buyerCanPostRequests",
+    label: "Post buying requests",
+    hint: "Ask suppliers for prices, quantities and delivery terms.",
+  },
+  {
+    key: "buyerCanMessageSuppliers",
+    label: "Message suppliers",
+    hint: "Send product inquiries and read supplier replies.",
+  },
+  {
+    key: "buyerCanViewSupplierProfiles",
+    label: "View supplier profiles",
+    hint: "Open full supplier company profiles without revealing private contacts.",
+  },
+  {
+    key: "buyerCanUnlockSupplierContacts",
+    label: "Unlock supplier contacts",
+    hint: "Reveal protected supplier phone numbers, emails and contact people.",
+  },
+  {
     key: "buyerSelfServeUnlock",
-    label: "Self-serve supplier unlock",
-    hint: "Buyer spends their own quota instead of waiting for the sourcing desk.",
+    label: "Unlock contacts yourself",
+    hint: "Buyer chooses which supplier contacts to unlock without admin assistance.",
+  },
+  {
+    key: "buyerCanSaveProducts",
+    label: "Save products",
+    hint: "Keep products in the buyer dashboard for later review.",
   },
 ];
 
 const SHARED_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
-  { key: "analyticsAccess", label: "Advanced analytics", hint: "Access to the analytics dashboard." },
   { key: "prioritySupport", label: "Priority support", hint: "Routed ahead of standard support queue." },
 ];
 
@@ -195,28 +257,39 @@ export default function AdminServicePackagesPage() {
   const openEdit = (pkg: PackageItem) => {
     setEditingId(pkg.id);
     setForm({
-      slug: pkg.slug,
-      name: pkg.name,
-      description: pkg.description,
-      price: String(pkg.price),
-      currency: pkg.currency,
-      durationDays: String(pkg.durationDays),
-      maxRequests: String(pkg.maxRequests),
-      maxListings: String(pkg.maxListings),
-      featuredListings: pkg.featuredListings,
-      verifiedBadgeEligible: pkg.verifiedBadgeEligible,
-      leadAccess: pkg.leadAccess,
-      marketplaceVisibility: pkg.marketplaceVisibility,
-      maxTeamMembers: String(pkg.maxTeamMembers),
-      buyerMaxRfqs: String(pkg.buyerMaxRfqs),
-      buyerMaxSavedProducts: String(pkg.buyerMaxSavedProducts),
-      buyerSelfServeUnlock: pkg.buyerSelfServeUnlock,
-      analyticsAccess: pkg.analyticsAccess,
-      prioritySupport: pkg.prioritySupport,
-      track: pkg.track,
-      audience: pkg.audience,
-      isPopular: pkg.isPopular,
-      isActive: pkg.isActive,
+      slug: pkg.slug ?? "",
+      name: pkg.name ?? "",
+      description: pkg.description ?? "",
+      price: pkg.price ? String(pkg.price) : "0",
+      currency: pkg.currency ?? "ETB",
+      durationDays: pkg.durationDays ? String(pkg.durationDays) : "365",
+      maxRequests: pkg.maxRequests != null ? String(pkg.maxRequests) : "10",
+      maxListings: pkg.maxListings != null ? String(pkg.maxListings) : "5",
+      featuredListings: Boolean(pkg.featuredListings),
+      verifiedBadgeEligible: Boolean(pkg.verifiedBadgeEligible),
+      leadAccess: Boolean(pkg.leadAccess),
+      marketplaceVisibility: Boolean(pkg.marketplaceVisibility),
+      sellerCanPostProducts: Boolean(pkg.sellerCanPostProducts),
+      sellerCanMessage: Boolean(pkg.sellerCanMessage),
+      sellerCanViewProfiles: Boolean(pkg.sellerCanViewProfiles),
+      sellerCanReceiveInquiries: Boolean(pkg.sellerCanReceiveInquiries),
+      sellerCanRespondDemands: Boolean(pkg.sellerCanRespondDemands),
+      companyProfileVisibility: Boolean(pkg.companyProfileVisibility),
+      maxTeamMembers: pkg.maxTeamMembers != null ? String(pkg.maxTeamMembers) : "1",
+      buyerMaxRfqs: pkg.buyerMaxRfqs != null ? String(pkg.buyerMaxRfqs) : "100",
+      buyerMaxSavedProducts: pkg.buyerMaxSavedProducts != null ? String(pkg.buyerMaxSavedProducts) : "999",
+      buyerCanPostRequests: Boolean(pkg.buyerCanPostRequests),
+      buyerCanSaveProducts: Boolean(pkg.buyerCanSaveProducts),
+      buyerCanViewSupplierProfiles: Boolean(pkg.buyerCanViewSupplierProfiles),
+      buyerCanUnlockSupplierContacts: Boolean(pkg.buyerCanUnlockSupplierContacts),
+      buyerSelfServeUnlock: Boolean(pkg.buyerSelfServeUnlock),
+      buyerCanMessageSuppliers: Boolean(pkg.buyerCanMessageSuppliers),
+      analyticsAccess: Boolean(pkg.analyticsAccess),
+      prioritySupport: Boolean(pkg.prioritySupport),
+      track: pkg.track ?? "INTERNATIONAL_B2B",
+      audience: pkg.audience ?? "SELLER",
+      isPopular: Boolean(pkg.isPopular),
+      isActive: Boolean(pkg.isActive),
       summaryText: (pkg.features?.summary || []).join("\n"),
     });
     setFormOpen(true);
@@ -242,7 +315,13 @@ export default function AdminServicePackagesPage() {
         ? {
             buyerMaxRfqs: form.buyerMaxRfqs,
             buyerMaxSavedProducts: form.buyerMaxSavedProducts,
-            buyerSelfServeUnlock: form.buyerSelfServeUnlock,
+            buyerCanPostRequests: form.buyerCanPostRequests,
+            buyerCanSaveProducts: form.buyerCanSaveProducts,
+            buyerCanViewSupplierProfiles: form.buyerCanViewSupplierProfiles,
+            buyerCanUnlockSupplierContacts: form.buyerCanUnlockSupplierContacts,
+            buyerSelfServeUnlock:
+              form.buyerCanUnlockSupplierContacts && form.buyerSelfServeUnlock,
+            buyerCanMessageSuppliers: form.buyerCanMessageSuppliers,
           }
         : {
             maxListings: form.maxListings,
@@ -250,6 +329,12 @@ export default function AdminServicePackagesPage() {
             verifiedBadgeEligible: form.verifiedBadgeEligible,
             leadAccess: form.leadAccess,
             marketplaceVisibility: form.marketplaceVisibility,
+            sellerCanPostProducts: form.sellerCanPostProducts,
+            sellerCanMessage: form.sellerCanMessage,
+            sellerCanViewProfiles: form.sellerCanViewProfiles,
+            sellerCanReceiveInquiries: form.sellerCanReceiveInquiries,
+            sellerCanRespondDemands: form.sellerCanRespondDemands,
+            companyProfileVisibility: form.companyProfileVisibility,
             maxTeamMembers: form.maxTeamMembers,
           };
 
@@ -261,8 +346,8 @@ export default function AdminServicePackagesPage() {
         durationDays: form.durationDays,
         maxRequests: form.maxRequests,
         ...audienceFields,
-        analyticsAccess: form.analyticsAccess,
-        prioritySupport: form.prioritySupport,
+        analyticsAccess: isBuyer ? false : form.analyticsAccess,
+        prioritySupport: isBuyer ? false : form.prioritySupport,
         isPopular: form.isPopular,
         isActive: form.isActive,
         features: { summary },
@@ -332,10 +417,24 @@ export default function AdminServicePackagesPage() {
   const renderToggles = (toggles: { key: BooleanFormKey; label: string; hint: string }[]) => (
     <div className="grid gap-2 rounded-xl border p-4 sm:grid-cols-2">
       {toggles.map(({ key, label, hint }) => (
-        <label key={key} className="flex cursor-pointer items-start gap-2 text-sm">
+        <label
+          key={key}
+          className={`flex items-start gap-2 text-sm ${
+            key === "buyerSelfServeUnlock" && !form.buyerCanUnlockSupplierContacts
+              ? "cursor-not-allowed opacity-50"
+              : "cursor-pointer"
+          }`}
+        >
           <input
             type="checkbox"
-            checked={form[key]}
+            checked={
+              key === "buyerSelfServeUnlock" && !form.buyerCanUnlockSupplierContacts
+                ? false
+                : Boolean(form[key])
+            }
+            disabled={
+              key === "buyerSelfServeUnlock" && !form.buyerCanUnlockSupplierContacts
+            }
             onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.checked }))}
             className="mt-0.5 h-4 w-4 rounded border-input"
           />
@@ -349,7 +448,7 @@ export default function AdminServicePackagesPage() {
   );
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-4 w-full min-w-0 pb-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
@@ -491,20 +590,52 @@ export default function AdminServicePackagesPage() {
               {isBuyerForm ? (
                 <>
                   <div className="space-y-1.5">
-                    <Label>RFQ ceiling (per 30 days)</Label>
+                    <Label>Buying request limit (per 30 days)</Label>
                     <Input type="number" min="1" max="9999" value={form.buyerMaxRfqs} onChange={(e) => setForm((f) => ({ ...f, buyerMaxRfqs: e.target.value }))} required />
                     <p className="text-[11px] text-muted-foreground">
-                      An abuse ceiling, not a paywall — keep it high. {UNLIMITED_BUYER}+ disables the check entirely.
+                      Maximum requests for supplier prices and terms. {UNLIMITED_BUYER}+ means unlimited.
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Saved products (wishlist) cap</Label>
+                    <Label>Saved product limit</Label>
                     <Input type="number" min="1" max="9999" value={form.buyerMaxSavedProducts} onChange={(e) => setForm((f) => ({ ...f, buyerMaxSavedProducts: e.target.value }))} required />
                     <p className="text-[11px] text-muted-foreground">{UNLIMITED_BUYER}+ means unlimited (recommended).</p>
                   </div>
                   <div className="space-y-2 sm:col-span-2">
                     <Label>Buyer features</Label>
                     {renderToggles(BUYER_TOGGLES)}
+                    <div className="rounded-xl border border-dashed bg-muted/40 p-4 opacity-70">
+                      <label className="flex cursor-not-allowed items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          disabled
+                          aria-disabled="true"
+                          className="mt-0.5 h-4 w-4 rounded border-input"
+                        />
+                        <span>
+                          <span className="block font-medium">AI Supplier Matching — Coming soon</span>
+                          <span className="block text-[11px] text-muted-foreground">
+                            Unavailable until the real supplier-matching service is implemented.
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {["Buyer Analytics", "Priority Sourcing Support"].map((feature) => (
+                        <div key={feature} className="rounded-xl border border-dashed bg-muted/40 p-4 opacity-70">
+                          <label className="flex cursor-not-allowed items-start gap-2 text-sm">
+                            <input type="checkbox" checked={false} disabled aria-disabled="true" className="mt-0.5 h-4 w-4 rounded border-input" />
+                            <span>
+                              <span className="block font-medium">{feature} — Coming soon</span>
+                              <span className="block text-[11px] text-muted-foreground">
+                                Unavailable until the complete service workflow is implemented.
+                              </span>
+                            </span>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </>
               ) : (
@@ -514,21 +645,22 @@ export default function AdminServicePackagesPage() {
                     <Input type="number" min="1" max="9999" value={form.maxListings} onChange={(e) => setForm((f) => ({ ...f, maxListings: e.target.value }))} required />
                     <p className="text-[11px] text-muted-foreground">Use {UNLIMITED_SELLER} for an effectively unlimited package.</p>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label>Maximum team members</Label>
-                    <Input type="number" min="1" max="9999" value={form.maxTeamMembers} onChange={(e) => setForm((f) => ({ ...f, maxTeamMembers: e.target.value }))} required />
-                  </div>
                   <div className="space-y-2 sm:col-span-2">
-                    <Label>Seller features</Label>
+                    <Label>Paid seller features</Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Company setup, registration documents, verification and product browsing stay free.
+                    </p>
                     {renderToggles(SELLER_TOGGLES)}
                   </div>
                 </>
               )}
 
-              <div className="space-y-2 sm:col-span-2">
-                <Label>Shared features</Label>
-                {renderToggles(SHARED_TOGGLES)}
-              </div>
+              {!isBuyerForm && (
+                <div className="space-y-2 sm:col-span-2">
+                  <Label>Shared features</Label>
+                  {renderToggles(SHARED_TOGGLES)}
+                </div>
+              )}
 
               <div className="space-y-1.5 sm:col-span-2">
                 <Label>Description</Label>
@@ -546,7 +678,7 @@ export default function AdminServicePackagesPage() {
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={form.isPopular}
+                  checked={Boolean(form.isPopular)}
                   onChange={(e) => setForm((f) => ({ ...f, isPopular: e.target.checked }))}
                   className="h-4 w-4 rounded border-input"
                 />
@@ -555,7 +687,7 @@ export default function AdminServicePackagesPage() {
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={form.isActive}
+                  checked={Boolean(form.isActive)}
                   onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
                   className="h-4 w-4 rounded border-input"
                 />
@@ -598,7 +730,7 @@ export default function AdminServicePackagesPage() {
                 </CardTitle>
                 <CardDescription>
                   {audience === "BUYER"
-                    ? "Sourcing limits — supplier unlocks, RFQ ceiling, wishlist."
+                    ? "Sourcing controls — buying requests, supplier access, messaging and saved products."
                     : "Selling limits — product posts, team seats, lead inbox access."}
                 </CardDescription>
               </CardHeader>
@@ -624,9 +756,15 @@ export default function AdminServicePackagesPage() {
                         <p className="mt-1 text-[11px] text-muted-foreground">
                           {pkg.audience === "BUYER"
                             ? [
-                                `${formatLimit(pkg.buyerMaxRfqs, UNLIMITED_BUYER)} RFQs/30d`,
+                                `${formatLimit(pkg.buyerMaxRfqs, UNLIMITED_BUYER)} buying requests/30d`,
                                 `${formatLimit(pkg.buyerMaxSavedProducts, UNLIMITED_BUYER)} saved`,
-                                pkg.buyerSelfServeUnlock ? "Self-serve unlock" : "Desk-curated unlock",
+                                pkg.buyerCanPostRequests && "Post buying requests",
+                                pkg.buyerCanMessageSuppliers && "Message suppliers",
+                                pkg.buyerCanViewSupplierProfiles && "View supplier profiles",
+                                pkg.buyerCanUnlockSupplierContacts && "Unlock supplier contacts",
+                                pkg.buyerCanUnlockSupplierContacts &&
+                                  (pkg.buyerSelfServeUnlock ? "Self-serve unlock" : "Desk-curated unlock"),
+                                pkg.buyerCanSaveProducts && "Save products",
                                 pkg.analyticsAccess && "Analytics",
                                 pkg.prioritySupport && "Priority support",
                               ]
@@ -634,11 +772,15 @@ export default function AdminServicePackagesPage() {
                                 .join(" · ")
                             : [
                                 `${formatLimit(pkg.maxListings, UNLIMITED_SELLER)} posts`,
-                                `${formatLimit(pkg.maxTeamMembers, UNLIMITED_SELLER)} team members`,
-                                pkg.leadAccess && "Leads",
-                                pkg.featuredListings && "Featured",
-                                pkg.verifiedBadgeEligible && "Badge eligible",
-                                pkg.marketplaceVisibility && "Marketplace",
+                                pkg.sellerCanPostProducts && "Post products",
+                                pkg.marketplaceVisibility && "Show products",
+                                pkg.companyProfileVisibility && "Show profile",
+                                pkg.sellerCanViewProfiles && "View profiles",
+                                pkg.sellerCanReceiveInquiries && "Receive inquiries",
+                                pkg.leadAccess && "Lead inbox",
+                                pkg.sellerCanMessage && "Messaging",
+                                pkg.sellerCanRespondDemands && "Demand responses",
+                                pkg.featuredListings && "Featured products",
                                 pkg.analyticsAccess && "Analytics",
                                 pkg.prioritySupport && "Priority support",
                               ]

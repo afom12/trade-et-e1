@@ -43,10 +43,20 @@
   - `local_ecommerce`
   - `international_b2b`
   - `global`
-- Sets `Company.status`:
-  - `PENDING_VERIFICATION` when `submitForVerification = true`
-  - `DRAFT` otherwise
+- Creates the company as `DRAFT`. The JSON flag does not mark an unpersisted
+  document set as submitted.
 
-## Document Upload Note
+## Verification Document Flow
 
-Onboarding UI includes document upload fields (business license, TIN certificate, supporting documents), but uploaded files are currently **not** sent to this API and are **not** persisted server-side yet.
+1. Authenticated `POST /api/upload` stores each selected file with
+   `purpose=document`.
+2. `POST /api/company/documents` records the stored reference against the Draft
+   company.
+3. `PATCH /api/company/documents` with `{ "companyId": "...", "action": "submit" }`
+   verifies that a Trade License and TIN Certificate both exist.
+4. Final submission transactionally writes `Company.status =
+   PENDING_VERIFICATION` and `CompanyVerification.status = IN_REVIEW`.
+
+Interrupted uploads leave a recoverable Draft. Uploads accept PDF, JPEG, PNG, or
+WebP up to 10 MB. Storage failures return an error and never substitute a
+placeholder file.

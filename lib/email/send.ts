@@ -26,7 +26,12 @@ async function deliver({ to, subject, html }: OutboundEmail) {
     process.env.SMTP_USER ??
     process.env.GMAIL ??
     "no-reply@tradethiopia.com";
-  await sendEmail({ to, from, subject, message: html });
+  await sendEmail({
+    to,
+    from,
+    subject: subject.replace(/[\r\n]+/g, " ").trim(),
+    message: html,
+  });
 }
 
 /**
@@ -42,17 +47,17 @@ export function sendTransactionalEmail(email: OutboundEmail): void {
 
   if (!isConfigured()) {
     console.warn(
-      `[email:${email.kind}] skipped — no SMTP credentials configured (set SMTP_HOST/SMTP_USER/SMTP_PASSWORD). Intended recipient: ${email.to}`
+      `[email:${email.kind}] skipped — no SMTP credentials configured (set SMTP_HOST/SMTP_USER/SMTP_PASSWORD).`
     );
     return;
   }
 
   void deliver(email)
     .then(() => {
-      console.info(`[email:${email.kind}] sent to ${email.to}`);
+      console.info(`[email:${email.kind}] sent`);
     })
     .catch((err) => {
-      console.error(`[email:${email.kind}] FAILED for ${email.to}:`, err);
+      console.error(`[email:${email.kind}] FAILED:`, err);
     });
 }
 
@@ -63,7 +68,7 @@ export async function sendTransactionalEmailAndWait(email: OutboundEmail): Promi
     await deliver(email);
     return true;
   } catch (err) {
-    console.error(`[email:${email.kind}] FAILED for ${email.to}:`, err);
+    console.error(`[email:${email.kind}] FAILED:`, err);
     return false;
   }
 }

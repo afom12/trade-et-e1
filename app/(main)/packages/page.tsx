@@ -25,6 +25,10 @@ type CheckoutCompany = {
   legalName: string;
   status: string;
   role: "OWNER" | "ADMIN";
+  subscription: {
+    status: "ACTIVE" | "PENDING";
+    packageName: string;
+  } | null;
 };
 
 export default function ServicePackagesPage() {
@@ -36,6 +40,7 @@ export default function ServicePackagesPage() {
     id?: string;
     packageId: string;
     endDate?: string;
+    status?: "ACTIVE" | "PENDING";
     package?: { name?: string };
   } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,6 +53,7 @@ export default function ServicePackagesPage() {
   const [checkoutPackage, setCheckoutPackage] = useState<PackageData | null>(null);
   const [checkoutCompanies, setCheckoutCompanies] = useState<CheckoutCompany[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
+  const [companyAction, setCompanyAction] = useState<"PAY" | "REQUEST">("PAY");
 
   const daysRemaining = currentSubscription?.endDate
     ? Math.ceil((new Date(currentSubscription.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
@@ -76,6 +82,9 @@ export default function ServicePackagesPage() {
       if (res.ok) {
         setPackages(data.packages || []);
         setCurrentSubscription(data.currentSubscription || null);
+        if (data.catalogContext?.audience === "BUYER" || data.catalogContext?.audience === "SELLER") {
+          setSelectedAudience(data.catalogContext.audience);
+        }
       }
     } catch (err) {
       console.error("Failed to load packages:", err);
@@ -90,7 +99,7 @@ export default function ServicePackagesPage() {
 
   const [purchasingId, setPurchasingId] = useState<string | null>(null);
 
-  const startStripeCheckout = async (pkg: PackageData, companyId: string) => {
+  const startStripeCheckout = async (pkg: PackageData, companyId?: string) => {
     setPurchasingId(pkg.id);
     try {
       const response = await fetch("/api/packages/stripe", {
@@ -98,7 +107,7 @@ export default function ServicePackagesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           packageId: pkg.id,
-          companyId,
+          ...(companyId ? { companyId } : {}),
           returnTo: `${window.location.pathname}${window.location.search}`,
         }),
       });
@@ -126,6 +135,11 @@ export default function ServicePackagesPage() {
   };
 
   const handlePayWithCard = async (pkg: PackageData) => {
+    if (pkg.audience === "BUYER") {
+      await startStripeCheckout(pkg);
+      return;
+    }
+
     const packageTrack =
       pkg.track ||
       (selectedTrack === "LOCAL_B2B" || selectedTrack === "INTERNATIONAL_B2B"
@@ -173,14 +187,25 @@ export default function ServicePackagesPage() {
         return;
       }
 
-      if (companies.length === 1) {
-        await startStripeCheckout(pkg, companies[0].id);
+      const availableCompanies = companies.filter((company) => !company.subscription);
+      if (availableCompanies.length === 0) {
+        toast({
+          title: "Company package already exists",
+          description:
+            "Each eligible company already has an active package or a package awaiting activation for this service.",
+        });
+        return;
+      }
+
+      if (availableCompanies.length === 1) {
+        await startStripeCheckout(pkg, availableCompanies[0].id);
         return;
       }
 
       setCheckoutPackage(pkg);
-      setCheckoutCompanies(companies);
-      setSelectedCompanyId(companies[0].id);
+      setCheckoutCompanies(availableCompanies);
+      setSelectedCompanyId(availableCompanies[0].id);
+      setCompanyAction("PAY");
     } catch (error) {
       toast({
         title: "Couldn't verify company setup",
@@ -192,11 +217,103 @@ export default function ServicePackagesPage() {
     }
   };
 
-  const handleSubscribe = (pkg: PackageData) => {
-    // Direct user to Sales Contact / Lead Capture flow since payment is handled manually
-    setSelectedPkgForLead(pkg);
-    setLeadModalOpen(true);
+  const submitPackageRequest = async (pkg: PackageData, companyId?: string) => {
+    setPurchasingId(pkg.id);
+    try {
+      const response = await fetch(
+        pkg.audience === "BUYER" ? "/api/buyer/packages/request" : "/api/company/packages/request",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ packageId: pkg.id, ...(companyId ? { companyId } : {}) }),
+        }
+      );
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(
+          `${window.location.pathname}${window.location.search}`
+        )}`;
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || "Could not submit your package request.");
+
+      toast({
+        title: "Request sent for approval",
+        description: data.message || "The admin team can now review your pending package request.",
+      });
+      await fetchPackages();
+    } catch (error) {
+      toast({
+        title: "Couldn't send package request",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setPurchasingId(null);
+    }
   };
+
+  const handleRequestApproval = async (pkg: PackageData) => {
+    if (pkg.audience === "BUYER") {
+      await submitPackageRequest(pkg);
+      return;
+    }
+
+    const packageTrack = pkg.track || (selectedTrack === "ALL" ? null : selectedTrack);
+    if (!packageTrack) {
+      toast({ title: "Choose a service", description: "Select a service before requesting approval." });
+      return;
+    }
+
+    setPurchasingId(pkg.id);
+    try {
+      const response = await fetch(`/api/packages/checkout-context?track=${packageTrack}`);
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        window.location.href = `/sign-in?callbackUrl=${encodeURIComponent(
+          `${window.location.pathname}${window.location.search}`
+        )}`;
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || "Could not verify your company setup.");
+
+      const companies = ((data.companies || []) as CheckoutCompany[]).filter(
+        (company) => !company.subscription
+      );
+      if (companies.length === 0) {
+        if (data.hasTrackCompany) {
+          throw new Error("Each eligible company already has an active or pending package, or requires an owner/admin to submit the request.");
+        }
+        toast({
+          title: "Complete your company setup",
+          description: `Create your ${packageTrack === "LOCAL_B2B" ? "Local B2B" : "International B2B"} company profile before requesting this package.`,
+        });
+        const returnUrl = `/packages?audience=SELLER&track=${packageTrack}`;
+        window.location.href = `${data.setupUrl}?callbackUrl=${encodeURIComponent(returnUrl)}`;
+        return;
+      }
+      if (companies.length === 1) {
+        await submitPackageRequest(pkg, companies[0].id);
+        return;
+      }
+
+      setCheckoutPackage(pkg);
+      setCheckoutCompanies(companies);
+      setSelectedCompanyId(companies[0].id);
+      setCompanyAction("REQUEST");
+    } catch (error) {
+      toast({
+        title: "Couldn't send package request",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setPurchasingId(null);
+    }
+  };
+
+  const handleSubscribe = (pkg: PackageData) => void handleRequestApproval(pkg);
 
   const handleOpenLeadModal = (pkg?: PackageData) => {
     setSelectedPkgForLead(pkg || null);
@@ -294,12 +411,17 @@ export default function ServicePackagesPage() {
                 <PackageCard
                   key={pkg.id}
                   pkg={pkg}
-                  isCurrentPlan={currentSubscription?.packageId === pkg.id}
-                  hasActivePlan={!!currentSubscription}
+                  isCurrentPlan={
+                    currentSubscription?.status === "ACTIVE" && currentSubscription.packageId === pkg.id
+                  }
+                  isPendingPlan={
+                    currentSubscription?.status === "PENDING" && currentSubscription.packageId === pkg.id
+                  }
+                  hasActivePlan={currentSubscription?.status === "ACTIVE"}
                   activePlanName={currentSubscription?.package?.name}
                   onPayWithCard={handlePayWithCard}
                   purchasing={purchasingId === pkg.id}
-                  onRequestLeadCallback={handleOpenLeadModal}
+                  onRequestLeadCallback={(pkg) => void handleRequestApproval(pkg)}
                   onInspectDetails={handleInspectDetails}
                 />
               ))}
@@ -358,8 +480,11 @@ export default function ServicePackagesPage() {
           setSelectedPkgForDetail(null);
         }}
         onSubscribe={handleSubscribe}
-        onRequestLeadCallback={handleOpenLeadModal}
-        isCurrentPlan={currentSubscription?.packageId === selectedPkgForDetail?.id}
+        onRequestLeadCallback={(pkg) => void handleRequestApproval(pkg)}
+        isCurrentPlan={
+          currentSubscription?.status === "ACTIVE" &&
+          currentSubscription.packageId === selectedPkgForDetail?.id
+        }
       />
 
       {/* Sales Lead Capture & Contact Modal */}
@@ -383,12 +508,15 @@ export default function ServicePackagesPage() {
             setCheckoutPackage(null);
             setCheckoutCompanies([]);
             setSelectedCompanyId("");
+            setCompanyAction("PAY");
           }
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Choose the company purchasing this package</AlertDialogTitle>
+            <AlertDialogTitle>
+              Choose the company {companyAction === "PAY" ? "purchasing" : "requesting"} this package
+            </AlertDialogTitle>
             <AlertDialogDescription>
               The subscription and its marketplace access will belong to the selected company.
             </AlertDialogDescription>
@@ -415,6 +543,7 @@ export default function ServicePackagesPage() {
                 setCheckoutPackage(null);
                 setCheckoutCompanies([]);
                 setSelectedCompanyId("");
+                setCompanyAction("PAY");
               }}
             >
               Cancel
@@ -426,13 +555,19 @@ export default function ServicePackagesPage() {
                 if (!checkoutPackage || !selectedCompanyId) return;
                 const selectedPackage = checkoutPackage;
                 const companyId = selectedCompanyId;
+                const action = companyAction;
                 setCheckoutPackage(null);
                 setCheckoutCompanies([]);
                 setSelectedCompanyId("");
-                void startStripeCheckout(selectedPackage, companyId);
+                setCompanyAction("PAY");
+                if (action === "REQUEST") {
+                  void submitPackageRequest(selectedPackage, companyId);
+                } else {
+                  void startStripeCheckout(selectedPackage, companyId);
+                }
               }}
             >
-              Continue to payment
+              {companyAction === "PAY" ? "Continue to payment" : "Send for approval"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

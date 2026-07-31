@@ -5,7 +5,7 @@ import { requireCompanyMember } from "@/lib/company-membership";
 import {
   BUYER_RFQ_WINDOW_DAYS,
   UNLIMITED_THRESHOLD,
-  getBuyerAccessLevel,
+  getBuyerTrackRfqAccess,
 } from "@/lib/buyer-access";
 import {
   DEMAND_DEFAULT_MAX_RESPONDERS,
@@ -68,9 +68,20 @@ export async function POST(request: Request) {
   }
   const { durationDays, companyId, ...data } = parsed.data;
 
-  // Posting demand is metered by the same buyer allowance as RFQs — it is the
-  // same act of asking the market for something.
-  const { maxRfqs, rfqsUsed } = await getBuyerAccessLevel(session.user.id);
+  // Posting a buying request requires the matching package feature and limit.
+  const { maxRfqs, rfqsUsed, hasActivePackage } = await getBuyerTrackRfqAccess(
+    session.user.id,
+    data.track
+  );
+  if (!hasActivePackage) {
+    return NextResponse.json(
+      {
+        error: "Choose a buyer package that includes Post buying requests for this marketplace.",
+        code: "BUYER_POST_REQUESTS_REQUIRED",
+      },
+      { status: 403 }
+    );
+  }
   if (maxRfqs < UNLIMITED_THRESHOLD && rfqsUsed >= maxRfqs) {
     return NextResponse.json(
       {

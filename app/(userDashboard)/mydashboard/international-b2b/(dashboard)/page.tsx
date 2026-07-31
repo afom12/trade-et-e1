@@ -19,7 +19,6 @@ import {
   Sparkles,
   Tag,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 
 import { auth } from "@/lib/auth";
@@ -341,10 +340,6 @@ export default async function InternationalB2BDashboardHomePage({ searchParams }
               </div>
               {subscription?.status === "ACTIVE" && (
                 <div className="mt-3 flex items-center gap-4 border-t border-slate-100 pt-3 dark:border-white/5">
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#64748b] dark:text-slate-400">
-                    <Zap className="h-3 w-3 text-amber-500" />
-                    <span className="font-semibold">{subscription.requestsRemaining}</span> requests left
-                  </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-[#64748b] dark:text-slate-400">
                     <Package className="h-3 w-3 text-emerald-500" />
                     <span className="font-semibold">{activeListings}</span> active listings

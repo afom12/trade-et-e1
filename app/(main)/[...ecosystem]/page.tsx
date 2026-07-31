@@ -130,7 +130,7 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
   const { ecosystem } = await params;
   const path = ecosystem.join("/");
 
-  const module = moduleDetails[path] || {
+  const ecosystemModule = moduleDetails[path] || {
     title: path.charAt(0).toUpperCase() + path.slice(1).replace("-", " ") + " Ecosystem Module",
     subtitle: "TradeEthiopia Integrated Platform Feature",
     description:
@@ -146,7 +146,7 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
     ],
   };
 
-  const IconComponent = module.icon;
+  const IconComponent = ecosystemModule.icon;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pt-28 pb-20 px-4">
@@ -154,12 +154,12 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
         <Breadcrumbs
           items={[
             { label: "Ecosystem Modules", href: "/" },
-            { label: module.title },
+            { label: ecosystemModule.title },
           ]}
         />
 
         <div
-          className={`rounded-3xl border bg-gradient-to-br p-6 sm:p-10 shadow-sm ${module.color}`}
+          className={`rounded-3xl border bg-gradient-to-br p-6 sm:p-10 shadow-sm ${ecosystemModule.color}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3">
@@ -168,10 +168,10 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
               </div>
               <div>
                 <span className="inline-block rounded-full bg-white/80 dark:bg-slate-900/80 px-3 py-1 text-xs font-bold tracking-wide">
-                  {module.badge}
+                  {ecosystemModule.badge}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
-                  {module.title}
+                  {ecosystemModule.title}
                 </h1>
               </div>
             </div>
@@ -185,14 +185,14 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
           </div>
 
           <p className="text-base sm:text-lg font-medium text-slate-700 dark:text-slate-300 mb-2">
-            {module.subtitle}
+            {ecosystemModule.subtitle}
           </p>
           <p className="text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed mb-8">
-            {module.description}
+            {ecosystemModule.description}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {module.features.map((feature, idx) => (
+            {ecosystemModule.features.map((feature, idx) => (
               <div
                 key={idx}
                 className="flex items-center gap-3 rounded-2xl bg-white/70 dark:bg-slate-900/60 p-4 border border-slate-200/50 dark:border-white/10"

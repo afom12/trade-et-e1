@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,6 +85,8 @@ export function CompanyOnboardingForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [draftCompanyId, setDraftCompanyId] = useState<string | null>(null);
+  const storedDocumentKeys = useRef(new Set<string>());
   const [form, setForm] = useState<FormState>(() => initialFormState(track));
   const [documents, setDocuments] = useState<{
     businessLicense: File | null;
@@ -155,34 +157,129 @@ export function CompanyOnboardingForm({
     setStepIndex((prev) => Math.max(prev - 1, 0));
   };
 
+  const storeDocument = async (
+    companyId: string,
+    file: File,
+    type: "TRADE_LICENSE" | "TIN_CERTIFICATE" | "OTHER",
+  ) => {
+    const documentKey = `${type}:${file.name}:${file.size}:${file.lastModified}`;
+    if (storedDocumentKeys.current.has(documentKey)) return;
+
+    const uploadBody = new FormData();
+    uploadBody.append("file", file);
+    uploadBody.append("purpose", "document");
+
+    const uploadResponse = await fetch("/api/upload", {
+      method: "POST",
+      body: uploadBody,
+    });
+    const uploadPayload = (await uploadResponse.json().catch(() => null)) as
+      | { error?: string; url?: string }
+      | null;
+    if (!uploadResponse.ok || !uploadPayload?.url) {
+      throw new Error(uploadPayload?.error ?? `Unable to upload ${file.name}.`);
+    }
+
+    const documentResponse = await fetch("/api/company/documents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        companyId,
+        type,
+        fileUrl: uploadPayload.url,
+        originalFileName: file.name,
+        mimeType: file.type,
+      }),
+    });
+    const documentPayload = (await documentResponse.json().catch(() => null)) as
+      | { error?: string }
+      | null;
+    if (!documentResponse.ok) {
+      throw new Error(documentPayload?.error ?? `Unable to record ${file.name}.`);
+    }
+    storedDocumentKeys.current.add(documentKey);
+  };
+
   const handleSubmit = async () => {
     if (!validateStep(activeStep.key)) return;
     setLoading(true);
     setError(null);
     setSuccess(null);
+    let companyId = draftCompanyId;
 
     try {
-      const response = await fetch("/api/onboarding/company", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(form),
-      });
+      if (!companyId) {
+        const response = await fetch("/api/onboarding/company", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(form),
+        });
 
-      const payload = (await response.json()) as { error?: string; companyId?: string };
-
-      if (!response.ok) {
-        setError(payload.error ?? "Unable to create company profile.");
-        return;
+        const payload = (await response.json()) as { error?: string; companyId?: string };
+        if (!response.ok) {
+          setError(payload.error ?? "Unable to create company profile.");
+          return;
+        }
+        if (!payload.companyId) {
+          throw new Error("Company was created without a workspace identifier.");
+        }
+        companyId = payload.companyId;
+        setDraftCompanyId(companyId);
       }
 
-      setSuccess("Company profile created successfully. Setting up your dashboard...");
-      setTimeout(() => {
-        router.push(redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/mydashboard");
-      }, 1500);
-    } catch {
-      setError("Unexpected error creating company profile.");
+      const files: Array<{
+        file: File;
+        type: "TRADE_LICENSE" | "TIN_CERTIFICATE" | "OTHER";
+      }> = [];
+      if (documents.businessLicense) {
+        files.push({ file: documents.businessLicense, type: "TRADE_LICENSE" });
+      }
+      if (documents.tinCertificate) {
+        files.push({ file: documents.tinCertificate, type: "TIN_CERTIFICATE" });
+      }
+      for (const file of documents.supportingDocuments) {
+        if (file) files.push({ file, type: "OTHER" });
+      }
+
+      for (const item of files) {
+        await storeDocument(companyId, item.file, item.type);
+      }
+
+      if (form.submitForVerification) {
+        const submitResponse = await fetch("/api/company/documents", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ companyId, action: "submit" }),
+        });
+        const submitPayload = (await submitResponse.json().catch(() => null)) as
+          | { error?: string }
+          | null;
+        if (!submitResponse.ok) {
+          throw new Error(
+            submitPayload?.error ??
+              "Your company was saved as a draft, but verification could not be submitted.",
+          );
+        }
+      }
+
+      setSuccess(
+        form.submitForVerification
+          ? "Company and documents submitted for verification. Opening your workspace..."
+          : "Company draft saved. Opening your workspace...",
+      );
+      const safeRedirect =
+        redirectTo.startsWith("/") && !redirectTo.startsWith("//")
+          ? redirectTo
+          : "/mydashboard";
+      router.replace(safeRedirect);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? `${companyId ? "Your company draft is safe. " : ""}${err.message}`
+          : "Unexpected error creating company profile.",
+      );
     } finally {
       setLoading(false);
     }

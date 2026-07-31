@@ -16,17 +16,17 @@ datasource db {
 // -------------------- Auth / Identity --------------------
 
 model User {
-  id            String   @id
+  id            String    @id
   name          String
   email         String
-  emailVerified Boolean  @default(false)
-  role          String   @default("user")
-  banned        Boolean  @default(false)
+  emailVerified Boolean   @default(false)
+  role          String    @default("user")
+  banned        Boolean   @default(false)
   banReason     String?
   banExpires    DateTime?
   image         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   sessions Session[]
   accounts Account[]
@@ -40,26 +40,26 @@ model User {
   verificationDecisions  VerificationDecision[] @relation("VerificationDecisionBy")
 
   // AliExpress back-relations
-  aePayments             AePayment[]            @relation("UserAePayments")
-  aeTokens               AeAccessToken[]        @relation("UserAeTokens")
-  aeOrders               AeOrder[]              @relation("UserAeOrders")
-  aeCheckoutSessions     AeCheckoutSession[]    @relation("UserAeCheckoutSessions")
+  aePayments         AePayment[]         @relation("UserAePayments")
+  aeTokens           AeAccessToken[]     @relation("UserAeTokens")
+  aeOrders           AeOrder[]           @relation("UserAeOrders")
+  aeCheckoutSessions AeCheckoutSession[] @relation("UserAeCheckoutSessions")
 
   // Package, Lead, B2B & Local Product back-relations
-  leads                  Lead[]                 @relation("UserLeads")
-  leadReplies            LeadReply[]            @relation("LeadReplyAuthor")
-  subscriptions          UserSubscription[]     @relation("UserSubscriptions")
-  b2bProducts            B2bProduct[]           @relation("UserB2bProducts")
-  localProducts          LocalProduct[]         @relation("UserLocalProducts")
-  savedProducts          SavedProduct[]         @relation("UserSavedProducts")
-  supplierGrantsReceived SupplierAccessGrant[]  @relation("BuyerSupplierGrants")
-  supplierGrantsIssued   SupplierAccessGrant[]  @relation("SupplierGrantsGivenByAdmin")
-  companyReviews         CompanyReview[]        @relation("UserCompanyReviews")
+  leads                  Lead[]                @relation("UserLeads")
+  leadReplies            LeadReply[]           @relation("LeadReplyAuthor")
+  subscriptions          UserSubscription[]    @relation("UserSubscriptions")
+  b2bProducts            B2bProduct[]          @relation("UserB2bProducts")
+  localProducts          LocalProduct[]        @relation("UserLocalProducts")
+  savedProducts          SavedProduct[]        @relation("UserSavedProducts")
+  supplierGrantsReceived SupplierAccessGrant[] @relation("BuyerSupplierGrants")
+  supplierGrantsIssued   SupplierAccessGrant[] @relation("SupplierGrantsGivenByAdmin")
+  companyReviews         CompanyReview[]       @relation("UserCompanyReviews")
 
   // Demand board back-relations
-  buyerDemands           BuyerDemand[]          @relation("UserBuyerDemands")
-  buyerDemandsReviewed   BuyerDemand[]          @relation("BuyerDemandsReviewedBy")
-  demandContactRequests  DemandContactRequest[] @relation("UserDemandContactRequests")
+  buyerDemands          BuyerDemand[]          @relation("UserBuyerDemands")
+  buyerDemandsReviewed  BuyerDemand[]          @relation("BuyerDemandsReviewedBy")
+  demandContactRequests DemandContactRequest[] @relation("UserDemandContactRequests")
 
   @@unique([email])
   @@index([createdAt])
@@ -67,15 +67,15 @@ model User {
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
   impersonatedBy String?
-  userId    String
+  userId         String
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -197,33 +197,33 @@ enum DecisionType {
 // -------------------- Company / Verification Core --------------------
 
 model Company {
-  id              String        @id @default(cuid())
-  businessTrack   BusinessTrack
-  legalName       String
-  displayName     String
-  registrationNo  String?
-  tinNumber       String?
-  countryCode     String        @default("ET")
-  region          String?
-  city            String?
-  addressLine1    String?
-  addressLine2    String?
-  phone           String?
-  email           String?
-  website         String?
+  id                 String        @id @default(cuid())
+  businessTrack      BusinessTrack
+  legalName          String
+  displayName        String
+  registrationNo     String?
+  tinNumber          String?
+  countryCode        String        @default("ET")
+  region             String?
+  city               String?
+  addressLine1       String?
+  addressLine2       String?
+  phone              String?
+  email              String?
+  website            String?
   // ── Storefront content: every field below is owned and edited by the company
   // itself from the dashboard profile editor. Nothing here is invented by the
   // platform — an empty value hides its section on the public profile.
-  tagline         String?
-  description     String?
-  logoUrl         String?
-  bannerUrl       String?
-  aboutImageUrl   String?
-  yearEstablished Int?
-  employeeCount   String?
-  facilitiesCount Int?
+  tagline            String?
+  description        String?
+  logoUrl            String?
+  bannerUrl          String?
+  aboutImageUrl      String?
+  yearEstablished    Int?
+  employeeCount      String?
+  facilitiesCount    Int?
   /// "Country:Share%" pairs, comma separated.
-  exportMarkets   String?
+  exportMarkets      String?
   /// One capability per line.
   exportCapabilities String?
   /// "YYYY-MM-DD|Announcement" per line.
@@ -239,24 +239,24 @@ model Company {
   operatingHours     String?
   /// Self-declared on-time shipment rate (0-100), shown only when set.
   onTimeDeliveryRate Int?
-  status          CompanyStatus @default(DRAFT)
-  isTrustBadge    Boolean       @default(false)
-  trustBadgeLevel String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  status             CompanyStatus @default(DRAFT)
+  isTrustBadge       Boolean       @default(false)
+  trustBadgeLevel    String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
-  members      CompanyMember[]
-  documents    CompanyDocument[]
-  verification CompanyVerification?
-  b2bProducts  B2bProduct[]        @relation("CompanyB2bProducts")
-  localProducts LocalProduct[]     @relation("CompanyLocalProducts")
-  subscriptions   UserSubscription[] @relation("CompanySubscriptions")
-  requestedLeads  Lead[]             @relation("LeadRequesterCompany")
-  targetedLeads   Lead[]             @relation("LeadTargetCompany")
-  leadReplies     LeadReply[]        @relation("LeadReplyCompany")
-  supplierAccessGrants SupplierAccessGrant[] @relation("CompanySupplierGrants")
-  reviews         CompanyReview[]       @relation("CompanyReviews")
-  buyerDemands    BuyerDemand[]         @relation("CompanyBuyerDemands")
+  members               CompanyMember[]
+  documents             CompanyDocument[]
+  verification          CompanyVerification?
+  b2bProducts           B2bProduct[]           @relation("CompanyB2bProducts")
+  localProducts         LocalProduct[]         @relation("CompanyLocalProducts")
+  subscriptions         UserSubscription[]     @relation("CompanySubscriptions")
+  requestedLeads        Lead[]                 @relation("LeadRequesterCompany")
+  targetedLeads         Lead[]                 @relation("LeadTargetCompany")
+  leadReplies           LeadReply[]            @relation("LeadReplyCompany")
+  supplierAccessGrants  SupplierAccessGrant[]  @relation("CompanySupplierGrants")
+  reviews               CompanyReview[]        @relation("CompanyReviews")
+  buyerDemands          BuyerDemand[]          @relation("CompanyBuyerDemands")
   demandContactRequests DemandContactRequest[] @relation("CompanyDemandContactRequests")
 
   @@unique([registrationNo])
@@ -421,9 +421,9 @@ model AeAccessToken {
 }
 
 model AeOrder {
-  id      Int    @id @default(autoincrement())
+  id      Int     @id @default(autoincrement())
   userId  String? @map("user_id")
-  orderId String @map("order_id") @db.VarChar(256)
+  orderId String  @map("order_id") @db.VarChar(256)
 
   user User? @relation("UserAeOrders", fields: [userId], references: [id], onDelete: SetNull)
 
@@ -470,13 +470,13 @@ model Lead {
   b2bProductId       String?
   localProductId     String?
 
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user             User?       @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
-  requesterCompany Company?    @relation("LeadRequesterCompany", fields: [requesterCompanyId], references: [id], onDelete: SetNull)
-  targetCompany    Company?    @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
-  b2bProduct       B2bProduct? @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
+  user             User?         @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
+  requesterCompany Company?      @relation("LeadRequesterCompany", fields: [requesterCompanyId], references: [id], onDelete: SetNull)
+  targetCompany    Company?      @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
+  b2bProduct       B2bProduct?   @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
   localProduct     LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: SetNull)
   replies          LeadReply[]
 
@@ -555,43 +555,55 @@ enum PackageAudience {
 }
 
 model ServicePackage {
-  id           String          @id @default(cuid())
-  slug         String          @unique
-  name         String
-  description  String
-  price        Decimal         @db.Decimal(10, 2)
-  currency     String          @default("ETB")
-  durationDays Int             @default(30)
+  id                       String          @id @default(cuid())
+  slug                     String          @unique
+  name                     String
+  description              String
+  price                    Decimal         @db.Decimal(10, 2)
+  currency                 String          @default("ETB")
+  durationDays             Int             @default(30)
   // For SELLER packages this is the verified-buyer lead allowance; for BUYER
   // packages it is how many suppliers' contact details may be unlocked.
-  maxRequests  Int             @default(10)
+  maxRequests              Int             @default(10)
   // --- SELLER-only entitlements (see lib/company-access.ts) ---
-  maxListings  Int             @default(5)
-  featuredListings       Boolean @default(false)
-  verifiedBadgeEligible  Boolean @default(false)
-  leadAccess             Boolean @default(false)
-  marketplaceVisibility  Boolean @default(true)
-  maxTeamMembers         Int     @default(1)
+  maxListings              Int             @default(5)
+  featuredListings         Boolean         @default(false)
+  verifiedBadgeEligible    Boolean         @default(false)
+  leadAccess               Boolean         @default(false)
+  marketplaceVisibility    Boolean         @default(true)
+  sellerCanPostProducts    Boolean         @default(false)
+  sellerCanMessage         Boolean         @default(false)
+  sellerCanViewProfiles    Boolean         @default(false)
+  sellerCanReceiveInquiries Boolean        @default(false)
+  sellerCanRespondDemands  Boolean         @default(false)
+  companyProfileVisibility Boolean         @default(false)
+  maxTeamMembers           Int             @default(1)
   // --- BUYER-only entitlements (see lib/buyer-access.ts) ---
   // Buyer demand is the inventory sold to sellers, so this is an anti-spam
   // ceiling rather than a sales lever — set it high. 999+ means unlimited.
-  buyerMaxRfqs           Int     @default(100)
+  buyerMaxRfqs             Int             @default(100)
   // Defaults above the unlimited threshold: a wishlist cap annoys buyers and
   // protects nothing. Kept configurable only for abuse cases.
-  buyerMaxSavedProducts  Int     @default(999)
+  buyerMaxSavedProducts    Int             @default(999)
+  buyerCanPostRequests     Boolean         @default(false)
+  buyerCanSaveProducts     Boolean         @default(false)
+  buyerCanViewSupplierProfiles Boolean     @default(false)
+  buyerCanUnlockSupplierContacts Boolean   @default(false)
   // When true the buyer unlocks suppliers themselves from the dashboard,
   // instead of waiting for the sourcing desk to grant them one by one.
-  buyerSelfServeUnlock   Boolean @default(true)
+  buyerSelfServeUnlock     Boolean         @default(false)
+  // Controls buyer-initiated inquiries and replies to supplier listings.
+  buyerCanMessageSuppliers Boolean         @default(false)
   // --- Applies to both audiences ---
-  analyticsAccess        Boolean @default(false)
-  prioritySupport        Boolean @default(false)
-  features     Json            @default("[]")
-  track        PackageTrack
-  audience     PackageAudience @default(SELLER)
-  isPopular    Boolean         @default(false)
-  isActive     Boolean         @default(true)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  analyticsAccess          Boolean         @default(false)
+  prioritySupport          Boolean         @default(false)
+  features                 Json            @default("[]")
+  track                    PackageTrack
+  audience                 PackageAudience @default(SELLER)
+  isPopular                Boolean         @default(false)
+  isActive                 Boolean         @default(true)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
 
   subscriptions UserSubscription[]
 
@@ -611,17 +623,43 @@ model UserSubscription {
   // Sales-side record of how payment was confirmed offline (no payment
   // gateway exists yet — admin approval IS the payment gate; this is just
   // an audit note, e.g. "Paid via Telebirr, ref #4471").
-  paymentReference  String?
+  paymentReference  String?            @unique
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
-  user    User           @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
-  company Company?       @relation("CompanySubscriptions", fields: [companyId], references: [id], onDelete: SetNull)
-  package ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  user               User                           @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  company            Company?                       @relation("CompanySubscriptions", fields: [companyId], references: [id], onDelete: SetNull)
+  package            ServicePackage                 @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  reminderDeliveries SubscriptionReminderDelivery[]
 
   @@index([userId, status])
   @@index([companyId, status])
   @@map("user_subscriptions")
+}
+
+model SubscriptionReminderDelivery {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  milestoneDays  Int
+  sentAt         DateTime @default(now())
+
+  subscription UserSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, milestoneDays])
+  @@index([sentAt])
+  @@map("subscription_reminder_deliveries")
+}
+
+model ApiRateLimitBucket {
+  id          String   @id @default(cuid())
+  keyHash     String
+  windowStart DateTime
+  count       Int      @default(1)
+  expiresAt   DateTime
+
+  @@unique([keyHash, windowStart])
+  @@index([expiresAt])
+  @@map("api_rate_limit_buckets")
 }
 
 model SupplierAccessGrant {
@@ -658,40 +696,40 @@ enum B2bTransactionType {
 }
 
 model B2bProduct {
-  id             String             @id @default(cuid())
-  legacyId       BigInt?            @unique
-  slug           String?            @unique
-  productName    String
-  description    String?
-  quality        String?            // e.g., Grade 1, Hass, Sidama Grade 4, Ethiopian
-  transaction    B2bTransactionType @default(SELLER_LISTING)
-  categoryId     Int?
-  price          String?
-  currency       String             @default("ETB")
-  quantity       String?            // e.g., "1 container", "100 kg"
-  destination    String?            // Destination port / city
-  location       String?            @default("Addis Ababa, Ethiopia")
-  images         Json               @default("[]")
-  image          String?            // Primary image thumbnail
-  paymentTerm    String?            // "LC / Escrow", "TT"
-  contact        String             // Verified Supplier Phone
-  email          String?            // Supplier Email
-  isVerified     Boolean            @default(true)
-  isFeatured     Boolean            @default(false)
-  packageTier    String             @default("FREE")
-  status         B2bProductStatus   @default(APPROVED)
+  id          String             @id @default(cuid())
+  legacyId    BigInt?            @unique
+  slug        String?            @unique
+  productName String
+  description String?
+  quality     String? // e.g., Grade 1, Hass, Sidama Grade 4, Ethiopian
+  transaction B2bTransactionType @default(SELLER_LISTING)
+  categoryId  Int?
+  price       String?
+  currency    String             @default("ETB")
+  quantity    String? // e.g., "1 container", "100 kg"
+  destination String? // Destination port / city
+  location    String?            @default("Addis Ababa, Ethiopia")
+  images      Json               @default("[]")
+  image       String? // Primary image thumbnail
+  paymentTerm String? // "LC / Escrow", "TT"
+  contact     String // Verified Supplier Phone
+  email       String? // Supplier Email
+  isVerified  Boolean            @default(true)
+  isFeatured  Boolean            @default(false)
+  packageTier String             @default("FREE")
+  status      B2bProductStatus   @default(APPROVED)
 
   // Relations
-  userId         String?
-  companyId      String?
+  userId    String?
+  companyId String?
 
-  user           User?              @relation("UserB2bProducts", fields: [userId], references: [id], onDelete: SetNull)
-  company        Company?           @relation("CompanyB2bProducts", fields: [companyId], references: [id], onDelete: SetNull)
-  leads          Lead[]
-  savedBy        SavedProduct[]
+  user    User?          @relation("UserB2bProducts", fields: [userId], references: [id], onDelete: SetNull)
+  company Company?       @relation("CompanyB2bProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  leads   Lead[]
+  savedBy SavedProduct[]
 
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([categoryId, status])
@@ -705,8 +743,8 @@ model B2bProduct {
 // -------------------- Local Marketplace Management --------------------
 
 enum LocalMarketTrack {
-  B2C_RETAIL       // Retail Classifieds & Consumer Goods
-  B2B_WHOLESALE    // Domestic Ethiopian Wholesale & Bulk Factory Goods
+  B2C_RETAIL // Retail Classifieds & Consumer Goods
+  B2B_WHOLESALE // Domestic Ethiopian Wholesale & Bulk Factory Goods
 }
 
 enum LocalProductStatus {
@@ -718,42 +756,42 @@ enum LocalProductStatus {
 }
 
 model LocalProduct {
-  id             String             @id @default(cuid())
-  legacyId       BigInt?            @unique
-  slug           String?            @unique
-  track          LocalMarketTrack   @default(B2C_RETAIL)
-  title          String
-  subtitle       String?
-  description    String?
-  brand          String?
-  category       String             // "Vehicles", "Electronics", "Farming Tools", "Bulk Grains", etc.
-  district       String?            // "Bole", "Mercato", "Kality", "Adama", "Hawassa"
-  city           String             @default("Addis Ababa")
-  region         String?            @default("Addis Ababa")
-  condition      String?            @default("Brand New") // "Brand New", "Like New", "Refurbished", "Used"
-  price          String             // ETB Price or "Inquire Bulk Quote"
-  currency       String             @default("ETB")
-  moq            String?            // e.g. "10 quintals", "50 cartons" for B2B Wholesale
-  unit           String?            // "QUINTAL", "CARTON", "PIECE", "SET", "KG"
-  image          String             // Primary thumbnail URL
-  images         Json               @default("[]")
-  contact        String             // Mandatory Seller Phone Number
-  email          String?            // Seller Email
-  sellerCompany  String?            // Business / Merchant Name
-  isVerified     Boolean            @default(false)
-  status         LocalProductStatus @default(APPROVED)
+  id            String             @id @default(cuid())
+  legacyId      BigInt?            @unique
+  slug          String?            @unique
+  track         LocalMarketTrack   @default(B2C_RETAIL)
+  title         String
+  subtitle      String?
+  description   String?
+  brand         String?
+  category      String // "Vehicles", "Electronics", "Farming Tools", "Bulk Grains", etc.
+  district      String? // "Bole", "Mercato", "Kality", "Adama", "Hawassa"
+  city          String             @default("Addis Ababa")
+  region        String?            @default("Addis Ababa")
+  condition     String?            @default("Brand New") // "Brand New", "Like New", "Refurbished", "Used"
+  price         String // ETB Price or "Inquire Bulk Quote"
+  currency      String             @default("ETB")
+  moq           String? // e.g. "10 quintals", "50 cartons" for B2B Wholesale
+  unit          String? // "QUINTAL", "CARTON", "PIECE", "SET", "KG"
+  image         String // Primary thumbnail URL
+  images        Json               @default("[]")
+  contact       String // Mandatory Seller Phone Number
+  email         String? // Seller Email
+  sellerCompany String? // Business / Merchant Name
+  isVerified    Boolean            @default(false)
+  status        LocalProductStatus @default(APPROVED)
 
   // Relations
-  userId         String?
-  companyId      String?
+  userId    String?
+  companyId String?
 
-  user           User?              @relation("UserLocalProducts", fields: [userId], references: [id], onDelete: SetNull)
-  company        Company?           @relation("CompanyLocalProducts", fields: [companyId], references: [id], onDelete: SetNull)
-  leads          Lead[]
-  savedBy        SavedProduct[]
+  user    User?          @relation("UserLocalProducts", fields: [userId], references: [id], onDelete: SetNull)
+  company Company?       @relation("CompanyLocalProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  leads   Lead[]
+  savedBy SavedProduct[]
 
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([track, status, createdAt])
   @@index([category, track, status])
@@ -765,8 +803,8 @@ model LocalProduct {
 }
 
 model AfricaProduct {
-  id          String   @id @default(cuid())
-  legacyId    String?  @unique
+  id          String             @id @default(cuid())
+  legacyId    String?            @unique
   title       String
   price       String
   category    String
@@ -779,10 +817,10 @@ model AfricaProduct {
   moq         String?
   description String?
   status      LocalProductStatus @default(APPROVED)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
-  savedBy     SavedProduct[]
+  savedBy SavedProduct[]
 
   @@index([status, createdAt])
   @@index([category, status])
@@ -854,9 +892,9 @@ model BuyerDemand {
   reviewedAt     DateTime?
 
   /// A stale demand burns a supplier's paid lead credit, so every post expires.
-  expiresAt DateTime
+  expiresAt     DateTime
   /// Caps how many suppliers may reach one buyer, so the inbox stays usable.
-  maxResponders Int @default(10)
+  maxResponders Int      @default(10)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -876,15 +914,15 @@ model BuyerDemand {
 /// of the supplier's package lead credits; the buyer decides whether their
 /// contact details are revealed.
 model DemandContactRequest {
-  id        String                     @id @default(cuid())
-  demandId  String
-  companyId String
-  userId    String
-  message   String?
-  status    DemandContactRequestStatus @default(PENDING)
+  id          String                     @id @default(cuid())
+  demandId    String
+  companyId   String
+  userId      String
+  message     String?
+  status      DemandContactRequestStatus @default(PENDING)
   respondedAt DateTime?
-  createdAt DateTime                   @default(now())
-  updatedAt DateTime                   @updatedAt
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
 
   demand  BuyerDemand @relation(fields: [demandId], references: [id], onDelete: Cascade)
   company Company     @relation("CompanyDemandContactRequests", fields: [companyId], references: [id], onDelete: Cascade)

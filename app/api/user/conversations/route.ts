@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { companyInboxLeadFilter } from "@/lib/lead-routing";
+import { getBuyerAccessLevel } from "@/lib/buyer-access";
 
 export async function GET() {
   const authResult = await requireAuthApi();
@@ -10,9 +11,16 @@ export async function GET() {
   const userId = session.user.id;
 
   try {
+    const buyerAccess = await getBuyerAccessLevel(userId);
+    const buyerMessageTracks = buyerAccess.tracks
+      .filter((track) => track.status === "ACTIVE" && track.canMessageSuppliers)
+      .map((track) =>
+        track.track === "INTERNATIONAL_B2B" ? "international_b2b" : "local_ecommerce"
+      );
+
     // 1. Fetch user's buying conversations (inquiries sent by this user)
     const buyingLeads = await prisma.lead.findMany({
-      where: { userId },
+      where: { userId, track: { in: buyerMessageTracks } },
       orderBy: { createdAt: "desc" },
       include: {
         targetCompany: { select: { id: true, displayName: true, legalName: true } },
@@ -80,6 +88,7 @@ export async function GET() {
       buying: shapedBuying,
       selling: shapedSelling,
       totalUnread,
+      buyerMessagingActive: buyerMessageTracks.length > 0,
     });
   } catch (error: any) {
     console.error("Error fetching user conversations:", error);

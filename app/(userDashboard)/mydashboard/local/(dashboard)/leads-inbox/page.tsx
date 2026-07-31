@@ -15,7 +15,10 @@ export default async function LocalB2BLeadsInboxPage({ searchParams }: PageProps
 
   return (
     <div className="p-5 md:p-8">
-      <LeadsInboxPanel companyId={companyId} />
+      <LeadsInboxPanel
+        companyId={companyId}
+        packagesHref={`/mydashboard/local/packages?companyId=${companyId}`}
+      />
     </div>
   );
 }

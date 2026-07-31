@@ -85,6 +85,7 @@ export default defineConfig({
       PORT: '3001',
       BETTER_AUTH_URL: 'http://127.0.0.1:3001',
       NEXT_PUBLIC_APP_URL: 'http://127.0.0.1:3001',
+      NEXT_DIST_DIR: '.next-playwright',
     },
   },
 });

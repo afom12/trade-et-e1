@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Building2,
   FileText,
+  Globe2,
   Home,
   Inbox,
   LayoutDashboard,
@@ -17,9 +18,6 @@ import {
   Tag,
   X,
   ArrowLeft,
-  Users,
-  CircleDollarSign,
-  MessageSquare,
 } from "lucide-react";
 import { CompanySwitcher } from "@/components/company-switcher";
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
@@ -50,7 +48,6 @@ export function SupplierMobileBottomNav({
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const companyQuery = `?companyId=${activeCompanyId}`;
-  const isLocalTrack = basePath.includes("/local");
 
   const overviewHref = `${basePath}${companyQuery}`;
   const listingsHref = `${basePath}/listings${companyQuery}`;
@@ -69,7 +66,7 @@ export function SupplierMobileBottomNav({
         aria-label="Mobile Navigation"
         className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-slate-200/80 bg-white/95 px-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#101827]/95 lg:hidden"
       >
-        {/* Tab 1: Overview */}
+        {/* Tab 1: Dashboard Home */}
         <Link
           href={overviewHref}
           onClick={() => setDrawerOpen(false)}
@@ -79,8 +76,8 @@ export function SupplierMobileBottomNav({
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
         >
-          <LayoutDashboard className="h-5 w-5" />
-          <span className="mt-0.5 text-[10px] font-bold">Overview</span>
+          <Home className="h-5 w-5" />
+          <span className="mt-0.5 text-[10px] font-bold">Home</span>
         </Link>
 
         {/* Tab 2: Listings */}
@@ -204,40 +201,8 @@ export function SupplierMobileBottomNav({
                     active={isOverviewActive}
                     onClick={() => setDrawerOpen(false)}
                   >
-                    Dashboard Overview
+                    Dashboard Home
                   </DrawerLink>
-                  {isLocalTrack && (
-                    <>
-                      <DrawerLink
-                        href={`${basePath}?tab=messages&companyId=${activeCompanyId}`}
-                        icon={<MessageSquare className="h-4 w-4" />}
-                        onClick={() => setDrawerOpen(false)}
-                      >
-                        Messages
-                      </DrawerLink>
-                      <DrawerLink
-                        href={`${basePath}?tab=orders&companyId=${activeCompanyId}`}
-                        icon={<ShoppingCart className="h-4 w-4" />}
-                        onClick={() => setDrawerOpen(false)}
-                      >
-                        Orders
-                      </DrawerLink>
-                      <DrawerLink
-                        href={`${basePath}?tab=customers&companyId=${activeCompanyId}`}
-                        icon={<Users className="h-4 w-4" />}
-                        onClick={() => setDrawerOpen(false)}
-                      >
-                        Customers
-                      </DrawerLink>
-                      <DrawerLink
-                        href={`${basePath}?tab=income&companyId=${activeCompanyId}`}
-                        icon={<CircleDollarSign className="h-4 w-4" />}
-                        onClick={() => setDrawerOpen(false)}
-                      >
-                        Income
-                      </DrawerLink>
-                    </>
-                  )}
                 </div>
               </div>
 
@@ -288,6 +253,19 @@ export function SupplierMobileBottomNav({
                     Service Packages
                   </DrawerLink>
                 </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-400">
+                  Explore Marketplace
+                </p>
+                <DrawerLink
+                  href="/marketplace/b2b?audience=SELLER"
+                  icon={<Globe2 className="h-4 w-4" />}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  International B2B Marketplace
+                </DrawerLink>
               </div>
 
               {/* Menu Section 3 */}

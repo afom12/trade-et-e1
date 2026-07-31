@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, MessageSquare } from "lucide-react";
+import { Bell, Home, MessageSquare } from "lucide-react";
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
 import { useCallback, useEffect, useState } from "react";
@@ -16,10 +16,12 @@ export function SupplierDashboardTopbar({
   companyId,
   companyName,
   inboxHref,
+  homeHref,
 }: {
   companyId: string;
   companyName: string;
   inboxHref: string;
+  homeHref: string;
 }) {
   const [leads, setLeads] = useState<InboxSnapshot[]>([]);
 
@@ -56,6 +58,15 @@ export function SupplierDashboardTopbar({
       </div>
 
       <div className="flex items-center gap-2">
+        <Link
+          href={homeHref}
+          className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          aria-label="Go to dashboard home"
+        >
+          <Home className="h-4 w-4" />
+          <span className="hidden text-xs font-extrabold sm:inline">Home</span>
+        </Link>
+
         <Link
           href={inboxHref}
           className="relative flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-slate-600 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"

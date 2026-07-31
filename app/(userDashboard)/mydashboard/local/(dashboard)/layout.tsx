@@ -9,20 +9,19 @@ import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { CompanySwitcher } from "@/components/company-switcher";
 import { LocalSellerDashboardTour } from "@/features/onboarding/components/dashboard-tours";
 import { SupplierDashboardTopbar } from "@/features/company-dashboard/components/supplier-dashboard-topbar";
+import { SELLER_MARKETPLACE_HOME_HREF } from "@/lib/dashboard-navigation";
 import { SupplierMobileBottomNav } from "@/features/company-dashboard/components/supplier-mobile-bottom-nav";
 import {
   Building2,
-  CircleDollarSign,
   FileText,
+  Globe2,
   Inbox,
   LayoutDashboard,
-  MessageSquare,
   Package,
   PenLine,
   ShieldCheck,
   ShoppingCart,
   Tag,
-  Users,
 } from "lucide-react";
 
 type LocalDashboardLayoutProps = {
@@ -121,18 +120,6 @@ export default async function LocalDashboardLayout({
             <SideLink href={`/mydashboard/local${companyQuery}`} icon={<LayoutDashboard className="h-4 w-4" />} active={activePathname === "/mydashboard/local"}>
               Dashboard
             </SideLink>
-            <SideLink href={`/mydashboard/local?tab=messages&companyId=${activeCompanyId}`} icon={<MessageSquare className="h-4 w-4" />}>
-              Messages
-            </SideLink>
-            <SideLink href={`/mydashboard/local?tab=orders&companyId=${activeCompanyId}`} icon={<ShoppingCart className="h-4 w-4" />}>
-              Orders
-            </SideLink>
-            <SideLink href={`/mydashboard/local?tab=customers&companyId=${activeCompanyId}`} icon={<Users className="h-4 w-4" />}>
-              Customers
-            </SideLink>
-            <SideLink href={`/mydashboard/local?tab=income&companyId=${activeCompanyId}`} icon={<CircleDollarSign className="h-4 w-4" />}>
-              Income
-            </SideLink>
           </div>
 
           <p className="mb-3 mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#6b7280] dark:text-slate-400">Wholesale (B2B)</p>
@@ -169,6 +156,13 @@ export default async function LocalDashboardLayout({
 
           <div className="mt-auto space-y-2 pt-8">
             <Link
+              href="/marketplace/b2b?audience=SELLER"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-3 py-2 text-xs font-bold text-white transition-all hover:bg-[#1d4ed8]"
+            >
+              <Globe2 className="h-4 w-4" />
+              International B2B Marketplace
+            </Link>
+            <Link
               href="/"
               className="flex items-center justify-center rounded-xl border border-[#e5e7eb] px-3 py-1.5 text-xs font-semibold text-[#4b5563] transition-all hover:bg-[#f8fafc] dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
             >
@@ -185,6 +179,7 @@ export default async function LocalDashboardLayout({
             companyId={activeCompanyId}
             companyName={companies.find((company) => company.id === activeCompanyId)?.displayName ?? "Supplier account"}
             inboxHref={`/mydashboard/local/leads-inbox${companyQuery}`}
+            homeHref={SELLER_MARKETPLACE_HOME_HREF}
           />
           {children}
         </section>

@@ -111,7 +111,7 @@ export function PostDemandModal({
 
       if (!res.ok) {
         toast({
-          title: "Couldn't post your demand",
+          title: "Couldn't post your buying request",
           description: data.error || "Please check the form and try again.",
           variant: "destructive",
         });
@@ -122,7 +122,7 @@ export function PostDemandModal({
       onPosted?.();
     } catch (err) {
       console.error("Failed to post demand:", err);
-      toast({ title: "Couldn't post your demand", description: "Please try again.", variant: "destructive" });
+      toast({ title: "Couldn't post your buying request", description: "Please try again.", variant: "destructive" });
     } finally {
       setSubmitting(false);
     }
@@ -137,9 +137,9 @@ export function PostDemandModal({
               <CheckCircle2 className="h-7 w-7" />
             </div>
             <AlertDialogHeader className="space-y-2">
-              <AlertDialogTitle className="text-center">Demand submitted</AlertDialogTitle>
+              <AlertDialogTitle className="text-center">Buying request submitted</AlertDialogTitle>
               <AlertDialogDescription className="text-center">
-                We review every demand before publishing it, so suppliers only see genuine requests. You&apos;ll get an
+                We review every buying request before publishing it, so suppliers only see genuine requests. You&apos;ll get an
                 email the moment it goes live — your phone number stays hidden until you accept a supplier.
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -151,7 +151,7 @@ export function PostDemandModal({
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
                 <Megaphone className="h-5 w-5" />
               </div>
-              <AlertDialogTitle>Post a buying demand</AlertDialogTitle>
+              <AlertDialogTitle>Post a buying request</AlertDialogTitle>
               <AlertDialogDescription>
                 Tell the market what you need and let verified suppliers come to you. Your contact details stay private
                 until you accept someone.
@@ -257,7 +257,7 @@ export function PostDemandModal({
               </Button>
               <Button type="submit" disabled={submitting} className="flex-1 gap-2">
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                Post demand
+                Post Buying Request
               </Button>
             </div>
           </form>

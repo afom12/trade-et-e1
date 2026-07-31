@@ -23,6 +23,17 @@ export async function GET(request: Request) {
   if ("error" in authResult) return authResult.error;
   const { session } = authResult;
 
+  const access = await getBuyerAccessLevel(session.user.id);
+  if (!access.canSaveProducts) {
+    return NextResponse.json(
+      {
+        error: "Your buyer package does not include saved products.",
+        code: "BUYER_SAVE_PRODUCTS_REQUIRED",
+      },
+      { status: 403 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const b2bProductId = searchParams.get("b2bProductId");
   const localProductId = searchParams.get("localProductId");
@@ -95,11 +106,21 @@ export async function POST(request: Request) {
   // Wishlist size is a per-package entitlement (lib/buyer-access.ts). Checked
   // after the duplicate guard so re-saving an already-saved product at the cap
   // stays a no-op rather than an error.
-  const { maxSavedProducts, savedProductsUsed } = await getBuyerAccessLevel(session.user.id);
+  const { canSaveProducts, maxSavedProducts, savedProductsUsed } =
+    await getBuyerAccessLevel(session.user.id);
+  if (!canSaveProducts) {
+    return NextResponse.json(
+      {
+        error: "Your buyer package does not include saved products.",
+        code: "BUYER_SAVE_PRODUCTS_REQUIRED",
+      },
+      { status: 403 }
+    );
+  }
   if (maxSavedProducts < UNLIMITED_THRESHOLD && savedProductsUsed >= maxSavedProducts) {
     return NextResponse.json(
       {
-        error: `Your wishlist is full (${maxSavedProducts} products). Remove one, or upgrade your sourcing package for more space.`,
+        error: `Your Saved Products limit is ${maxSavedProducts}. Remove one, or choose a package with a higher limit.`,
         code: "SAVED_PRODUCT_LIMIT_REACHED",
       },
       { status: 409 }

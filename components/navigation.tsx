@@ -290,7 +290,7 @@ export function Navigation() {
                 </button>
 
                 <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-white font-black shadow-2xs">
+                  <div className="hidden h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-white font-black shadow-2xs md:flex">
                     <Globe className="h-5 w-5" />
                   </div>
                   <div className="block">
@@ -654,7 +654,7 @@ export function Navigation() {
 
                 {/* Logo */}
                 <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
+                  <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
                     <Globe className="h-5 w-5" />
                   </div>
                   <div className="block">
@@ -1011,7 +1011,7 @@ export function Navigation() {
                 </button>
 
                 <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
+                  <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
                     <Earth className="h-5 w-5" />
                   </div>
                   <div className="block">
@@ -1279,7 +1279,7 @@ export function Navigation() {
                 </button>
 
                 <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
+                  <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
                     <Globe className="h-5 w-5" />
                   </div>
                   <div className="block">
@@ -1703,7 +1703,7 @@ export function Navigation() {
 
             {/* Logo */}
             <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
+              <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
                 <Globe className="h-5 w-5" />
               </div>
               <div className="block">

@@ -57,10 +57,24 @@ The Global (China) dashboard route has been removed from this module.
   - If one routable company exists, user is redirected directly to its track dashboard:
     - Local track: `/mydashboard/local`
     - International B2B track: `/mydashboard/international-b2b`
-  - If multiple routable companies exist, user sees a company picker on `/mydashboard` and chooses which company to manage.
+  - `/mydashboard` is the server-side post-authentication workspace resolver.
+  - If the account has exactly one authorized workspace, the resolver redirects
+    directly to that buyer or company dashboard.
+  - Dashboard types are presented explicitly as **Buyer Dashboard**, **Seller
+    Dashboard** (one per active routable company), and **Admin Dashboard**.
+  - Buyer access, every routable seller company, and existing Better Auth admin
+    access count as separate workspaces. If an account can access more than one,
+    `/mydashboard` renders a workspace picker containing every authorized type.
+  - Admin availability reuses the same server-side admin guard as `/dashboard`;
+    it is never inferred from a client-provided role.
+  - Company IDs and role access are resolved on the server; the client does not
+    choose or assert authorization.
   - If only non-routable tracks are present, user sees a dashboard availability message with a return-to-home action.
 - `/mydashboard/local` is protected and requires at least one active company membership with `businessTrack = local_ecommerce`.
 - `/mydashboard/international-b2b` is protected and requires at least one active company membership with `businessTrack = international_b2b`.
+- Buyer, Local Seller, International B2B Seller, and Admin navigation provide a
+  direct International B2B Marketplace link to `/marketplace/b2b`. The buyer
+  and seller mobile drawers expose the same destination.
 
 ## Implementation Note
 

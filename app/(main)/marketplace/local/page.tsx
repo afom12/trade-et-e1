@@ -1003,7 +1003,7 @@ export default function LocalMarketplacePage() {
               <div className="space-y-1">
                 <h3 className="text-xs font-extrabold text-slate-900">Special Offers</h3>
                 <p className="text-[11px] text-slate-400 font-normal leading-relaxed">
-                  Exclusive deals & discounts on top products. Don't miss out!
+                  Exclusive deals & discounts on top products. Don&apos;t miss out!
                 </p>
                 <Link
                   href="#promo-cards"
@@ -1022,7 +1022,7 @@ export default function LocalMarketplacePage() {
               <div className="space-y-1">
                 <h3 className="text-xs font-extrabold text-slate-900">Need Something?</h3>
                 <p className="text-[11px] text-slate-400 font-normal leading-relaxed">
-                  We help you find the right product or service you're looking for.
+                  We help you find the right product or service you&apos;re looking for.
                 </p>
                 <Link
                   href="#explore-services"

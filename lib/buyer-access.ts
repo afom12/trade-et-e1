@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { getBuyerSupplierQuota, type BuyerSupplierQuota } from "@/lib/supplier-access";
-import type { LeadSource, PackageTrack } from "@/app/generated/prisma/client";
+import type { BusinessTrack, LeadSource, PackageTrack } from "@/app/generated/prisma/client";
+import { isBuyerSubscriptionActive } from "@/lib/buyer-entitlement-policy";
 
 /**
  * Buyer-side mirror of lib/company-access.ts.
@@ -17,12 +18,10 @@ import type { LeadSource, PackageTrack } from "@/app/generated/prisma/client";
 /**
  * Allowances for a signed-in buyer holding no buyer package at all.
  *
- * Posting demand is deliberately near-free: every RFQ is inventory sold to
- * sellers via their lead allowance, so throttling buyers throttles the
- * marketplace. Treat these as abuse ceilings, not as a reason to upgrade.
+ * Buyer features (posting demand, unlocking contact details, messaging) require an active buyer package.
  */
-export const FREE_TIER_BUYER_RFQ_CAP = 30;
-export const FREE_TIER_BUYER_SAVED_PRODUCTS_CAP = 999;
+export const FREE_TIER_BUYER_RFQ_CAP = 0;
+export const FREE_TIER_BUYER_SAVED_PRODUCTS_CAP = 0;
 
 /** RFQ caps are a rolling window, not a calendar month. */
 export const BUYER_RFQ_WINDOW_DAYS = 30;
@@ -55,6 +54,11 @@ export interface BuyerTrackEntitlement {
   quota: BuyerSupplierQuota;
   /** Whether the buyer may spend that quota themselves, or must ask the desk. */
   selfServeUnlock: boolean;
+  canPostRequests: boolean;
+  canSaveProducts: boolean;
+  canViewSupplierProfiles: boolean;
+  canUnlockSupplierContacts: boolean;
+  canMessageSuppliers: boolean;
 }
 
 export interface BuyerAccessLevel {
@@ -64,8 +68,13 @@ export interface BuyerAccessLevel {
   rfqWindowDays: number;
   maxSavedProducts: number;
   savedProductsUsed: number;
+  canPostRequests: boolean;
+  canSaveProducts: boolean;
+  canViewSupplierProfiles: boolean;
+  canUnlockSupplierContacts: boolean;
   /** True when any active package lets the buyer unlock suppliers themselves. */
   selfServeUnlock: boolean;
+  canMessageSuppliers: boolean;
   analyticsAccess: boolean;
   prioritySupport: boolean;
   /** ACTIVE and PENDING buyer subscriptions, newest first per track. */
@@ -97,6 +106,33 @@ export async function countBuyerRfqsInWindow(userId: string, now = new Date()) {
   return leads + demands;
 }
 
+export async function countBuyerTrackRfqsInWindow(
+  userId: string,
+  track: BusinessTrack,
+  now = new Date()
+) {
+  const since = rfqWindowStart(now);
+  const [leads, demands] = await Promise.all([
+    prisma.lead.count({
+      where: {
+        userId,
+        track,
+        source: { in: METERED_RFQ_SOURCES },
+        createdAt: { gte: since },
+      },
+    }),
+    prisma.buyerDemand.count({
+      where: {
+        userId,
+        track,
+        status: { not: "REJECTED" },
+        createdAt: { gte: since },
+      },
+    }),
+  ]);
+  return leads + demands;
+}
+
 export function countBuyerSavedProducts(userId: string) {
   return prisma.savedProduct.count({ where: { userId } });
 }
@@ -114,7 +150,7 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
       where: {
         userId,
         companyId: null,
-        package: { audience: "BUYER" },
+        package: { audience: "BUYER", isActive: true },
         OR: [{ status: "PENDING" }, { status: "ACTIVE", endDate: { gte: now } }],
       },
       include: { package: true },
@@ -131,7 +167,9 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
     LOCAL_B2B: localQuota,
   };
 
-  const activeSubscriptions = subscriptions.filter((s) => s.status === "ACTIVE");
+  const activeSubscriptions = subscriptions.filter((subscription) =>
+    isBuyerSubscriptionActive(subscription, now)
+  );
 
   // One entitlement row per track, preferring the ACTIVE subscription so a
   // pending upgrade never hides the package the buyer already paid for.
@@ -152,6 +190,11 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
     endDate: subscription.endDate,
     quota: quotaByTrack[subscription.package.track],
     selfServeUnlock: subscription.package.buyerSelfServeUnlock,
+    canPostRequests: subscription.package.buyerCanPostRequests,
+    canSaveProducts: subscription.package.buyerCanSaveProducts,
+    canViewSupplierProfiles: subscription.package.buyerCanViewSupplierProfiles,
+    canUnlockSupplierContacts: subscription.package.buyerCanUnlockSupplierContacts,
+    canMessageSuppliers: subscription.package.buyerCanMessageSuppliers,
   }));
 
   const highest = (pick: (pkg: (typeof activeSubscriptions)[number]["package"]) => number, freeTier: number) =>
@@ -159,14 +202,161 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
 
   return {
     hasActivePackage: activeSubscriptions.length > 0,
-    maxRfqs: highest((p) => p.buyerMaxRfqs, FREE_TIER_BUYER_RFQ_CAP),
+    maxRfqs: highest(
+      (p) => (p.buyerCanPostRequests ? p.buyerMaxRfqs : 0),
+      FREE_TIER_BUYER_RFQ_CAP
+    ),
     rfqsUsed,
     rfqWindowDays: BUYER_RFQ_WINDOW_DAYS,
-    maxSavedProducts: highest((p) => p.buyerMaxSavedProducts, FREE_TIER_BUYER_SAVED_PRODUCTS_CAP),
+    maxSavedProducts: highest(
+      (p) => (p.buyerCanSaveProducts ? p.buyerMaxSavedProducts : 0),
+      FREE_TIER_BUYER_SAVED_PRODUCTS_CAP
+    ),
     savedProductsUsed,
-    selfServeUnlock: activeSubscriptions.some((s) => s.package.buyerSelfServeUnlock),
+    canPostRequests: activeSubscriptions.some((s) => s.package.buyerCanPostRequests),
+    canSaveProducts: activeSubscriptions.some((s) => s.package.buyerCanSaveProducts),
+    canViewSupplierProfiles: activeSubscriptions.some(
+      (s) => s.package.buyerCanViewSupplierProfiles
+    ),
+    canUnlockSupplierContacts: activeSubscriptions.some(
+      (s) => s.package.buyerCanUnlockSupplierContacts
+    ),
+    selfServeUnlock: activeSubscriptions.some(
+      (s) =>
+        s.package.buyerCanUnlockSupplierContacts && s.package.buyerSelfServeUnlock
+    ),
+    canMessageSuppliers: activeSubscriptions.some((s) => s.package.buyerCanMessageSuppliers),
     analyticsAccess: activeSubscriptions.some((s) => s.package.analyticsAccess),
     prioritySupport: activeSubscriptions.some((s) => s.package.prioritySupport),
     tracks,
+  };
+}
+
+export async function canBuyerMessageSuppliers(userId: string, track: BusinessTrack) {
+  const packageTrack =
+    track === "international_b2b"
+      ? "INTERNATIONAL_B2B"
+      : track === "local_ecommerce"
+        ? "LOCAL_B2B"
+        : null;
+  if (!packageTrack) return false;
+
+  const subscription = await prisma.userSubscription.findFirst({
+    where: {
+      userId,
+      companyId: null,
+      status: "ACTIVE",
+      endDate: { gte: new Date() },
+      package: {
+        audience: "BUYER",
+        track: packageTrack,
+        buyerCanMessageSuppliers: true,
+        isActive: true,
+      },
+    },
+    select: { id: true },
+  });
+  return Boolean(subscription);
+}
+
+export async function canBuyerViewSupplierProfiles(
+  userId: string,
+  track: BusinessTrack
+) {
+  const packageTrack =
+    track === "international_b2b"
+      ? "INTERNATIONAL_B2B"
+      : track === "local_ecommerce"
+        ? "LOCAL_B2B"
+        : null;
+  if (!packageTrack) return false;
+
+  const subscription = await prisma.userSubscription.findFirst({
+    where: {
+      userId,
+      companyId: null,
+      status: "ACTIVE",
+      endDate: { gte: new Date() },
+      package: {
+        audience: "BUYER",
+        track: packageTrack,
+        buyerCanViewSupplierProfiles: true,
+        isActive: true,
+      },
+    },
+    select: { id: true },
+  });
+  return Boolean(subscription);
+}
+
+/**
+ * True only when this buyer has live access to the requested marketplace.
+ * Call this for track-bound features so a Local package cannot unlock an
+ * International feature (or vice versa).
+ */
+export async function hasActiveBuyerPackageForTrack(
+  userId: string,
+  track: BusinessTrack
+) {
+  const packageTrack =
+    track === "international_b2b"
+      ? "INTERNATIONAL_B2B"
+      : track === "local_ecommerce"
+        ? "LOCAL_B2B"
+        : null;
+  if (!packageTrack) return false;
+
+  const subscription = await prisma.userSubscription.findFirst({
+    where: {
+      userId,
+      companyId: null,
+      status: "ACTIVE",
+      endDate: { gte: new Date() },
+      package: { audience: "BUYER", track: packageTrack, isActive: true },
+    },
+    select: { id: true },
+  });
+  return Boolean(subscription);
+}
+
+export async function getBuyerTrackRfqAccess(
+  userId: string,
+  track: BusinessTrack
+) {
+  const packageTrack =
+    track === "international_b2b"
+      ? "INTERNATIONAL_B2B"
+      : track === "local_ecommerce"
+        ? "LOCAL_B2B"
+        : null;
+  if (!packageTrack) {
+    return { hasActivePackage: false, maxRfqs: 0, rfqsUsed: 0 };
+  }
+
+  const now = new Date();
+  const [subscription, rfqsUsed] = await Promise.all([
+    prisma.userSubscription.findFirst({
+      where: {
+        userId,
+        companyId: null,
+        status: "ACTIVE",
+        endDate: { gte: now },
+        package: {
+          audience: "BUYER",
+          track: packageTrack,
+          buyerCanPostRequests: true,
+          isActive: true,
+        },
+      },
+      select: { package: { select: { buyerMaxRfqs: true } } },
+      orderBy: { endDate: "desc" },
+    }),
+    countBuyerTrackRfqsInWindow(userId, track, now),
+  ]);
+
+  return {
+    hasActivePackage: Boolean(subscription),
+    maxRfqs: subscription?.package.buyerMaxRfqs ?? FREE_TIER_BUYER_RFQ_CAP,
+    rfqsUsed,
   };
 }

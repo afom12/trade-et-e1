@@ -19,10 +19,56 @@ TradeEthiopia introduces a dual-layer monetization and lead acquisition engine:
 5. Every customer-facing package catalog must load active `ServicePackage` records from the package APIs. Marketplace supplier-access prompts must not embed package IDs, names, prices, limits, or benefits in page source.
 6. The public `/packages` catalog separates Local B2B and International B2B seller packages so each track reflects the current admin-managed catalog.
 7. Marketplace supplier-access prompts display International B2B buyer packages, provide the existing Stripe card checkout and sales-assisted options, and replace payment actions with the validated active or pending subscription state.
-8. Sales-assisted requests create pending subscriptions for `/dashboard/packages` admin approval.
+8. The package-card **Contact Sales / Request Callback** action creates a pending subscription for `/dashboard/packages` admin approval. Buyer requests belong to the signed-in user; seller requests require selecting an eligible company owned or managed by that user. The separate sourcing-desk contact form remains available for general enquiries.
+   A pending buyer request does not hide payment: access-lock prompts and the matching package card continue to offer secure card checkout. Successful Stripe confirmation promotes the pending record to active access, while the callback action is hidden to prevent duplicate requests.
 9. Sourcing desk receives lead records in `/dashboard/leads` and contacts customers by phone/WhatsApp when a lead callback is submitted.
 10. Administrators configure seller post limits and optional capabilities from `/dashboard/service-packages`. Supplier dashboards show resolved package capabilities, while protected APIs enforce listing limits and marketplace access server-side.
 11. Admin package definitions and payment/subscription records provide separate Local B2B and International B2B filters. Stripe-validated purchases remain automatically active, while only offline `PENDING` requests require manual payment confirmation.
 12. Public seller package payment requires authentication and an active owner/admin company membership matching the package track. Users without a company are routed through the corresponding onboarding flow and returned to `/packages`; users managing several eligible companies must choose which company owns the subscription.
 13. Every online package-payment button uses hosted Stripe Checkout. A customer with an active, unexpired package for that service is shown the active coverage instead of another payment action; payment becomes available again after expiration.
-14. Package catalogs are audience-specific: `/packages` displays seller membership packages, while supplier-access prompts and buyer dashboards display buyer sourcing packages. Every card-payment action uses the same hosted Stripe Checkout and webhook activation flow.
+14. The buyer dashboard provides a Payments & Subscriptions area showing buyer-only package history, payment channel, paid amount, access dates, remaining supplier unlocks, pending activation state, and renewal actions for expired or cancelled access. Package checkout is a one-time payment: cards are not stored and packages do not auto-renew.
+15. Admin subscription rows expose status-aware actions: pending requests can be approved or rejected, active access can be removed immediately, and cancelled or expired access can be reactivated. Removal preserves payment and subscription history instead of physically deleting financial audit records.
+16. When an admin removes active access, the subscriber is notified by email and buyer subscription history presents the package as `INACTIVE`, making it clear that package privileges are no longer available.
+17. Seller packages expose independent, short feature switches for product posting, product visibility, company-profile visibility, viewing other company profiles, receiving inquiries, lead inbox access, buyer messaging, demand responses, featured products, and priority support. Only selected features are granted by an active matching package.
+18. Company creation, registration-document upload, verification workflows, and browsing marketplace products remain free seller capabilities.
+19. If paid access becomes inactive, existing leads and conversations are retained but private content is not sent to the seller browser. The inbox shows protected placeholders and a package CTA.
+20. Existing approved products remain stored but are removed from public results while visibility is inactive. Posting controls and direct posting routes require an active package with product posting.
+21. Administrators can reassign a subscription to another active package with the same buyer/seller audience and Local/International track. The subscription status, payment reference, and access dates remain unchanged; the allowance resets to the replacement package limit and its entitlements apply immediately.
+14. Package catalogs are audience-specific and server-resolved. Buyer-only
+accounts see buyer sourcing packages everywhere; seller-only accounts see
+seller membership packages for the selected market. Multi-role accounts follow
+the explicit active workspace context. Seller cards always enter company
+selection, while buyer cards remain account-scoped.
+15. The buyer dashboard labels its package area **Buyer Sourcing & Supplier
+Access**. It may only render records whose authoritative package audience is
+`BUYER`; supplier contact unlocks are a buyer entitlement and must not be
+presented as seller membership.
+16. Buyer package enforcement covers the combined 30-day demand/RFQ allowance,
+supplier contact-detail unlock allowance and mode, and supplier messaging.
+Public marketplace listing pages remain browseable; protected contact details
+remain masked until granted. Buyer-initiated listing inquiries and thread
+replies require `buyerCanMessageSuppliers` on an active package for that market.
+## Buyer package controls
+
+The admin package form uses plain buyer-facing labels:
+
+- Post buying requests
+- Message suppliers
+- View supplier profiles
+- Unlock supplier contacts
+- Unlock contacts yourself
+- Save products
+- Buying request limit
+- Supplier contact limit
+- Saved product limit
+
+Receiving supplier responses is included with buying requests and messaging;
+it is not sold as a standalone switch. `AI Supplier Matching` is a disabled
+coming-soon control and is not advertised as active package functionality.
+
+Buyer dashboard, mobile navigation, supplier directory, Messages Hub and
+product Save actions read these live entitlements. A locked action routes to
+the buyer package catalog with a clear explanation. Existing conversations,
+buying requests, saved products and grants remain stored when access expires;
+private responses, messages, saved items and contact details are withheld until
+the matching feature becomes active again.

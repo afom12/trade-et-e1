@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Heart, Loader2 } from "lucide-react";
+import { Heart, Loader2, LockKeyhole } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
   useSavedProductsContext,
   SAVED_PRODUCT_QUERY_KEY,
+  SavedProductsAccessError,
   type SavedProductKind,
 } from "./saved-products-provider";
 
@@ -48,6 +49,7 @@ export function SaveProductButton({
   const [standaloneSaved, setStandaloneSaved] = useState(false);
   const [checking, setChecking] = useState(!shared);
   const [toggling, setToggling] = useState(false);
+  const [standaloneCanSave, setStandaloneCanSave] = useState<boolean | null>(null);
 
   useEffect(() => {
     // With a provider, saved state is already hydrated in one shared request.
@@ -62,7 +64,10 @@ export function SaveProductButton({
     let cancelled = false;
     setChecking(true);
     fetch(`/api/saved-products?${query}`)
-      .then((res) => res.json())
+      .then((res) => {
+        setStandaloneCanSave(res.ok ? true : res.status === 403 ? false : null);
+        return res.json();
+      })
       .then((data) => {
         if (!cancelled) setStandaloneSaved(!!data.saved);
       })
@@ -76,6 +81,7 @@ export function SaveProductButton({
   }, [shared, query, userId, sessionPending]);
 
   const saved = shared && kind && productId ? shared.isSaved(kind, productId) : standaloneSaved;
+  const canSaveProducts = shared ? shared.canSaveProducts : standaloneCanSave;
 
   const handleToggle = useCallback(
     async (e: React.MouseEvent) => {
@@ -90,6 +96,15 @@ export function SaveProductButton({
         return;
       }
 
+      if (canSaveProducts === false) {
+        toast({
+          title: "Save products requires a buyer package",
+          description: "Choose a package that includes Save products.",
+        });
+        router.push("/packages?audience=BUYER");
+        return;
+      }
+
       setToggling(true);
       try {
         let nowSaved: boolean;
@@ -98,7 +113,10 @@ export function SaveProductButton({
           nowSaved = await shared.toggle(kind, productId);
         } else if (saved) {
           const res = await fetch(`/api/saved-products?${query}`, { method: "DELETE" });
-          if (!res.ok) throw new Error(`Request failed with ${res.status}`);
+          if (!res.ok) {
+            if (res.status === 403) throw new SavedProductsAccessError();
+            throw new Error(`Request failed with ${res.status}`);
+          }
           setStandaloneSaved(false);
           nowSaved = false;
         } else {
@@ -113,13 +131,21 @@ export function SaveProductButton({
         }
 
         toast({
-          title: nowSaved ? "Saved to your wishlist" : "Removed from your wishlist",
+          title: nowSaved ? "Product saved" : "Removed from Saved Products",
           description: nowSaved ? "Find it anytime in My Dashboard → Saved Products." : undefined,
         });
       } catch (err) {
         console.error("Failed to toggle saved product:", err);
+        if (err instanceof SavedProductsAccessError) {
+          toast({
+            title: "Save products requires a buyer package",
+            description: "Choose a package that includes Save products.",
+          });
+          router.push("/packages?audience=BUYER");
+          return;
+        }
         toast({
-          title: "Couldn't update your wishlist",
+          title: "Couldn't update Saved Products",
           description: "Please check your connection and try again.",
           variant: "destructive",
         });
@@ -127,7 +153,7 @@ export function SaveProductButton({
         setToggling(false);
       }
     },
-    [kind, productId, query, userId, router, pathname, shared, saved, toast]
+    [kind, productId, query, userId, canSaveProducts, router, pathname, shared, saved, toast]
   );
 
   if (!kind || !productId) return null;
@@ -149,8 +175,8 @@ export function SaveProductButton({
           className
         )}
       >
-        {toggling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Heart className={cn("h-3.5 w-3.5", saved && "fill-current")} />}
-        {saved ? "Saved" : "Save"}
+        {toggling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : canSaveProducts === false ? <LockKeyhole className="h-3.5 w-3.5" /> : <Heart className={cn("h-3.5 w-3.5", saved && "fill-current")} />}
+        {canSaveProducts === false ? "Save with package" : saved ? "Saved" : "Save"}
       </button>
     );
   }
@@ -170,7 +196,7 @@ export function SaveProductButton({
         className
       )}
     >
-      {toggling ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className={cn("h-4 w-4", saved && "fill-current")} />}
+      {toggling ? <Loader2 className="h-4 w-4 animate-spin" /> : canSaveProducts === false ? <LockKeyhole className="h-4 w-4" /> : <Heart className={cn("h-4 w-4", saved && "fill-current")} />}
     </button>
   );
 }

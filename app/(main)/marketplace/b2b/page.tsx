@@ -77,6 +77,18 @@ interface VerifiedSupplier {
   responseTime: string;
 }
 
+interface DirectorySupplier {
+  id: string;
+  unlocked: boolean;
+  profileVisible: boolean;
+  displayName: string | null;
+  legalName: string | null;
+  city: string | null;
+  region: string | null;
+  verified: boolean;
+  productCount: number;
+}
+
 const VERIFIED_SUPPLIERS_DATABASE: VerifiedSupplier[] = [
   {
     id: "sup-1",
@@ -254,7 +266,6 @@ export default function EnhancedB2BMarketplacePage({
   const [mobileCatSheetOpen, setMobileCatSheetOpen] = useState(false);
   const [supplierMsgSuccess, setSupplierMsgSuccess] = useState(false);
   const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
-  const [selectedSupplierForGating, setSelectedSupplierForGating] = useState<VerifiedSupplier | null>(null);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedSupplierForLead, setSelectedSupplierForLead] = useState<VerifiedSupplier | null>(null);
   const [selectedPkgForLead, setSelectedPkgForLead] = useState<PackageData | null>(null);
@@ -265,6 +276,7 @@ export default function EnhancedB2BMarketplacePage({
     online: 1892,
   });
   const [dbB2bProducts, setDbB2bProducts] = useState<any[]>([]);
+  const [directorySuppliers, setDirectorySuppliers] = useState<DirectorySupplier[]>([]);
 
   React.useEffect(() => {
     async function fetchLiveB2bProducts() {
@@ -283,6 +295,19 @@ export default function EnhancedB2BMarketplacePage({
     }
     fetchLiveB2bProducts();
   }, []);
+
+  React.useEffect(() => {
+    async function fetchDirectorySuppliers() {
+      try {
+        const response = await fetch("/api/suppliers?track=international_b2b");
+        const data = await response.json().catch(() => null);
+        if (response.ok) setDirectorySuppliers(data?.suppliers ?? []);
+      } catch (error) {
+        console.error("Failed to load the managed supplier directory:", error);
+      }
+    }
+    void fetchDirectorySuppliers();
+  }, [session?.user?.id]);
 
   const activeListings = dbB2bProducts.filter(
     (p: any) => !p.status || p.status.toLowerCase() === "approved"
@@ -1182,7 +1207,7 @@ export default function EnhancedB2BMarketplacePage({
 
                 {/* Verified Suppliers Directory Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                  {VERIFIED_SUPPLIERS_DATABASE.map((sup) => (
+                  {directorySuppliers.map((sup, index) => (
                     <div
                       key={sup.id}
                       className="group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 p-4 border border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 space-y-3"
@@ -1191,12 +1216,16 @@ export default function EnhancedB2BMarketplacePage({
                         <div className="flex items-center justify-between gap-2">
                           <div
                             onClick={() => {
-                              setSelectedSupplierForGating(sup);
-                              setProfileGatingModalOpen(true);
+                              if (sup.profileVisible) router.push(`/company/${sup.id}`);
+                              else setProfileGatingModalOpen(true);
                             }}
-                            className={`h-11 w-11 rounded-full ${sup.logoBg} flex items-center justify-center font-extrabold text-xs shadow-sm ring-2 ring-emerald-500/20 shrink-0 cursor-pointer hover:scale-105 transition-transform tracking-wider`}
+                            className={`h-11 w-11 rounded-full ${
+                              ["bg-emerald-800", "bg-blue-800", "bg-amber-700", "bg-teal-800"][index % 4]
+                            } flex items-center justify-center font-extrabold text-xs text-white shadow-sm ring-2 ring-emerald-500/20 shrink-0 cursor-pointer hover:scale-105 transition-transform tracking-wider`}
                           >
-                            {sup.logoText.slice(0, 3).toUpperCase()}
+                            {sup.profileVisible
+                              ? (sup.displayName ?? "SUP").slice(0, 3).toUpperCase()
+                              : <Lock className="h-4 w-4" />}
                           </div>
                           <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[9.5px] font-black flex items-center gap-1 shrink-0 whitespace-nowrap">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Verified
@@ -1206,53 +1235,68 @@ export default function EnhancedB2BMarketplacePage({
                         <div
                           className="cursor-pointer space-y-0.5"
                           onClick={() => {
-                            setSelectedSupplierForGating(sup);
-                            setProfileGatingModalOpen(true);
+                            if (sup.profileVisible) router.push(`/company/${sup.id}`);
+                            else setProfileGatingModalOpen(true);
                           }}
                         >
                           <div className="flex items-center gap-1.5">
-                            <h4 className="text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 transition blur-[3.5px] select-none">
-                              {sup.name}
+                            <h4 className={`text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 transition ${
+                              sup.profileVisible ? "" : "blur-[3.5px] select-none"
+                            }`}>
+                              {sup.displayName ?? "Protected supplier"}
                             </h4>
-                            <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            {!sup.profileVisible && <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
                           </div>
-                          <p className="text-[9.5px] font-extrabold text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                            <span>🔒 Contact Sales / Package Required</span>
+                          <p className={`text-[9.5px] font-extrabold flex items-center gap-1 ${
+                            sup.profileVisible
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-amber-600 dark:text-amber-400"
+                          }`}>
+                            <span>{sup.profileVisible ? "Profile access included" : "Profile package required"}</span>
                           </p>
-                          <p className="text-[10.5px] text-slate-500 font-medium line-clamp-1">{sup.badge} • {sup.category}</p>
+                          <p className="text-[10.5px] text-slate-500 font-medium line-clamp-1">
+                            {sup.legalName ?? `${sup.productCount} approved products`}
+                          </p>
                         </div>
 
                         <div className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 pt-1.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-2 rounded-xl">
                           <div className="flex justify-between">
                             <span className="text-slate-400 font-medium">Origin</span>
-                            <span className="font-bold text-slate-900 dark:text-white">📍 {sup.country}</span>
+                            <span className="font-bold text-slate-900 dark:text-white">
+                              {sup.profileVisible ? sup.region ?? sup.city ?? "Available in profile" : "Protected"}
+                            </span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-400 font-medium">Response</span>
-                            <span className="font-bold text-emerald-600 dark:text-emerald-400">{sup.responseTime}</span>
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400">Verified</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-400 font-medium">MOQ</span>
-                            <span className="font-bold text-slate-900 dark:text-white">{sup.moq}</span>
+                            <span className="font-bold text-slate-900 dark:text-white">{sup.productCount} products</span>
                           </div>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedSupplierForLead(sup);
-                          setSelectedPkgForLead(null);
-                          setLeadModalOpen(true);
-                        }}
+                      <Link
+                        href={sup.profileVisible ? `/company/${sup.id}` : "/marketplace/b2b/suppliers"}
                         className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-md active:scale-95"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-teal-400" />
-                        <span>Contact Supplier</span>
-                      </button>
+                        {sup.profileVisible
+                          ? <Building2 className="w-3.5 h-3.5 text-teal-400" />
+                          : <Lock className="w-3.5 h-3.5 text-amber-300" />}
+                        <span>{sup.profileVisible ? "View Company" : "Unlock Profile"}</span>
+                      </Link>
                     </div>
                   ))}
                 </div>
+                {directorySuppliers.length === 0 && (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                    <p className="text-sm font-bold text-slate-700">No eligible supplier profiles are available yet.</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Verified suppliers with active profile visibility will appear here.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1380,25 +1424,27 @@ export default function EnhancedB2BMarketplacePage({
             ═══════════════════════════════════════════════════════════ */}
           <section id="resources" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
-            {/* Card 1: AI Smart Match */}
+            {/* Card 1: AI Match (disabled until the real matching service is available) */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50/80 to-indigo-50/80 p-5 border border-blue-200/80 shadow-2xs space-y-3 min-h-[140px] flex flex-col justify-between">
               <div className="space-y-1 max-w-[60%]">
-                <h4 className="text-sm font-extrabold text-slate-900">AI Smart Match</h4>
+                <h4 className="text-sm font-extrabold text-slate-900">AI Match</h4>
                 <p className="text-xs text-slate-600">Find the best suppliers for your business</p>
               </div>
 
               <div>
                 <button
                   type="button"
-                  onClick={() => setAiModalOpen(true)}
-                  className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5"
+                  disabled
+                  aria-disabled="true"
+                  title="AI Match is coming soon"
+                  className="flex cursor-not-allowed items-center gap-1.5 rounded-xl bg-slate-300 px-4 py-1.5 text-xs font-bold text-slate-600 opacity-80"
                 >
-                  <Sparkles className="h-3.5 w-3.5" /> Try AI Match
+                  <Sparkles className="h-3.5 w-3.5" /> AI Match
                 </button>
               </div>
 
               <div className="absolute -bottom-2 -right-2 w-28 h-28 pointer-events-none">
-                <Image src="/images/b2b-ai-match.png" alt="AI Smart Match" fill className="object-contain" />
+                <Image src="/images/b2b-ai-match.png" alt="AI Match" fill className="object-contain" />
               </div>
             </div>
 
@@ -1760,7 +1806,7 @@ export default function EnhancedB2BMarketplacePage({
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Full supplier company names, direct mobile numbers, factory registration certificates, and trade history for{" "}
-                <strong>{selectedSupplierForGating?.name || "Verified B2B Suppliers"}</strong> are available to TradeEthiopia B2B Membership subscribers.
+                <strong>Verified B2B Suppliers</strong> are available according to the active package&apos;s profile-access entitlement.
               </p>
             </div>
 
