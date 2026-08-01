@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 import { requireCompanyManager } from "@/lib/company-membership";
 import prisma from "@/lib/prisma";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
@@ -85,11 +85,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // requestsRemaining > 0 so a company that has used up its lead allowance
+    // can buy a fresh package before the time-based endDate — exhaustion is
+    // its own cutoff, not just expiry (see lib/company-access.ts).
     const active = await prisma.userSubscription.findFirst({
       where: {
         companyId,
         status: "ACTIVE",
         endDate: { gte: now },
+        requestsRemaining: { gt: 0 },
         package: { track },
       },
     });
@@ -143,7 +147,7 @@ export async function POST(req: NextRequest) {
     });
     const cancelPath = appendParams(returnPath, { payment: "cancelled" });
 
-    const stripeSession = await stripe.checkout.sessions.create({
+    const stripeSession = await getStripe().checkout.sessions.create({
       success_url: `${baseUrl}${successPath}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}${cancelPath}`,
       payment_method_types: ["card"],

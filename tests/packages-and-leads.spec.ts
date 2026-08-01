@@ -28,6 +28,12 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
               featuredListings: true,
               verifiedBadgeEligible: true,
               leadAccess: true,
+              sellerCanPostProducts: true,
+              sellerCanMessage: true,
+              sellerCanViewProfiles: true,
+              sellerCanReceiveInquiries: true,
+              sellerCanRespondDemands: true,
+              companyProfileVisibility: true,
               analyticsAccess: isInternational,
               prioritySupport: false,
               marketplaceVisibility: true,
@@ -65,8 +71,10 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
 
     await expect(page.getByText("Live International Growth")).toBeVisible();
     await expect(page.getByText("50 active product posts")).toBeVisible();
-    await expect(page.getByText("Advanced analytics")).toBeVisible();
-    await expect(page.getByText("Featured listing eligibility")).toBeVisible();
+    await expect(page.getByText("Lead inbox access")).toBeVisible();
+    await expect(page.getByText("Post products")).toBeVisible();
+    await expect(page.getByText("Message buyers")).toBeVisible();
+    await expect(page.getByText("Respond to buyer demands")).toBeVisible();
     await page.getByRole("button", { name: "Local B2B" }).click();
     await expect(page.getByText("Live Local Growth")).toBeVisible();
     await expect(page.getByText("25 active product posts")).toBeVisible();
@@ -80,6 +88,105 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
       audience: "SELLER",
       track: "LOCAL_B2B",
     });
+  });
+
+  test("shows simple buyer feature names and limits from the managed package", async ({ page }) => {
+    await page.route("**/api/packages?**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== "/api/packages") {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          packages: [
+            {
+              id: "buyer-controlled-package",
+              slug: "buyer-controlled-package",
+              name: "Buyer Growth",
+              description: "Managed buyer access",
+              price: "5000.00",
+              currency: "ETB",
+              durationDays: 365,
+              maxRequests: 15,
+              buyerMaxRfqs: 20,
+              buyerMaxSavedProducts: 50,
+              buyerCanPostRequests: true,
+              buyerCanMessageSuppliers: true,
+              buyerCanViewSupplierProfiles: true,
+              buyerCanUnlockSupplierContacts: true,
+              buyerCanSaveProducts: true,
+              track: "INTERNATIONAL_B2B",
+              audience: "BUYER",
+              features: { summary: [] },
+            },
+          ],
+          catalogContext: { audience: "BUYER" },
+          currentSubscription: null,
+        }),
+      });
+    });
+
+    await page.goto("/packages?audience=BUYER");
+    await expect(page.getByText("Buyer Growth")).toBeVisible();
+    await expect(page.getByText("Post buying requests")).toBeVisible();
+    await expect(page.getByText("Message suppliers")).toBeVisible();
+    await expect(page.getByText("View supplier profiles")).toBeVisible();
+    await expect(page.getByText("Unlock supplier contacts")).toBeVisible();
+    await expect(page.getByText("Save products")).toBeVisible();
+    await expect(page.getByText("20 buying requests per 30 days")).toBeVisible();
+    await expect(page.getByText("15 supplier contact unlocks")).toBeVisible();
+    await expect(page.getByText("50 saved products")).toBeVisible();
+  });
+
+  test("submits the package callback as a pending buyer subscription request", async ({ page }) => {
+    let requestBody: Record<string, string> | null = null;
+    await page.route("**/api/packages?**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== "/api/packages") return route.fallback();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          packages: [
+            {
+              id: "buyer-callback-package",
+              slug: "buyer-callback-package",
+              name: "Buyer Callback Package",
+              description: "Sales-assisted buyer access",
+              price: "5000.00",
+              currency: "ETB",
+              durationDays: 30,
+              maxRequests: 10,
+              track: "INTERNATIONAL_B2B",
+              audience: "BUYER",
+              features: { summary: [] },
+            },
+          ],
+          catalogContext: { audience: "BUYER" },
+          currentSubscription: null,
+        }),
+      });
+    });
+    await page.route("**/api/buyer/packages/request", async (route) => {
+      requestBody = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          message: "Package request submitted and pending admin approval.",
+          subscription: { id: "pending-subscription", status: "PENDING" },
+        }),
+      });
+    });
+
+    await page.goto("/packages?audience=BUYER");
+    await page.getByRole("button", { name: /Contact Sales \/ Request Callback/i }).click();
+
+    await expect.poll(() => requestBody).toEqual({ packageId: "buyer-callback-package" });
+    await expect(page.getByText("Request sent for approval")).toBeVisible();
   });
 
   test("opens smart lead modal and allows submitting buyer request", async ({ page }) => {
@@ -162,6 +269,7 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await expect.poll(() => checkoutBody).toEqual({
       packageId: "international-live-package",
       companyId: "company-international",
+      returnTo: "/packages",
     });
   });
 
@@ -195,6 +303,7 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
           currentSubscription: {
             id: "active-subscription",
             packageId: "current-package",
+            status: "ACTIVE",
             endDate: new Date(Date.now() + 30 * 86400000).toISOString(),
             package: { name: "Current Export Package" },
           },
@@ -205,5 +314,45 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await page.goto("/packages");
     await expect(page.getByText("Covered by Current Export Package")).toBeVisible();
     await expect(page.getByRole("button", { name: /Pay Online with Card/i })).toHaveCount(0);
+  });
+
+  test("keeps secure card payment available while buyer approval is pending", async ({ page }) => {
+    await page.route("**/api/packages?**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== "/api/packages") return route.fallback();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          packages: [
+            {
+              id: "pending-buyer-package",
+              slug: "pending-buyer-package",
+              name: "Pending Buyer Package",
+              description: "Buyer sourcing access",
+              price: "5000.00",
+              currency: "ETB",
+              durationDays: 30,
+              maxRequests: 10,
+              features: { summary: [] },
+              track: "INTERNATIONAL_B2B",
+              audience: "BUYER",
+            },
+          ],
+          catalogContext: { audience: "BUYER" },
+          currentSubscription: {
+            id: "pending-subscription",
+            packageId: "pending-buyer-package",
+            status: "PENDING",
+            package: { name: "Pending Buyer Package" },
+          },
+        }),
+      });
+    });
+
+    await page.goto("/packages?audience=BUYER");
+    await expect(page.getByText(/Approval pending.*pay securely by card/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Pay Online with Card/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Contact Sales \/ Request Callback/i })).toHaveCount(0);
   });
 });

@@ -58,8 +58,7 @@ export default function RoleSelector() {
       }
 
       if (role === "BUYER") {
-        router.push("/");
-        router.refresh();
+        router.replace("/mydashboard");
       } else {
         router.refresh();
       }

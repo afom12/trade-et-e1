@@ -13,6 +13,7 @@ import {
   Building2,
   BadgeCheck,
   Plus,
+  LockKeyhole,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,11 +67,23 @@ const STATUS_META: Record<DemandStatus, { label: string; className: string }> = 
   EXPIRED: { label: "Expired", className: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
 };
 
-export function MyDemandsSection() {
+export function MyDemandsSection({ canPostRequests }: { canPostRequests: boolean }) {
   const [demands, setDemands] = useState<MyDemand[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
+
+  const openPostRequest = () => {
+    if (!canPostRequests) {
+      toast({
+        title: "Buying request access is not active",
+        description: "Choose a buyer package that includes Post buying requests.",
+      });
+      window.location.assign("/packages?audience=BUYER&track=INTERNATIONAL_B2B");
+      return;
+    }
+    setModalOpen(true);
+  };
 
   const fetchDemands = useCallback(async () => {
     setLoading(true);
@@ -144,15 +157,16 @@ export function MyDemandsSection() {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0f172a] dark:text-white">
-            <Megaphone className="h-4 w-4 text-amber-500" /> My Demands
+            <Megaphone className="h-4 w-4 text-amber-500" /> My Buying Requests
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
             Post what you need and let verified suppliers come to you. Your contact details stay private until you
             accept someone.
           </p>
         </div>
-        <Button size="sm" onClick={() => setModalOpen(true)} className="shrink-0 gap-1.5">
-          <Plus className="h-3.5 w-3.5" /> Post a demand
+        <Button size="sm" onClick={openPostRequest} className="shrink-0 gap-1.5">
+          {canPostRequests ? <Plus className="h-3.5 w-3.5" /> : <LockKeyhole className="h-3.5 w-3.5" />}
+          {canPostRequests ? "Post Buying Request" : "Unlock Buying Requests"}
         </Button>
       </div>
 
@@ -163,12 +177,13 @@ export function MyDemandsSection() {
       ) : demands.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-10 text-center dark:border-slate-800">
           <Megaphone className="h-8 w-8 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No demands posted yet</p>
+          <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No buying requests posted yet</p>
           <p className="max-w-sm text-xs text-slate-400">
             Instead of contacting suppliers one by one, describe what you need once and let them compete for your order.
           </p>
-          <Button size="sm" onClick={() => setModalOpen(true)} className="mt-1 gap-1.5">
-            <Plus className="h-3.5 w-3.5" /> Post your first demand
+          <Button size="sm" onClick={openPostRequest} className="mt-1 gap-1.5">
+            {canPostRequests ? <Plus className="h-3.5 w-3.5" /> : <LockKeyhole className="h-3.5 w-3.5" />}
+            {canPostRequests ? "Post your first buying request" : "View buyer packages"}
           </Button>
         </div>
       ) : (
@@ -309,7 +324,7 @@ export function MyDemandsSection() {
         </div>
       )}
 
-      <PostDemandModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onPosted={fetchDemands} />
+      <PostDemandModal isOpen={canPostRequests && modalOpen} onClose={() => setModalOpen(false)} onPosted={fetchDemands} />
     </div>
   );
 }

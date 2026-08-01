@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     const requestedQuery = parsedQuery.data.q?.toLowerCase();
 
     // Map targets
-    let targetTasks: Array<{ category: string; url: string }> = [];
+    const targetTasks: Array<{ category: string; url: string }> = [];
 
     if (requestedCategory && requestedCategory !== "All") {
       const urls = categories[requestedCategory as keyof typeof categories] || [];

@@ -9,7 +9,7 @@ import {
   type AeOrderCartItem,
 } from "@/lib/ae-order-placement";
 import { activatePaidPackageSubscription } from "@/lib/package-subscription-activation";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(
+    event = getStripe().webhooks.constructEvent(
       body,
       signature,
       process.env.STRIPE_WEBHOOK_SIGNING_SECRET
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       return new NextResponse("Missing package payment metadata", { status: 400 });
     }
 
-    const payment = await stripe.paymentIntents.retrieve(paymentIntentId);
+    const payment = await getStripe().paymentIntents.retrieve(paymentIntentId);
     if (payment.status !== "succeeded") {
       return new NextResponse(null, { status: 200 });
     }
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
     return new NextResponse("Missing payment intent", { status: 400 });
   }
 
-  const payment = await stripe.paymentIntents.retrieve(paymentIntentId);
+  const payment = await getStripe().paymentIntents.retrieve(paymentIntentId);
   if (payment.status !== "succeeded") {
     await prisma.aeCheckoutSession.update({
       where: { id: checkout.id },

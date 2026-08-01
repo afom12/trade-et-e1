@@ -5,6 +5,13 @@
 - `STRIPE_WEBHOOK_SIGNING_SECRET`
 - `NEXT_BASE_URL` pointing at the public app origin used by Stripe redirects
 
+The Stripe client is resolved lazily through `getStripe()` in `lib/stripe.ts`.
+A missing `STRIPE_SECRET_KEY` therefore fails the individual Stripe request
+(`/api/webhook`, `/api/packages/stripe`, `/api/ae/stripe` return 500) instead of
+failing `next build`. Builds no longer require Stripe credentials, so confirm the
+key is present in the deployed environment — a missing key now surfaces at
+request time rather than at deploy time.
+
 ## Stripe Dashboard Setup
 1. Add a webhook endpoint for `{NEXT_BASE_URL}/api/webhook`.
 2. Subscribe the endpoint to `checkout.session.completed`.

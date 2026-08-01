@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
+import { getBuyerAccessLevel } from "@/lib/buyer-access";
 
 /**
  * The buyer's own demands, including who has asked to be connected.
@@ -14,7 +15,7 @@ export async function GET() {
   if ("error" in authResult) return authResult.error;
   const { session } = authResult;
 
-  const demands = await prisma.buyerDemand.findMany({
+  const [demands, buyerAccess] = await Promise.all([prisma.buyerDemand.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: "desc" },
     include: {
@@ -37,10 +38,20 @@ export async function GET() {
         },
       },
     },
-  });
+  }), getBuyerAccessLevel(session.user.id)]);
+
+  const activeRequestTracks = new Set(
+    buyerAccess.tracks
+      .filter((track) => track.status === "ACTIVE" && track.canPostRequests)
+      .map((track) => track.track)
+  );
 
   const now = new Date();
-  const shaped = demands.map((demand) => ({
+  const shaped = demands.map((demand) => {
+    const packageTrack =
+      demand.track === "international_b2b" ? "INTERNATIONAL_B2B" : "LOCAL_B2B";
+    const accessActive = activeRequestTracks.has(packageTrack);
+    return {
     id: demand.id,
     title: demand.title,
     description: demand.description,
@@ -56,8 +67,11 @@ export async function GET() {
     isExpired: demand.expiresAt <= now,
     maxResponders: demand.maxResponders,
     responderCount: demand.contactRequests.length,
-    pendingCount: demand.contactRequests.filter((r) => r.status === "PENDING").length,
-    contactRequests: demand.contactRequests.map((request) => ({
+    pendingCount: accessActive
+      ? demand.contactRequests.filter((r) => r.status === "PENDING").length
+      : 0,
+    accessActive,
+    contactRequests: accessActive ? demand.contactRequests.map((request) => ({
       id: request.id,
       status: request.status,
       message: request.message,
@@ -74,8 +88,9 @@ export async function GET() {
         phone: request.status === "ACCEPTED" ? request.company.phone : null,
         email: request.status === "ACCEPTED" ? request.company.email : null,
       },
-    })),
-  }));
+    })) : [],
+  };
+  });
 
   return NextResponse.json({ demands: shaped });
 }

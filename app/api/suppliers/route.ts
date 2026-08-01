@@ -5,6 +5,11 @@ import {
   getBuyerSupplierQuota,
   mapBusinessTrackToBuyerPackageTrack,
 } from "@/lib/supplier-access";
+import { resolveSupplierProfileVisibility } from "@/lib/supplier-profile-visibility";
+import {
+  canBuyerMessageSuppliers,
+  canBuyerViewSupplierProfiles,
+} from "@/lib/buyer-access";
 
 // Public directory of real suppliers (companies with at least one approved
 // listing). Names/contact details are withheld server-side unless the
@@ -22,6 +27,19 @@ export async function GET(request: Request) {
     where: {
       businessTrack,
       status: { in: ["VERIFIED", "PENDING_VERIFICATION"] },
+      subscriptions: {
+        some: {
+          status: "ACTIVE",
+          endDate: { gte: new Date() },
+          package: {
+            audience: "SELLER",
+            isActive: true,
+            track: businessTrack === "international_b2b" ? "INTERNATIONAL_B2B" : "LOCAL_B2B",
+            marketplaceVisibility: true,
+            companyProfileVisibility: true,
+          },
+        },
+      },
       ...(search ? { displayName: { contains: search, mode: "insensitive" } } : {}),
       OR: [{ b2bProducts: { some: { status: "APPROVED" } } }, { localProducts: { some: { status: "APPROVED" } } }],
     },
@@ -51,25 +69,63 @@ export async function GET(request: Request) {
 
   let grantedCompanyIds = new Set<string>();
   let quota = null;
+  let sellerCanViewProfiles = false;
+  let buyerCanViewProfiles = false;
+  let buyerCanMessage = false;
   if (session?.user?.id) {
-    const [grants, buyerQuota] = await Promise.all([
+    const [grants, buyerQuota, sellerMembership, buyerProfileAccess, buyerMessageAccess] = await Promise.all([
       prisma.supplierAccessGrant.findMany({
         where: { userId: session.user.id, companyId: { in: companies.map((c) => c.id) } },
         select: { companyId: true },
       }),
       packageTrack ? getBuyerSupplierQuota(session.user.id, packageTrack) : null,
+      prisma.companyMember.findFirst({
+        where: {
+          userId: session.user.id,
+          status: "ACTIVE",
+          company: {
+            businessTrack,
+            subscriptions: {
+              some: {
+                status: "ACTIVE",
+                endDate: { gte: new Date() },
+                package: {
+                  audience: "SELLER",
+                  ...(packageTrack ? { track: packageTrack } : {}),
+                  isActive: true,
+                  sellerCanViewProfiles: true,
+                },
+              },
+            },
+          },
+        },
+        select: { companyId: true },
+      }),
+      canBuyerViewSupplierProfiles(session.user.id, businessTrack),
+      canBuyerMessageSuppliers(session.user.id, businessTrack),
     ]);
     grantedCompanyIds = new Set(grants.map((g) => g.companyId));
     quota = buyerQuota;
+    sellerCanViewProfiles = Boolean(sellerMembership);
+    buyerCanViewProfiles = buyerProfileAccess;
+    buyerCanMessage = buyerMessageAccess;
   }
 
   const suppliers = companies.map((c) => {
-    const unlocked = grantedCompanyIds.has(c.id);
+    const visibility = resolveSupplierProfileVisibility({
+      hasActiveBuyerGrant:
+        grantedCompanyIds.has(c.id) && Boolean(quota?.hasActiveSubscription),
+      sellerCanViewProfiles,
+      buyerCanViewProfiles,
+    });
+    const unlocked = visibility.contactUnlocked;
+    const profileVisible = visibility.profileVisible;
     const productCount = c._count.b2bProducts + c._count.localProducts;
     return unlocked
       ? {
           id: c.id,
           unlocked: true as const,
+          profileVisible: true,
           displayName: c.displayName,
           legalName: c.legalName,
           phone: c.phone,
@@ -79,9 +135,24 @@ export async function GET(request: Request) {
           verified: c.status === "VERIFIED",
           productCount,
         }
-      : {
+      : profileVisible
+        ? {
+            id: c.id,
+            unlocked: false as const,
+            profileVisible: true,
+            displayName: c.displayName,
+            legalName: c.legalName,
+            phone: null,
+            email: null,
+            city: c.city,
+            region: c.region,
+            verified: c.status === "VERIFIED",
+            productCount,
+          }
+        : {
           id: c.id,
           unlocked: false as const,
+          profileVisible: false,
           displayName: null,
           legalName: null,
           phone: null,
@@ -102,5 +173,8 @@ export async function GET(request: Request) {
       !!quota?.hasActiveSubscription &&
       quota.selfServeUnlock &&
       (quota.isUnlimited || quota.remaining > 0),
+    sellerCanViewProfiles,
+    buyerCanViewProfiles,
+    buyerCanMessageSuppliers: buyerCanMessage,
   });
 }

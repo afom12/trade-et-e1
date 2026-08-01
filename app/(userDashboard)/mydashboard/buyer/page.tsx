@@ -32,6 +32,7 @@ import {
   Sparkles,
   ShieldCheck,
   Earth,
+  LockKeyhole,
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -41,6 +42,7 @@ import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
 import { LeadThread } from "@/features/leads/components/lead-thread";
 import { SuppliersSection } from "@/features/buyer-dashboard/components/suppliers-section";
+import { BuyerBillingSection } from "@/features/buyer-dashboard/components/buyer-billing-section";
 import { MyDemandsSection } from "@/features/demands/components/my-demands-section";
 
 interface LeadItem {
@@ -119,6 +121,12 @@ function BuyerDashboardContent() {
   const [removingSavedId, setRemovingSavedId] = useState<string | null>(null);
   const [quoteTarget, setQuoteTarget] = useState<QuoteTarget | null>(null);
   const [hasActivePackage, setHasActivePackage] = useState(false);
+  const [canPostInternationalRequests, setCanPostInternationalRequests] = useState(false);
+  const [canSaveProducts, setCanSaveProducts] = useState(false);
+  const [canMessageSuppliers, setCanMessageSuppliers] = useState(false);
+  const [canViewInternationalSuppliers, setCanViewInternationalSuppliers] = useState(false);
+  const [canUnlockInternationalContacts, setCanUnlockInternationalContacts] = useState(false);
+  const [accessLoaded, setAccessLoaded] = useState(false);
   const [conversationLead, setConversationLead] = useState<LeadItem | null>(null);
 
   const fetchLeads = useCallback(async () => {
@@ -153,8 +161,13 @@ function BuyerDashboardContent() {
   }, [fetchLeads]);
 
   useEffect(() => {
-    fetchSaved();
-  }, [fetchSaved]);
+    if (!accessLoaded) return;
+    if (canSaveProducts) void fetchSaved();
+    else {
+      setSavedProducts([]);
+      setSavedLoading(false);
+    }
+  }, [accessLoaded, canSaveProducts, fetchSaved]);
 
   useEffect(() => {
     if (!conversationLead) return;
@@ -171,13 +184,66 @@ function BuyerDashboardContent() {
   }, [conversationLead]);
 
   useEffect(() => {
-    // This is a buyer dashboard: without `audience=BUYER` the packages API
-    // defaults to SELLER and every buyer looks unsubscribed forever.
-    fetch("/api/packages?audience=BUYER")
+    fetch("/api/buyer/access", { cache: "no-store" })
       .then((res) => res.json())
-      .then((data) => setHasActivePackage(!!data.currentSubscription))
-      .catch((err) => console.error("Failed to load package status:", err));
+      .then((data) => {
+        const activeTracks: Array<{
+          track: string;
+          status: string;
+          canPostRequests: boolean;
+          canViewSupplierProfiles: boolean;
+          canUnlockSupplierContacts: boolean;
+        }> = data.access?.tracks ?? [];
+        const internationalAccess = activeTracks.find(
+          (item) => item.track === "INTERNATIONAL_B2B" && item.status === "ACTIVE"
+        );
+        setHasActivePackage(Boolean(data.access?.hasActivePackage));
+        setCanPostInternationalRequests(
+          activeTracks.some(
+            (item) =>
+              item.track === "INTERNATIONAL_B2B" &&
+              item.status === "ACTIVE" &&
+              item.canPostRequests
+          )
+        );
+        setCanSaveProducts(Boolean(data.access?.canSaveProducts));
+        setCanMessageSuppliers(Boolean(data.access?.canMessageSuppliers));
+        setCanViewInternationalSuppliers(
+          Boolean(internationalAccess?.canViewSupplierProfiles)
+        );
+        setCanUnlockInternationalContacts(
+          Boolean(internationalAccess?.canUnlockSupplierContacts)
+        );
+      })
+      .catch((err) => console.error("Failed to load package status:", err))
+      .finally(() => setAccessLoaded(true));
   }, []);
+
+  const openInternationalRfq = () => {
+    if (!canPostInternationalRequests) {
+      toast({
+        title: "Buying request access required",
+        description:
+          "Choose an International B2B buyer package that includes Post buying requests.",
+        variant: "destructive",
+      });
+      router.push("/packages?audience=BUYER&track=INTERNATIONAL_B2B");
+      return;
+    }
+    setRequestModalOpen(true);
+  };
+
+  const openSupplierConversation = (lead: LeadItem) => {
+    if (!canMessageSuppliers) {
+      toast({
+        title: "Supplier messaging is not active",
+        description: "Choose a buyer package that includes Message suppliers.",
+      });
+      router.push("/packages?audience=BUYER");
+      return;
+    }
+    setConversationLead(lead);
+  };
 
   useEffect(() => {
     if (searchParams.get("upgrade") !== "1") return;
@@ -283,11 +349,11 @@ function BuyerDashboardContent() {
 
                 <button
                   data-tour="buyer-post-rfq"
-                  onClick={() => setRequestModalOpen(true)}
+                  onClick={openInternationalRfq}
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
                 >
                   <FileText className="h-3.5 w-3.5 text-slate-700" />
-                  Post RFQ
+                  Post Buying Request
                 </button>
 
                 <button
@@ -494,10 +560,10 @@ function BuyerDashboardContent() {
                   Post your first sourcing request to start hearing back from suppliers.
                 </p>
                 <button
-                  onClick={() => setRequestModalOpen(true)}
+                  onClick={openInternationalRfq}
                   className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
                 >
-                  <FileText className="h-3.5 w-3.5" /> Post RFQ
+                  <FileText className="h-3.5 w-3.5" /> Post Buying Request
                 </button>
               </div>
             ) : (
@@ -541,11 +607,15 @@ function BuyerDashboardContent() {
                         <td className="py-3 px-3 align-top">
                           <button
                             type="button"
-                            onClick={() => setConversationLead(lead)}
+                            onClick={() => openSupplierConversation(lead)}
                             className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 text-[10px] font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
-                            {lead.replyCount ? "View messages" : "Message supplier"}
+                            {!canMessageSuppliers
+                              ? "Messaging requires package"
+                              : lead.replyCount
+                                ? "View messages"
+                                : "Message supplier"}
                             {(lead.unreadCount ?? 0) > 0 && (
                               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
                                 {lead.unreadCount}
@@ -587,7 +657,7 @@ function BuyerDashboardContent() {
 
             {/* Tool 2: Messages (live — /messages is shipped and ungated) */}
             <Link
-              href="/messages"
+              href={canMessageSuppliers ? "/messages" : "/packages?audience=BUYER"}
               className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
@@ -595,13 +665,19 @@ function BuyerDashboardContent() {
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Messages</p>
-                <p className="truncate text-[10px] text-slate-400">Your supplier conversations</p>
+                <p className="truncate text-[10px] text-slate-400">
+                  {canMessageSuppliers ? "Your supplier conversations" : "Package feature required"}
+                </p>
               </div>
             </Link>
 
             {/* Tool 3: Browse verified suppliers — the place unlocks are spent */}
             <Link
-              href="/marketplace/b2b/suppliers"
+              href={
+                canViewInternationalSuppliers
+                  ? "/marketplace/b2b/suppliers"
+                  : "/packages?audience=BUYER&track=INTERNATIONAL_B2B"
+              }
               className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
@@ -610,23 +686,31 @@ function BuyerDashboardContent() {
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Browse Suppliers</p>
                 <p className="truncate text-[10px] text-slate-400">
-                  {hasActivePackage ? "Unlock with your package" : "Verified exporters directory"}
+                  {canUnlockInternationalContacts
+                    ? "Unlock supplier contacts"
+                    : canViewInternationalSuppliers
+                      ? "View verified supplier profiles"
+                      : "Package feature required"}
                 </p>
               </div>
             </Link>
 
             {/* Tool 4: My Wishlist (real, linked to Saved Products section) */}
             <Link
-              href="#saved-products"
+              href={canSaveProducts ? "#saved-products" : "/packages?audience=BUYER"}
               className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fff1f2] text-[#e11d48] dark:bg-rose-950 dark:text-rose-400">
                 <Heart className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">My Wishlist</p>
+                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Saved Products</p>
                 <p className="truncate text-[10px] text-slate-400">
-                  {savedLoading ? "Loading…" : `${savedProducts.length} item${savedProducts.length === 1 ? "" : "s"}`}
+                  {!canSaveProducts
+                    ? "Package feature required"
+                    : savedLoading
+                      ? "Loading…"
+                      : `${savedProducts.length} item${savedProducts.length === 1 ? "" : "s"}`}
                 </p>
               </div>
             </Link>
@@ -670,7 +754,23 @@ function BuyerDashboardContent() {
           )}
         </div>
 
-        {savedLoading ? (
+        {!canSaveProducts ? (
+          <div className="relative overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-blue-50 p-6 text-center dark:border-amber-500/20 dark:from-amber-950/20 dark:to-blue-950/20">
+            <LockKeyhole className="mx-auto h-7 w-7 text-amber-600" />
+            <p className="mt-2 text-sm font-extrabold text-slate-900 dark:text-white">
+              Saved Products is not included in your package
+            </p>
+            <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500 dark:text-slate-300">
+              Your existing saved products remain securely stored. Choose a buyer package with Save products to view and manage them again.
+            </p>
+            <Link
+              href="/packages?audience=BUYER"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
+            >
+              View Buyer Packages <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        ) : savedLoading ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="flex h-24 animate-pulse gap-2.5 rounded-xl border border-slate-100 p-2 dark:border-slate-800">
@@ -767,9 +867,11 @@ function BuyerDashboardContent() {
         )}
       </div>
 
+      <BuyerBillingSection />
+
       {/* ── 4c. Suppliers ── */}
       {/* ── Buyer demand board: post what you need, suppliers come to you ── */}
-      <MyDemandsSection />
+      <MyDemandsSection canPostRequests={canPostInternationalRequests} />
 
       <SuppliersSection />
 
@@ -792,11 +894,11 @@ function BuyerDashboardContent() {
 
         <div className="mt-4 flex items-center gap-3 sm:mt-0 shrink-0">
           <button
-            onClick={() => setRequestModalOpen(true)}
+            onClick={openInternationalRfq}
             className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
           >
             <FileText className="h-3.5 w-3.5" />
-            Post RFQ Now
+            Post Buying Request Now
           </button>
 
           <button

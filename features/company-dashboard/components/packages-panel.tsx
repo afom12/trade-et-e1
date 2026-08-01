@@ -23,6 +23,12 @@ interface PackageItem {
   analyticsAccess: boolean;
   prioritySupport: boolean;
   marketplaceVisibility: boolean;
+  sellerCanPostProducts: boolean;
+  sellerCanMessage: boolean;
+  sellerCanViewProfiles: boolean;
+  sellerCanReceiveInquiries: boolean;
+  sellerCanRespondDemands: boolean;
+  companyProfileVisibility: boolean;
   maxTeamMembers: number;
 }
 
@@ -165,17 +171,20 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
                 {Number(pkg.price).toLocaleString()} <span className="text-sm font-medium text-[#94a3b8]">{pkg.currency}</span>
               </p>
               <p className="text-xs text-[#94a3b8] dark:text-slate-500">
-                {pkg.maxRequests} requests · {pkg.durationDays} days
+                {pkg.durationDays} days of seller coverage
               </p>
               <div className="flex flex-wrap gap-1">
                 <Badge variant="outline" className="text-[9px]">
                   {pkg.maxListings >= 9999 ? "Unlimited" : pkg.maxListings} posts
                 </Badge>
-                {pkg.featuredListings && <Badge variant="outline" className="text-[9px]">Featured</Badge>}
-                {pkg.verifiedBadgeEligible && <Badge variant="outline" className="text-[9px]">Badge eligible</Badge>}
-                {pkg.leadAccess && <Badge variant="outline" className="text-[9px]">Buyer leads</Badge>}
-                {pkg.analyticsAccess && <Badge variant="outline" className="text-[9px]">Analytics</Badge>}
-                {pkg.prioritySupport && <Badge variant="outline" className="text-[9px]">Priority support</Badge>}
+                {pkg.leadAccess && <Badge variant="outline" className="text-[9px]">Lead inbox</Badge>}
+                {pkg.sellerCanPostProducts && <Badge variant="outline" className="text-[9px]">Post products</Badge>}
+                {pkg.sellerCanMessage && <Badge variant="outline" className="text-[9px]">Message buyers</Badge>}
+                {pkg.sellerCanViewProfiles && <Badge variant="outline" className="text-[9px]">View company profiles</Badge>}
+                {pkg.sellerCanReceiveInquiries && <Badge variant="outline" className="text-[9px]">Receive inquiries</Badge>}
+                {pkg.sellerCanRespondDemands && <Badge variant="outline" className="text-[9px]">Respond to demands</Badge>}
+                {pkg.companyProfileVisibility && <Badge variant="outline" className="text-[9px]">Visible company profile</Badge>}
+                {pkg.prioritySupport && <Badge variant="outline" className="text-[9px]">Priority support service</Badge>}
                 {!pkg.marketplaceVisibility && <Badge variant="outline" className="text-[9px] text-rose-500">No marketplace visibility</Badge>}
               </div>
               <Button

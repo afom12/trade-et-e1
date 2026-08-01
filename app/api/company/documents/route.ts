@@ -3,7 +3,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membership";
-import { companyDocumentSchema } from "@/lib/validation/company-document";
+import {
+  companyDocumentSchema,
+  companyVerificationSubmissionSchema,
+} from "@/lib/validation/company-document";
 
 /** Reads a company's uploaded verification documents. */
 export async function GET(request: Request) {
@@ -114,7 +117,7 @@ export async function POST(request: Request) {
       // and the supplier's status tracker have something to work with.
       prisma.companyVerification.upsert({
         where: { companyId },
-        create: { companyId, status: "IN_REVIEW", submittedAt: new Date() },
+        create: { companyId, status: "NOT_SUBMITTED" },
         update: {},
       }),
     ]);
@@ -132,6 +135,70 @@ export async function POST(request: Request) {
     console.error("Failed to record company document:", error);
     return NextResponse.json({ error: "Failed to save the document." }, { status: 500 });
   }
+}
+
+/** Submits a complete document set to the admin verification queue. */
+export async function PATCH(request: Request) {
+  const authResult = await requireAuthApi();
+  if ("error" in authResult) return authResult.error;
+  const { session } = authResult;
+
+  const body = await request.json().catch(() => null);
+  const parsed = companyVerificationSubmissionSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid verification submission." },
+      { status: 400 },
+    );
+  }
+
+  const membership = await requireCompanyManager(session.user.id, parsed.data.companyId);
+  if (!membership) {
+    return NextResponse.json(
+      { error: "Only a company owner or admin can submit verification." },
+      { status: 403 },
+    );
+  }
+
+  const documents = await prisma.companyDocument.findMany({
+    where: { companyId: parsed.data.companyId },
+    select: { type: true },
+  });
+  const types = new Set(documents.map((document) => document.type));
+  const missing = [
+    !types.has("TRADE_LICENSE") ? "Trade License" : null,
+    !types.has("TIN_CERTIFICATE") ? "TIN Certificate" : null,
+  ].filter((label): label is string => Boolean(label));
+
+  if (missing.length > 0) {
+    return NextResponse.json(
+      { error: `Upload the required documents before submitting: ${missing.join(", ")}.` },
+      { status: 409 },
+    );
+  }
+
+  const submittedAt = new Date();
+  await prisma.$transaction([
+    prisma.companyVerification.upsert({
+      where: { companyId: parsed.data.companyId },
+      create: {
+        companyId: parsed.data.companyId,
+        status: "IN_REVIEW",
+        submittedAt,
+      },
+      update: {
+        status: "IN_REVIEW",
+        submittedAt,
+        rejectionReason: null,
+      },
+    }),
+    prisma.company.update({
+      where: { id: parsed.data.companyId },
+      data: { status: "PENDING_VERIFICATION" },
+    }),
+  ]);
+
+  return NextResponse.json({ success: true, status: "IN_REVIEW" });
 }
 
 /** Removes a document the company uploaded, while it is still under review. */

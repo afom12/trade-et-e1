@@ -13,7 +13,7 @@ function baseUrl() {
 }
 
 /** Escapes user-supplied values so they can't inject markup into the email. */
-function esc(value: string | null | undefined): string {
+export function escapeEmailHtml(value: string | null | undefined): string {
   if (!value) return "";
   return value
     .replace(/&/g, "&amp;")
@@ -23,11 +23,16 @@ function esc(value: string | null | undefined): string {
     .replace(/'/g, "&#39;");
 }
 
+/** Removes header-breaking control characters from dynamic subject text. */
+export function safeEmailSubject(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 function shell(opts: { heading: string; intro: string; body: string; ctaLabel?: string; ctaHref?: string }) {
   const cta =
     opts.ctaLabel && opts.ctaHref
       ? `<p style="margin:28px 0 8px;">
-           <a href="${opts.ctaHref}" style="display:inline-block;background:${BRAND_GREEN};color:#ffffff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;">${esc(opts.ctaLabel)}</a>
+           <a href="${opts.ctaHref}" style="display:inline-block;background:${BRAND_GREEN};color:#ffffff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;">${escapeEmailHtml(opts.ctaLabel)}</a>
          </p>`
       : "";
 
@@ -38,7 +43,7 @@ function shell(opts: { heading: string; intro: string; body: string; ctaLabel?: 
         <span style="color:#ffffff;font-size:18px;font-weight:bold;">Trade<span style="color:#4ade80;">Ethiopia</span></span>
       </div>
       <div style="padding:24px;color:#0f172a;">
-        <h2 style="margin:0 0 10px;font-size:19px;color:${NAVY};">${esc(opts.heading)}</h2>
+        <h2 style="margin:0 0 10px;font-size:19px;color:${NAVY};">${escapeEmailHtml(opts.heading)}</h2>
         <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">${opts.intro}</p>
         ${opts.body}
         ${cta}
@@ -60,7 +65,7 @@ function detailRows(rows: Array<[string, string | null | undefined]>) {
     ${visible
       .map(
         ([label, value]) =>
-          `<p style="margin:0 0 8px;font-size:13px;color:#334155;"><strong style="color:#0f172a;">${esc(label)}:</strong> ${esc(value)}</p>`
+          `<p style="margin:0 0 8px;font-size:13px;color:#334155;"><strong style="color:#0f172a;">${escapeEmailHtml(label)}:</strong> ${escapeEmailHtml(value)}</p>`
       )
       .join("")}
   </div>`;
@@ -82,7 +87,7 @@ export function sellerNewLeadEmail(opts: LeadDetails & { companyName: string; da
     subject: `New buyer inquiry: ${opts.itemRequested}`,
     html: shell({
       heading: "You have a new buyer inquiry",
-      intro: `A buyer has requested a quote from <strong>${esc(opts.companyName)}</strong> on TradeEthiopia. Their contact details are below — responding quickly makes a real difference.`,
+      intro: `A buyer has requested a quote from <strong>${escapeEmailHtml(opts.companyName)}</strong> on TradeEthiopia. Their contact details are below — responding quickly makes a real difference.`,
       body: detailRows([
         ["Buyer", opts.buyerName],
         ["Phone", opts.buyerPhone],
@@ -101,14 +106,14 @@ export function sellerNewLeadEmail(opts: LeadDetails & { companyName: string; da
 /** Confirmation to the buyer that their request was received. */
 export function buyerLeadConfirmationEmail(opts: LeadDetails & { targetCompanyName?: string | null }) {
   const who = opts.targetCompanyName
-    ? `<strong>${esc(opts.targetCompanyName)}</strong>`
+    ? `<strong>${escapeEmailHtml(opts.targetCompanyName)}</strong>`
     : "our sourcing desk and matching verified suppliers";
 
   return {
     subject: `We received your request: ${opts.itemRequested}`,
     html: shell({
       heading: "Your request has been received",
-      intro: `Thanks ${esc(opts.buyerName)} — your sourcing request has been sent to ${who}. You'll be contacted on the phone number below, usually within one business day.`,
+      intro: `Thanks ${escapeEmailHtml(opts.buyerName)} — your sourcing request has been sent to ${who}. You'll be contacted on the phone number below, usually within one business day.`,
       body: detailRows([
         ["Item requested", opts.itemRequested],
         ["Quantity / amount", opts.requestedAmount],
@@ -133,7 +138,7 @@ export function listingDecisionEmail(opts: {
       subject: `Your listing is live: ${opts.productName}`,
       html: shell({
         heading: "Your listing has been approved",
-        intro: `<strong>${esc(opts.productName)}</strong> has passed review and is now visible to buyers on the TradeEthiopia marketplace.`,
+        intro: `<strong>${escapeEmailHtml(opts.productName)}</strong> has passed review and is now visible to buyers on the TradeEthiopia marketplace.`,
         body: detailRows([
           ["Listing", opts.productName],
           ["Status", "Approved and published"],
@@ -149,7 +154,7 @@ export function listingDecisionEmail(opts: {
     subject: `Action needed on your listing: ${opts.productName}`,
     html: shell({
       heading: "Your listing needs changes",
-      intro: `<strong>${esc(opts.productName)}</strong> was reviewed and could not be published as submitted. This is usually down to incomplete details, unclear pricing, or image quality.`,
+      intro: `<strong>${escapeEmailHtml(opts.productName)}</strong> was reviewed and could not be published as submitted. This is usually down to incomplete details, unclear pricing, or image quality.`,
       body: detailRows([
         ["Listing", opts.productName],
         ["Status", "Not approved"],
@@ -179,10 +184,10 @@ export function documentDecisionEmail(opts: {
       : "Document needs another look";
 
   const intro = passed
-    ? `Your <strong>${esc(opts.documentLabel)}</strong> has been reviewed and accepted.`
+    ? `Your <strong>${escapeEmailHtml(opts.documentLabel)}</strong> has been reviewed and accepted.`
     : failed
-      ? `Your <strong>${esc(opts.documentLabel)}</strong> could not be accepted as submitted. Please upload a corrected copy to continue verification.`
-      : `Your <strong>${esc(opts.documentLabel)}</strong> has been reviewed and flagged for follow-up. Our team may contact you for clarification.`;
+      ? `Your <strong>${escapeEmailHtml(opts.documentLabel)}</strong> could not be accepted as submitted. Please upload a corrected copy to continue verification.`
+      : `Your <strong>${escapeEmailHtml(opts.documentLabel)}</strong> has been reviewed and flagged for follow-up. Our team may contact you for clarification.`;
 
   return {
     subject: passed
@@ -215,7 +220,7 @@ export function companyVerificationDecisionEmail(opts: {
       subject: `${opts.companyName} is now verified on TradeEthiopia`,
       html: shell({
         heading: "Your company is verified",
-        intro: `Congratulations — <strong>${esc(opts.companyName)}</strong> has passed verification. Your verified badge is now visible to buyers, which significantly improves how your listings are trusted and ranked.`,
+        intro: `Congratulations — <strong>${escapeEmailHtml(opts.companyName)}</strong> has passed verification. Your verified badge is now visible to buyers, which significantly improves how your listings are trusted and ranked.`,
         body: detailRows([
           ["Company", opts.companyName],
           ["Status", "Verified"],
@@ -231,7 +236,7 @@ export function companyVerificationDecisionEmail(opts: {
       subject: `Verification unsuccessful for ${opts.companyName}`,
       html: shell({
         heading: "Verification was not approved",
-        intro: `We reviewed <strong>${esc(opts.companyName)}</strong> and could not complete verification with the documents provided. You can upload corrected documents and we'll review again — there's no penalty for resubmitting.`,
+        intro: `We reviewed <strong>${escapeEmailHtml(opts.companyName)}</strong> and could not complete verification with the documents provided. You can upload corrected documents and we'll review again — there's no penalty for resubmitting.`,
         body: detailRows([
           ["Company", opts.companyName],
           ["Status", "Not approved"],
@@ -248,7 +253,7 @@ export function companyVerificationDecisionEmail(opts: {
       subject: `Your verification needs additional review`,
       html: shell({
         heading: "Additional review in progress",
-        intro: `<strong>${esc(opts.companyName)}</strong> has been passed to our senior review team for a closer look. No action is needed from you right now — we'll be in touch if we need anything further.`,
+        intro: `<strong>${escapeEmailHtml(opts.companyName)}</strong> has been passed to our senior review team for a closer look. No action is needed from you right now — we'll be in touch if we need anything further.`,
         body: detailRows([
           ["Company", opts.companyName],
           ["Status", "Escalated for review"],
@@ -264,7 +269,7 @@ export function companyVerificationDecisionEmail(opts: {
     subject: `Verification status updated for ${opts.companyName}`,
     html: shell({
       heading: "Your verification status changed",
-      intro: `The verification status for <strong>${esc(opts.companyName)}</strong> is now <strong>${esc(opts.status.replaceAll("_", " ").toLowerCase())}</strong>.`,
+      intro: `The verification status for <strong>${escapeEmailHtml(opts.companyName)}</strong> is now <strong>${escapeEmailHtml(opts.status.replaceAll("_", " ").toLowerCase())}</strong>.`,
       body: detailRows([
         ["Company", opts.companyName],
         ["Status", opts.status.replaceAll("_", " ")],
@@ -291,7 +296,7 @@ export function leadReplyEmail(opts: {
   const toBuyer = opts.audience === "BUYER";
 
   // Preserve the author's line breaks without allowing any markup through.
-  const quoted = esc(opts.message).replace(/\n/g, "<br/>");
+  const quoted = escapeEmailHtml(opts.message).replace(/\n/g, "<br/>");
 
   return {
     subject: toBuyer
@@ -300,8 +305,8 @@ export function leadReplyEmail(opts: {
     html: shell({
       heading: toBuyer ? "You have a reply" : "A buyer has replied",
       intro: toBuyer
-        ? `<strong>${esc(opts.senderName)}</strong> responded to your request for <strong>${esc(opts.itemRequested)}</strong>.`
-        : `<strong>${esc(opts.senderName)}</strong> sent a message about <strong>${esc(opts.itemRequested)}</strong>.`,
+        ? `<strong>${escapeEmailHtml(opts.senderName)}</strong> responded to your request for <strong>${escapeEmailHtml(opts.itemRequested)}</strong>.`
+        : `<strong>${escapeEmailHtml(opts.senderName)}</strong> sent a message about <strong>${escapeEmailHtml(opts.itemRequested)}</strong>.`,
       body: `<div style="border-left:3px solid ${BRAND_GREEN};padding:10px 14px;background:#f8fafc;border-radius:0 8px 8px 0;">
         <p style="margin:0;font-size:14px;line-height:1.6;color:#334155;">${quoted}</p>
       </div>`,
@@ -326,7 +331,7 @@ export function packageExpirationReminderEmail(opts: {
     subject: `⚠️ Reminder: Your ${opts.packageName} expires in ${opts.daysRemaining} days`,
     html: shell({
       heading: "Package Renewal Reminder",
-      intro: `Hello <strong>${esc(opts.userName)}</strong>, your subscription for <strong>${esc(opts.packageName)}</strong> is expiring soon.`,
+      intro: `Hello <strong>${escapeEmailHtml(opts.userName)}</strong>, your subscription for <strong>${escapeEmailHtml(opts.packageName)}</strong> is expiring soon.`,
       body:
         detailRows([
           ["Membership Package", opts.packageName],
@@ -354,7 +359,7 @@ export function packageApprovalEmail(opts: {
     subject: `🎉 Your ${opts.packageName} Subscription is Approved & Active!`,
     html: shell({
       heading: "Package Membership Approved",
-      intro: `Great news <strong>${esc(opts.userName)}</strong>! Your subscription request for <strong>${esc(opts.packageName)}</strong> has been approved and activated by TradeEthiopia.`,
+      intro: `Great news <strong>${escapeEmailHtml(opts.userName)}</strong>! Your subscription request for <strong>${escapeEmailHtml(opts.packageName)}</strong> has been approved and activated by TradeEthiopia.`,
       body:
         detailRows([
           ["Membership Package", opts.packageName],
@@ -364,6 +369,32 @@ export function packageApprovalEmail(opts: {
         ]) +
         `<p style="margin:16px 0 0;font-size:13px;color:#64748b;">All membership privileges, supplier profiles, factory certificates, direct contacts, and buyer leads are now fully unlocked for your account.</p>`,
       ctaLabel: "Access Dashboard",
+      ctaHref: `${baseUrl()}/mydashboard`,
+    }),
+  };
+}
+
+/**
+ * Sent when an admin revokes an active package. The record is retained, but
+ * paid features stop immediately.
+ */
+export function packageAccessRemovedEmail(opts: {
+  userName: string;
+  packageName: string;
+}) {
+  return {
+    subject: `Your ${safeEmailSubject(opts.packageName)} subscription is inactive`,
+    html: shell({
+      heading: "Subscription Access Removed",
+      intro: `Hello <strong>${escapeEmailHtml(opts.userName)}</strong>, your subscription for <strong>${escapeEmailHtml(opts.packageName)}</strong> is now inactive.`,
+      body:
+        detailRows([
+          ["Membership Package", opts.packageName],
+          ["Status", "INACTIVE"],
+          ["Access", "Removed"],
+        ]) +
+        `<p style="margin:16px 0 0;font-size:13px;color:#64748b;">Package features are no longer available. Your payment and subscription history remain on your account. If you believe this was a mistake, please contact TradeEthiopia support.</p>`,
+      ctaLabel: "View Subscription Status",
       ctaHref: `${baseUrl()}/mydashboard`,
     }),
   };

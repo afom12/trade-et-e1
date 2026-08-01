@@ -93,6 +93,35 @@ export async function GET(request: Request) {
         ];
       }
 
+      if (isPublicQuery) {
+        const visibilityBoundary = {
+          OR: [
+            // Platform/legacy catalog rows are not owned by a subscriber.
+            { companyId: null },
+            {
+              company: {
+                subscriptions: {
+                  some: {
+                    status: "ACTIVE",
+                    endDate: { gte: new Date() },
+                    package: {
+                      audience: "SELLER",
+                      isActive: true,
+                      track: "INTERNATIONAL_B2B",
+                      marketplaceVisibility: true,
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        };
+        whereClause.AND = [
+          ...((whereClause.AND as Record<string, unknown>[] | undefined) ?? []),
+          visibilityBoundary,
+        ];
+      }
+
       const dbProducts = await prisma.b2bProduct.findMany({
         where: whereClause,
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],

@@ -25,6 +25,7 @@ import type { BuyerSupplierQuota } from "@/lib/supplier-access";
 interface SupplierApiItem {
   id: string;
   unlocked: boolean;
+  profileVisible: boolean;
   displayName: string | null;
   legalName: string | null;
   phone: string | null;
@@ -40,9 +41,11 @@ export default function B2BSuppliersPage() {
   const [suppliers, setSuppliers] = useState<SupplierApiItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [quota, setQuota] = useState<BuyerSupplierQuota | null>(null);
+  const [canMessageSuppliers, setCanMessageSuppliers] = useState(false);
 
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [startingPayment, setStartingPayment] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierApiItem | null>(null);
 
@@ -54,6 +57,7 @@ export default function B2BSuppliersPage() {
       if (res.ok) {
         setSuppliers(data.suppliers || []);
         setQuota(data.quota ?? null);
+        setCanMessageSuppliers(Boolean(data.buyerCanMessageSuppliers));
       }
     } catch (err) {
       console.error("Failed to load suppliers:", err);
@@ -128,6 +132,37 @@ export default function B2BSuppliersPage() {
     }
   };
 
+  const handlePendingPackagePayment = async () => {
+    if (!quota?.pendingPackageId) return;
+    setStartingPayment(true);
+    try {
+      const response = await fetch("/api/packages/stripe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packageId: quota.pendingPackageId,
+          returnTo: "/marketplace/b2b/suppliers",
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        window.location.href = `/sign-in?callbackUrl=${encodeURIComponent("/marketplace/b2b/suppliers")}`;
+        return;
+      }
+      if (!response.ok || !data.url) {
+        throw new Error(data.error || "Could not start secure card payment.");
+      }
+      window.location.href = data.url;
+    } catch (error) {
+      toast({
+        title: "Couldn't start payment",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+      setStartingPayment(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-0 pt-[64px] md:pt-[104px]">
       <div className="bg-white border-b border-slate-200 py-3">
@@ -152,8 +187,7 @@ export default function B2BSuppliersPage() {
             Audited Ethiopian Exporters & Global Manufacturers
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-            Connect directly with verified suppliers. Full identities unlock once you have a Sourcing package — no
-            intermediary commissions.
+            Discover verified suppliers, view company profiles, and unlock private contact details when your buyer package includes them.
           </p>
 
           <div className="p-2 rounded-2xl bg-white shadow-xl max-w-2xl flex items-center gap-2 text-slate-900">
@@ -220,7 +254,7 @@ export default function B2BSuppliersPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="h-11 w-11 rounded-full bg-slate-800 text-white flex items-center justify-center font-extrabold text-xs shadow-sm ring-2 ring-emerald-500/20 shrink-0">
-                      {sup.unlocked ? sup.displayName!.slice(0, 3).toUpperCase() : <Lock className="w-4 h-4" />}
+                      {sup.profileVisible && sup.displayName ? sup.displayName.slice(0, 3).toUpperCase() : <Lock className="w-4 h-4" />}
                     </div>
                     {sup.verified && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9.5px] font-extrabold flex items-center gap-1 shrink-0 whitespace-nowrap">
@@ -229,12 +263,12 @@ export default function B2BSuppliersPage() {
                     )}
                   </div>
 
-                  {sup.unlocked ? (
+                  {sup.profileVisible ? (
                     <Link href={`/company/${sup.id}`} className="block space-y-1">
                       <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
-                        {sup.displayName}
+                        {sup.displayName || "Verified Supplier"}
                       </h3>
-                      <p className="text-xs text-slate-500 font-medium">{sup.legalName}</p>
+                      <p className="text-xs text-slate-500 font-medium">{sup.legalName || "Verified company profile"}</p>
                     </Link>
                   ) : (
                     <button
@@ -266,13 +300,13 @@ export default function B2BSuppliersPage() {
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                   <Link
-                    href={`/company/${sup.id}`}
+                    href={sup.profileVisible ? `/company/${sup.id}` : "/packages?audience=BUYER&track=INTERNATIONAL_B2B"}
                     className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-700 text-white font-extrabold text-[11px] transition text-center flex items-center justify-center gap-1 shadow-2xs"
                   >
-                    View Profile
+                    {sup.profileVisible ? "View Profile" : "Unlock Profile"}
                   </Link>
 
-                  {sup.unlocked ? (
+                  {sup.unlocked && canMessageSuppliers ? (
                     <button
                       type="button"
                       onClick={() => handleContactSupplier(sup)}
@@ -280,6 +314,13 @@ export default function B2BSuppliersPage() {
                     >
                       <MessageSquare className="w-3.5 h-3.5" /> Contact
                     </button>
+                  ) : sup.unlocked ? (
+                    <Link
+                      href="/packages?audience=BUYER&track=INTERNATIONAL_B2B"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-blue-700"
+                    >
+                      <Lock className="h-3.5 w-3.5" /> Unlock Messages
+                    </Link>
                   ) : (
                     <button
                       type="button"
@@ -361,12 +402,24 @@ export default function B2BSuppliersPage() {
                   </p>
                 </div>
 
-                {!quota?.isPending && !deskCurated && (
+                {quota?.isPending ? (
+                  <button
+                    type="button"
+                    onClick={() => void handlePendingPackagePayment()}
+                    disabled={startingPayment || !quota.pendingPackageId}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
+                  >
+                    {startingPayment && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {startingPayment ? "Opening secure payment…" : "Pay securely with card"}
+                  </button>
+                ) : !deskCurated && (
                   <Link
                     href="/packages?track=INTERNATIONAL_B2B&audience=BUYER"
                     className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
                   >
-                    {quota?.hasActiveSubscription ? "Upgrade my package" : "View Sourcing packages"}
+                    {quota?.hasActiveSubscription
+                      ? "Upgrade my package"
+                      : "View packages & payment options"}
                   </Link>
                 )}
 

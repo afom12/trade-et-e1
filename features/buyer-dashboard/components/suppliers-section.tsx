@@ -20,12 +20,24 @@ interface PackageItem {
   currency: string;
   maxRequests: number;
   isPopular: boolean;
+  audience: "BUYER" | "SELLER";
+  buyerCanPostRequests: boolean;
+  buyerCanSaveProducts: boolean;
+  buyerCanViewSupplierProfiles: boolean;
+  buyerCanUnlockSupplierContacts: boolean;
+  buyerCanMessageSuppliers: boolean;
 }
 
 interface SubscriptionItem {
   id: string;
   status: "ACTIVE" | "PENDING" | "EXPIRED" | "CANCELLED";
-  package: { id: string; name: string; track: Track; maxRequests: number };
+  package: {
+    id: string;
+    name: string;
+    track: Track;
+    maxRequests: number;
+    buyerCanUnlockSupplierContacts: boolean;
+  };
 }
 
 interface GrantItem {
@@ -96,8 +108,19 @@ export function SuppliersSection() {
     if (subscription) return;
     setPackagesLoading(true);
     fetch(`/api/packages?audience=BUYER&track=${activeTrack}`)
-      .then((res) => res.json())
-      .then((data) => setPackages(data.packages || []))
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || "Failed to load buyer packages");
+        }
+        const buyerPackages = Array.isArray(data.packages)
+          ? data.packages.filter((pkg: PackageItem) => pkg.audience === "BUYER")
+          : [];
+        setPackages(buyerPackages);
+        if (data.catalogContext?.audience !== "BUYER") {
+          console.error("Buyer dashboard received a non-buyer package catalog.");
+        }
+      })
       .catch((err) => console.error("Failed to load buyer packages:", err))
       .finally(() => setPackagesLoading(false));
   }, [activeTrack, subscription]);
@@ -162,10 +185,10 @@ export function SuppliersSection() {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0f172a] dark:text-white">
-            <ShieldCheck className="h-4 w-4 text-cyan-500" /> Suppliers
+            <ShieldCheck className="h-4 w-4 text-cyan-500" /> Buyer Sourcing &amp; Supplier Access
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
-            Get a Sourcing package, then our team unlocks specific suppliers&apos; contact details for you.
+            Buyer sourcing packages let you discover and unlock verified supplier contact details.
           </p>
         </div>
         <div className="inline-flex items-center gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5">
@@ -193,7 +216,7 @@ export function SuppliersSection() {
         // No package for this track: show catalog to request
         <div className="space-y-3">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            You don&apos;t have a {trackMeta.label} sourcing package yet.
+            You don&apos;t have a {trackMeta.label} buyer sourcing package yet.
           </p>
           {packagesLoading ? (
             <div className="flex items-center justify-center py-10">
@@ -204,13 +227,32 @@ export function SuppliersSection() {
               {packages.map((pkg) => (
                 <Card key={pkg.id} className={`relative flex flex-col gap-2 p-4 ${pkg.isPopular ? "border-cyan-300 dark:border-cyan-700" : ""}`}>
                   {pkg.isPopular && <Badge className="absolute -top-2.5 right-3 bg-cyan-600 text-white">Popular</Badge>}
+                  <Badge variant="outline" className="w-fit border-cyan-200 text-[10px] font-bold text-cyan-700 dark:border-cyan-800 dark:text-cyan-300">
+                    Buyer Sourcing Package
+                  </Badge>
                   <p className="text-sm font-bold text-[#0f172a] dark:text-white">{pkg.name}</p>
                   <p className="text-xs text-[#64748b] dark:text-slate-400">{pkg.description}</p>
                   <p className="text-xl font-extrabold text-[#0f172a] dark:text-white">
                     {Number(pkg.price).toLocaleString()} <span className="text-xs font-medium text-[#94a3b8]">{pkg.currency}</span>
                   </p>
                   <p className="text-[10px] font-semibold text-[#94a3b8]">
-                    {pkg.maxRequests >= 999 ? "Unlimited" : pkg.maxRequests} suppliers unlocked
+                    {pkg.buyerCanUnlockSupplierContacts
+                      ? `${pkg.maxRequests >= 999 ? "Unlimited" : pkg.maxRequests} supplier contact unlocks`
+                      : "Supplier contact unlocks not included"}
+                  </p>
+                  <p className="text-[10px] font-semibold text-[#94a3b8]">
+                    {pkg.buyerCanMessageSuppliers
+                      ? "Supplier listing inquiries and replies included"
+                      : "Supplier messaging not included"}
+                  </p>
+                  <p className="text-[10px] font-semibold text-[#94a3b8]">
+                    {[
+                      pkg.buyerCanPostRequests && "Post buying requests",
+                      pkg.buyerCanViewSupplierProfiles && "View supplier profiles",
+                      pkg.buyerCanSaveProducts && "Save products",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Browsing only"}
                   </p>
                   <Button
                     size="sm"
@@ -251,6 +293,8 @@ export function SuppliersSection() {
                 <p className="text-xs text-[#64748b] dark:text-slate-400">
                   {subscription.status === "PENDING"
                     ? "Pending admin approval — our sales team will contact you."
+                    : !subscription.package.buyerCanUnlockSupplierContacts
+                      ? "Supplier contact unlocks are not included in this package."
                     : trackQuota?.isUnlimited
                       ? `${trackQuota.used} unlocked · unlimited remaining`
                       : `${trackQuota?.used ?? trackGrants.length} of ${trackQuota?.max ?? subscription.package.maxRequests} suppliers unlocked · ${trackQuota?.remaining ?? 0} left`}

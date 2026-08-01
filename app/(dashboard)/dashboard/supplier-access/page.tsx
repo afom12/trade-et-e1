@@ -152,7 +152,7 @@ export default function AdminSupplierAccessPage() {
   };
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-4 w-full min-w-0 pb-6">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
           <ShieldCheck className="w-7 h-7 text-primary" /> Supplier Access

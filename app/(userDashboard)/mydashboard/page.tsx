@@ -10,6 +10,7 @@ import {
   Globe2,
   Layers,
   Lock,
+  ShoppingCart,
   ShieldCheck,
   Star,
   Store,
@@ -20,7 +21,9 @@ import {
 import type { ReactNode } from "react";
 
 import { auth } from "@/lib/auth";
+import { resolveSingleDashboardDestination } from "@/lib/dashboard-destination";
 import prisma from "@/lib/prisma";
+import { isAdminUser } from "@/lib/require-admin";
 import RoleSelector from "@/features/onboarding/components/role-selector";
 
 type Track = "local_ecommerce" | "international_b2b" | "global";
@@ -90,54 +93,56 @@ export default async function MyDashboardIndexPage() {
     redirect("/sign-in");
   }
 
-  // Fetch roles assigned to the user
-  const userRoles = await prisma.userRole.findMany({
-    where: {
-      userId: session.user.id,
-    },
-    include: {
-      role: {
-        select: {
-          code: true,
+  // Role and company access are independent; resolve them together so the
+  // post-login server redirect does not wait on two sequential database trips.
+  const [userRoles, memberships] = await Promise.all([
+    prisma.userRole.findMany({
+      where: {
+        userId: session.user.id,
+      },
+      include: {
+        role: {
+          select: {
+            code: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.companyMember.findMany({
+      where: {
+        userId: session.user.id,
+        status: "ACTIVE",
+      },
+      select: {
+        company: {
+          select: {
+            id: true,
+            displayName: true,
+            legalName: true,
+            businessTrack: true,
+            verification: {
+              select: {
+                status: true,
+              },
+            },
+            _count: {
+              select: {
+                members: true,
+                documents: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        company: {
+          createdAt: "desc",
+        },
+      },
+    }),
+  ]);
 
   const roles = userRoles.map((ur) => ur.role.code);
-
-  const memberships = await prisma.companyMember.findMany({
-    where: {
-      userId: session.user.id,
-      status: "ACTIVE",
-    },
-    select: {
-      company: {
-        select: {
-          id: true,
-          displayName: true,
-          legalName: true,
-          businessTrack: true,
-          verification: {
-            select: {
-              status: true,
-            },
-          },
-          _count: {
-            select: {
-              members: true,
-              documents: true,
-            },
-          },
-        },
-      },
-    },
-    orderBy: {
-      company: {
-        createdAt: "desc",
-      },
-    },
-  });
 
   const companies: ManagedCompany[] = memberships.map((membership) => ({
     id: membership.company.id,
@@ -154,30 +159,37 @@ export default async function MyDashboardIndexPage() {
   );
 
   const userName = session.user.name?.split(" ")[0] ?? "there";
+  const hasBuyerWorkspace = roles.includes("BUYER");
+  const hasAdminWorkspace = isAdminUser(
+    session.user as { id: string; role?: string | null },
+  );
+  const hasCompanyWorkspace = routableCompanies.length > 0;
+  const hasAnyWorkspace =
+    hasBuyerWorkspace || hasCompanyWorkspace || hasAdminWorkspace;
+  const singleWorkspaceDestination = resolveSingleDashboardDestination({
+    hasBuyerWorkspace,
+    hasAdminWorkspace,
+    companyDestinations: routableCompanies.flatMap((company) => {
+      const href = trackConfig[company.businessTrack].href;
+      return href ? [`${href}?companyId=${company.id}`] : [];
+    }),
+  });
 
   /* ── no roles assigned yet ────────────────── */
-  if (roles.length === 0 && companies.length === 0) {
+  if (roles.length === 0 && companies.length === 0 && !hasAdminWorkspace) {
     // No PageShell here on purpose: this is a full-screen decision step
     // (buyer vs. company), not a page with its own nav chrome.
     return <RoleSelector />;
   }
 
   /* ── buyer role redirection ────────────────── */
-  if (roles.includes("BUYER") && companies.length === 0) {
-    redirect("/mydashboard/buyer");
+  if (singleWorkspaceDestination) {
+    redirect(singleWorkspaceDestination);
   }
 
   /* ── single company auto-redirection ───────── */
-  if (routableCompanies.length === 1) {
-    const single = routableCompanies[0];
-    const targetHref = trackConfig[single.businessTrack].href;
-    if (targetHref) {
-      redirect(`${targetHref}?companyId=${single.id}`);
-    }
-  }
-
   /* ── supplier role / no companies ──────────── */
-  if (companies.length === 0) {
+  if (companies.length === 0 && !hasAnyWorkspace) {
     return (
       <div className="relative flex min-h-[calc(100vh-60px)] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#f2fbf7] via-[#f8fafc] to-[#e6f7f0] px-4 py-8 dark:from-[#06140e] dark:via-[#09111e] dark:to-[#051712] sm:px-6 lg:px-8">
         
@@ -430,14 +442,8 @@ export default async function MyDashboardIndexPage() {
   }
 
   /* ── single routable company → auto‑redirect ─ */
-  if (companies.length === 1 && routableCompanies.length === 1) {
-    const company = routableCompanies[0];
-    const href = trackConfig[company.businessTrack].href;
-    redirect(`${href}?companyId=${company.id}`);
-  }
-
   /* ── no routable companies ─────────────────── */
-  if (routableCompanies.length === 0) {
+  if (routableCompanies.length === 0 && !hasBuyerWorkspace && !hasAdminWorkspace) {
     return (
       <PageShell>
         <div className="mx-auto flex w-full max-w-lg flex-col items-center text-center">
@@ -479,15 +485,73 @@ export default async function MyDashboardIndexPage() {
             Welcome back, {userName}
           </p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#0f172a] dark:text-white sm:text-4xl">
-            Your Companies
+            Your Workspaces
           </h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-[#64748b] dark:text-slate-400">
-            Select a company to open its dashboard and manage operations.
+            Select the dashboard you want to open and manage.
           </p>
         </div>
 
         {/* Company Grid */}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {hasBuyerWorkspace && (
+            <Link
+              href="/mydashboard/buyer"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/50 p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-100/50 dark:border-white/10 dark:from-[#101827] dark:to-[#0d1523]"
+            >
+              <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-emerald-500/5 to-teal-500/5 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
+              <div className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 opacity-0 transition-all duration-300 group-hover:opacity-100 dark:bg-white/5">
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-slate-500" />
+              </div>
+              <div className="relative">
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 transition-transform duration-300 group-hover:scale-110 dark:bg-emerald-500/15 dark:text-emerald-400">
+                  <ShoppingCart className="h-5 w-5" />
+                </div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-emerald-600 dark:text-emerald-400">
+                  Buyer
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#0f172a] dark:text-white">
+                  Buyer Dashboard
+                </p>
+                <p className="mt-1 text-xs text-[#64748b] dark:text-slate-400">
+                  Manage requests, saved products, suppliers, and purchases.
+                </p>
+                <div className="mt-5 flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  Open Dashboard
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                </div>
+              </div>
+            </Link>
+          )}
+          {hasAdminWorkspace && (
+            <Link
+              href="/dashboard"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-violet-50/50 p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg hover:shadow-violet-100/50 dark:border-white/10 dark:from-[#101827] dark:to-[#0d1523]"
+            >
+              <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-violet-500/5 to-indigo-500/5 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
+              <div className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 opacity-0 transition-all duration-300 group-hover:opacity-100 dark:bg-white/5">
+                <ArrowRight className="h-4 w-4 text-slate-400 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-slate-500" />
+              </div>
+              <div className="relative">
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-violet-600 transition-transform duration-300 group-hover:scale-110 dark:bg-violet-500/15 dark:text-violet-400">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-violet-600 dark:text-violet-400">
+                  Administrator
+                </p>
+                <p className="mt-1 text-lg font-bold text-[#0f172a] dark:text-white">
+                  Admin Dashboard
+                </p>
+                <p className="mt-1 text-xs text-[#64748b] dark:text-slate-400">
+                  Manage platform operations, users, verification, and analytics.
+                </p>
+                <div className="mt-5 flex items-center gap-2 text-xs font-bold text-violet-600 dark:text-violet-400">
+                  Open Dashboard
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                </div>
+              </div>
+            </Link>
+          )}
           {companies.map((company) => {
             const config = trackConfig[company.businessTrack];
             const href = config.href
@@ -509,7 +573,7 @@ export default async function MyDashboardIndexPage() {
                     </div>
 
                     <p className={`text-[10px] font-bold uppercase tracking-[0.15em] ${config.color}`}>
-                      {config.label}
+                      Seller · {config.label}
                     </p>
                     <p className="mt-1 text-lg font-bold text-[#0f172a] dark:text-white">
                       {company.displayName}
@@ -558,7 +622,7 @@ export default async function MyDashboardIndexPage() {
                   </div>
 
                   <p className={`text-[10px] font-bold uppercase tracking-[0.15em] ${config.color}`}>
-                    {config.label}
+                      Seller · {config.label}
                   </p>
                   <p className="mt-1 text-lg font-bold text-[#0f172a] dark:text-white">
                     {company.displayName}

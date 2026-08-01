@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, MessageSquare, Send, ChevronDown, Info } from "lucide-react";
+import { Loader2, MessageSquare, Send, ChevronDown, Info, LockKeyhole, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
@@ -32,6 +33,7 @@ interface LeadThreadProps {
   hideTrigger?: boolean;
   /** Lets a drawer provide the surrounding panel instead of nesting another card. */
   bare?: boolean;
+  upgradeHref?: string;
 }
 
 const AUTHOR_LABEL: Record<AuthorType, string> = {
@@ -73,6 +75,7 @@ export function LeadThread({
   alwaysOpen = false,
   hideTrigger = false,
   bare = false,
+  upgradeHref,
 }: LeadThreadProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -81,6 +84,7 @@ export function LeadThread({
   const [replies, setReplies] = useState<ThreadReply[]>([]);
   const [viewerRole, setViewerRole] = useState<AuthorType | null>(null);
   const [canReply, setCanReply] = useState(true);
+  const [replyBlockCode, setReplyBlockCode] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [loaded, setLoaded] = useState(false);
 
@@ -112,6 +116,7 @@ export function LeadThread({
         const incoming: ThreadReply[] = data.replies || [];
         setViewerRole(data.role ?? null);
         setCanReply(data.canReply !== false);
+        setReplyBlockCode(data.replyBlockCode ?? null);
 
         // Detect messages from the other party that we haven't seen yet, so the
         // parent list can refresh its unread badges.
@@ -346,9 +351,22 @@ export function LeadThread({
                 <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>
-                    This buyer submitted without an email address, so replies can&apos;t reach them here.
-                    Please contact them by phone instead.
+                    {replyBlockCode === "BUYER_MESSAGE_ACCESS_REQUIRED"
+                      ? "Supplier messaging is not included in your active buyer package for this marketplace."
+                      : replyBlockCode === "SELLER_MESSAGE_ACCESS_REQUIRED"
+                        ? "Messaging is safely locked because your seller package does not include active messaging access."
+                      : "This buyer submitted without an email address, so replies can't reach them here. Please contact them by phone instead."}
                   </span>
+                  {replyBlockCode === "SELLER_MESSAGE_ACCESS_REQUIRED" && upgradeHref && (
+                    <Link
+                      href={upgradeHref}
+                      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 font-bold text-white hover:bg-amber-700"
+                    >
+                      <LockKeyhole className="h-3 w-3" />
+                      Upgrade
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  )}
                 </div>
               )}
             </>

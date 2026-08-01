@@ -17,6 +17,9 @@ import {
   Trash2,
   Upload,
   X,
+  LockKeyhole,
+  ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,6 +99,12 @@ interface Quota {
     analyticsAccess: boolean;
     prioritySupport: boolean;
     marketplaceVisibility: boolean;
+    sellerCanPostProducts: boolean;
+    sellerCanMessage: boolean;
+    sellerCanViewProfiles: boolean;
+    sellerCanReceiveInquiries: boolean;
+    sellerCanRespondDemands: boolean;
+    companyProfileVisibility: boolean;
     maxTeamMembers: number;
   } | null;
 }
@@ -171,6 +180,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(12);
   const [loading, setLoading] = useState(true);
+  const [upgradePromptOpen, setUpgradePromptOpen] = useState(false);
 
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
@@ -436,6 +446,12 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const quotaFull = quota?.max != null && quota.used >= quota.max;
+  const postingLocked =
+    quota !== null &&
+    (!quota.hasActiveSubscription || !quota.entitlements?.sellerCanPostProducts);
+  const visibilityLocked =
+    quota !== null &&
+    (!quota.hasActiveSubscription || !quota.entitlements?.marketplaceVisibility);
   const availableFilters = useMemo(
     () => FILTER_ORDER.filter((status) => (counts[status] ?? 0) > 0),
     [counts]
@@ -453,16 +469,27 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
           </p>
         </div>
         {/* `disabled` does nothing on an anchor, so swap the element out entirely. */}
-        {quotaFull ? (
+        {postingLocked ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1.5 self-start border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+            title="A package with product posting is required"
+            onClick={() => setUpgradePromptOpen(true)}
+          >
+            <LockKeyhole className="h-4 w-4" />
+            Post Product
+          </Button>
+        ) : quotaFull ? (
           <Button size="sm" disabled className="gap-1.5 self-start" title="No listing slots left">
             <Plus className="h-4 w-4" />
-            New Listing
+            Post Product
           </Button>
         ) : (
           <Button asChild size="sm" className="gap-1.5 self-start">
             <Link href={`${dashboardBase}/post-product?companyId=${companyId}`}>
               <Plus className="h-4 w-4" />
-              New Listing
+              Post Product
             </Link>
           </Button>
         )}
@@ -510,12 +537,14 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
           {quota.entitlements && quota.hasActiveSubscription && (
             <div className="flex flex-wrap gap-1.5 border-t pt-3">
               {[
-                ["Marketplace", quota.entitlements.marketplaceVisibility],
-                ["Featured listings", quota.entitlements.featuredListings],
-                ["Badge eligible", quota.entitlements.verifiedBadgeEligible],
-                ["Buyer leads", quota.entitlements.leadAccess],
-                ["Analytics", quota.entitlements.analyticsAccess],
-                ["Priority support", quota.entitlements.prioritySupport],
+                ["Show products", quota.entitlements.marketplaceVisibility],
+                ["Post products", quota.entitlements.sellerCanPostProducts],
+                ["Lead inbox", quota.entitlements.leadAccess],
+                ["Message buyers", quota.entitlements.sellerCanMessage],
+                ["View companies", quota.entitlements.sellerCanViewProfiles],
+                ["Receive inquiries", quota.entitlements.sellerCanReceiveInquiries],
+                ["Respond to demands", quota.entitlements.sellerCanRespondDemands],
+                ["Show company profile", quota.entitlements.companyProfileVisibility],
               ].map(([label, enabled]) => (
                 <Badge
                   key={String(label)}
@@ -525,12 +554,34 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
                   {enabled ? "✓" : "×"} {String(label)}
                 </Badge>
               ))}
-              <Badge variant="outline">
-                {quota.entitlements.maxTeamMembers >= 9999 ? "Unlimited" : quota.entitlements.maxTeamMembers} team members
-              </Badge>
+              {quota.entitlements.prioritySupport && (
+                <Badge variant="outline" className="border-sky-300 text-sky-700">
+                  Priority support service
+                </Badge>
+              )}
             </div>
           )}
         </Card>
+      )}
+
+      {visibilityLocked && !loading && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-300/70 bg-gradient-to-r from-amber-50 to-orange-50 p-4 text-amber-950 shadow-sm dark:border-amber-500/30 dark:from-amber-500/10 dark:to-orange-500/10 dark:text-amber-200 sm:flex-row sm:items-center">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white">
+            <LockKeyhole className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold">Your products are currently hidden</p>
+            <p className="mt-0.5 text-xs leading-5 text-amber-800 dark:text-amber-300">
+              Existing listings are saved, but buyers cannot see them until an active package includes product visibility.
+            </p>
+          </div>
+          <Button asChild size="sm" className="shrink-0 bg-amber-700 text-white hover:bg-amber-800">
+            <Link href={`${dashboardBase}/packages?companyId=${companyId}`}>
+              Restore visibility
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
       )}
 
       {quotaFull && (
@@ -879,12 +930,19 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
               <p className="text-sm text-[#64748b] dark:text-slate-400">
                 You haven&apos;t posted any products yet.
               </p>
-              <Button asChild size="sm" className="mt-1 gap-1.5">
-                <Link href={`${dashboardBase}/post-product?companyId=${companyId}`}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Post your first product
-                </Link>
-              </Button>
+              {postingLocked ? (
+                <Button size="sm" className="mt-1 gap-1.5" onClick={() => setUpgradePromptOpen(true)}>
+                  <LockKeyhole className="h-3.5 w-3.5" />
+                  Unlock product posting
+                </Button>
+              ) : (
+                <Button asChild size="sm" className="mt-1 gap-1.5">
+                  <Link href={`${dashboardBase}/post-product?companyId=${companyId}`}>
+                    <Plus className="h-3.5 w-3.5" />
+                    Post your first product
+                  </Link>
+                </Button>
+              )}
             </>
           )}
         </Card>
@@ -893,7 +951,14 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
           {listings.map((listing) => {
             const title = (isB2b ? listing.productName : listing.title) ?? "Untitled";
             const meta = isB2b ? listing.quantity : listing.moq ? `MOQ: ${listing.moq}` : null;
-            const status = STATUS_META[listing.status];
+            const status =
+              listing.status === "APPROVED" && visibilityLocked
+                ? {
+                    label: "Hidden — package inactive",
+                    className: "bg-amber-500/10 text-amber-700 border-amber-500/30",
+                    hint: "Saved in your account, but not visible to buyers until package access is restored.",
+                  }
+                : STATUS_META[listing.status];
             const isArchived = listing.status === "ARCHIVED";
             const busy = busyId === listing.id;
 
@@ -1036,6 +1101,31 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
               Delete permanently
             </AlertDialogAction>
           </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={upgradePromptOpen} onOpenChange={setUpgradePromptOpen}>
+        <AlertDialogContent className="overflow-hidden border-emerald-200 p-0 dark:border-emerald-500/20">
+          <div className="bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-6 dark:from-emerald-950/40 dark:via-slate-950 dark:to-amber-950/30">
+            <AlertDialogHeader>
+              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
+                <Sparkles className="h-6 w-6" />
+              </div>
+              <AlertDialogTitle>Unlock product posting</AlertDialogTitle>
+              <AlertDialogDescription className="leading-6">
+                Choose an active seller package that includes <strong>Post products</strong>. Your existing products remain saved and can become visible again when the package also includes <strong>Show products</strong>.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="mt-5">
+              <AlertDialogCancel>Not now</AlertDialogCancel>
+              <AlertDialogAction asChild className="bg-emerald-600 hover:bg-emerald-700">
+                <Link href={`${dashboardBase}/packages?companyId=${companyId}`}>
+                  View packages
+                  <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Link>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
     </div>

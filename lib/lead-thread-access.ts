@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { requireCompanyMember } from "@/lib/company-membership";
 import { isAdminUser } from "@/lib/require-admin";
+import type { BusinessTrack } from "@/app/generated/prisma/client";
 
 export type LeadThreadRole = "BUYER" | "SELLER" | "ADMIN";
 
@@ -15,6 +16,7 @@ export type LeadThreadContext = {
     name: string;
     email: string | null;
     itemRequested: string;
+    track: BusinessTrack;
     userId: string | null;
     targetCompanyId: string | null;
     targetCompany: CompanyRef | null;
@@ -48,6 +50,7 @@ export async function resolveLeadThreadAccess(
       name: true,
       email: true,
       itemRequested: true,
+      track: true,
       userId: true,
       targetCompanyId: true,
       targetCompany: { select: { id: true, displayName: true, email: true } },

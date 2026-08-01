@@ -29,4 +29,9 @@ export const companyDocumentSchema = z.object({
   expiryDate: z.string().optional(),
 });
 
+export const companyVerificationSubmissionSchema = z.object({
+  companyId: z.string().min(1, "companyId is required."),
+  action: z.literal("submit"),
+});
+
 export type CompanyDocumentInput = z.infer<typeof companyDocumentSchema>;

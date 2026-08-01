@@ -9,10 +9,12 @@ import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { CompanySwitcher } from "@/components/company-switcher";
 import { InternationalB2BDashboardTour } from "@/features/onboarding/components/dashboard-tours";
 import { SupplierDashboardTopbar } from "@/features/company-dashboard/components/supplier-dashboard-topbar";
+import { SELLER_MARKETPLACE_HOME_HREF } from "@/lib/dashboard-navigation";
 import { SupplierMobileBottomNav } from "@/features/company-dashboard/components/supplier-mobile-bottom-nav";
 import {
   Building2,
   FileText,
+  Globe2,
   Inbox,
   LayoutDashboard,
   Package,
@@ -154,6 +156,13 @@ export default async function InternationalB2BDashboardLayout({
 
           <div className="mt-auto space-y-2 pt-8">
             <Link
+              href="/marketplace/b2b?audience=SELLER"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#16a34a] px-3 py-2 text-xs font-bold text-white transition-all hover:bg-[#15803d]"
+            >
+              <Globe2 className="h-4 w-4" />
+              International B2B Marketplace
+            </Link>
+            <Link
               href="/"
               className="flex items-center justify-center rounded-xl border border-[#e5e7eb] px-3 py-1.5 text-xs font-semibold text-[#4b5563] transition-all hover:bg-[#f8fafc] dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
             >
@@ -170,6 +179,7 @@ export default async function InternationalB2BDashboardLayout({
             companyId={activeCompanyId}
             companyName={companies.find((company) => company.id === activeCompanyId)?.displayName ?? "Supplier account"}
             inboxHref={`/mydashboard/international-b2b/leads-inbox${companyQuery}`}
+            homeHref={SELLER_MARKETPLACE_HOME_HREF}
           />
           {children}
         </section>

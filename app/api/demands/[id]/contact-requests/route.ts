@@ -5,6 +5,8 @@ import { requireAuthApi } from "@/lib/require-auth";
 import { canCompanyContactDemand, publicDemandWhere } from "@/lib/demand-access";
 import { demandContactRequestSchema, demandContactResponseSchema } from "@/lib/validation/demand";
 import { sendTransactionalEmail } from "@/lib/email/send";
+import { escapeEmailHtml, safeEmailSubject } from "@/lib/email/templates";
+import { getBuyerTrackRfqAccess } from "@/lib/buyer-access";
 
 const FAILURE_STATUS: Record<string, number> = {
   OWN_DEMAND: 400,
@@ -88,12 +90,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       sendTransactionalEmail({
         kind: "demand.contact-request",
         to: buyer.email,
-        subject: `A supplier wants to quote on "${demand.title}"`,
+        subject: safeEmailSubject(`A supplier wants to quote on "${demand.title}"`),
         html: `
-          <h2>${eligibility.companyName} would like to connect</h2>
-          <p>Hello ${buyer.name || "there"},</p>
-          <p>A verified supplier has responded to your demand <strong>${demand.title}</strong>.</p>
-          ${parsed.data.message ? `<p><em>"${parsed.data.message}"</em></p>` : ""}
+          <h2>${escapeEmailHtml(eligibility.companyName)} would like to connect</h2>
+          <p>Hello ${escapeEmailHtml(buyer.name || "there")},</p>
+          <p>A verified supplier has responded to your demand <strong>${escapeEmailHtml(demand.title)}</strong>.</p>
+          ${parsed.data.message ? `<p><em>"${escapeEmailHtml(parsed.data.message)}"</em></p>` : ""}
           <p>Open your dashboard to accept or decline. Your contact details stay hidden until you accept.</p>
         `,
       });
@@ -140,10 +142,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const demand = await prisma.buyerDemand.findUnique({
     where: { id },
-    select: { userId: true, title: true, contactName: true, contactPhone: true, contactEmail: true },
+    select: { userId: true, title: true, track: true, contactName: true, contactPhone: true, contactEmail: true },
   });
   if (!demand || demand.userId !== session.user.id) {
     return NextResponse.json({ error: "Demand not found." }, { status: 404 });
+  }
+
+  const buyerAccess = await getBuyerTrackRfqAccess(session.user.id, demand.track);
+  if (!buyerAccess.hasActivePackage) {
+    return NextResponse.json(
+      {
+        error: "Choose a buyer package that includes Post buying requests to manage supplier responses.",
+        code: "BUYER_POST_REQUESTS_REQUIRED",
+      },
+      { status: 403 }
+    );
   }
 
   const contactRequest = await prisma.demandContactRequest.findFirst({
@@ -169,13 +182,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     sendTransactionalEmail({
       kind: "demand.contact-accepted",
       to: contactRequest.user.email,
-      subject: `Buyer accepted your request on "${demand.title}"`,
+      subject: safeEmailSubject(`Buyer accepted your request on "${demand.title}"`),
       html: `
         <h2>You're connected</h2>
-        <p>The buyer behind <strong>${demand.title}</strong> accepted your request.</p>
-        <p><strong>Contact:</strong> ${demand.contactName}<br/>
-           <strong>Phone:</strong> ${demand.contactPhone}
-           ${demand.contactEmail ? `<br/><strong>Email:</strong> ${demand.contactEmail}` : ""}</p>
+        <p>The buyer behind <strong>${escapeEmailHtml(demand.title)}</strong> accepted your request.</p>
+        <p><strong>Contact:</strong> ${escapeEmailHtml(demand.contactName)}<br/>
+           <strong>Phone:</strong> ${escapeEmailHtml(demand.contactPhone)}
+           ${demand.contactEmail ? `<br/><strong>Email:</strong> ${escapeEmailHtml(demand.contactEmail)}` : ""}</p>
       `,
     });
   }

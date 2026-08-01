@@ -4,6 +4,7 @@ import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyMember, getActiveCompanyMemberUserIds } from "@/lib/company-membership";
 import { updateLeadStatusSchema } from "@/lib/validation/lead";
 import { companyInboxLeadFilter, isCompanyLeadOwner } from "@/lib/lead-routing";
+import { getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 
 export async function GET(request: Request) {
   const authResult = await requireAuthApi();
@@ -24,10 +25,43 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
   }
 
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { businessTrack: true },
+  });
+  const packageTrack = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+  const companyAccess = packageTrack
+    ? await getCompanyAccessLevel(companyId, packageTrack)
+    : null;
+
   const statusFilter = statusParam && statusParam !== "ALL" ? { status: statusParam as never } : {};
 
   let leads;
   if (role === "seller") {
+    // Lead access is a paid entitlement (ServicePackage.leadAccess) — without
+    // it, sellers can list and get discovered but the inbox itself is gated,
+    // same as maxListings gates listing count in b2b-products/local-products.
+    const access = companyAccess;
+    if (!access?.hasLeadAccess) {
+      const message = access?.requestsExhausted
+        ? "You've used all of your package's lead requests. Purchase a new package to keep receiving leads."
+        : access?.hasActiveSubscription
+          ? "Your current package does not include lead access. Upgrade to view incoming leads."
+          : "Subscribe to a package with lead access to view incoming leads.";
+      const protectedCount = await prisma.lead.count({
+        where: { ...companyInboxLeadFilter(companyId), ...statusFilter },
+      });
+      return NextResponse.json(
+        {
+          leads: [],
+          locked: true,
+          protectedCount,
+          message,
+          code: access?.requestsExhausted ? "LEAD_REQUESTS_EXHAUSTED" : "LEAD_ACCESS_REQUIRED",
+        }
+      );
+    }
+
     // Incoming RFQs/inquiries directed at this company's listings. Matched by
     // listing ownership as well as targetCompanyId, so inquiries captured
     // before routing was derived server-side still reach the right supplier.
@@ -98,6 +132,19 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
   }
 
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { businessTrack: true },
+  });
+  const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+  const access = track ? await getCompanyAccessLevel(companyId, track) : null;
+  if (!access?.hasLeadAccess) {
+    return NextResponse.json(
+      { error: "An active package with lead access is required.", code: "LEAD_ACCESS_REQUIRED" },
+      { status: 403 }
+    );
+  }
+
   // Ownership must mirror companyInboxLeadFilter — anything the inbox shows has
   // to be actionable, including leads routed via listing ownership alone.
   const lead = await prisma.lead.findUnique({
@@ -145,6 +192,19 @@ export async function DELETE(request: Request) {
   const membership = await requireCompanyMember(session.user.id, companyId);
   if (!membership) {
     return NextResponse.json({ error: "Forbidden. Not a member of this company." }, { status: 403 });
+  }
+
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { businessTrack: true },
+  });
+  const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+  const access = track ? await getCompanyAccessLevel(companyId, track) : null;
+  if (!access?.hasLeadAccess) {
+    return NextResponse.json(
+      { error: "An active package with lead access is required.", code: "LEAD_ACCESS_REQUIRED" },
+      { status: 403 }
+    );
   }
 
   const lead = await prisma.lead.findUnique({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -20,11 +20,11 @@ export function PublicMobileBottomNav() {
   const pathname = usePathname() || "";
   const router = useRouter();
   const { data: session } = authClient.useSession();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false
+  );
 
   const isHomeActive = pathname === "/" || pathname === "/marketplace/b2b";
   const isCatalogActive = pathname.includes("/products") || pathname.includes("/global");

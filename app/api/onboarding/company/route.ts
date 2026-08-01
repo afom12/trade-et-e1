@@ -30,7 +30,9 @@ export async function POST(request: Request) {
     const input = parsed.data;
 
     const companyId = crypto.randomUUID();
-    const status = input.submitForVerification ? "PENDING_VERIFICATION" : "DRAFT";
+    // Verification is submitted only after required files are stored and
+    // recorded through /api/company/documents.
+    const status = "DRAFT";
 
     await prisma.$transaction([
       prisma.$executeRaw`

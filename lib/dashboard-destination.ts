@@ -1,0 +1,23 @@
+type DashboardDestinationInput = {
+  hasBuyerWorkspace: boolean;
+  hasAdminWorkspace: boolean;
+  companyDestinations: string[];
+};
+
+/**
+ * Auto-open a dashboard only when the account has exactly one authorized
+ * workspace. Returning null means the server must render the workspace chooser.
+ */
+export function resolveSingleDashboardDestination({
+  hasBuyerWorkspace,
+  hasAdminWorkspace,
+  companyDestinations,
+}: DashboardDestinationInput): string | null {
+  const destinations = [
+    ...(hasBuyerWorkspace ? ["/mydashboard/buyer"] : []),
+    ...companyDestinations,
+    ...(hasAdminWorkspace ? ["/dashboard"] : []),
+  ];
+
+  return destinations.length === 1 ? destinations[0] : null;
+}

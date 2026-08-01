@@ -24,6 +24,8 @@ export function WhatsAppFloatingButton() {
     if (typeof window === "undefined") return;
 
     if (!window.localStorage.getItem(TOOLTIP_STORAGE_KEY)) {
+      // Hydrate browser-only preference state after the component mounts.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowTooltip(true);
       window.localStorage.setItem(TOOLTIP_STORAGE_KEY, "1");
     }

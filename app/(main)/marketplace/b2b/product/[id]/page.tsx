@@ -35,9 +35,9 @@ import {
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { MarketplacePackageGrid } from "@/components/marketplace-package-grid";
 import type { PackageData } from "@/components/package-card";
-import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 
 interface B2BProductDetail {
   id: string;
@@ -1266,13 +1266,12 @@ export default function B2BProductDetailPage({ params }: { params: Promise<{ id:
                   <Building2 className="h-4 w-4 text-emerald-600" /> Supplier Profile
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setProfileGatingModalOpen(true)}
+                <Link
+                  href="/marketplace/b2b/suppliers"
                   className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl border-2 border-slate-300 dark:border-slate-700 font-bold text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all active:scale-95"
                 >
-                  <Building2 className="h-4 w-4 text-emerald-600" /> Supplier Profile
-                </button>
+                  <Building2 className="h-4 w-4 text-emerald-600" /> Browse Verified Suppliers
+                </Link>
               )}
 
               {liveProduct && (

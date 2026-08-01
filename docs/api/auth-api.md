@@ -40,6 +40,23 @@ The sign-in page starts Better Auth Google OAuth through:
 1. `POST /api/auth/sign-in/social`
 2. `GET /api/auth/callback/google`
 
+## Post-authentication routing
+
+- Email sign-in and sign-up create the Better Auth session without changing the
+  existing authentication endpoints.
+- With no protected-page callback, the browser performs one document navigation
+  to `/mydashboard`, where the server resolves roles and active company
+  memberships before rendering a destination.
+- Safe same-origin `callbackUrl` paths remain supported. External and
+  protocol-relative callback values fall back to `/mydashboard`.
+- Authenticated requests to `/sign-in` are redirected by the server before the
+  sign-in client renders.
+- If the session cookie becomes visible immediately after the client has
+  rendered, the sign-in client performs the same document-navigation fallback
+  and displays only `Opening your dashboard...`.
+- Callback values pointing back to `/sign-in` or `/admin/login` fall back to
+  `/mydashboard`, preventing post-authentication redirect loops.
+
 Required deployment configuration:
 
 - `GOOGLE_CLIENT_ID`
@@ -58,3 +75,9 @@ Impersonation is enabled through Better Auth Admin plugin endpoints:
 The dashboard users actions menu calls these via `authClient.admin.*`:
 - `authClient.admin.impersonateUser({ userId })`
 - `authClient.admin.stopImpersonating()`
+
+## Admin session check
+
+`GET /api/admin/session` returns `200` with the authenticated admin summary,
+`401` without a session, and `403` for a signed-in non-admin. The admin login
+screen uses this server-authoritative check before redirecting to `/dashboard`.

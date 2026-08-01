@@ -13,6 +13,8 @@ import {
   getBuyerSupplierQuota,
   mapBusinessTrackToBuyerPackageTrack,
 } from "@/lib/supplier-access";
+import { isAdminUser } from "@/lib/require-admin";
+import { canBuyerViewSupplierProfiles } from "@/lib/buyer-access";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -161,16 +163,22 @@ export async function GET(_request: Request, context: RouteContext) {
     const session = await getAuthSession();
     const packageTrack = mapBusinessTrackToBuyerPackageTrack(company.businessTrack);
     let unlocked = false;
+    let isOwnCompany = false;
+    let canViewCompanyProfiles = false;
     let quota = null;
     if (session?.user?.id) {
-      const [grant, buyerQuota] = await Promise.all([
+      const [grant, buyerQuota, buyerProfileAccess] = await Promise.all([
         prisma.supplierAccessGrant.findUnique({
           where: { userId_companyId: { userId: session.user.id, companyId: company.id } },
           select: { id: true },
         }),
         packageTrack ? getBuyerSupplierQuota(session.user.id, packageTrack) : null,
+        canBuyerViewSupplierProfiles(session.user.id, company.businessTrack),
       ]);
-      unlocked = !!grant;
+      // A grant identifies which supplier the buyer chose, but the package is
+      // the live access window. Cancellation/expiry immediately masks the
+      // contact again without deleting the historical grant.
+      unlocked = !!grant && !!buyerQuota?.hasActiveSubscription;
       quota = buyerQuota;
 
       // The company's own team always sees its real details.
@@ -180,7 +188,48 @@ export async function GET(_request: Request, context: RouteContext) {
           select: { userId: true },
         });
         if (membership) unlocked = true;
+        if (membership) isOwnCompany = true;
       }
+
+      const viewerSellerMembership = await prisma.companyMember.findFirst({
+        where: {
+          userId: session.user.id,
+          status: "ACTIVE",
+          company: {
+            subscriptions: {
+              some: {
+                status: "ACTIVE",
+                endDate: { gte: new Date() },
+                package: { audience: "SELLER", sellerCanViewProfiles: true, isActive: true },
+              },
+            },
+          },
+        },
+        select: { companyId: true },
+      });
+      canViewCompanyProfiles = Boolean(viewerSellerMembership) || buyerProfileAccess;
+    }
+
+    const isAdmin = Boolean(
+      session?.user && isAdminUser(session.user as { id: string; role?: string | null })
+    );
+    const profileIsPublished = company.subscriptions.some(
+      (subscription) =>
+        subscription.package.audience === "SELLER" &&
+        subscription.package.isActive &&
+        subscription.package.companyProfileVisibility
+    );
+    if (!profileIsPublished && !isOwnCompany && !isAdmin) {
+      return NextResponse.json({ error: "Company profile not found." }, { status: 404 });
+    }
+    if (!isOwnCompany && !isAdmin && !unlocked && !canViewCompanyProfiles) {
+      return NextResponse.json(
+        {
+          error: "Viewing company profiles requires an active package that includes profile access.",
+          code: "COMPANY_PROFILE_ACCESS_REQUIRED",
+        },
+        { status: 403 }
+      );
     }
 
     return NextResponse.json({

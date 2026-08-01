@@ -1,10 +1,51 @@
 # Step C — Decorative entitlements: enforce or remove
 
-Status: **specification only, not implemented.** Handed off because a second
-session is actively editing `lib/buyer-access.ts`, `lib/company-access.ts`, and
-the package APIs.
+Status: **active subscription boundaries enforced for shipped package features.**
 
-## The problem
+## Active-access invariant
+
+A package entitlement is available only when all of these match:
+
+- subscription status is `ACTIVE`;
+- `endDate` has not passed;
+- the package audience matches the actor (`BUYER` or `SELLER`);
+- the package track matches the feature (`LOCAL_B2B` or `INTERNATIONAL_B2B`);
+- the package-specific entitlement flag and quota permit the operation.
+
+`PENDING`, `CANCELLED`, `EXPIRED`, wrong-track, and wrong-audience records grant
+no package features. The API enforces this even if a stale browser still shows
+an old button.
+
+Cancellation/expiry now closes these shipped paths immediately:
+
+- buyer RFQs and demand posting on the matching track;
+- buyer-to-supplier messaging;
+- supplier contact unlocks and previously granted contact visibility;
+- seller listing creation, restoration, editing, and public marketplace visibility;
+- seller lead inbox access, lead mutations, demand responses, and thread replies.
+
+Archiving or deleting the account's own listing remains available after expiry
+because it reduces/removes public data rather than granting a paid capability.
+Payment, subscription, supplier-grant, and listing records remain stored for
+audit and later reactivation.
+
+Implemented presentation boundary:
+
+- Analytics, team capacity, featured placement, and the legacy seller request
+  counter are hidden from customer-facing capability summaries until their
+  workflows are implemented and enforced.
+- Verification is labeled as eligibility to apply, not approval.
+- Priority support is labeled as an operational service promise.
+- `leadAccess` is presented as public-demand response access, which matches its
+  current server enforcement.
+
+## Historical audit notes (superseded)
+
+The material below records the gaps that originally motivated entitlement
+enforcement. Where it conflicts with the active-access invariant and current
+feature switches above, the current rules above are authoritative.
+
+## The original problem
 
 Five seller entitlements are configurable by admins in
 `/dashboard/service-packages`, are returned by the two company product routes,

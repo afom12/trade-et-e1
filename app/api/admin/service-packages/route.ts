@@ -3,6 +3,12 @@ import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { servicePackageCreateSchema, servicePackageUpdateSchema } from "@/lib/validation/service-package";
 
+function errorCode(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error
+    ? String(error.code)
+    : null;
+}
+
 export async function GET(request: Request) {
   const authResult = await requireAdminApi();
   if ("error" in authResult) return authResult.error;
@@ -38,8 +44,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A package with this slug already exists." }, { status: 409 });
   }
 
-  const created = await prisma.servicePackage.create({ data: parsed.data });
-  return NextResponse.json({ package: created }, { status: 201 });
+  try {
+    const created = await prisma.servicePackage.create({ data: parsed.data });
+    return NextResponse.json({ package: created }, { status: 201 });
+  } catch (error: unknown) {
+    console.error("Error creating service package:", error);
+    return NextResponse.json(
+      { error: "Couldn't create the package. Refresh the page and try again." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function PATCH(request: Request) {
@@ -53,14 +67,19 @@ export async function PATCH(request: Request) {
   }
   const { id, ...data } = parsed.data;
 
-  const updated = await prisma.servicePackage
-    .update({ where: { id }, data })
-    .catch(() => null);
-  if (!updated) {
-    return NextResponse.json({ error: "Package not found." }, { status: 404 });
+  try {
+    const updated = await prisma.servicePackage.update({ where: { id }, data });
+    return NextResponse.json({ package: updated });
+  } catch (error: unknown) {
+    console.error("Error updating service package:", error);
+    if (errorCode(error) === "P2025") {
+      return NextResponse.json({ error: `Package with ID "${id}" was not found in the database.` }, { status: 404 });
+    }
+    return NextResponse.json(
+      { error: "Couldn't save the package. Refresh the page and try again." },
+      { status: 500 }
+    );
   }
-
-  return NextResponse.json({ package: updated });
 }
 
 export async function DELETE(request: Request) {
@@ -81,6 +100,11 @@ export async function DELETE(request: Request) {
     );
   }
 
-  await prisma.servicePackage.delete({ where: { id } }).catch(() => null);
-  return NextResponse.json({ success: true });
+  try {
+    await prisma.servicePackage.delete({ where: { id } });
+    return NextResponse.json({ success: true });
+  } catch (error: unknown) {
+    console.error("Error deleting service package:", error);
+    return NextResponse.json({ error: "Failed to delete service package." }, { status: 500 });
+  }
 }

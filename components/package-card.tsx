@@ -23,7 +23,21 @@ export interface PackageData {
   analyticsAccess?: boolean;
   prioritySupport?: boolean;
   marketplaceVisibility?: boolean;
+  sellerCanPostProducts?: boolean;
+  sellerCanMessage?: boolean;
+  sellerCanViewProfiles?: boolean;
+  sellerCanReceiveInquiries?: boolean;
+  sellerCanRespondDemands?: boolean;
+  companyProfileVisibility?: boolean;
   maxTeamMembers?: number;
+  buyerCanMessageSuppliers?: boolean;
+  buyerCanPostRequests?: boolean;
+  buyerCanSaveProducts?: boolean;
+  buyerCanViewSupplierProfiles?: boolean;
+  buyerCanUnlockSupplierContacts?: boolean;
+  buyerSelfServeUnlock?: boolean;
+  buyerMaxRfqs?: number;
+  buyerMaxSavedProducts?: number;
   track?: "INTERNATIONAL_B2B" | "LOCAL_B2B";
   audience?: "SELLER" | "BUYER";
 }
@@ -31,6 +45,7 @@ export interface PackageData {
 interface PackageCardProps {
   pkg: PackageData;
   isCurrentPlan?: boolean;
+  isPendingPlan?: boolean;
   hasActivePlan?: boolean;
   activePlanName?: string;
   onRequestLeadCallback: (pkg: PackageData) => void;
@@ -43,6 +58,7 @@ interface PackageCardProps {
 export function PackageCard({
   pkg,
   isCurrentPlan = false,
+  isPendingPlan = false,
   hasActivePlan = false,
   activePlanName,
   onRequestLeadCallback,
@@ -68,13 +84,34 @@ export function PackageCard({
 
   const entitlementHighlights = [
     pkg.maxListings != null && `${pkg.maxListings >= 9999 ? "Unlimited" : pkg.maxListings} active product posts`,
-    pkg.featuredListings && "Featured listing eligibility",
-    pkg.verifiedBadgeEligible && "Verified badge eligibility",
-    pkg.leadAccess && "Buyer lead access",
-    pkg.analyticsAccess && "Advanced analytics",
-    pkg.prioritySupport && "Priority support",
+    pkg.leadAccess && "Lead inbox access",
+    pkg.prioritySupport && "Priority support service",
+    pkg.sellerCanPostProducts && "Post products",
+    pkg.sellerCanMessage && "Message buyers",
+    pkg.sellerCanViewProfiles && "View company profiles",
+    pkg.sellerCanReceiveInquiries && "Receive buyer inquiries",
+    pkg.sellerCanRespondDemands && "Respond to buyer demands",
+    pkg.companyProfileVisibility && "Public company profile",
+    pkg.audience === "BUYER" &&
+      pkg.buyerCanMessageSuppliers &&
+      "Message suppliers",
+    pkg.audience === "BUYER" && pkg.buyerCanPostRequests && "Post buying requests",
+    pkg.audience === "BUYER" && pkg.buyerCanViewSupplierProfiles && "View supplier profiles",
+    pkg.audience === "BUYER" && pkg.buyerCanUnlockSupplierContacts && "Unlock supplier contacts",
+    pkg.audience === "BUYER" && pkg.buyerCanSaveProducts && "Save products",
+    pkg.audience === "BUYER" &&
+      pkg.buyerCanPostRequests &&
+      pkg.buyerMaxRfqs != null &&
+      `${pkg.buyerMaxRfqs >= 999 ? "Unlimited" : pkg.buyerMaxRfqs} buying requests per 30 days`,
+    pkg.audience === "BUYER" &&
+      pkg.buyerCanUnlockSupplierContacts &&
+      `${pkg.maxRequests >= 999 ? "Unlimited" : pkg.maxRequests} supplier contact unlocks`,
+    pkg.audience === "BUYER" &&
+      pkg.buyerCanSaveProducts &&
+      pkg.buyerMaxSavedProducts != null &&
+      `${pkg.buyerMaxSavedProducts >= 999 ? "Unlimited" : pkg.buyerMaxSavedProducts} saved products`,
   ].filter((item): item is string => Boolean(item));
-  summaryList = Array.from(new Set([...summaryList, ...entitlementHighlights])).slice(0, 5);
+  summaryList = Array.from(new Set([...summaryList, ...entitlementHighlights])).slice(0, 10);
 
   return (
     <Card
@@ -144,10 +181,17 @@ export function PackageCard({
         {isCurrentPlan || hasActivePlan ? (
           <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-4 h-4 shrink-0" />{" "}
-            {isCurrentPlan ? "Active Membership Package" : `Covered by ${activePlanName || "Active Package"}`}
+            {isCurrentPlan
+              ? "Current Membership Package"
+              : `Covered by ${activePlanName || "Current Package"}`}
           </div>
         ) : (
           <>
+            {isPendingPlan && (
+              <div className="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                Approval pending — pay securely by card to activate automatically after payment.
+              </div>
+            )}
             {onPayWithCard && (
               <Button
                 type="button"
@@ -167,19 +211,21 @@ export function PackageCard({
               </Button>
             )}
 
-            <Button
-              type="button"
-              variant={onPayWithCard ? "outline" : "default"}
-              disabled={loading}
-              onClick={() => onRequestLeadCallback(pkg)}
-              className={`w-full h-auto min-h-10 py-2 px-3 text-xs font-bold rounded-xl transition ${
-                !onPayWithCard && pkg.isPopular
-                  ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                  : ""
-              }`}
-            >
-              <PhoneCall className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400" /> Contact Sales / Request Callback
-            </Button>
+            {!isPendingPlan && (
+              <Button
+                type="button"
+                variant={onPayWithCard ? "outline" : "default"}
+                disabled={loading}
+                onClick={() => onRequestLeadCallback(pkg)}
+                className={`w-full h-auto min-h-10 py-2 px-3 text-xs font-bold rounded-xl transition ${
+                  !onPayWithCard && pkg.isPopular
+                    ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                    : ""
+                }`}
+              >
+                <PhoneCall className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400" /> Contact Sales / Request Callback
+              </Button>
+            )}
           </>
         )}
       </CardFooter>

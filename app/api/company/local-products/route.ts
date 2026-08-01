@@ -91,6 +91,12 @@ export async function GET(request: Request) {
             analyticsAccess: access.hasAnalyticsAccess,
             prioritySupport: access.hasPrioritySupport,
             marketplaceVisibility: access.hasMarketplaceVisibility,
+            sellerCanPostProducts: access.canPostProducts,
+            sellerCanMessage: access.canMessage,
+            sellerCanViewProfiles: access.canViewCompanyProfiles,
+            sellerCanReceiveInquiries: access.canReceiveInquiries,
+            sellerCanRespondDemands: access.canRespondToDemands,
+            companyProfileVisibility: access.hasCompanyProfileVisibility,
             maxTeamMembers: access.maxTeamMembers,
           }
         : null,
@@ -134,6 +140,18 @@ export async function POST(request: Request) {
     where: { companyId, track: "B2B_WHOLESALE", status: { in: ["APPROVED", "PENDING"] } },
   });
   const access = await getCompanyAccessLevel(companyId, track);
+  if (!access.hasActiveSubscription) {
+    return NextResponse.json(
+      { error: "Posting products requires an active service package subscription. Please subscribe to a Local B2B package." },
+      { status: 403 }
+    );
+  }
+  if (!access.canPostProducts) {
+    return NextResponse.json(
+      { error: "Your package does not include product posting.", code: "PRODUCT_POSTING_REQUIRED" },
+      { status: 403 }
+    );
+  }
   if (!access.hasMarketplaceVisibility) {
     return NextResponse.json(
       { error: "Your current package does not include Local B2B marketplace visibility." },
@@ -142,11 +160,7 @@ export async function POST(request: Request) {
   }
   if (activeCount >= access.maxListings) {
     return NextResponse.json(
-      {
-        error: access.hasActiveSubscription
-          ? "You have reached your package's listing limit."
-          : `Free accounts are limited to ${FREE_TIER_LISTING_CAP} active listings. Request a package to list more.`,
-      },
+      { error: "You have reached your package's listing limit." },
       { status: 403 }
     );
   }
@@ -229,6 +243,12 @@ export async function PATCH(request: Request) {
       where: { companyId, track: "B2B_WHOLESALE", status: { in: [...ACTIVE_LISTING_STATUSES] } },
     });
     const access = await getCompanyAccessLevel(companyId, track);
+    if (!access.canPostProducts) {
+      return NextResponse.json(
+        { error: "Your package does not include product posting.", code: "PRODUCT_POSTING_REQUIRED" },
+        { status: 403 }
+      );
+    }
     if (!access.hasMarketplaceVisibility) {
       return NextResponse.json(
         { error: "Your current package does not include Local B2B marketplace visibility." },
@@ -251,6 +271,22 @@ export async function PATCH(request: Request) {
       data: { status: "PENDING" },
     });
     return NextResponse.json({ product: serialize(restored) });
+  }
+
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { businessTrack: true },
+  });
+  const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+  const access = track ? await getCompanyAccessLevel(companyId, track) : null;
+  if (!access?.canPostProducts) {
+    return NextResponse.json(
+      {
+        error: "Editing listings requires an active Local B2B package with marketplace visibility.",
+        code: "PACKAGE_ACCESS_REQUIRED",
+      },
+      { status: 403 }
+    );
   }
 
   const {

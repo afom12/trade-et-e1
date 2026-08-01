@@ -26,7 +26,7 @@ test.describe("Sign-in page", () => {
     await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   });
 
-  test("redirects authenticated users from sign-in to home page", async ({ page }) => {
+  test("resolves authenticated users through the server-side workspace route", async ({ page }) => {
     const uniqueEmail = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
     await page.goto("/sign-in");
@@ -44,9 +44,12 @@ test.describe("Sign-in page", () => {
     await page.locator("#input-confirm-password").fill("Password123");
     await page.getByRole("button", { name: "Create account" }).click();
 
-    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/mydashboard$/, { timeout: 15000 });
+    await expect(
+      page.getByRole("heading", { name: /How will you use TradeEthiopia\?/i })
+    ).toBeVisible();
 
     await page.goto("/sign-in");
-    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/mydashboard$/, { timeout: 15000 });
   });
 });

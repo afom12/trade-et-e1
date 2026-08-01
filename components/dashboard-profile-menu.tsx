@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutDashboard, Lock, LogOut, MoonStar, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -34,11 +34,11 @@ export function DashboardProfileMenu({
   const { theme, setTheme } = useTheme();
   const { data: session } = authClient.useSession();
   const passwordResetClient = authClient as unknown as PasswordResetClient;
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false
+  );
 
   const currentTheme = theme === "system" ? "light" : theme;
   const userName = (mounted && session?.user?.name) ? session.user.name : "Account";

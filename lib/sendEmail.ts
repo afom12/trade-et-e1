@@ -25,6 +25,9 @@ function createTransport() {
     return nodemailer.createTransport({
       host,
       port,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
       // 465 is implicit TLS; 587 upgrades via STARTTLS.
       secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465,
       auth: {
@@ -36,6 +39,9 @@ function createTransport() {
 
   return nodemailer.createTransport({
     service: "gmail",
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
     auth: {
       user: process.env.GMAIL,
       pass: process.env.GENPASSWORD,

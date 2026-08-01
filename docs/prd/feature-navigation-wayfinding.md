@@ -26,9 +26,14 @@ The top secondary navbar and mobile menu link directly to TradeEthiopia's sister
 - The cart is scoped to the Global Marketplace and lives at `/global/cart`; legacy `/cart` requests redirect there.
 - The Global Marketplace navbar cart badge displays the total quantity of items stored in the shopper's cart, updates after same-tab cart changes, and syncs after cart changes from other browser tabs.
 
+### 7. Seller Dashboard Home Navigation
+
+- On desktop, the Home action in both seller dashboard topbars opens the International B2B marketplace at `/marketplace/b2b?audience=SELLER`.
+- Dashboard-specific navigation remains available through the sidebar and mobile dashboard navigation.
+
 ## Notes
 
-### 7. Auth CTA in Navbar (Updated)
+### 8. Auth CTA in Navbar (Updated)
 - The **Register/Sign Up button has been removed** from all navbar variants (Home, Local, Africa, Global, B2B, and mobile drawer).
 - A single **Login button** is now displayed in each nav when no session is active.
   - Desktop: styled as a bordered pill with the track's accent color (teal for B2B, green for others).

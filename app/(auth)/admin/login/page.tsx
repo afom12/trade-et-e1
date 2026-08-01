@@ -22,14 +22,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-function isAdminRole(role: unknown): boolean {
-  return typeof role === "string" && role.toLowerCase() === "admin";
+async function verifyAdminAccess() {
+  const response = await fetch("/api/admin/session", { cache: "no-store" });
+  return response.ok;
 }
 
 function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams?.get("callbackUrl") || "/dashboard/products";
+  const requestedCallback = searchParams?.get("callbackUrl");
+  const callbackUrl =
+    requestedCallback?.startsWith("/") && !requestedCallback.startsWith("//")
+      ? requestedCallback
+      : "/dashboard/products";
 
   const { data: session, isPending } = authClient.useSession();
 
@@ -40,14 +45,17 @@ function AdminLoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // If already signed in as an admin, skip straight to the dashboard.
+  // The server is authoritative, including environment-authorized admin IDs.
   useEffect(() => {
-    if (session && !isPending) {
-      const user = session.user as { role?: string | null };
-      if (isAdminRole(user?.role)) {
-        router.replace(callbackUrl);
-      }
-    }
+    if (!session || isPending) return;
+
+    let cancelled = false;
+    void verifyAdminAccess().then((authorized) => {
+      if (!cancelled && authorized) router.replace(callbackUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [session, isPending, router, callbackUrl]);
 
   const handleAdminSignIn = async (e: React.FormEvent) => {
@@ -57,7 +65,7 @@ function AdminLoginForm() {
     setSuccess(null);
 
     try {
-      const { data, error: authErr } = await authClient.signIn.email({ email, password });
+      const { error: authErr } = await authClient.signIn.email({ email, password });
 
       if (authErr) {
         setError(authErr.message ?? "Invalid administrative credentials.");
@@ -65,17 +73,15 @@ function AdminLoginForm() {
         return;
       }
 
-      const user = data?.user as { role?: string | null } | undefined;
-
-      if (!isAdminRole(user?.role)) {
+      if (!(await verifyAdminAccess())) {
         await authClient.signOut();
         setError("Access Denied: this account does not have administrative privileges.");
         setLoading(false);
         return;
       }
 
-      setSuccess("Administrative Session Authorized! Opening Dashboard...");
-      setTimeout(() => router.replace(callbackUrl), 300);
+      setSuccess("Administrative session authorized. Opening dashboard...");
+      router.replace(callbackUrl);
     } catch (err) {
       console.error("Admin sign in error:", err);
       setError("An unexpected error occurred during authentication.");

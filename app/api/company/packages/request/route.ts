@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyManager } from "@/lib/company-membership";
@@ -42,38 +43,74 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Selected package is not available for this service." }, { status: 404 });
   }
 
-  const existing = await prisma.userSubscription.findFirst({
-    where: { companyId, status: { in: ["ACTIVE", "PENDING"] } },
-  });
-  if (existing) {
-    return NextResponse.json(
-      {
-        error:
-          existing.status === "PENDING"
-            ? "A package request for this company is already pending admin approval."
-            : "This company already has an active package subscription.",
-      },
-      { status: 409 }
-    );
-  }
+  let subscription;
+  try {
+    subscription = await prisma.$transaction(
+      async (tx) => {
+        // Serialize requests for this company so two browser retries cannot
+        // both pass the existence check and create duplicate pending rows.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"seller-package:" + companyId}, 0))`;
 
-  // endDate/requestsRemaining are placeholders until admin approval sets the
-  // real activation window; PENDING subscriptions grant no access.
-  const subscription = await prisma.userSubscription.create({
-    data: {
-      userId: session.user.id,
-      companyId,
-      packageId: targetPackage.id,
-      status: "PENDING",
-      endDate: new Date(Date.now() + targetPackage.durationDays * 24 * 60 * 60 * 1000),
-      requestsRemaining: targetPackage.maxRequests,
-    },
-    include: { package: true },
-  });
+        // requestsRemaining > 0: an exhausted lead allowance frees the company
+        // up to request a fresh package before endDate, same rule as Stripe
+        // checkout (see /api/packages/stripe and checkout-context).
+        const existing = await tx.userSubscription.findFirst({
+          where: {
+            companyId,
+            OR: [
+              { status: "PENDING" },
+              { status: "ACTIVE", requestsRemaining: { gt: 0 } },
+            ],
+          },
+        });
+        if (existing) throw new ExistingPackageRequestError(existing.status);
+
+        // endDate/requestsRemaining are placeholders until admin approval sets
+        // the real activation window; PENDING subscriptions grant no access.
+        return tx.userSubscription.create({
+          data: {
+            userId: session.user.id,
+            companyId,
+            packageId: targetPackage.id,
+            status: "PENDING",
+            endDate: new Date(Date.now() + targetPackage.durationDays * 24 * 60 * 60 * 1000),
+            requestsRemaining: targetPackage.maxRequests,
+          },
+          include: { package: true },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+    );
+  } catch (error) {
+    if (error instanceof ExistingPackageRequestError) {
+      return NextResponse.json(
+        {
+          error:
+            error.status === "PENDING"
+              ? "A package request for this company is already pending admin approval."
+              : "This company already has an active package subscription.",
+        },
+        { status: 409 }
+      );
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+      return NextResponse.json(
+        { error: "Another package request is being processed. Please try again." },
+        { status: 409 }
+      );
+    }
+    throw error;
+  }
 
   return NextResponse.json({
     success: true,
     message: `Package request submitted for ${targetPackage.name}. Our sales team will review and contact you.`,
     subscription,
   });
+}
+
+class ExistingPackageRequestError extends Error {
+  constructor(readonly status: string) {
+    super("A current package request already exists.");
+  }
 }

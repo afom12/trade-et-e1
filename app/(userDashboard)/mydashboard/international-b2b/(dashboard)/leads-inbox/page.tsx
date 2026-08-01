@@ -15,7 +15,10 @@ export default async function InternationalB2BLeadsInboxPage({ searchParams }: P
 
   return (
     <div className="p-5 md:p-8">
-      <LeadsInboxPanel companyId={companyId} />
+      <LeadsInboxPanel
+        companyId={companyId}
+        packagesHref={`/mydashboard/international-b2b/packages?companyId=${companyId}`}
+      />
     </div>
   );
 }

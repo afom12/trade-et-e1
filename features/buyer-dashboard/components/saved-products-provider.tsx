@@ -19,6 +19,7 @@ interface SavedRow {
 
 interface SavedProductsContextValue {
   ready: boolean;
+  canSaveProducts: boolean | null;
   isSaved: (kind: SavedProductKind, id: string) => boolean;
   toggle: (kind: SavedProductKind, id: string) => Promise<boolean>;
 }
@@ -44,12 +45,14 @@ export function SavedProductsProvider({ children }: { children: ReactNode }) {
 
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
+  const [canSaveProducts, setCanSaveProducts] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (sessionPending) return;
 
     if (!userId) {
       setSavedKeys(new Set());
+      setCanSaveProducts(null);
       setReady(true);
       return;
     }
@@ -58,7 +61,10 @@ export function SavedProductsProvider({ children }: { children: ReactNode }) {
     setReady(false);
 
     fetch("/api/saved-products")
-      .then((res) => (res.ok ? res.json() : { saved: [] }))
+      .then((res) => {
+        if (!cancelled) setCanSaveProducts(res.ok ? true : res.status === 403 ? false : null);
+        return res.ok ? res.json() : { saved: [] };
+      })
       .then((data: { saved?: SavedRow[] }) => {
         if (cancelled) return;
         const next = new Set<string>();
@@ -90,6 +96,9 @@ export function SavedProductsProvider({ children }: { children: ReactNode }) {
    */
   const toggle = useCallback(
     async (kind: SavedProductKind, id: string) => {
+      if (canSaveProducts === false) {
+        throw new SavedProductsAccessError();
+      }
       const k = key(kind, id);
       const wasSaved = savedKeys.has(k);
       const nextSaved = !wasSaved;
@@ -112,7 +121,10 @@ export function SavedProductsProvider({ children }: { children: ReactNode }) {
               method: "DELETE",
             });
 
-        if (!res.ok) throw new Error(`Request failed with ${res.status}`);
+        if (!res.ok) {
+          if (res.status === 403) throw new SavedProductsAccessError();
+          throw new Error(`Request failed with ${res.status}`);
+        }
         return nextSaved;
       } catch (err) {
         // Revert the optimistic update so the UI matches reality.
@@ -125,12 +137,12 @@ export function SavedProductsProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [savedKeys]
+    [canSaveProducts, savedKeys]
   );
 
   const value = useMemo<SavedProductsContextValue>(
-    () => ({ ready, isSaved, toggle }),
-    [ready, isSaved, toggle]
+    () => ({ ready, canSaveProducts, isSaved, toggle }),
+    [ready, canSaveProducts, isSaved, toggle]
   );
 
   return <SavedProductsContext.Provider value={value}>{children}</SavedProductsContext.Provider>;
@@ -142,6 +154,13 @@ export function SavedProductsProvider({ children }: { children: ReactNode }) {
  */
 export function useSavedProductsContext() {
   return useContext(SavedProductsContext);
+}
+
+export class SavedProductsAccessError extends Error {
+  constructor() {
+    super("A buyer package with Save products is required.");
+    this.name = "SavedProductsAccessError";
+  }
 }
 
 export { QUERY_KEY as SAVED_PRODUCT_QUERY_KEY };

@@ -83,6 +83,19 @@ interface ProductData {
   }>;
 }
 
+interface SyncedAfricaListing {
+  id: string;
+  title: string;
+  seller: string;
+  category: string;
+  country: string;
+  countryCode: string;
+  price?: string | null;
+  image: string;
+  moq?: string | null;
+  description?: string | null;
+}
+
 const productDatabase: Record<string, ProductData> = {};
 
 /* ═══════════════════════════════════════════════════════════════
@@ -99,15 +112,15 @@ export default function ProductDetailPage({
 
   const [listings, setListings] = useState<Record<string, ProductData>>({});
   const [loading, setLoading] = useState(true);
+  const [selectedImage, setSelectedImage] = useState<string>("");
 
   useEffect(() => {
-    setLoading(true);
     fetch(`/api/marketplace/africa/sync?id=${encodeURIComponent(productId)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.listings) {
           const newDb: Record<string, ProductData> = {};
-          data.listings.forEach((item: any) => {
+          data.listings.forEach((item: SyncedAfricaListing) => {
             const cleanPrice = item.price ? item.price.replace(/[^\d]/g, "") : "";
             const numericPrice = cleanPrice ? parseInt(cleanPrice) : 1200;
             
@@ -168,6 +181,7 @@ export default function ProductDetailPage({
             };
           });
           setListings(newDb);
+          setSelectedImage(newDb[productId]?.mainImage ?? "");
         }
       })
       .catch((err) => console.error("Error loading details sync database:", err))
@@ -179,13 +193,6 @@ export default function ProductDetailPage({
   const isSaveableProduct = !!product;
 
   const { toast } = useToast();
-  const [selectedImage, setSelectedImage] = useState<string>("");
-
-  useEffect(() => {
-    if (product?.mainImage) {
-      setSelectedImage(product.mainImage);
-    }
-  }, [product?.mainImage]);
 
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState<"specs" | "supplier" | "shipping" | "reviews">("specs");
