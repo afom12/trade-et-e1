@@ -23,15 +23,20 @@ type PackagePaymentStatusProps = {
  * subscription actually flips to ACTIVE and reports honestly if it doesn't.
  */
 export function PackagePaymentStatus({ onActivated }: PackagePaymentStatusProps) {
-  // Captured once, during the first client render. Reading the query string
-  // here rather than in an effect means the banner's starting phase is derived,
-  // not set — the effect below only ever updates state asynchronously, once the
-  // activation poll resolves.
-  const [checkoutReturn] = useState(() => {
-    if (typeof window === "undefined") return { payment: null, packageId: null };
+  const [isMounted, setIsMounted] = useState(false);
+  const [checkoutReturn, setCheckoutReturn] = useState<{
+    payment: string | null;
+    packageId: string | null;
+  }>({ payment: null, packageId: null });
+
+  useEffect(() => {
+    setIsMounted(true);
     const params = new URLSearchParams(window.location.search);
-    return { payment: params.get("payment"), packageId: params.get("packageId") };
-  });
+    setCheckoutReturn({
+      payment: params.get("payment"),
+      packageId: params.get("packageId"),
+    });
+  }, []);
 
   const [activation, setActivation] = useState<"polling" | "active" | "slow">("polling");
   const [dismissed, setDismissed] = useState(false);
@@ -58,6 +63,7 @@ export function PackagePaymentStatus({ onActivated }: PackagePaymentStatusProps)
   }, []);
 
   useEffect(() => {
+    if (!isMounted) return;
     const { payment, packageId } = checkoutReturn;
     if (payment !== "success" && payment !== "cancelled") return;
 
@@ -104,7 +110,7 @@ export function PackagePaymentStatus({ onActivated }: PackagePaymentStatusProps)
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [checkoutReturn, cleanUrl]);
+  }, [isMounted, checkoutReturn, cleanUrl]);
 
   const phase: Phase =
     checkoutReturn.payment === "cancelled"
