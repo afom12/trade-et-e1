@@ -12,6 +12,10 @@ export interface PackageData {
   description: string;
   price: number | string;
   currency: string;
+  priceETB?: number;
+  priceUSD?: number;
+  formattedETB?: string;
+  formattedUSD?: string;
   durationDays: number;
   maxRequests: number;
   features: Record<string, unknown> | string[] | unknown;
@@ -44,6 +48,7 @@ export interface PackageData {
 
 interface PackageCardProps {
   pkg: PackageData;
+  displayCurrency?: "USD" | "ETB";
   isCurrentPlan?: boolean;
   isPendingPlan?: boolean;
   hasActivePlan?: boolean;
@@ -57,6 +62,7 @@ interface PackageCardProps {
 
 export function PackageCard({
   pkg,
+  displayCurrency = "ETB",
   isCurrentPlan = false,
   isPendingPlan = false,
   hasActivePlan = false,
@@ -137,13 +143,26 @@ export function PackageCard({
           {pkg.description}
         </CardDescription>
 
-        <div className="mt-4 flex items-baseline gap-1.5">
-          <span className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">
-            {priceValue === 0 ? "Free" : `${priceValue.toLocaleString()} ${pkg.currency}`}
-          </span>
+        <div className="mt-4 flex flex-col gap-0.5">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-600 dark:text-emerald-400">
+              {priceValue === 0
+                ? "Free"
+                : displayCurrency === "USD"
+                  ? pkg.formattedUSD || `$${(pkg.priceUSD ?? Math.round((priceValue / 125) * 100) / 100).toFixed(2)} USD`
+                  : pkg.formattedETB || `${(pkg.priceETB ?? priceValue).toLocaleString()} ETB`}
+            </span>
+            {priceValue > 0 && (
+              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                / Year
+              </span>
+            )}
+          </div>
           {priceValue > 0 && (
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-              / Year
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {displayCurrency === "USD"
+                ? `(~${(pkg.priceETB ?? priceValue).toLocaleString()} ETB)`
+                : `(~$${(pkg.priceUSD ?? Math.round((priceValue / 125) * 100) / 100).toFixed(2)} USD)`}
             </span>
           )}
         </div>
