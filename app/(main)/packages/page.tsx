@@ -35,6 +35,7 @@ export default function ServicePackagesPage() {
   const { toast } = useToast();
   const [selectedTrack, setSelectedTrack] = useState<"ALL" | "INTERNATIONAL_B2B" | "LOCAL_B2B">("INTERNATIONAL_B2B");
   const [selectedAudience, setSelectedAudience] = useState<"SELLER" | "BUYER">("SELLER");
+  const [currencyMode, setCurrencyMode] = useState<"ETB" | "USD">("ETB");
   const [packages, setPackages] = useState<PackageData[]>([]);
   const [currentSubscription, setCurrentSubscription] = useState<{
     id?: string;
@@ -85,6 +86,9 @@ export default function ServicePackagesPage() {
         if (data.catalogContext?.audience === "BUYER" || data.catalogContext?.audience === "SELLER") {
           setSelectedAudience(data.catalogContext.audience);
         }
+        if (data.catalogContext?.detectedCurrency === "USD") {
+          setCurrencyMode("USD");
+        }
       }
     } catch (err) {
       console.error("Failed to load packages:", err);
@@ -107,6 +111,7 @@ export default function ServicePackagesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           packageId: pkg.id,
+          currency: currencyMode,
           ...(companyId ? { companyId } : {}),
           returnTo: `${window.location.pathname}${window.location.search}`,
         }),
@@ -367,22 +372,49 @@ export default function ServicePackagesPage() {
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-xl rounded-2xl border bg-card p-1.5 shadow-sm">
-        {[
-          { value: "ALL" as const, label: "All Packages" },
-          { value: "INTERNATIONAL_B2B" as const, label: "International B2B" },
-          { value: "LOCAL_B2B" as const, label: "Local B2B" },
-        ].map((track) => (
+      <div className="mx-auto flex w-full max-w-2xl flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex-1 flex w-full rounded-2xl border bg-card p-1.5 shadow-sm">
+          {[
+            { value: "ALL" as const, label: "All Packages" },
+            { value: "INTERNATIONAL_B2B" as const, label: "International B2B" },
+            { value: "LOCAL_B2B" as const, label: "Local B2B" },
+          ].map((track) => (
+            <Button
+              key={track.value}
+              type="button"
+              variant={selectedTrack === track.value ? "default" : "ghost"}
+              onClick={() => {
+                setSelectedTrack(track.value);
+                if (track.value === "INTERNATIONAL_B2B") setCurrencyMode("USD");
+              }}
+              className="flex-1 rounded-xl font-bold text-xs"
+            >
+              {track.label}
+            </Button>
+          ))}
+        </div>
+
+        {/* Currency Switcher Toggle */}
+        <div className="flex items-center justify-center rounded-2xl border bg-card p-1.5 shadow-sm shrink-0">
           <Button
-            key={track.value}
             type="button"
-            variant={selectedTrack === track.value ? "default" : "ghost"}
-            onClick={() => setSelectedTrack(track.value)}
-            className="flex-1 rounded-xl font-bold text-xs"
+            variant={currencyMode === "ETB" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setCurrencyMode("ETB")}
+            className="rounded-xl text-xs font-bold px-3 py-1.5 h-8"
           >
-            {track.label}
+            ETB (Br)
           </Button>
-        ))}
+          <Button
+            type="button"
+            variant={currencyMode === "USD" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setCurrencyMode("USD")}
+            className="rounded-xl text-xs font-bold px-3 py-1.5 h-8"
+          >
+            USD ($)
+          </Button>
+        </div>
       </div>
 
       {/* Packages Grid */}
@@ -411,6 +443,7 @@ export default function ServicePackagesPage() {
                 <PackageCard
                   key={pkg.id}
                   pkg={pkg}
+                  displayCurrency={currencyMode}
                   isCurrentPlan={
                     currentSubscription?.status === "ACTIVE" && currentSubscription.packageId === pkg.id
                   }

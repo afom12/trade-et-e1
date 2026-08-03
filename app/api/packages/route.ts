@@ -3,6 +3,13 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { resolvePackageAudience } from "@/lib/package-catalog-context";
+import {
+  getExchangeRate,
+  convertEtbToUsd,
+  convertUsdToEtb,
+  formatCurrency,
+  detectUserCurrencyFromHeaders,
+} from "@/lib/currency-formatting";
 
 const OFFICIAL_PACKAGES = [
   {
@@ -606,14 +613,35 @@ export async function GET(request: Request) {
       });
     }
 
+    const exchangeRate = getExchangeRate();
+    const detectedCurrency = detectUserCurrencyFromHeaders(requestHeaders);
+
+    const formattedPackages = packages.map((pkg) => {
+      const numPrice = Number(pkg.price);
+      const isUSD = pkg.currency?.toUpperCase() === "USD";
+      const priceETB = isUSD ? convertUsdToEtb(numPrice, exchangeRate) : numPrice;
+      const priceUSD = isUSD ? numPrice : convertEtbToUsd(numPrice, exchangeRate);
+
+      return {
+        ...pkg,
+        priceETB,
+        priceUSD,
+        exchangeRate,
+        formattedETB: formatCurrency(priceETB, "ETB"),
+        formattedUSD: formatCurrency(priceUSD, "USD"),
+      };
+    });
+
     return NextResponse.json({
-      packages,
+      packages: formattedPackages,
       currentSubscription,
       catalogContext: {
         audience: resolvedAudience,
         track: validTrack ?? null,
         hasBuyerWorkspace,
         hasSellerWorkspace,
+        exchangeRate,
+        detectedCurrency,
       },
     });
   } catch (error: unknown) {

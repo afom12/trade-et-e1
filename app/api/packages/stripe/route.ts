@@ -5,12 +5,14 @@ import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 import { requireCompanyManager } from "@/lib/company-membership";
 import prisma from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
+import { getExchangeRate, convertEtbToUsd, convertUsdToEtb } from "@/lib/currency-formatting";
 
 export const runtime = "nodejs";
 
 const packageCheckoutSchema = z.object({
   packageId: z.string().min(1),
   companyId: z.string().min(1).optional(),
+  currency: z.string().optional(),
   /** Where to send the buyer back to after checkout. Relative paths only. */
   returnTo: z.string().max(512).optional(),
 });
@@ -126,8 +128,20 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const amount = Number(targetPackage.price);
-  const amountInMinorUnits = Math.round(amount * 100);
+  const preferredCurrency = (parsed.data.currency || targetPackage.currency || "ETB").toUpperCase();
+  const exchangeRate = getExchangeRate();
+  const isUSD = preferredCurrency === "USD";
+  const rawPrice = Number(targetPackage.price);
+  const baseCurrency = (targetPackage.currency || "ETB").toUpperCase();
+
+  let finalPrice = rawPrice;
+  if (isUSD && baseCurrency === "ETB") {
+    finalPrice = convertEtbToUsd(rawPrice, exchangeRate);
+  } else if (!isUSD && baseCurrency === "USD") {
+    finalPrice = convertUsdToEtb(rawPrice, exchangeRate);
+  }
+
+  const amountInMinorUnits = Math.round(finalPrice * 100);
   if (!Number.isFinite(amountInMinorUnits) || amountInMinorUnits < 50) {
     return NextResponse.json(
       { error: "Package price is below Stripe's minimum charge amount." },
@@ -157,7 +171,7 @@ export async function POST(req: NextRequest) {
       line_items: [
         {
           price_data: {
-            currency: targetPackage.currency.toLowerCase(),
+            currency: preferredCurrency.toLowerCase(),
             product_data: {
               name: targetPackage.name,
               description: targetPackage.description,

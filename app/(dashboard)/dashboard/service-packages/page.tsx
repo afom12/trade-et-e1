@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Tag, Pencil, Trash2, Loader2, AlertCircle, X, RefreshCw, Store, ShoppingCart } from "lucide-react";
+import { Tag, Pencil, Trash2, Loader2, AlertCircle, X, RefreshCw, Store, ShoppingCart, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -212,6 +212,44 @@ export default function AdminServicePackagesPage() {
   const [loading, setLoading] = useState(true);
   const [audienceFilter, setAudienceFilter] = useState<"ALL" | PackageAudience>("ALL");
   const [trackFilter, setTrackFilter] = useState<"ALL" | PackageTrack>("ALL");
+
+  const [exchangeRate, setExchangeRate] = useState("125.0");
+  const [updatingRate, setUpdatingRate] = useState(false);
+
+  const fetchExchangeRate = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/exchange-rate");
+      const data = await res.json();
+      if (res.ok && data.rate) setExchangeRate(String(data.rate));
+    } catch (err) {
+      console.error("Failed to load exchange rate:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchExchangeRate();
+  }, [fetchExchangeRate]);
+
+  const handleSaveRate = async () => {
+    setUpdatingRate(true);
+    try {
+      const res = await fetch("/api/admin/exchange-rate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rate: exchangeRate }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast({ title: "Exchange Rate Updated", description: `1 USD = ${data.rate} ETB` });
+      } else {
+        toast({ title: "Update Failed", description: data.error, variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Update Failed", description: "Failed to update exchange rate.", variant: "destructive" });
+    } finally {
+      setUpdatingRate(false);
+    }
+  };
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -470,6 +508,45 @@ export default function AdminServicePackagesPage() {
           </Button>
         </div>
       </div>
+
+      {/* Exchange Rate Card */}
+      <Card className="border border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-950/20">
+        <CardContent className="pt-4 pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <DollarSign className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                USD ↔ ETB Exchange Rate
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Sets conversion calculations for package pricing and Stripe card checkouts.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <span className="text-xs font-bold whitespace-nowrap">1 USD =</span>
+            <Input
+              type="number"
+              step="0.1"
+              value={exchangeRate}
+              onChange={(e) => setExchangeRate(e.target.value)}
+              className="w-24 h-9 text-xs font-bold text-center bg-background"
+            />
+            <span className="text-xs font-bold">ETB</span>
+            <Button
+              type="button"
+              size="sm"
+              disabled={updatingRate}
+              onClick={handleSaveRate}
+              className="h-9 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
+            >
+              {updatingRate ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Save Rate"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 overflow-x-auto">
