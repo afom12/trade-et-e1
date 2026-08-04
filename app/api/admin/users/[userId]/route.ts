@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { Prisma } from "@/app/generated/prisma/client";
 
+import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { updateUserSchema } from "@/lib/validation/admin-user";
@@ -57,3 +59,42 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Failed to update user." }, { status: 500 });
   }
 }
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  try {
+    const { userId } = await context.params;
+    const authResult = await requireAdminApi();
+    if ("error" in authResult) return authResult.error;
+
+    const currentUserId = authResult.session.user.id;
+    if (userId === currentUserId) {
+      return NextResponse.json({ error: "You cannot delete your own admin account." }, { status: 400 });
+    }
+
+    const userExists = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true },
+    });
+
+    if (!userExists) {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+
+    try {
+      await auth.api.removeUser({
+        body: { userId },
+        headers: await headers(),
+      });
+    } catch {
+      await prisma.user.delete({
+        where: { id: userId },
+      });
+    }
+
+    return NextResponse.json({ success: true, message: `User ${userExists.name} deleted successfully.` }, { status: 200 });
+  } catch (error: unknown) {
+    console.error("Delete user failed:", error);
+    return NextResponse.json({ error: "Failed to delete user." }, { status: 500 });
+  }
+}
+
