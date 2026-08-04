@@ -6,6 +6,8 @@ import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { PublicMobileBottomNav } from "@/components/public-mobile-bottom-nav";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { GLOBAL_TOP_CATEGORIES, globalCategoryHref } from "@/features/marketplaces/data/global-categories";
 import {
   LOCAL_MARKETPLACE_CATEGORIES,
@@ -38,7 +40,6 @@ import {
   Compass,
   Coffee,
   Tv,
-  Bell,
   MessageCircle,
   Heart,
   UserCheck,
@@ -352,17 +353,7 @@ export function Navigation() {
               {/* Right: Bell & Bag Badges (Matching Screenshot) */}
               <div className="flex items-center gap-2 sm:gap-3 text-xs">
 
-                {/* Notification Bell with red badge 3 */}
-                <button
-                  type="button"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 transition"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white">
-                    3
-                  </span>
-                </button>
+                <NotificationBell className="rounded-xl text-slate-700 hover:bg-slate-100" />
 
                 <div className="hidden h-4 w-px bg-slate-200 sm:block" />
 
@@ -535,8 +526,7 @@ export function Navigation() {
               <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                 <span>Ship to</span>
                 <span className="text-sm">🇺🇸</span>
-                <span className="font-bold text-slate-800">EN</span>
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <LanguageSwitcher className="!px-1 !py-0 text-slate-600 hover:bg-transparent hover:text-slate-800" />
               </div>
             </div>
 
@@ -744,17 +734,7 @@ export function Navigation() {
 
                 <div className="hidden h-4 w-px bg-gray-200 lg:block" />
 
-                {/* Notifications */}
-                <button
-                  type="button"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white leading-none">
-                    3
-                  </span>
-                </button>
+                <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
 
                 {/* Wishlist */}
                 <Link
@@ -1060,16 +1040,7 @@ export function Navigation() {
 
                 <div className="hidden h-4 w-px bg-gray-200 lg:block" />
 
-                <button
-                  type="button"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white leading-none">
-                    3
-                  </span>
-                </button>
+                <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
 
                 <Link
                   href="/wishlist"
@@ -1345,25 +1316,9 @@ export function Navigation() {
 
                 <div className="hidden h-4 w-px bg-gray-200 lg:block" />
 
-                <button
-                  type="button"
-                  className="hidden xl:inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100"
-                >
-                  <Globe className="h-3.5 w-3.5" />
-                  <span>English</span>
-                  <ChevronDown className="h-3.5 w-3.5" />
-                </button>
+                <LanguageSwitcher className="hidden xl:inline-flex" />
 
-                <button
-                  type="button"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 transition-colors"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white leading-none">
-                    3
-                  </span>
-                </button>
+                <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
 
                 <Link
                   href="/wishlist"
@@ -1757,14 +1712,7 @@ export function Navigation() {
             {/* Right actions */}
             <div className="flex items-center gap-1 sm:gap-2">
               {/* Language (desktop) */}
-              <button
-                type="button"
-                className="hidden items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 xl:flex"
-              >
-                <span aria-hidden>🇪🇹</span>
-                <span>EN</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
+              <LanguageSwitcher className="hidden xl:flex" />
 
               {/* Support (desktop) */}
               <Link
@@ -1784,17 +1732,7 @@ export function Navigation() {
                 </div>
               </div>
 
-              {/* Notifications (mobile) */}
-              <button
-                type="button"
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 lg:hidden"
-                aria-label="Notifications"
-              >
-                <Bell className="h-5 w-5" />
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-                  3
-                </span>
-              </button>
+              <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-100 lg:hidden" />
 
               {/* Messages (mobile) */}
               <button

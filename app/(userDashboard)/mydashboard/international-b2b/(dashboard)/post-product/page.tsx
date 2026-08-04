@@ -6,8 +6,9 @@ import prisma from "@/lib/prisma";
 import { PostProductWizard } from "./post-product-wizard";
 import { getCompanyAccessLevel } from "@/lib/company-access";
 import { SubscriptionFeatureGate } from "@/features/company-dashboard/components/subscription-feature-gate";
+import { WorkspaceTrackTabs } from "@/features/company-dashboard/components/workspace-track-tabs";
 
-type PageProps = { searchParams?: Promise<{ companyId?: string }> };
+type PageProps = { searchParams?: Promise<{ companyId?: string; tab?: string }> };
 
 export default async function PostProductPage({ searchParams }: PageProps) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -15,29 +16,59 @@ export default async function PostProductPage({ searchParams }: PageProps) {
 
   const params = await searchParams;
   const companyId = await resolveActiveCompanyId(session.user.id, "international_b2b", params?.companyId);
-  const access = await getCompanyAccessLevel(companyId, "INTERNATIONAL_B2B");
 
-  if (!access.canPostProducts) {
-    return (
-      <SubscriptionFeatureGate
-        title="Unlock product posting"
-        description="Choose a seller package with Post products to create international B2B listings."
-        packagesHref={`/mydashboard/international-b2b/packages?companyId=${companyId}`}
-      />
-    );
-  }
+  const [intlAccess, localAccess, company] = await Promise.all([
+    getCompanyAccessLevel(companyId, "INTERNATIONAL_B2B"),
+    getCompanyAccessLevel(companyId, "LOCAL_B2B"),
+    prisma.company.findUnique({
+      where: { id: companyId },
+      select: { displayName: true, phone: true, email: true },
+    }),
+  ]);
 
-  const company = await prisma.company.findUnique({
-    where: { id: companyId },
-    select: { displayName: true, phone: true, email: true },
-  });
+  const defaultTab = params?.tab === "local" ? "local" : "international";
 
-  return (
+  // ── International B2B content ──
+  const internationalContent = !intlAccess.canPostProducts ? (
+    <SubscriptionFeatureGate
+      title="Unlock International B2B Product Posting"
+      description="Choose an International B2B seller package to create global export listings."
+      packagesHref={`/mydashboard/international-b2b/packages?tab=international&companyId=${companyId}`}
+    />
+  ) : (
     <PostProductWizard
+      kind="b2b"
       companyId={companyId}
       companyName={company?.displayName ?? ""}
       defaultPhone={company?.phone ?? ""}
       defaultEmail={company?.email ?? ""}
     />
+  );
+
+  // ── Local B2B content ──
+  const localContent = !localAccess.canPostProducts ? (
+    <SubscriptionFeatureGate
+      title="Unlock Local B2B Product Posting"
+      description="Choose a Local B2B seller package to post listings on the domestic wholesale marketplace."
+      packagesHref={`/mydashboard/international-b2b/packages?tab=local&companyId=${companyId}`}
+    />
+  ) : (
+    <PostProductWizard
+      kind="local"
+      companyId={companyId}
+      companyName={company?.displayName ?? ""}
+      defaultPhone={company?.phone ?? ""}
+      defaultEmail={company?.email ?? ""}
+    />
+  );
+
+  return (
+    <div className="p-5 md:p-8">
+      <WorkspaceTrackTabs
+        defaultTab={defaultTab}
+        internationalContent={internationalContent}
+        localContent={localContent}
+      />
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyManager } from "@/lib/company-membership";
 import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 import { packageRequestSchema } from "@/lib/validation/package-request";
+import { notifyAdmins } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   const authResult = await requireAuthApi();
@@ -31,16 +32,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Company not found." }, { status: 404 });
   }
 
-  const track = mapBusinessTrackToPackageTrack(company.businessTrack);
-  if (!track) {
-    return NextResponse.json({ error: "This company's business track has no package catalog." }, { status: 400 });
-  }
-
   const targetPackage = await prisma.servicePackage.findFirst({
-    where: { id: packageId, isActive: true, track, audience: "SELLER" },
+    where: { id: packageId, isActive: true, audience: "SELLER" },
   });
   if (!targetPackage) {
-    return NextResponse.json({ error: "Selected package is not available for this service." }, { status: 404 });
+    return NextResponse.json({ error: "Selected package is not available." }, { status: 404 });
   }
 
   let subscription;
@@ -51,12 +47,11 @@ export async function POST(request: Request) {
         // both pass the existence check and create duplicate pending rows.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"seller-package:" + companyId}, 0))`;
 
-        // requestsRemaining > 0: an exhausted lead allowance frees the company
-        // up to request a fresh package before endDate, same rule as Stripe
-        // checkout (see /api/packages/stripe and checkout-context).
+        // Check for existing pending or active subscription FOR THIS SPECIFIC TRACK
         const existing = await tx.userSubscription.findFirst({
           where: {
             companyId,
+            package: { track: targetPackage.track },
             OR: [
               { status: "PENDING" },
               { status: "ACTIVE", requestsRemaining: { gt: 0 } },
@@ -101,6 +96,13 @@ export async function POST(request: Request) {
     }
     throw error;
   }
+
+  notifyAdmins({
+    type: "PACKAGE_REQUEST_PENDING",
+    title: `New package request: ${company.displayName}`,
+    body: `${targetPackage.name} — awaiting approval`,
+    link: "/dashboard/packages",
+  });
 
   return NextResponse.json({
     success: true,

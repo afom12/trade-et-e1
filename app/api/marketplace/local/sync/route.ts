@@ -254,6 +254,7 @@ export async function GET(request: Request) {
     const { id, cursor, limit, search, category, city } = parsedPage.data;
     const where = {
       status: "APPROVED" as const,
+      track: "B2C_RETAIL" as const,
       ...(id ? { id } : {}),
       ...(category && category !== "All"
         ? { category: { contains: category, mode: "insensitive" as const } }

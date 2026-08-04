@@ -69,89 +69,10 @@ const DISTRICTS_ETHIOPIA = [
   "Mekelle",
 ];
 
+// Categories list
 const LOCAL_B2B_CATEGORIES_LIST = [
   { id: "All", label: "All Wholesale Items", icon: LayoutGrid },
   ...LOCAL_B2B_MARKETPLACE_CATEGORIES,
-];
-
-// Default sample Local B2B items for rich initial view
-const FALLBACK_LOCAL_B2B_ITEMS: LocalB2BProductItem[] = [
-  {
-    id: "lb2b-101",
-    title: "Premium Teff Grain Wholesale (Grade A)",
-    subtitle: "Cleaned & Packed White Teff for Bakeries & Distributors",
-    category: "Agriculture & Food",
-    price: "ETB 7,500 / Quintal",
-    priceNum: 7500,
-    moq: "20 Quintals",
-    unit: "QUINTAL",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    brand: "Abyssinia Agro Supply",
-    contact: "+251911223344",
-    district: "Adama",
-    city: "Adama",
-    condition: "Fresh Harvest",
-    verified: true,
-    description: "Direct farm-gate supply of certified grade-A white Teff. Ideal for commercial mills, food processors, and institutions.",
-    sellerCompany: "Abyssinia Agro Processing PLC",
-  },
-  {
-    id: "lb2b-102",
-    title: "High-Strength Portland Cement (42.5R Grade)",
-    subtitle: "Factory Wholesale Bulk Cement Bags for Construction",
-    category: "Construction & Building",
-    price: "ETB 1,250 / Bag",
-    priceNum: 1250,
-    moq: "100 Bags",
-    unit: "BAG",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    brand: "Mugher Cement",
-    contact: "+251922334455",
-    district: "Kality Industrial Zone",
-    city: "Addis Ababa",
-    condition: "Factory Sealed",
-    verified: true,
-    description: "High performance 42.5R grade construction cement. Available for immediate dispatch across Addis Ababa and Oromia.",
-    sellerCompany: "Capital Building Materials LLC",
-  },
-  {
-    id: "lb2b-103",
-    title: "Commercial Coffee Roaster Equipment (50kg Capacity)",
-    subtitle: "Heavy-Duty Industrial Roaster for Local Coffee Shops",
-    category: "Machinery & Equipment",
-    price: "ETB 380,000",
-    priceNum: 380000,
-    moq: "1 Unit",
-    unit: "PIECE",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    brand: "Buna Tech Manufacturing",
-    contact: "+251933445566",
-    district: "Bole",
-    city: "Addis Ababa",
-    condition: "Brand New",
-    verified: true,
-    description: "Locally assembled industrial coffee roaster with digital thermal control and cyclone chaff collector.",
-    sellerCompany: "Buna Tech Engineering",
-  },
-  {
-    id: "lb2b-104",
-    title: "Ethiopian Cotton Fabric Wholesale Rolls",
-    subtitle: "100% Pure Organic Raw Cotton Textile for Garment Factories",
-    category: "Textile & Apparel",
-    price: "ETB 320 / Meter",
-    priceNum: 320,
-    moq: "500 Meters",
-    unit: "METER",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    brand: "Hawassa Textile Mill",
-    contact: "+251944556677",
-    district: "Hawassa",
-    city: "Hawassa",
-    condition: "First Quality",
-    verified: true,
-    description: "High density woven organic cotton fabric rolls suitable for uniform production, fashion apparel, and home textiles.",
-    sellerCompany: "Hawassa Industrial Textile PLC",
-  },
 ];
 
 export default function LocalWholesaleProductsPage({
@@ -184,7 +105,7 @@ export default function LocalWholesaleProductsPage({
     fetch("/api/admin/local-products?track=B2B_WHOLESALE&status=Approved")
       .then((res) => res.json())
       .then((data) => {
-        if (data.products && Array.isArray(data.products) && data.products.length > 0) {
+        if (data.products && Array.isArray(data.products)) {
           setLiveProducts(data.products);
         }
       })
@@ -192,9 +113,7 @@ export default function LocalWholesaleProductsPage({
   }, []);
 
   const masterProducts: LocalB2BProductItem[] = useMemo(() => {
-    if (liveProducts.length === 0) return [];
-
-    const mappedLive: LocalB2BProductItem[] = liveProducts.map((p: any) => {
+    return liveProducts.map((p: any) => {
       const cleanPrice = p.price ? String(p.price).replace(/[^\d]/g, "") : "0";
       const priceNum = cleanPrice ? parseInt(cleanPrice, 10) : 0;
       return {
@@ -218,9 +137,6 @@ export default function LocalWholesaleProductsPage({
         sellerCompany: p.sellerCompany || p.brand || "Verified Local Supplier",
       };
     });
-
-    // Merge live products (newest first) with fallback items
-    return mappedLive.reverse();
   }, [liveProducts]);
 
   const filteredProducts = useMemo(() => {
@@ -279,7 +195,7 @@ export default function LocalWholesaleProductsPage({
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href="/add-listing?track=B2B_WHOLESALE"
+                href="/mydashboard/international-b2b/post-product?tab=local"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg hover:bg-teal-400 transition"
               >
                 <span>Post Wholesale Listing</span>

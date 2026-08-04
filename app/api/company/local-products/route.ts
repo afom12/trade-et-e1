@@ -131,15 +131,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Company not found." }, { status: 404 });
   }
 
-  const track = mapBusinessTrackToPackageTrack(company.businessTrack);
-  if (track !== "LOCAL_B2B") {
-    return NextResponse.json({ error: "Only Local B2B companies can list here." }, { status: 400 });
-  }
-
   const activeCount = await prisma.localProduct.count({
     where: { companyId, track: "B2B_WHOLESALE", status: { in: ["APPROVED", "PENDING"] } },
   });
-  const access = await getCompanyAccessLevel(companyId, track);
+  const access = await getCompanyAccessLevel(companyId, "LOCAL_B2B");
   if (!access.hasActiveSubscription) {
     return NextResponse.json(
       { error: "Posting products requires an active service package subscription. Please subscribe to a Local B2B package." },

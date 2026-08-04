@@ -47,49 +47,6 @@ import { SaveProductButton } from "@/features/buyer-dashboard/components/save-pr
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
-const localB2BProductsData = [
-  {
-    id: "b2b-prod-1",
-    title: "Sidamo Coffee Beans",
-    subtitle: "Grade 1 • Washed • 100% Arabica",
-    price: "$4.20 / kg",
-    location: "Sidama, Ethiopia",
-    image: "/ethiopian_coffee.png",
-    verified: true,
-    actionType: "details",
-  },
-  {
-    id: "b2b-prod-2",
-    title: "Hass Avocado",
-    subtitle: "Premium Quality • Export Grade",
-    price: "$1.80 / kg",
-    location: "Oromia, Ethiopia",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    verified: true,
-    actionType: "inquiry",
-  },
-  {
-    id: "b2b-prod-3",
-    title: "Fresh Mango",
-    subtitle: "Kent Variety • Premium Grade",
-    price: "$1.30 / kg",
-    location: "Amhara, Ethiopia",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    verified: true,
-    actionType: "inquiry",
-  },
-  {
-    id: "b2b-prod-4",
-    title: "White Sesame Seeds",
-    subtitle: "Premium Quality • Cleaned",
-    price: "$2.10 / kg",
-    location: "Tigray, Ethiopia",
-    image: "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    verified: true,
-    actionType: "inquiry",
-  },
-];
-
 // Types
 interface Product {
   id: string;
@@ -367,6 +324,8 @@ export default function LocalMarketplacePage() {
     }
   };
 
+  const [liveLocalB2BProducts, setLiveLocalB2BProducts] = useState<any[]>([]);
+
   useEffect(() => {
     fetch("/api/marketplace/local/sync")
       .then((response) => response.json())
@@ -376,6 +335,15 @@ export default function LocalMarketplacePage() {
         }
       })
       .catch((error) => console.error("Unable to load local database products:", error));
+
+    fetch("/api/admin/local-products?track=B2B_WHOLESALE&status=Approved")
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.products && Array.isArray(data.products) && data.products.length > 0) {
+          setLiveLocalB2BProducts(data.products);
+        }
+      })
+      .catch((error) => console.error("Unable to load live local B2B wholesale products:", error));
   }, []);
 
   const jijiMappedProducts: Product[] = databaseListings.map((item) => ({
@@ -410,6 +378,19 @@ export default function LocalMarketplacePage() {
     : activeListingTab === "jiji"
       ? jijiMappedProducts
       : []).slice(0, 50);
+
+  const displayLocalB2BProducts = useMemo(() => {
+    return liveLocalB2BProducts.slice(0, 4).map((p) => ({
+      id: String(p.id),
+      title: p.title || "Local Wholesale Product",
+      subtitle: p.subtitle || `${p.district || p.city || "Ethiopia"} • Wholesale`,
+      price: p.price || "Inquire Price",
+      location: [p.city, p.district].filter(Boolean).join(", ") || "Addis Ababa, Ethiopia",
+      image: p.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+      verified: Boolean(p.isVerified || p.status === "APPROVED"),
+      actionType: "inquiry",
+    }));
+  }, [liveLocalB2BProducts]);
 
   const totalSlides = 3;
 
@@ -865,8 +846,9 @@ export default function LocalMarketplacePage() {
         </section>
 
         {/* 3. LOCAL B2B PRODUCTS SECTION (Single Card Full Width, Pixel-Perfect to Image) */}
-        <section id="local-b2b-section" className="mx-auto max-w-[1600px] px-3 sm:px-5 mt-6">
-          <div className="rounded-[24px] border border-slate-100 bg-white p-5 sm:p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)]">
+        {displayLocalB2BProducts.length > 0 && (
+          <section id="local-b2b-section" className="mx-auto max-w-[1600px] px-3 sm:px-5 mt-6">
+            <div className="rounded-[24px] border border-slate-100 bg-white p-5 sm:p-6 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.04)]">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100/60">
@@ -892,7 +874,7 @@ export default function LocalMarketplacePage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {localB2BProductsData.map((item) => (
+              {displayLocalB2BProducts.map((item) => (
                 <div
                   key={item.id}
                   className="flex items-center gap-3.5 p-3 rounded-2xl border border-slate-100 bg-white shadow-2xs hover:shadow-md hover:border-emerald-500/30 transition group overflow-hidden"
@@ -954,6 +936,7 @@ export default function LocalMarketplacePage() {
             </div>
           </div>
         </section>
+        )}
 
         {/* 4. FEATURE PROMO CARDS SECTION */}
         <section id="promo-cards" className="mx-auto max-w-[1600px] px-3 sm:px-5 mt-6 mb-8">

@@ -2,11 +2,13 @@
 
 import { ReactNode, useState } from "react";
 import Link from "next/link";
-import { Menu, Search, Bell, Heart, ChevronDown } from "lucide-react";
+import { Menu, Heart, ChevronDown } from "lucide-react";
 
 import { AdminSidebar } from "./admin-sidebar";
 import { ModeToggle } from "@/components/mode-toggle";
 import { AdminDashboardTour } from "@/features/onboarding/components/dashboard-tours";
+import { AdminSearchPopover } from "./admin-search-popover";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { authClient } from "@/lib/auth-client";
 
 export function AdminDashboardShell({ children }: { children: ReactNode }) {
@@ -71,26 +73,9 @@ export function AdminDashboardShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2.5 sm:gap-3.5 ml-auto">
             <ModeToggle />
 
-            <button
-              type="button"
-              className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white border border-slate-200/80 text-slate-600 shadow-2xs hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300 transition-colors"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4" />
-            </button>
+            <AdminSearchPopover />
 
-            <div className="relative">
-              <button
-                type="button"
-                className="flex h-8.5 w-8.5 items-center justify-center rounded-full bg-white border border-slate-200/80 text-slate-600 shadow-2xs hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300 transition-colors"
-                aria-label="Notifications"
-              >
-                <Bell className="h-4 w-4" />
-              </button>
-              <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#0b4627] text-[9.5px] font-bold text-white shadow-2xs">
-                3
-              </span>
-            </div>
+            <NotificationBell className="h-8.5 w-8.5 rounded-full bg-white border border-slate-200/80 text-slate-600 shadow-2xs hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300" />
 
             {/* Admin Profile Display Pill */}
             <div className="flex items-center gap-2 pl-1 sm:pl-2 border-l border-slate-200 dark:border-slate-800">

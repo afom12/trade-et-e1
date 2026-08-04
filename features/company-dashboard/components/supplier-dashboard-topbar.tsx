@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Home, MessageSquare } from "lucide-react";
+import { Home, MessageSquare } from "lucide-react";
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
 import { useCallback, useEffect, useState } from "react";
 
@@ -44,7 +45,6 @@ export function SupplierDashboardTopbar({
 
   const unreadMessages = leads.reduce((total, lead) => total + (lead.unreadCount ?? 0), 0);
   const newRequests = leads.filter((lead) => lead.status === "NEW").length;
-  const notificationCount = unreadMessages + newRequests;
 
   return (
     <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#101827]/90 sm:px-6">
@@ -81,16 +81,7 @@ export function SupplierDashboardTopbar({
           )}
         </Link>
 
-        <Link
-          href={inboxHref}
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-amber-500/10 dark:hover:text-amber-300"
-          aria-label={`${notificationCount} inbox notifications`}
-        >
-          <Bell className="h-4 w-4" />
-          {notificationCount > 0 && (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#101827]" />
-          )}
-        </Link>
+        <NotificationBell className="h-10 w-10 border border-slate-200 bg-white shadow-sm hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-amber-500/10 dark:hover:text-amber-300" />
 
         <DashboardProfileMenu
           compact

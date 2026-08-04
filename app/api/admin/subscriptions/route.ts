@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/require-admin";
 import { adminSubscriptionActionSchema } from "@/lib/validation/package-request";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { packageAccessRemovedEmail, packageApprovalEmail } from "@/lib/email/templates";
+import { createNotification } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   try {
@@ -124,6 +125,16 @@ export async function PATCH(request: Request) {
         where: { id },
         data: { status: "CANCELLED", ...(paymentReference ? { paymentReference } : {}) },
       });
+
+      // No existing email covers rejection today — in-app is the only channel,
+      // so it's worth sending even though there's no email to mirror here.
+      createNotification({
+        userId: subscription.userId,
+        type: "PACKAGE_REJECTED",
+        title: `Package request rejected: ${subscription.package.name}`,
+        link: "/packages",
+      });
+
       return NextResponse.json({ subscription: updated });
     }
 
@@ -149,6 +160,12 @@ export async function PATCH(request: Request) {
           kind: "package-access-removed-notification",
         });
       }
+      createNotification({
+        userId: subscription.userId,
+        type: "PACKAGE_CANCELLED",
+        title: `Package access removed: ${subscription.package.name}`,
+        link: "/packages",
+      });
       return NextResponse.json({ subscription: updated });
     }
 
@@ -169,7 +186,12 @@ export async function PATCH(request: Request) {
     const updated = await prisma.$transaction(async (tx) => {
       if (subscription.companyId) {
         await tx.userSubscription.updateMany({
-          where: { companyId: subscription.companyId, status: "ACTIVE", id: { not: id } },
+          where: {
+            companyId: subscription.companyId,
+            status: "ACTIVE",
+            id: { not: id },
+            package: { track: subscription.package.track },
+          },
           data: { status: "EXPIRED" },
         });
       } else {
@@ -213,6 +235,12 @@ export async function PATCH(request: Request) {
         kind: "package-approval-notification",
       });
     }
+    createNotification({
+      userId: subscription.userId,
+      type: "PACKAGE_APPROVED",
+      title: `Package approved: ${subscription.package.name}`,
+      link: "/packages",
+    });
 
     return NextResponse.json({ subscription: updated });
   } catch (error: unknown) {

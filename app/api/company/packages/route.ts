@@ -25,9 +25,24 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Company not found." }, { status: 404 });
   }
 
-  const track = mapBusinessTrackToPackageTrack(company.businessTrack);
+  const requestedTrack = searchParams.get("track");
+  const track = (requestedTrack === "LOCAL_B2B" || requestedTrack === "INTERNATIONAL_B2B")
+    ? requestedTrack
+    : mapBusinessTrackToPackageTrack(company.businessTrack);
+
   if (!track) {
     return NextResponse.json({ error: "This company's business track has no package catalog." }, { status: 400 });
+  }
+
+  // Ensure initial packages catalog is seeded if table is empty
+  const totalPackageCount = await prisma.servicePackage.count();
+  if (totalPackageCount === 0) {
+    try {
+      const res = await fetch(new URL("/api/packages", request.url).toString());
+      await res.json().catch(() => ({}));
+    } catch {
+      // Continue if background auto-seed fetch fails
+    }
   }
 
   const packages = await prisma.servicePackage.findMany({
