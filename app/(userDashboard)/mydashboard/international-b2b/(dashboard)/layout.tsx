@@ -21,6 +21,7 @@ import {
   PenLine,
   ShieldCheck,
   ShoppingCart,
+  Store,
   Tag,
 } from "lucide-react";
 
@@ -42,14 +43,13 @@ export default async function InternationalB2BDashboardLayout({
     redirect("/sign-in");
   }
 
-  // Fetch ALL international_b2b companies this user belongs to
+  // Any active company can operate on the International B2B track (a company
+  // can hold packages for both tracks — see lib/company-access.ts), so this
+  // isn't filtered to businessTrack: "international_b2b" only.
   const memberships = await prisma.companyMember.findMany({
     where: {
       userId: session.user.id,
       status: "ACTIVE",
-      company: {
-        businessTrack: "international_b2b",
-      },
     },
     select: {
       company: {
@@ -160,6 +160,13 @@ export default async function InternationalB2BDashboardLayout({
           </div>
 
           <div className="mt-auto space-y-2 pt-6 border-t border-slate-200/80 dark:border-white/10">
+            <Link
+              href="/mydashboard/local"
+              className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 shadow-xs"
+            >
+              <Store className="h-4 w-4" />
+              Local B2B Seller
+            </Link>
             <Link
               href="/mydashboard/buyer"
               className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-all hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-white/10"

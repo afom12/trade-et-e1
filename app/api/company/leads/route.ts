@@ -15,6 +15,11 @@ export async function GET(request: Request) {
   const companyId = searchParams.get("companyId");
   const role = searchParams.get("role") === "buyer" ? "buyer" : "seller";
   const statusParam = searchParams.get("status");
+  // Which track's leads to show — a company can hold packages for both
+  // tracks (see lib/company-access.ts), so the inbox needs to be told which
+  // one it's looking at rather than assuming the company's native track.
+  const productKindParam = searchParams.get("productKind");
+  const productKind = productKindParam === "local" || productKindParam === "b2b" ? productKindParam : null;
 
   if (!companyId) {
     return NextResponse.json({ error: "companyId is required." }, { status: 400 });
@@ -29,12 +34,21 @@ export async function GET(request: Request) {
     where: { id: companyId },
     select: { businessTrack: true },
   });
-  const packageTrack = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
+  const packageTrack = productKind
+    ? (productKind === "local" ? "LOCAL_B2B" : "INTERNATIONAL_B2B")
+    : company
+      ? mapBusinessTrackToPackageTrack(company.businessTrack)
+      : null;
   const companyAccess = packageTrack
     ? await getCompanyAccessLevel(companyId, packageTrack)
     : null;
 
   const statusFilter = statusParam && statusParam !== "ALL" ? { status: statusParam as never } : {};
+  const productKindFilter = productKind
+    ? productKind === "local"
+      ? { localProductId: { not: null } }
+      : { b2bProductId: { not: null } }
+    : {};
 
   let leads;
   if (role === "seller") {
@@ -66,7 +80,7 @@ export async function GET(request: Request) {
     // listing ownership as well as targetCompanyId, so inquiries captured
     // before routing was derived server-side still reach the right supplier.
     leads = await prisma.lead.findMany({
-      where: { ...companyInboxLeadFilter(companyId), ...statusFilter },
+      where: { ...companyInboxLeadFilter(companyId), ...statusFilter, ...productKindFilter },
       orderBy: { createdAt: "desc" },
       include: {
         user: { select: { id: true, name: true, email: true } },

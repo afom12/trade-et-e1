@@ -23,12 +23,14 @@ export default async function InternationalB2BLeadsInboxPage({ searchParams }: P
         internationalContent={
           <LeadsInboxPanel
             companyId={companyId}
+            kind="b2b"
             packagesHref={`/mydashboard/international-b2b/packages?tab=international&companyId=${companyId}`}
           />
         }
         localContent={
           <LeadsInboxPanel
             companyId={companyId}
+            kind="local"
             packagesHref={`/mydashboard/international-b2b/packages?tab=local&companyId=${companyId}`}
           />
         }

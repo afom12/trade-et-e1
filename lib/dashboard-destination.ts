@@ -5,20 +5,14 @@ type DashboardDestinationInput = {
 };
 
 /**
- * Auto-open a dashboard: if the account has a seller company, prioritize opening
- * the seller company dashboard directly. Otherwise auto-open buyer/admin dashboard
- * if it's the single authorized workspace.
+ * Auto-open a dashboard only when the account has exactly one authorized
+ * workspace. Returning null means the server must render the workspace chooser.
  */
 export function resolveSingleDashboardDestination({
   hasBuyerWorkspace,
   hasAdminWorkspace,
   companyDestinations,
 }: DashboardDestinationInput): string | null {
-  // If the user is a seller with exactly one company (and not an admin), go straight to seller workspace
-  if (companyDestinations.length === 1 && !hasAdminWorkspace) {
-    return companyDestinations[0];
-  }
-
   const destinations = [
     ...(hasBuyerWorkspace ? ["/mydashboard/buyer"] : []),
     ...companyDestinations,

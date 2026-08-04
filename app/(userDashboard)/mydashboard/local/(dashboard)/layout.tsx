@@ -42,14 +42,13 @@ export default async function LocalDashboardLayout({
     redirect("/sign-in");
   }
 
-  // Fetch ALL local_ecommerce companies this user belongs to
+  // Any active company can operate on the Local B2B track (a company can
+  // hold packages for both tracks — see lib/company-access.ts), so this
+  // isn't filtered to businessTrack: "local_ecommerce" only.
   const memberships = await prisma.companyMember.findMany({
     where: {
       userId: session.user.id,
       status: "ACTIVE",
-      company: {
-        businessTrack: "local_ecommerce",
-      },
     },
     select: {
       company: {

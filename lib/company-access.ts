@@ -39,11 +39,13 @@ export async function getCompanyAccessLevel(
   companyId: string,
   track?: PackageTrack
 ): Promise<CompanyAccessLevel> {
-  // 1. Look for ACTIVE or PENDING subscription for the specified track first
+  // 1. Look for an admin-approved (ACTIVE) subscription for the specified
+  // track first. No payment gateway exists yet, so admin approval is the
+  // sole access gate — a PENDING request must not grant access.
   let subscription = await prisma.userSubscription.findFirst({
     where: {
       companyId,
-      status: { in: ["ACTIVE", "PENDING"] },
+      status: "ACTIVE",
       endDate: { gte: new Date() },
       ...(track ? { package: { track, audience: "SELLER", isActive: true } } : { package: { audience: "SELLER", isActive: true } }),
     },
@@ -51,12 +53,12 @@ export async function getCompanyAccessLevel(
     orderBy: { createdAt: "desc" },
   });
 
-  // 2. Fallback: Check if company has ANY ACTIVE or PENDING seller subscription
+  // 2. Fallback: Check if company has ANY ACTIVE seller subscription
   if (!subscription) {
     subscription = await prisma.userSubscription.findFirst({
       where: {
         companyId,
-        status: { in: ["ACTIVE", "PENDING"] },
+        status: "ACTIVE",
         endDate: { gte: new Date() },
         package: { audience: "SELLER", isActive: true },
       },
