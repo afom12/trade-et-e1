@@ -7,6 +7,7 @@ import { demandContactRequestSchema, demandContactResponseSchema } from "@/lib/v
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { escapeEmailHtml, safeEmailSubject } from "@/lib/email/templates";
 import { getBuyerTrackRfqAccess } from "@/lib/buyer-access";
+import { createNotification } from "@/lib/notifications";
 
 const FAILURE_STATUS: Record<string, number> = {
   OWN_DEMAND: 400,
@@ -101,6 +102,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
     }
 
+    createNotification({
+      userId: demand.userId,
+      type: "DEMAND_CONTACT_REQUEST",
+      title: `${eligibility.companyName} wants to connect`,
+      body: `Responded to your demand "${demand.title}"`,
+      link: "/mydashboard/buyer",
+    });
+
     return NextResponse.json({ request: created }, { status: 201 });
   } catch (error) {
     if (error instanceof ResponderCapError) {
@@ -192,6 +201,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       `,
     });
   }
+
+  // In-app notification covers both outcomes, unlike the email above which
+  // only covers acceptance — a decline is worth knowing about too.
+  createNotification({
+    userId: contactRequest.userId,
+    type: "DEMAND_CONTACT_RESPONSE",
+    title: accepted ? `Buyer accepted your request` : `Buyer declined your request`,
+    body: `"${demand.title}"`,
+    link: "/marketplace/b2b",
+  });
 
   return NextResponse.json({ request: updated });
 }

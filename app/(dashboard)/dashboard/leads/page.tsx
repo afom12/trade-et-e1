@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Phone, Package, Calendar, Search, RefreshCw, Loader2, CheckCircle2, Clock, AlertCircle, Pin, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,9 +50,11 @@ const STATUS_LABELS: Record<string, string> = {
 const POLL_INTERVAL_MS = 5000;
 
 export default function AdminLeadsPage() {
+  const searchParams = useSearchParams();
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  // Seeded from ?q= so the admin search popover can deep-link straight to a match.
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [newLeadIds, setNewLeadIds] = useState<Set<string>>(new Set());

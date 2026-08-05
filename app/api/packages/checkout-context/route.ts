@@ -21,14 +21,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "A valid package track is required." }, { status: 400 });
   }
 
-  const businessTrack =
-    parsed.data.track === "INTERNATIONAL_B2B" ? "international_b2b" : "local_ecommerce";
-
+  // A company can hold packages for both tracks (see lib/company-access.ts),
+  // so eligibility isn't restricted to companies whose native businessTrack
+  // happens to match the track being purchased.
   const memberships = await prisma.companyMember.findMany({
     where: {
       userId: session.user.id,
       status: "ACTIVE",
-      company: { businessTrack },
     },
     select: {
       role: true,

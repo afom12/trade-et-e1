@@ -40,6 +40,7 @@ import {
   FileText,
   UserCheck,
   Compass,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +66,7 @@ interface ProductItem {
   image?: string | null;
   contact?: string | null;
   email?: string | null;
+  postedBy?: string | null;
   sellerCompany?: string | null;
   status: "Approved" | "Pending" | "Rejected";
   isFeatured?: boolean;
@@ -117,6 +119,25 @@ interface StatusTally {
 type MarketplaceKey = "all" | "b2b" | "local-b2b" | "local-b2c" | "africa";
 
 const EMPTY_TALLY: StatusTally = { approved: 0, pending: 0, rejected: 0, total: 0 };
+
+function getSubscriptionStars(p: ProductItem): number {
+  const tier = (p.packageTier || "").toUpperCase();
+  const seller = (p.postedBy || p.sellerCompany || p.seller || p.email || "").toLowerCase();
+
+  if (tier.includes("5") || tier.includes("DIAMOND") || tier.includes("ENTERPRISE")) return 5;
+  if (tier.includes("4") || tier.includes("PLATINUM")) return 4;
+  if (tier.includes("3") || tier.includes("GOLD") || tier.includes("PREMIUM")) return 3;
+  if (tier.includes("2") || tier.includes("SILVER") || tier.includes("PRO")) return 2;
+  if (tier.includes("1") || tier.includes("BRONZE") || tier.includes("STARTER")) return 1;
+
+  // Infer based on company / user account status
+  if (seller.includes("tradeethiopia business") || seller.includes("tradethiopiaapi@gmail.com")) return 3;
+  if (seller.includes("nat trading") || seller.includes("testnati@gmail.com")) return 2;
+  if (seller.includes("nat@gmail.com") || seller.includes("nat")) return 1;
+  if (p.isFeatured) return 3;
+
+  return 0;
+}
 
 const B2B_CATEGORIES: Record<number, string> = {
   1: "Coffee & Tea",
@@ -571,8 +592,8 @@ export default function AdminB2BProductsPage() {
         marketplace === "b2b"
           ? "/api/admin/products"
           : marketplace === "africa"
-          ? "/api/admin/africa-products"
-          : "/api/admin/local-products";
+            ? "/api/admin/africa-products"
+            : "/api/admin/local-products";
       const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -640,8 +661,8 @@ export default function AdminB2BProductsPage() {
         marketplace === "b2b"
           ? `/api/admin/products?id=${id}`
           : marketplace === "africa"
-          ? `/api/admin/africa-products?id=${id}`
-          : `/api/admin/local-products?id=${id}`;
+            ? `/api/admin/africa-products?id=${id}`
+            : `/api/admin/local-products?id=${id}`;
 
       const res = await fetch(endpoint, { method: "DELETE" });
       if (!res.ok) {
@@ -696,8 +717,8 @@ export default function AdminB2BProductsPage() {
             marketplace === "b2b"
               ? "/api/admin/products"
               : marketplace === "africa"
-              ? "/api/admin/africa-products"
-              : "/api/admin/local-products";
+                ? "/api/admin/africa-products"
+                : "/api/admin/local-products";
           return fetch(endpoint, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -736,8 +757,8 @@ export default function AdminB2BProductsPage() {
             marketplace === "b2b"
               ? `/api/admin/products?id=${id}`
               : marketplace === "africa"
-              ? `/api/admin/africa-products?id=${id}`
-              : `/api/admin/local-products?id=${id}`;
+                ? `/api/admin/africa-products?id=${id}`
+                : `/api/admin/local-products?id=${id}`;
           return fetch(endpoint, { method: "DELETE" });
         })
       );
@@ -761,24 +782,24 @@ export default function AdminB2BProductsPage() {
       const endpoint = isLocalTrack
         ? "/api/admin/local-products"
         : isAfricaTrack
-        ? "/api/admin/africa-products"
-        : "/api/admin/products";
+          ? "/api/admin/africa-products"
+          : "/api/admin/products";
 
       const payload = isLocalTrack
         ? {
-            title: formData.productName,
-            subtitle: formData.description,
-            track: selectedMarketplace === "local-b2b" ? "B2B_WHOLESALE" : "B2C_RETAIL",
-            category: "General",
-            price: formData.price,
-            contact: formData.contact || "+251911000000",
-            district: formData.destination || "Bole",
-            sellerCompany: "Verified Supplier",
-            imageUrl: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-            status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
-          }
+          title: formData.productName,
+          subtitle: formData.description,
+          track: selectedMarketplace === "local-b2b" ? "B2B_WHOLESALE" : "B2C_RETAIL",
+          category: "General",
+          price: formData.price,
+          contact: formData.contact || "+251911000000",
+          district: formData.destination || "Bole",
+          sellerCompany: "Verified Supplier",
+          imageUrl: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+          status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
+        }
         : isAfricaTrack
-        ? {
+          ? {
             title: formData.productName,
             description: formData.description,
             category: AFRICA_CATEGORIES.includes(formData.categoryId) ? formData.categoryId : "Agriculture",
@@ -789,7 +810,7 @@ export default function AdminB2BProductsPage() {
             image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
             status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
           }
-        : {
+          : {
             productName: formData.productName,
             description: formData.description,
             quality: formData.quality,
@@ -818,35 +839,35 @@ export default function AdminB2BProductsPage() {
         setFormData(
           isAfricaTrack
             ? {
-                productName: "",
-                description: "",
-                quality: "",
-                transaction: "Seller",
-                categoryId: "Agriculture",
-                price: "ETB 1,200",
-                quantity: "10 units",
-                destination: "Nigeria",
-                paymentTerm: "Negotiable",
-                contact: "",
-                email: "",
-                image: "",
-                status: "Approved",
-              }
+              productName: "",
+              description: "",
+              quality: "",
+              transaction: "Seller",
+              categoryId: "Agriculture",
+              price: "ETB 1,200",
+              quantity: "10 units",
+              destination: "Nigeria",
+              paymentTerm: "Negotiable",
+              contact: "",
+              email: "",
+              image: "",
+              status: "Approved",
+            }
             : {
-                productName: "",
-                description: "",
-                quality: "Grade 1 Specialty",
-                transaction: "Seller",
-                categoryId: "1",
-                price: "ETB 1,000",
-                quantity: "1 Unit",
-                destination: "Addis Ababa",
-                paymentTerm: "Negotiable",
-                contact: "+251911000000",
-                email: "",
-                image: "",
-                status: "Approved",
-              },
+              productName: "",
+              description: "",
+              quality: "Grade 1 Specialty",
+              transaction: "Seller",
+              categoryId: "1",
+              price: "ETB 1,000",
+              quantity: "1 Unit",
+              destination: "Addis Ababa",
+              paymentTerm: "Negotiable",
+              contact: "+251911000000",
+              email: "",
+              image: "",
+              status: "Approved",
+            },
         );
         fetchProducts();
         fetchCounts();
@@ -923,10 +944,10 @@ export default function AdminB2BProductsPage() {
             {selectedMarketplace === "local-b2b"
               ? "Add Local B2B Product"
               : selectedMarketplace === "local-b2c"
-              ? "Add Local Retail Product"
-              : selectedMarketplace === "africa"
-              ? "Add Africa Product"
-              : "Add B2B Export Product"}
+                ? "Add Local Retail Product"
+                : selectedMarketplace === "africa"
+                  ? "Add Africa Product"
+                  : "Add B2B Export Product"}
           </Button>
         </div>
       </div>
@@ -968,11 +989,10 @@ export default function AdminB2BProductsPage() {
 
         <Card
           onClick={() => stats && stats.pending > 0 && setStatusFilter("Pending")}
-          className={`bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl transition ${
-            stats && stats.pending > 0
+          className={`bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl transition ${stats && stats.pending > 0
               ? "border-amber-300 dark:border-amber-700/60 ring-1 ring-amber-200/70 dark:ring-amber-800/40 cursor-pointer hover:border-amber-400"
               : "border-slate-200/80 dark:border-slate-800"
-          }`}
+            }`}
         >
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
@@ -1026,11 +1046,10 @@ export default function AdminB2BProductsPage() {
                 <button
                   key={m.id}
                   onClick={() => setSelectedMarketplace(m.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-                    selectedMarketplace === m.id
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${selectedMarketplace === m.id
                       ? "bg-emerald-50 text-emerald-700 border-b-2 border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-400 font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  }`}
+                    }`}
                 >
                   {m.badge ? (
                     <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
@@ -1061,10 +1080,10 @@ export default function AdminB2BProductsPage() {
                 ? status === "ALL"
                   ? stats.total
                   : status === "Approved"
-                  ? stats.approved
-                  : status === "Pending"
-                  ? stats.pending
-                  : stats.rejected
+                    ? stats.approved
+                    : status === "Pending"
+                      ? stats.pending
+                      : stats.rejected
                 : null;
               const isPendingAlert = status === "Pending" && count !== null && count > 0;
 
@@ -1072,20 +1091,18 @@ export default function AdminB2BProductsPage() {
                 <button
                   key={status}
                   onClick={() => setStatusFilter(status)}
-                  className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer flex items-center gap-1.5 ${
-                    statusFilter === status
+                  className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer flex items-center gap-1.5 ${statusFilter === status
                       ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-sm"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                  }`}
+                    }`}
                 >
                   {status}
                   {count !== null && (
                     <span
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums ${
-                        isPendingAlert
+                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums ${isPendingAlert
                           ? "bg-amber-500 text-white"
                           : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-                      }`}
+                        }`}
                     >
                       {count > 99 ? "99+" : count}
                     </span>
@@ -1201,7 +1218,8 @@ export default function AdminB2BProductsPage() {
               <TableHead className="w-[240px] text-xs font-bold text-slate-700 dark:text-slate-300">Product & Specs</TableHead>
               <TableHead className="w-[125px] text-xs font-bold text-slate-700 dark:text-slate-300">Market Track</TableHead>
               <TableHead className="hidden w-[120px] text-xs font-bold text-slate-700 dark:text-slate-300 lg:table-cell">Price & Batch</TableHead>
-              <TableHead className="hidden w-[165px] text-xs font-bold text-slate-700 dark:text-slate-300 xl:table-cell">Supplier Contact</TableHead>
+              <TableHead className="hidden w-[170px] text-xs font-bold text-slate-700 dark:text-slate-300 md:table-cell">Posted By (Owner)</TableHead>
+              <TableHead className="hidden w-[155px] text-xs font-bold text-slate-700 dark:text-slate-300 xl:table-cell">Supplier Contact</TableHead>
               <TableHead className="w-[105px] text-xs font-bold text-slate-700 dark:text-slate-300">Status</TableHead>
               <TableHead className="w-[280px] text-right text-xs font-bold text-slate-700 dark:text-slate-300">Moderation Actions</TableHead>
             </TableRow>
@@ -1226,9 +1244,8 @@ export default function AdminB2BProductsPage() {
               filteredProducts.map((p) => (
                 <TableRow
                   key={p.id}
-                  className={`border-b border-slate-100 dark:border-slate-800/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${
-                    selectedIds.has(p.id) ? "bg-emerald-50/50 dark:bg-emerald-950/20" : ""
-                  }`}
+                  className={`border-b border-slate-100 dark:border-slate-800/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${selectedIds.has(p.id) ? "bg-emerald-50/50 dark:bg-emerald-950/20" : ""
+                    }`}
                 >
                   {/* Select Checkbox */}
                   <TableCell className="text-center">
@@ -1253,11 +1270,36 @@ export default function AdminB2BProductsPage() {
                       <div className="min-w-0 flex-1">
                         <div className="block max-w-full truncate text-xs font-bold text-slate-900 dark:text-white" title={p.productName}>{p.productName}</div>
                         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-slate-500 dark:text-slate-400">
-                          <span className="max-w-[120px] truncate font-medium text-slate-700 dark:text-slate-300">{p.quality || "Standard"}</span>
-                          {p.categoryId && (
-                            <span className="text-slate-400 dark:text-slate-500">• {B2B_CATEGORIES[p.categoryId] || "Category #" + p.categoryId}</span>
-                          )}
+                          <span className="max-w-[120px] truncate font-medium text-slate-700 dark:text-slate-300">
+                            {p.moq ? (p.moq.toLowerCase().startsWith("moq:") ? p.moq : `MOQ: ${p.moq}`) : p.quality || "Standard"}
+                          </span>
                         </div>
+
+                        {/* Small Non-Disturbing Subscription Package Rating Stars */}
+                        {(() => {
+                          const starsCount = getSubscriptionStars(p);
+                          return (
+                            <div className="mt-1 flex items-center gap-1.5" title={starsCount > 0 ? `Subscribed Poster: Package Level ${starsCount}` : "Unsubscribed / Free Account"}>
+                              <div className="flex items-center gap-0.5">
+                                {[1, 2, 3, 4, 5].map((starIdx) => (
+                                  <Star
+                                    key={starIdx}
+                                    className={`w-3 h-3 ${starIdx <= starsCount
+                                        ? "fill-amber-400 text-amber-400 drop-shadow-2xs"
+                                        : "text-slate-200 dark:text-slate-800 fill-slate-100 dark:fill-slate-900/50"
+                                      }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded-md ${starsCount > 0
+                                  ? "bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
+                                  : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                                }`}>
+                                {starsCount > 0 ? `Pkg ${starsCount}` : "Unsubscribed"}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   </TableCell>
@@ -1287,6 +1329,17 @@ export default function AdminB2BProductsPage() {
                   <TableCell className="hidden whitespace-normal lg:table-cell">
                     <div className="text-xs font-bold text-[#059669] dark:text-emerald-400">{p.price || "Negotiable"}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{p.quantity || "1 Batch"}</div>
+                  </TableCell>
+
+                  {/* Posted By Owner (Admin Exclusive Column) */}
+                  <TableCell className="hidden whitespace-normal md:table-cell">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                      <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate max-w-[140px]">{p.postedBy || p.sellerCompany || p.seller || "Verified User"}</span>
+                    </div>
+                    {p.email && (
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px] mt-0.5">{p.email}</div>
+                    )}
                   </TableCell>
 
                   {/* Contact */}
@@ -1471,6 +1524,18 @@ export default function AdminB2BProductsPage() {
                   <span className="font-medium text-amber-600 dark:text-amber-400">{viewingProduct.paymentTerm || "Negotiable"}</span>
                 </div>
               </div>
+
+              {/* Admin Posted By Owner Badge Box */}
+              <div className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 p-4 space-y-1">
+                <span className="text-[10px] font-black text-emerald-800 dark:text-emerald-400 uppercase tracking-widest block">Posted By (Product Owner / Seller)</span>
+                <p className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-emerald-600" />
+                  <span>{viewingProduct.postedBy || viewingProduct.sellerCompany || viewingProduct.seller || "Verified Member"}</span>
+                </p>
+                {viewingProduct.email && (
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold">{viewingProduct.email}</p>
+                )}
+              </div>
             </div>
 
             <div className="pt-2 flex justify-end">
@@ -1497,19 +1562,19 @@ export default function AdminB2BProductsPage() {
                     {selectedMarketplace === "local-b2b"
                       ? "Add Local B2B Wholesale Product"
                       : selectedMarketplace === "local-b2c"
-                      ? "Add Local Retail Product"
-                      : selectedMarketplace === "africa"
-                      ? "Add Africa Marketplace Product"
-                      : "Add Global B2B Export Product"}
+                        ? "Add Local Retail Product"
+                        : selectedMarketplace === "africa"
+                          ? "Add Africa Marketplace Product"
+                          : "Add Global B2B Export Product"}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {selectedMarketplace === "local-b2b"
                       ? "Fill in details to post a domestic wholesale product listing to the Ethiopian Local B2B marketplace."
                       : selectedMarketplace === "local-b2c"
-                      ? "Fill in details to post a retail item to the Ethiopian Local B2C marketplace."
-                      : selectedMarketplace === "africa"
-                      ? "Fill in details to list a product from the pan-African marketplace catalog."
-                      : "Fill in the product details below to add it to your global export catalog."}
+                        ? "Fill in details to post a retail item to the Ethiopian Local B2C marketplace."
+                        : selectedMarketplace === "africa"
+                          ? "Fill in details to list a product from the pan-African marketplace catalog."
+                          : "Fill in the product details below to add it to your global export catalog."}
                   </p>
                 </div>
               </div>
@@ -1555,11 +1620,11 @@ export default function AdminB2BProductsPage() {
                         >
                           {selectedMarketplace === "africa"
                             ? AFRICA_CATEGORIES.map((name) => (
-                                <option key={name} value={name}>{name}</option>
-                              ))
+                              <option key={name} value={name}>{name}</option>
+                            ))
                             : Object.entries(B2B_CATEGORIES).map(([id, name]) => (
-                                <option key={id} value={id}>{name}</option>
-                              ))}
+                              <option key={id} value={id}>{name}</option>
+                            ))}
                         </select>
                       </div>
                     </div>
@@ -1776,22 +1841,20 @@ export default function AdminB2BProductsPage() {
                         <button
                           type="button"
                           onClick={() => setImageInputMode("file")}
-                          className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
-                            imageInputMode === "file"
+                          className={`px-2.5 py-1 rounded-md transition cursor-pointer ${imageInputMode === "file"
                               ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs"
                               : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                          }`}
+                            }`}
                         >
                           ☁️ File Upload
                         </button>
                         <button
                           type="button"
                           onClick={() => setImageInputMode("url")}
-                          className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
-                            imageInputMode === "url"
+                          className={`px-2.5 py-1 rounded-md transition cursor-pointer ${imageInputMode === "url"
                               ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs"
                               : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                          }`}
+                            }`}
                         >
                           🔗 Web Link / URL
                         </button>

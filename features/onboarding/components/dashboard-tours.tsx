@@ -43,53 +43,54 @@ export function BuyerDashboardTour() {
   return <DashboardTour tourKey="buyer.v2" heading="Buyer guide" steps={BUYER_STEPS} />;
 }
 
-/* ── Sellers ── */
+/* ── Sellers ──
+ * One seller dashboard serves both Local and International B2B — a company
+ * can hold a package for either or both (see lib/company-access.ts) and
+ * switches between them via the tabs already on each page, so the tour
+ * itself no longer needs to branch by track. */
 
-function sellerOverviewSteps(track: "b2b" | "local"): TourStep[] {
-  const base = track === "b2b" ? "international-b2b" : "local";
-  const audience = track === "b2b" ? "international buyers" : "local wholesale buyers";
-
+function sellerOverviewSteps(): TourStep[] {
   return [
     {
-      selector: `[data-tour="${base}-post-product"]`,
+      selector: '[data-tour="seller-post-product"]',
       title: "List your first product",
-      body: `Create a listing here. Our team reviews each one before it goes live to ${audience}.`,
+      body: "Create a listing here. Choose the Local or International tab depending on which market you're selling into — our team reviews each one before it goes live.",
       placement: "right",
     },
     {
-      selector: `[data-tour="${base}-listings"]`,
+      selector: '[data-tour="seller-listings"]',
       title: "Manage your listings",
       body: "Everything you've posted lives here — edit, update pricing, or remove a listing anytime.",
       placement: "right",
     },
     {
-      selector: `[data-tour="${base}-leads-inbox"]`,
+      selector: '[data-tour="seller-leads-inbox"]',
       title: "Buyer enquiries land here",
       body: "Open a lead and reply directly. The buyer sees your message and gets an email, so the deal stays on the platform.",
       placement: "right",
     },
     {
-      selector: `[data-tour="${base}-documents"]`,
+      selector: '[data-tour="seller-documents"]',
       title: "Upload your documents",
       body: "Add your trade license, business registration and TIN. Your company can't be verified without them.",
       placement: "right",
     },
     {
-      selector: `[data-tour="${base}-verification"]`,
+      selector: '[data-tour="seller-verification"]',
       title: "Track your verification",
       body: "See exactly where your application stands. We'll email you the moment a decision is made.",
       placement: "right",
     },
     {
-      selector: `[data-tour="${base}-company-profile"]`,
+      selector: '[data-tour="seller-company-profile"]',
       title: "Keep your details current",
       body: "Buyers contact you on the phone and email saved here, so make sure they're right. You can edit them anytime.",
       placement: "right",
     },
     {
-      selector: `[data-tour="${base}-packages"]`,
+      selector: '[data-tour="seller-packages"]',
       title: "Grow with a package",
-      body: "Packages unlock more listings, verified buyer leads and expo visibility. Request one and our team will get in touch.",
+      body: "Packages unlock more listings, verified buyer leads and expo visibility, per market. Request one for Local, International, or both — our team will get in touch.",
       placement: "right",
     },
   ];
@@ -141,22 +142,19 @@ const SELLER_PAGE_GUIDES: Record<
   },
 };
 
-function SellerDashboardRouteTour({ track }: { track: "b2b" | "local" }) {
+export function SellerDashboardTour() {
   const pathname = usePathname();
-  const basePath =
-    track === "b2b" ? "/mydashboard/international-b2b" : "/mydashboard/local";
-  const tourBase = track === "b2b" ? "seller.b2b" : "seller.local";
-  const selectorBase = track === "b2b" ? "international-b2b" : "local";
+  const basePath = "/mydashboard/seller";
   const page = pathname.slice(basePath.length).replace(/^\/|\/$/g, "");
   const guide = SELLER_PAGE_GUIDES[page];
 
   const steps = useMemo<TourStep[]>(() => {
-    if (!guide) return sellerOverviewSteps(track);
+    if (!guide) return sellerOverviewSteps();
 
     return [
       ...(guide.nav
         ? [{
-            selector: `[data-tour="${selectorBase}-${guide.nav}"]`,
+            selector: `[data-tour="seller-${guide.nav}"]`,
             title: guide.title,
             body: "You can return to this workflow from this dashboard menu item.",
             placement: "right" as const,
@@ -169,23 +167,15 @@ function SellerDashboardRouteTour({ track }: { track: "b2b" | "local" }) {
         placement: "top" as const,
       },
     ];
-  }, [guide, selectorBase, track]);
+  }, [guide]);
 
   return (
     <DashboardTour
-      tourKey={`${tourBase}.${page || "overview"}.v1`}
-      heading={track === "b2b" ? "International supplier guide" : "Local supplier guide"}
+      tourKey={`seller.${page || "overview"}.v2`}
+      heading="Seller guide"
       steps={steps}
     />
   );
-}
-
-export function InternationalB2BDashboardTour() {
-  return <SellerDashboardRouteTour track="b2b" />;
-}
-
-export function LocalSellerDashboardTour() {
-  return <SellerDashboardRouteTour track="local" />;
 }
 
 const ADMIN_PAGE_GUIDES: Record<string, { title: string; body: string }> = {

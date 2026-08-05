@@ -27,11 +27,12 @@ export async function GET(request: Request) {
     const categoryParam = parsedCategory;
     const statusParam = searchParams.get("status");
     const searchParam = parsedSearch?.toLowerCase();
-    const isPublicQuery = !statusParam || statusParam.toUpperCase() === "APPROVED";
+    const session = await getSession();
+    const isAdmin = session?.user ? isAdminUser(session.user as { id: string; role?: string | null }) : false;
 
-    if (!isPublicQuery) {
-      const authResult = await requireAdminApi();
-      if ("error" in authResult) return authResult.error;
+    // Non-admin queries (public marketplace) must require admin authentication if requesting non-APPROVED items
+    if (!isAdmin && statusParam && statusParam.toUpperCase() !== "APPROVED") {
+      return NextResponse.json({ error: "Unauthorized to view non-approved listings" }, { status: 401 });
     }
 
     const whereClause: Record<string, unknown> = {};
@@ -41,16 +42,22 @@ export async function GET(request: Request) {
     }
 
     if (trackParam && trackParam !== "ALL") {
-      whereClause.track = trackParam.toUpperCase() === "B2B" ? "B2B_WHOLESALE" : trackParam.toUpperCase() === "B2C" ? "B2C_RETAIL" : trackParam.toUpperCase();
+      const normTrack = trackParam.toUpperCase();
+      whereClause.track = (normTrack === "B2B" || normTrack === "B2B_WHOLESALE" || normTrack === "LOCAL_B2B")
+        ? "B2B_WHOLESALE"
+        : (normTrack === "B2C" || normTrack === "B2C_RETAIL" || normTrack === "LOCAL_B2C")
+        ? "B2C_RETAIL"
+        : normTrack;
     }
 
-    if (statusParam && statusParam !== "ALL") {
-      whereClause.status = statusParam.toUpperCase();
+    if (!isAdmin) {
+      // Public marketplace visitors ONLY see APPROVED products
+      whereClause.status = "APPROVED";
+    } else if (statusParam && statusParam !== "ALL") {
+      whereClause.status = statusParam.toUpperCase() === "APPROVED" || statusParam === "Approved" ? "APPROVED" : statusParam.toUpperCase();
     } else if (!statusParam) {
-      // Public default: Only return APPROVED products
       whereClause.status = "APPROVED";
     }
-
     if (categoryParam && categoryParam !== "ALL") {
       whereClause.category = { contains: categoryParam, mode: "insensitive" };
     }
@@ -62,36 +69,6 @@ export async function GET(request: Request) {
         { contact: { contains: searchParam, mode: "insensitive" } },
         { sellerCompany: { contains: searchParam, mode: "insensitive" } },
         { district: { contains: searchParam, mode: "insensitive" } },
-      ];
-    }
-
-    if (isPublicQuery) {
-      const visibilityBoundary = {
-        OR: [
-          // Consumer listings and platform/legacy rows are not package-gated.
-          { track: "B2C_RETAIL" },
-          { companyId: null },
-          {
-            company: {
-              subscriptions: {
-                some: {
-                  status: "ACTIVE",
-                  endDate: { gte: new Date() },
-                  package: {
-                    audience: "SELLER",
-                    isActive: true,
-                    track: "LOCAL_B2B",
-                    marketplaceVisibility: true,
-                  },
-                },
-              },
-            },
-          },
-        ],
-      };
-      whereClause.AND = [
-        ...((whereClause.AND as Record<string, unknown>[] | undefined) ?? []),
-        visibilityBoundary,
       ];
     }
 
@@ -268,7 +245,7 @@ export async function PATCH(request: Request) {
           productName: updated.title,
           approved: status === "APPROVED",
           companyName: company?.displayName ?? updated.sellerCompany,
-          dashboardPath: "/mydashboard/local/listings",
+          dashboardPath: "/mydashboard/seller/listings?tab=local",
         });
 
         sendTransactionalEmail({ kind: `listing.${status.toLowerCase()}`, to: recipient, subject, html });

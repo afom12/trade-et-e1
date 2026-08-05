@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { authClient } from "@/lib/auth-client";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import {
   Globe,
   Search,
@@ -184,25 +186,7 @@ export function BuyerDashboardHeader() {
           {/* Right: Controls (ET EN, Support, Call Center, Profile Avatar) */}
           <div className="flex items-center gap-3 sm:gap-5 shrink-0">
 
-            {/* Language Switcher Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="hidden xl:flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-[#1a6b3c] dark:text-slate-200 dark:hover:text-emerald-400 transition"
-                >
-                  <span className="text-sm">🇪🇹</span>
-                  <span>ET EN</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-36 rounded-xl">
-                <DropdownMenuItem className="cursor-pointer text-xs font-medium">🇪🇹 English (EN)</DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer text-xs font-medium">🇪🇹 Amharic (አማርኛ)</DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer text-xs font-medium">🇪🇹 Oromiffa (Afaan Oromoo)</DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer text-xs font-medium">🇪🇹 Tigrinya (ትግርኛ)</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <LanguageSwitcher className="hidden xl:flex text-slate-700 hover:text-[#1a6b3c] dark:text-slate-200 dark:hover:text-emerald-400" />
 
             {/* Back to Home */}
             <Link
@@ -231,6 +215,8 @@ export function BuyerDashboardHeader() {
                 <span className="block text-[9px] font-semibold text-slate-500 dark:text-slate-400">Call Center</span>
               </div>
             </div>
+
+            <NotificationBell className="text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10" />
 
             <div className="hidden h-5 w-px bg-slate-200 dark:bg-slate-700 sm:block" />
 
@@ -399,15 +385,13 @@ export function BuyerDashboardHeader() {
 
       {/* ── MOBILE DRAWER OVERLAY ── */}
       <div
-        className={`fixed inset-0 top-0 z-[60] transition-all duration-200 lg:hidden ${
-          mobileMenuOpen ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
-        }`}
+        className={`fixed inset-0 top-0 z-[60] transition-all duration-200 lg:hidden ${mobileMenuOpen ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+          }`}
         onClick={() => setMobileMenuOpen(false)}
       >
         <aside
-          className={`absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white dark:bg-slate-900 p-5 shadow-2xl transition-transform duration-250 ${
-            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white dark:bg-slate-900 p-5 shadow-2xl transition-transform duration-250 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-5 border-b border-slate-100 dark:border-slate-800 pb-4">

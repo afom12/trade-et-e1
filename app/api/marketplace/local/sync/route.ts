@@ -69,38 +69,38 @@ interface JijiItem {
 
 function parseListings(html: string, category: string): JijiItem[] {
   const listings: JijiItem[] = [];
-  
+
   const advertRegex = /<a\s+href="([^"]+)"[^>]*class="[^"]*b-list-advert-base[^"]*"[^>]*>([\s\S]*?)<\/a>/g;
   let match;
-  
+
   while ((match = advertRegex.exec(html)) !== null) {
     const innerHtml = match[2];
-    
+
     // Parse Title
     const titleMatch = /qa-advert-title[^>]*>([\s\S]*?)<\/div>/.exec(innerHtml);
     if (!titleMatch) continue;
     const title = titleMatch[1].replace(/<[^>]*>/g, '').trim();
-    
+
     // Parse Price
     const priceMatch = /qa-advert-price[^>]*>([\s\S]*?)<\/div>/.exec(innerHtml);
     const price = priceMatch ? priceMatch[1].replace(/<[^>]*>/g, '').trim() : "ETB Contact Seller";
-    
+
     // Parse Image URL
     const imgMatch = /src="([^"]*jijistatic\.com[^"]*)"/.exec(innerHtml);
     const image = imgMatch ? imgMatch[1].replace(/&amp;/g, '&') : "https://pictures-ethiopia.jijistatic.com/static/img/no-photo.png";
-    
+
     // Parse Location
     const locMatch = /b-list-advert__region__text[^>]*>([\s\S]*?)<\/span>/.exec(innerHtml);
     const location = locMatch ? locMatch[1].replace(/<[^>]*>/g, '').trim() : "Addis Ababa, Ethiopia";
-    
+
     // Parse Description
     const descMatch = /b-list-advert-base__description-text[^>]*>([\s\S]*?)<\/div>/.exec(innerHtml);
     const description = descMatch ? descMatch[1].replace(/<[^>]*>/g, '').trim() : "Genuine classified product listed in Ethiopia. Contact advertiser for availability.";
-    
+
     // Parse Condition
     const condMatch = /b-list-advert-base__item-attr[^>]*>([\s\S]*?)<\/div>/.exec(innerHtml);
     const condition = condMatch ? condMatch[1].replace(/<[^>]*>/g, '').trim() : "Used";
-    
+
     listings.push({
       title,
       price,
@@ -111,7 +111,7 @@ function parseListings(html: string, category: string): JijiItem[] {
       category
     });
   }
-  
+
   return listings;
 }
 
@@ -184,7 +184,7 @@ export async function POST(request: Request) {
       contact: string;
       isVerified: boolean;
     }> = [];
-    
+
     // Scrape up to 5 pages for targeted categories (fetching ~100 listings at a time)
     for (const category of targetCategories) {
       const urls = categories[category as keyof typeof categories];
@@ -194,7 +194,7 @@ export async function POST(request: Request) {
           try {
             const html = await fetchHtml(pageUrl);
             const parsed = parseListings(html, category);
-            
+
             parsed.forEach((item) => {
               if (!processedTitles.has(item.title)) {
                 processedTitles.add(item.title);
@@ -217,7 +217,7 @@ export async function POST(request: Request) {
                 });
               }
             });
-            
+
             await new Promise((r) => setTimeout(r, 400));
           } catch (err: any) {
             console.error(`Error syncing page ${page} of ${baseUrl}:`, err.message);
@@ -225,12 +225,12 @@ export async function POST(request: Request) {
         }
       }
     }
-    
+
     const result = await prisma.localProduct.createMany({
       data: newListings,
       skipDuplicates: true,
     });
-    
+
     return NextResponse.json({
       success: true,
       newItemsScraped: result.count,
@@ -254,6 +254,7 @@ export async function GET(request: Request) {
     const { id, cursor, limit, search, category, city } = parsedPage.data;
     const where = {
       status: "APPROVED" as const,
+      track: "B2C_RETAIL" as const,
       ...(id ? { id } : {}),
       ...(category && category !== "All"
         ? { category: { contains: category, mode: "insensitive" as const } }
@@ -261,21 +262,21 @@ export async function GET(request: Request) {
       AND: [
         ...(city
           ? [{
-              OR: [
-                { city: { contains: city, mode: "insensitive" as const } },
-                { district: { contains: city, mode: "insensitive" as const } },
-              ],
-            }]
+            OR: [
+              { city: { contains: city, mode: "insensitive" as const } },
+              { district: { contains: city, mode: "insensitive" as const } },
+            ],
+          }]
           : []),
         ...(search
           ? [{
-              OR: [
-                { title: { contains: search, mode: "insensitive" as const } },
-                { brand: { contains: search, mode: "insensitive" as const } },
-                { description: { contains: search, mode: "insensitive" as const } },
-                { sellerCompany: { contains: search, mode: "insensitive" as const } },
-              ],
-            }]
+            OR: [
+              { title: { contains: search, mode: "insensitive" as const } },
+              { brand: { contains: search, mode: "insensitive" as const } },
+              { description: { contains: search, mode: "insensitive" as const } },
+              { sellerCompany: { contains: search, mode: "insensitive" as const } },
+            ],
+          }]
           : []),
       ],
     };
@@ -297,21 +298,39 @@ export async function GET(request: Request) {
         contact: true,
         isVerified: true,
         description: true,
+        sellerCompany: true,
+        user: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+        company: {
+          select: {
+            displayName: true,
+            legalName: true,
+          },
+        },
       },
     });
     const { page, pagination } = getPageInfo(products, id ? 1 : limit);
-    const listings = page.map((item) => ({
-      id: item.id,
-      title: item.title,
-      price: item.price,
-      category: item.category,
-      location: [item.city, item.district].filter(Boolean).join(", "),
-      condition: item.condition || "Brand New",
-      image: item.image,
-      contact: item.contact,
-      verifiedSeller: item.isVerified,
-      description: item.description || "",
-    }));
+    const listings = page.map((item) => {
+      const posterName = item.company?.displayName || item.company?.legalName || item.sellerCompany || item.user?.name || item.user?.email || "Verified Member";
+      return {
+        id: item.id,
+        title: item.title,
+        price: item.price,
+        category: item.category,
+        location: [item.city, item.district].filter(Boolean).join(", "),
+        condition: item.condition || "Brand New",
+        image: item.image,
+        contact: item.contact,
+        verifiedSeller: item.isVerified,
+        description: item.description || "",
+        sellerCompany: posterName,
+        postedBy: posterName,
+      };
+    });
     return NextResponse.json(
       {
         success: true,

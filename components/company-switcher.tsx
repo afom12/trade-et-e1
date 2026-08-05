@@ -23,7 +23,7 @@ type CompanyItem = {
 type CompanySwitcherProps = {
   companies: CompanyItem[];
   activeCompanyId: string;
-  /** Base path for this dashboard, e.g. "/mydashboard/local" */
+  /** Base path for this dashboard, e.g. "/mydashboard/seller" */
   basePath: string;
 };
 
@@ -42,7 +42,7 @@ export function CompanySwitcher({
     if (companyId === activeCompanyId) return;
 
     // Determine the current sub-path relative to the base
-    // e.g. if basePath="/mydashboard/local" and pathname="/mydashboard/local/company-profile"
+    // e.g. if basePath="/mydashboard/seller" and pathname="/mydashboard/seller/company-profile"
     // then subPath="/company-profile"
     const subPath = pathname.startsWith(basePath)
       ? pathname.slice(basePath.length)

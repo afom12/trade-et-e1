@@ -14,14 +14,15 @@ export async function loadCompanyProfileWorkspace({
   companyId,
 }: {
   userId: string;
-  businessTrack: BusinessTrack;
+  /** A company can hold packages for either track, so this is optional — omit it to match any active company. */
+  businessTrack?: BusinessTrack;
   companyId?: string;
 }) {
   const membership = await prisma.companyMember.findFirst({
     where: {
       userId,
       status: "ACTIVE",
-      company: { businessTrack },
+      ...(businessTrack ? { company: { businessTrack } } : {}),
       ...(companyId ? { companyId } : {}),
     },
     select: { companyId: true, role: true },

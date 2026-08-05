@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { sendTransactionalEmail } from "@/lib/email/send";
+import { notifyCompanyMembers } from "@/lib/notifications";
 import {
   buyerLeadConfirmationEmail,
   escapeEmailHtml,
@@ -232,18 +233,15 @@ export async function POST(request: Request) {
     if (targetCompanyId) {
       const targetCompany = await prisma.company.findUnique({
         where: { id: targetCompanyId },
-        select: { displayName: true, email: true, businessTrack: true },
+        select: { displayName: true, email: true },
       });
 
       if (targetCompany) {
         targetCompanyName = targetCompany.displayName;
 
-        if (targetCompany.email) {
-          const dashboardPath =
-            targetCompany.businessTrack === "local_ecommerce"
-              ? "/mydashboard/local/leads-inbox"
-              : "/mydashboard/international-b2b/leads-inbox";
+        const dashboardPath = "/mydashboard/seller/leads-inbox";
 
+        if (targetCompany.email) {
           const { subject, html } = sellerNewLeadEmail({
             companyName: targetCompany.displayName,
             dashboardPath,
@@ -262,6 +260,16 @@ export async function POST(request: Request) {
             `[email:lead.seller-notify] company ${targetCompanyId} has no email on file — supplier not notified for lead ${lead.id}`
           );
         }
+
+        // In-app notification for every active team member, independent of
+        // whether the company has an email on file — unlike the email above,
+        // this reaches the whole team, not just the single notify address.
+        notifyCompanyMembers(targetCompanyId, {
+          type: "LEAD_NEW",
+          title: `New inquiry: ${parsed.data.itemRequested}`,
+          body: `${parsed.data.name} requested ${parsed.data.requestedAmount}`,
+          link: `${dashboardPath}?companyId=${targetCompanyId}`,
+        });
       }
     }
 

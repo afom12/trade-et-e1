@@ -433,9 +433,12 @@ function LockedInbox({
 export function LeadsInboxPanel({
   companyId,
   packagesHref,
+  kind,
 }: {
   companyId: string;
   packagesHref: string;
+  /** Which track's leads to show — a company can hold packages for both. */
+  kind: "b2b" | "local";
 }) {
   const { toast } = useToast();
   const [leads, setLeads] = useState<LeadItem[]>([]);
@@ -453,7 +456,8 @@ export function LeadsInboxPanel({
       if (opts?.silent) setRefreshing(true);
       else setLoading(true);
       try {
-        const res = await fetch(`/api/company/leads?companyId=${companyId}&role=seller`);
+        const productKind = kind === "local" ? "local" : "b2b";
+        const res = await fetch(`/api/company/leads?companyId=${companyId}&role=seller&productKind=${productKind}`);
         const data = await res.json().catch(() => null);
         if (!res.ok) {
           if (!opts?.silent) {
@@ -484,7 +488,7 @@ export function LeadsInboxPanel({
         setRefreshing(false);
       }
     },
-    [companyId, toast]
+    [companyId, kind, toast]
   );
 
   useEffect(() => {

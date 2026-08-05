@@ -168,7 +168,7 @@ export default function LocalProductDetailPage() {
     const rawListings = listings.map((item) => {
       const cleanPrice = item.price.replace(/[^\d]/g, "");
       const priceNum = cleanPrice ? parseInt(cleanPrice) : 0;
-      
+
       let mappedCat = "Electronics";
       if (item.category === "Vehicles") mappedCat = "Vehicles";
       else if (item.category === "Mobile Phones" || item.category === "Electronics" || item.category === "Laptops") mappedCat = "Electronics";
@@ -245,7 +245,7 @@ export default function LocalProductDetailPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans pb-0 pt-6">
       <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-6 pb-6">
-        
+
         {/* Navigation Breadcrumb Row (Ubuy Style) */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2 text-slate-500 font-semibold">
@@ -271,7 +271,7 @@ export default function LocalProductDetailPage() {
 
         {/* ── 3-COLUMN UBUY LAYOUT ── */}
         <div className="grid gap-8 lg:grid-cols-[480px_1fr_320px]">
-          
+
           {/* COLUMN 1: Image Gallery */}
           <div className="space-y-4">
             {/* Main Picture Frame */}
@@ -283,7 +283,7 @@ export default function LocalProductDetailPage() {
                 className="object-contain p-4 transition-transform duration-500 group-hover:scale-105"
                 unoptimized
               />
-              
+
               {/* Share & Wishlist overlay */}
               <div className="absolute top-4 right-4 flex flex-col gap-2">
                 <SaveProductButton localProductId={id} className="h-10 w-10 shadow-md" />
@@ -346,11 +346,10 @@ export default function LocalProductDetailPage() {
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
-                      className={`w-4 h-4 ${
-                        i < Math.floor(product.rating)
+                      className={`w-4 h-4 ${i < Math.floor(product.rating)
                           ? "fill-[#ffc200] text-[#ffc200]"
                           : "text-slate-200"
-                      }`}
+                        }`}
                     />
                   ))}
                 </div>
@@ -365,7 +364,7 @@ export default function LocalProductDetailPage() {
             {/* Core features block */}
             <div className="space-y-4 border-b border-slate-100 pb-5">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest">About this item</h3>
-              
+
               <ul className="space-y-3 text-xs sm:text-sm text-slate-600 font-medium">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -389,7 +388,7 @@ export default function LocalProductDetailPage() {
             {/* Product Specifications Table */}
             <div className="space-y-4">
               <h3 className="text-xs font-black text-slate-900 uppercase tracking-widest">Product Specifications</h3>
-              
+
               <div className="border border-slate-200 rounded-xl overflow-hidden shadow-3xs">
                 <table className="w-full text-xs text-left border-collapse">
                   <tbody>
@@ -422,10 +421,10 @@ export default function LocalProductDetailPage() {
 
           {/* COLUMN 3: Ubuy Checkout panel */}
           <div className="space-y-6">
-            
+
             {/* Purchase Action Box */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-5 sticky top-28">
-              
+
               {/* Pricing section */}
               <div className="space-y-1">
                 <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">Price</span>
@@ -433,7 +432,7 @@ export default function LocalProductDetailPage() {
                   <span className="text-2xl font-black text-[#ff6600]">{product.price}</span>
                   <span className="text-[10px] font-extrabold text-slate-400">(Inclusive of local taxes)</span>
                 </div>
-                
+
                 {/* Stock status */}
                 <div className="pt-2">
                   <span className="text-xs font-black text-emerald-600 block">✔ In Stock</span>
@@ -470,7 +469,7 @@ export default function LocalProductDetailPage() {
 
               {/* Action buttons matching Ubuy design */}
               <div className="space-y-3.5">
-                
+
                 {/* BUY BUTTON: styled in Ubuy Orange Add-to-cart style */}
                 {showNumber ? (
                   <a
@@ -491,14 +490,16 @@ export default function LocalProductDetailPage() {
                   </button>
                 )}
 
-                {/* CHAT BUTTON: styled in Ubuy Yellow Buy-now style */}
-                <Link
-                  href="/messages"
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#ffc200] hover:bg-[#e5ae00] py-3.5 text-xs font-black text-slate-900 transition shadow-md active:scale-95 text-center"
+                {/* CHAT BUTTON: Disabled for Retail B2C products */}
+                <button
+                  type="button"
+                  disabled
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-100 border border-slate-200 py-3.5 text-xs font-bold text-slate-400 cursor-not-allowed select-none transition opacity-70"
+                  title="Direct chat is currently unavailable for this listing. Please use the Call Seller button above to contact the seller."
                 >
-                  <MessageCircle className="w-4 h-4 text-slate-900 fill-slate-900" />
-                  <span>Start Chat with Seller</span>
-                </Link>
+                  <MessageCircle className="w-4 h-4 text-slate-400 fill-slate-300" />
+                  <span>Start Chat with Seller (Disabled)</span>
+                </button>
 
               </div>
 
@@ -523,7 +524,7 @@ export default function LocalProductDetailPage() {
           <h2 className="text-base font-black text-slate-900 uppercase tracking-widest border-l-4 border-[#ff6600] pl-3">
             Product Description
           </h2>
-          
+
           <div className="bg-slate-50/50 rounded-xl border border-slate-200/80 p-6 shadow-3xs space-y-3.5 text-slate-700 text-sm font-medium leading-relaxed">
             <p>{product.description}</p>
             <p>
@@ -551,7 +552,7 @@ export default function LocalProductDetailPage() {
             <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest border-l-4 border-[#ff6600] pl-3 pb-0.5">
               Related Product Recommendations
             </h3>
-            
+
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {relatedProducts.map((prod) => (
                 <Link
@@ -569,7 +570,7 @@ export default function LocalProductDetailPage() {
                         unoptimized
                       />
                     </div>
-                    
+
                     <div className="space-y-1">
                       <span className="text-[8.5px] px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 font-extrabold border border-amber-200/40">
                         {prod.condition}

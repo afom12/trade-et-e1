@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 import { requireCompanyManager } from "@/lib/company-membership";
 import prisma from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
@@ -79,8 +78,10 @@ export async function POST(req: NextRequest) {
     }
 
     const company = await prisma.company.findUnique({ where: { id: companyId } });
-    const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
-    if (!company || !track || targetPackage.audience !== "SELLER" || targetPackage.track !== track) {
+    // A company can hold packages for both tracks (see lib/company-access.ts),
+    // so this doesn't require targetPackage.track to match the company's own
+    // native businessTrack — only that it's an active seller package.
+    if (!company || targetPackage.audience !== "SELLER") {
       return NextResponse.json(
         { error: "Selected package is not available for this company." },
         { status: 400 }
@@ -96,7 +97,7 @@ export async function POST(req: NextRequest) {
         status: "ACTIVE",
         endDate: { gte: now },
         requestsRemaining: { gt: 0 },
-        package: { track },
+        package: { track: targetPackage.track },
       },
     });
     if (active) {

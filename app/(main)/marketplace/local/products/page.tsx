@@ -22,6 +22,7 @@ import {
   ChevronDown,
   ArrowLeft,
   LayoutGrid,
+  User,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
@@ -40,6 +41,8 @@ interface RawProduct {
   contact: string;
   verifiedSeller: boolean;
   description: string;
+  postedBy?: string;
+  sellerCompany?: string;
 }
 
 interface DisplayProduct {
@@ -59,6 +62,7 @@ interface DisplayProduct {
   rating: number;
   reviews: number;
   isJiji: boolean;
+  postedBy: string;
 }
 
 // Map the local marketplace non-classified items for a rich consolidated listing database
@@ -262,6 +266,7 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
       else if (item.category === "Furniture") mappedCat = "Furniture & Decor";
       else if (item.category === "Fashion") mappedCat = "Fashion & Apparel";
 
+      const posterName = item.postedBy || item.sellerCompany || "Verified Member";
       return {
         id: item.id,
         title: item.title,
@@ -270,7 +275,7 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
         price: item.price,
         priceNum,
         image: item.image,
-        brand: "Classified Ad",
+        brand: posterName !== "Verified Member" ? posterName : "Classified Ad",
         contact: item.contact,
         location: item.location,
         condition: item.condition,
@@ -279,6 +284,7 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
         rating: item.verifiedSeller ? 4.9 : 4.5,
         reviews: 8 + (item.title.charCodeAt(0) % 20),
         isJiji: true,
+        postedBy: posterName,
       };
     });
 
@@ -713,15 +719,13 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                               <span>{prod.rating.toFixed(1)}</span>
                             </div>
                           </div>
-
                           <div className="flex items-center justify-between gap-1">
                             {prod.location ? (
                               <span className="flex items-center gap-0.5 text-[9.5px] text-slate-500 font-bold truncate">
                                 <MapPin className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
-                                <span className="truncate">{prod.location.split(",")[0]}</span>
+                                <span className="truncate">{prod.location}</span>
                               </span>
                             ) : <span />}
-
                             {prod.contact && (
                               <a
                                 href={`tel:${prod.contact}`}

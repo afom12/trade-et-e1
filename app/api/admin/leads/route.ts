@@ -26,6 +26,7 @@ export async function GET(request: Request) {
     const leads = await prisma.lead.findMany({
       where: whereClause,
       orderBy: { createdAt: "desc" },
+      take: 500,
       include: {
         user: {
           select: {

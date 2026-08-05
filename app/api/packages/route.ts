@@ -540,6 +540,12 @@ async function seedPackages() {
   }
 }
 
+// Package rows are effectively static reference data seeded once — re-running
+// the existence check on every request to this frequently-hit endpoint is
+// wasted latency. Cached per server process; a cold start (or a process that
+// happens to see an empty table) simply re-checks once.
+let packagesConfirmedSeeded = false;
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -549,14 +555,17 @@ export async function GET(request: Request) {
     const requestedAudience =
       audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
 
-    // Auto-seed initial catalog if table is empty
-    const totalCount = await prisma.servicePackage.count();
-    if (totalCount === 0) {
-      try {
-        await seedPackages();
-      } catch (seedErr) {
-        console.error("Auto-seeding initial service packages failed:", seedErr);
+    // Auto-seed initial catalog if table is empty (checked once per process).
+    if (!packagesConfirmedSeeded) {
+      const totalCount = await prisma.servicePackage.count();
+      if (totalCount === 0) {
+        try {
+          await seedPackages();
+        } catch (seedErr) {
+          console.error("Auto-seeding initial service packages failed:", seedErr);
+        }
       }
+      packagesConfirmedSeeded = true;
     }
 
     const requestHeaders = await headers();
@@ -564,14 +573,27 @@ export async function GET(request: Request) {
       headers: requestHeaders,
     });
 
+    // hasBuyerWorkspace mirrors the same signal used to route /mydashboard
+    // (app/(userDashboard)/mydashboard/page.tsx): whether the account has
+    // actually been assigned the BUYER role — not merely "is signed in".
+    // Treating every signed-in user as a buyer forced anyone without a
+    // company (including someone browsing Seller packages before
+    // registering one) onto the Buyer catalog regardless of what audience
+    // they explicitly asked for.
     let hasBuyerWorkspace = false;
     let hasSellerWorkspace = false;
     if (session?.user?.id) {
-      const sellerMembership = await prisma.companyMember.findFirst({
-        where: { userId: session.user.id, status: "ACTIVE" },
-        select: { companyId: true },
-      });
-      hasBuyerWorkspace = true;
+      const [buyerRole, sellerMembership] = await Promise.all([
+        prisma.userRole.findFirst({
+          where: { userId: session.user.id, role: { code: "BUYER" } },
+          select: { userId: true },
+        }),
+        prisma.companyMember.findFirst({
+          where: { userId: session.user.id, status: "ACTIVE" },
+          select: { companyId: true },
+        }),
+      ]);
+      hasBuyerWorkspace = Boolean(buyerRole);
       hasSellerWorkspace = Boolean(sellerMembership);
     }
 

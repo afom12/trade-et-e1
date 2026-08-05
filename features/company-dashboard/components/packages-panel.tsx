@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Tag, CheckCircle2, Clock } from "lucide-react";
+import { Loader2, Tag, CheckCircle2, Clock, MessageCircle, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
+import { PackagePaymentStatus } from "@/components/package-payment-status";
 
 interface PackageItem {
   id: string;
@@ -39,9 +40,16 @@ interface SubscriptionInfo {
   endDate: string;
 }
 
-export function PackagesPanel({ companyId }: { companyId: string }) {
+export function PackagesPanel({
+  companyId,
+  requestedTrack,
+}: {
+  companyId: string;
+  requestedTrack?: "INTERNATIONAL_B2B" | "LOCAL_B2B";
+}) {
   const [packages, setPackages] = useState<PackageItem[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+  const [track, setTrack] = useState<string | null>(requestedTrack || null);
   const [loading, setLoading] = useState(true);
   const [requestingId, setRequestingId] = useState<string | null>(null);
   const [purchasingId, setPurchasingId] = useState<string | null>(null);
@@ -49,18 +57,20 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/company/packages?companyId=${companyId}`);
+      const trackQuery = requestedTrack ? `&track=${requestedTrack}` : "";
+      const res = await fetch(`/api/company/packages?companyId=${companyId}${trackQuery}`);
       const data = await res.json();
       if (res.ok) {
         setPackages(data.packages || []);
         setSubscription(data.currentSubscription || null);
+        setTrack(data.track || requestedTrack || null);
       }
     } catch (err) {
       console.error("Failed to load packages:", err);
     } finally {
       setLoading(false);
     }
-  }, [companyId]);
+  }, [companyId, requestedTrack]);
 
   useEffect(() => {
     fetchData();
@@ -91,10 +101,13 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
   const handlePurchase = async (packageId: string) => {
     setPurchasingId(packageId);
     try {
+      // Bring the seller back to this dashboard tab, not the public pricing
+      // page, once Stripe checkout completes.
+      const returnTo = `${window.location.pathname}?tab=${track === "LOCAL_B2B" ? "local" : "international"}&companyId=${companyId}`;
       const res = await fetch("/api/packages/stripe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId, packageId }),
+        body: JSON.stringify({ companyId, packageId, returnTo }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
@@ -121,26 +134,41 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+        <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
       </div>
     );
   }
 
+  const isLocalB2B = track === "LOCAL_B2B";
+
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold text-[#0f172a] dark:text-white">Packages</h2>
-        <p className="text-xs text-[#64748b] dark:text-slate-400">
-          Pay online with Stripe for instant activation, or request a package for sales-assisted approval.
-        </p>
+      <PackagePaymentStatus onActivated={fetchData} />
+
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-xl font-extrabold text-[#0f172a] dark:text-white">
+              {isLocalB2B ? "Local B2B Seller Packages" : "International B2B Seller Packages"}
+            </h2>
+            <Badge className={isLocalB2B ? "bg-blue-600 text-white" : "bg-emerald-600 text-white"}>
+              {isLocalB2B ? "Local Wholesale (ETB)" : "Export & Global"}
+            </Badge>
+          </div>
+          <p className="mt-1 text-xs text-[#64748b] dark:text-slate-400">
+            {isLocalB2B
+              ? "Request sales approval for domestic wholesale packages — our team reviews and activates it."
+              : "Pay online with Stripe — your package activates automatically as soon as payment is confirmed."}
+          </p>
+        </div>
       </div>
 
       {subscription && (
-        <Card className="flex items-center gap-3 border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+        <Card className={`flex items-center gap-3 p-4 ${isLocalB2B ? "border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30" : "border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30"}`}>
           {subscription.status === "PENDING" ? (
             <Clock className="h-5 w-5 shrink-0 text-amber-500" />
           ) : (
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+            <CheckCircle2 className={`h-5 w-5 shrink-0 ${isLocalB2B ? "text-blue-600" : "text-emerald-500"}`} />
           )}
           <div>
             <p className="text-sm font-semibold text-[#0f172a] dark:text-white">
@@ -148,7 +176,7 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
             </p>
             <p className="text-xs text-[#64748b] dark:text-slate-400">
               {subscription.status === "PENDING"
-                ? "Pending admin approval — our sales team will contact you."
+                ? "Pending admin approval — our sales team will contact you shortly."
                 : `Active until ${new Date(subscription.endDate).toLocaleDateString()}`}
             </p>
           </div>
@@ -159,9 +187,9 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
         {packages.map((pkg) => {
           const isCurrent = subscription?.package.id === pkg.id;
           return (
-            <Card key={pkg.id} className={`relative flex flex-col gap-3 p-5 ${pkg.isPopular ? "border-emerald-300 dark:border-emerald-700" : ""}`}>
+            <Card key={pkg.id} className={`relative flex flex-col gap-3 p-5 transition-shadow ${pkg.isPopular ? (isLocalB2B ? "border-blue-400 dark:border-blue-600 shadow-md" : "border-emerald-300 dark:border-emerald-700 shadow-md") : ""}`}>
               {pkg.isPopular && (
-                <Badge className="absolute -top-2.5 right-4 bg-emerald-600 text-white">Popular</Badge>
+                <Badge className={`absolute -top-2.5 right-4 text-white ${isLocalB2B ? "bg-blue-600" : "bg-emerald-600"}`}>Popular</Badge>
               )}
               <div>
                 <p className="text-sm font-bold text-[#0f172a] dark:text-white">{pkg.name}</p>
@@ -184,29 +212,78 @@ export function PackagesPanel({ companyId }: { companyId: string }) {
                 {pkg.sellerCanReceiveInquiries && <Badge variant="outline" className="text-[9px]">Receive inquiries</Badge>}
                 {pkg.sellerCanRespondDemands && <Badge variant="outline" className="text-[9px]">Respond to demands</Badge>}
                 {pkg.companyProfileVisibility && <Badge variant="outline" className="text-[9px]">Visible company profile</Badge>}
-                {pkg.prioritySupport && <Badge variant="outline" className="text-[9px]">Priority support service</Badge>}
+                {pkg.prioritySupport && <Badge variant="outline" className="text-[9px]">Priority support</Badge>}
                 {!pkg.marketplaceVisibility && <Badge variant="outline" className="text-[9px] text-rose-500">No marketplace visibility</Badge>}
               </div>
-              <Button
-                size="sm"
-                variant={isCurrent ? "outline" : "default"}
-                disabled={!!subscription || purchasingId === pkg.id}
-                onClick={() => handlePurchase(pkg.id)}
-                className="mt-auto gap-2"
-              >
-                {purchasingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {isCurrent ? "Current Package" : subscription ? "Unavailable" : "Pay with Card"}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!!subscription || requestingId === pkg.id}
-                onClick={() => handleRequest(pkg.id)}
-                className="gap-2"
-              >
-                {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Request Sales Approval
-              </Button>
+              {isCurrent ? (
+                <Button size="sm" variant="outline" disabled className="mt-auto gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  Current Package
+                </Button>
+              ) : subscription ? (
+                <Button size="sm" variant="outline" disabled className="mt-auto gap-2">
+                  Unavailable
+                </Button>
+              ) : isLocalB2B ? (
+                // Local B2B stays sales-assisted — no card payment for this track.
+                <>
+                  <a
+                    href={`https://wa.me/251904944444?text=${encodeURIComponent(
+                      `Hello TradeEthiopia Sales Desk, I would like to purchase/subscribe to the package: ${pkg.name} (${Number(pkg.price).toLocaleString()} ${pkg.currency}).`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Contact Sales on WhatsApp
+                  </a>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={requestingId === pkg.id}
+                    onClick={() => handleRequest(pkg.id)}
+                    className="gap-2"
+                  >
+                    {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Request Sales Approval
+                  </Button>
+                </>
+              ) : (
+                // International B2B: card payment via Stripe is the main path
+                // (same as the public /packages page, activates automatically
+                // on payment), with sales-assisted approval still available
+                // as a fallback for anyone who'd rather not pay online.
+                <>
+                  <Button
+                    disabled={purchasingId === pkg.id}
+                    onClick={() => handlePurchase(pkg.id)}
+                    className="mt-auto gap-2 bg-emerald-600 text-white hover:bg-emerald-500"
+                  >
+                    {purchasingId === pkg.id ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Processing Payment…
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="h-4 w-4" />
+                        Pay with Card
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={requestingId === pkg.id}
+                    onClick={() => handleRequest(pkg.id)}
+                    className="gap-2"
+                  >
+                    {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Request Sales Approval
+                  </Button>
+                </>
+              )}
             </Card>
           );
         })}

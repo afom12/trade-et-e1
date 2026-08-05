@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Building2,
   FileText,
@@ -31,9 +32,8 @@ export interface CompanyOption {
 }
 
 interface SupplierMobileBottomNavProps {
-  basePath: string; // e.g. "/mydashboard/international-b2b" or "/mydashboard/local"
+  basePath: string; // e.g. "/mydashboard/seller"
   activeCompanyId: string;
-  activePathname: string;
   companies: CompanyOption[];
   trackName: string; // e.g. "International B2B" or "Local E-commerce"
 }
@@ -41,11 +41,14 @@ interface SupplierMobileBottomNavProps {
 export function SupplierMobileBottomNav({
   basePath,
   activeCompanyId,
-  activePathname,
   companies,
   trackName,
 }: SupplierMobileBottomNavProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Client-side pathname, not a server-computed prop — a shared layout only
+  // re-renders on a full navigation/refresh, not on every sibling page click,
+  // so a server-derived "active" value would go stale after the first click.
+  const activePathname = usePathname();
 
   const companyQuery = `?companyId=${activeCompanyId}`;
 

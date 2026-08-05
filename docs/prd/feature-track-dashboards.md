@@ -1,81 +1,38 @@
-# Feature: Track-Based Dashboards
+# Feature: Unified Seller Dashboard
 
 ## Summary
 
-The `(userDashboard)` route group provides two independent dashboard experiences:
+The `(userDashboard)` route group provides three dashboard experiences:
 
-- `/mydashboard/local` for Local Marketplace sellers
-- `/mydashboard/international-b2b` for International B2B sellers
-- `/mydashboard/buyer` for Individual Buyers (with two-row navbar header matching ecosystem design with brand logo, search bar, language/hotline controls, user profile, category selector button, and green-icon ecosystem links)
+- `/mydashboard/seller` — one seller workspace covering both Local B2B and International B2B. A company can hold packages for either or both tracks (see `lib/company-access.ts`), so there is no per-track dashboard shell anymore — every page renders both tracks' content via tabs (`WorkspaceTrackTabs`) and which tab is unlocked is decided by which package(s) the active company actually holds, not by which URL you're on.
+- `/mydashboard/buyer` for Individual Buyers (two-row navbar header matching ecosystem design with brand logo, search bar, language/hotline controls, user profile, category selector button, and green-icon ecosystem links).
+- `/mydashboard` for Admin access to `/dashboard`.
 
-The Global (China) dashboard route has been removed from this module.
+The old `/mydashboard/local` and `/mydashboard/international-b2b` prefixes still exist as thin redirect routes (every sub-path forwards to the matching `/mydashboard/seller/...` path, preserving query params) so that already-stored notification links, bookmarks, and old onboarding callback URLs keep working. No new code should link to the old prefixes — link to `/mydashboard/seller/...` directly.
+
+## Why one dashboard instead of two
+
+Two independent per-track dashboards made sense when a company could only ever operate on the track it registered under. Once a company could hold packages for both Local and International B2B simultaneously, the two dashboard shells became duplicate scaffolding around what was functionally one workspace — the same sidebar items, the same panels, just wired to two different URLs and re-fetching the same "which company is active" data independently on every navigation. Consolidating:
+- removes the "why do I have to pick a dashboard" ambiguity for sellers who operate on one track — there's nothing to pick, there's one dashboard, and only the tabs relevant to a purchased package do anything;
+- cuts DB round-trips per navigation, since `lib/resolve-active-company.ts`'s `resolveActiveCompanyId`/`tryResolveCompanyId`/`getActiveCompanies` are wrapped in React's `cache()` and shared between the layout and the page instead of each independently re-querying `companyMember`.
 
 ## Design Direction
 
-- Sidebar-first analytics layout inspired by modern ecommerce admin dashboards
-- Top header with search, alerts, and profile avatar
-- Core modules:
-  - KPI summary cards
-  - Sales revenue chart area
-  - Customer statistics panel
-  - Distribution map panel
-  - Top products table
-- Sidebar brand titles (`LocalDash`, `B2BDash`) link back to `/`.
-- **International B2B dashboard overview** features:
-  - Welcome hero banner with company avatar, verification badge, ambient gradient blobs
-  - Animated stat cards (Active Listings, New Leads with pulse indicator, My Requests, Package/Subscription)
-  - Quick actions grid with "Post New Product" as primary CTA, links to Manage Listings, Leads Inbox, Packages, Company Profile
-  - Recent inquiries feed showing latest 5 leads with status badges and timestamps
-  - Leads Inbox uses compact, collapsible request cards. Expanded cards expose request details,
-    conversation history, status management, direct phone/email actions, listing navigation,
-    and an ownership-protected delete action with confirmation.
-  - Lead replies open in a focused conversation drawer on desktop and a full-width sheet on
-    mobile. The active thread refreshes every five seconds, supports optimistic sending, and
-    keeps the buyer's request context visible while the supplier responds.
-  - Supplier dashboards share a sticky responsive top bar with the active company name,
-    account menu, and live unread-message/new-request indicators linked to Leads Inbox.
-  - Subscription status card showing current tier, requests remaining, and upgrade CTA
-  - "Post Product" link added to sidebar navigation under "Trade (B2B)" section
-- Sidebar bottom includes a profile menu with:
-  - user name/email display
-  - change password action
-  - dark/light mode toggle
-  - sign out
-- Seller dashboard shells use viewport-fixed height with independent content scrolling so sidebar profile controls remain visible while content grows.
-- Buyer Saved Products uses compact horizontal cards with fixed thumbnails and
-  responsive one-, two-, and three-column layouts to minimize dashboard height
-  while preserving marketplace, price, remove, and quote actions.
-- Buyer request conversations use the same focused communication pattern as the
-  supplier inbox: a right-side drawer on desktop and a full-width sheet on
-  mobile, with request context, unread badges, optimistic replies, and active
-  five-second message refresh.
+- Sidebar-first analytics layout inspired by modern ecommerce admin dashboards.
+- Top header (`SupplierDashboardTopbar`) with Home shortcut, unread-messages badge, notification bell, and profile avatar — shared across every dashboard page via the layout.
+- Sidebar nav: Overview, Post Product, My Listings, Leads Inbox, My Requests, Packages, Company Profile, Verification Documents, Verification Status — one set, not duplicated per track.
+- Every page whose content is genuinely track-specific (Overview, Post Product, Listings, Leads Inbox, Packages) renders both tracks via `WorkspaceTrackTabs`, gated per-tab by `getCompanyAccessLevel(companyId, track)` — a tab a company hasn't purchased shows `SubscriptionFeatureGate` instead of the feature.
+- Pages that were never actually track-specific (My Requests, Company Profile, Verification Documents, Verification Status) are single views — no tabs, since a tabbed UI over identical content would just be ambiguous.
+- Sidebar bottom includes a profile menu with: user name/email display, change password action, dark/light mode toggle, sign out. No cross-links to the Buyer dashboard or a "Back to Home" button in the sidebar — the navbar's own Home button already covers that, and Buyer/Seller are treated as fully separate workspaces with no navigation crossover between them.
+- Seller dashboard shell uses viewport-fixed height with independent content scrolling so sidebar profile controls remain visible while content grows.
 
 ## Route Behavior
 
-- `/mydashboard` now resolves the signed-in user's active company memberships:
-  - If no company exists, user sees a guided empty-state on `/mydashboard` with instructions to go to home and use `Become a Seller` in the header.
-  - If one routable company exists, user is redirected directly to its track dashboard:
-    - Local track: `/mydashboard/local`
-    - International B2B track: `/mydashboard/international-b2b`
-  - `/mydashboard` is the server-side post-authentication workspace resolver.
-  - If the account has exactly one authorized workspace, the resolver redirects
-    directly to that buyer or company dashboard.
-  - Dashboard types are presented explicitly as **Buyer Dashboard**, **Seller
-    Dashboard** (one per active routable company), and **Admin Dashboard**.
-  - Buyer access, every routable seller company, and existing Better Auth admin
-    access count as separate workspaces. If an account can access more than one,
-    `/mydashboard` renders a workspace picker containing every authorized type.
-  - Admin availability reuses the same server-side admin guard as `/dashboard`;
-    it is never inferred from a client-provided role.
-  - Company IDs and role access are resolved on the server; the client does not
-    choose or assert authorization.
-  - If only non-routable tracks are present, user sees a dashboard availability message with a return-to-home action.
-- `/mydashboard/local` is protected and requires at least one active company membership with `businessTrack = local_ecommerce`.
-- `/mydashboard/international-b2b` is protected and requires at least one active company membership with `businessTrack = international_b2b`.
-- Buyer, Local Seller, International B2B Seller, and Admin navigation provide a
-  direct International B2B Marketplace link to `/marketplace/b2b`. The buyer
-  and seller mobile drawers expose the same destination.
-
-## Implementation Note
-
-- Dashboard pages are intentionally independent and do not share a common dashboard-shell component, so each track can evolve without coupling.
+- `/mydashboard` resolves the signed-in user's active company memberships:
+  - If no company exists, the user sees a guided empty-state with instructions to go to home and use "Become a Seller" in the header.
+  - If exactly one authorized workspace exists total (buyer, one company, or admin), the resolver redirects there directly.
+  - Every routable company (any active membership, any business track) routes to `/mydashboard/seller?companyId=<id>` — multiple companies still produce multiple destinations, so the chooser still appears when someone has 2+ companies.
+  - Buyer access, every routable company, and Better Auth admin access each count as a separate workspace for the "is there more than one?" check.
+  - Company IDs and role access are resolved on the server; the client does not choose or assert authorization.
+- `/mydashboard/seller` is protected and requires at least one active company membership (any business track — a company's own `businessTrack` no longer gates which dashboard section it can reach).
+- `/mydashboard/local/*` and `/mydashboard/international-b2b/*` are redirect-only routes forwarding to `/mydashboard/seller/*`.
