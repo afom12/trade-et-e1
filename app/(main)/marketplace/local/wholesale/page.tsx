@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   FileText,
   MessageSquare,
+  User,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
@@ -102,7 +103,7 @@ export default function LocalWholesaleProductsPage({
   const [liveProducts, setLiveProducts] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("/api/admin/local-products?track=B2B_WHOLESALE&status=Approved")
+    fetch("/api/admin/local-products?track=B2B_WHOLESALE&status=Approved&limit=40")
       .then((res) => res.json())
       .then((data) => {
         if (data.products && Array.isArray(data.products)) {
@@ -195,7 +196,7 @@ export default function LocalWholesaleProductsPage({
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href="/mydashboard/international-b2b/post-product?tab=local"
+                href="/mydashboard/seller/post-product?tab=local"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg hover:bg-teal-400 transition"
               >
                 <span>Post Wholesale Listing</span>

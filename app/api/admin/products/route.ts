@@ -93,34 +93,7 @@ export async function GET(request: Request) {
         ];
       }
 
-      if (isPublicQuery) {
-        const visibilityBoundary = {
-          OR: [
-            // Platform/legacy catalog rows are not owned by a subscriber.
-            { companyId: null },
-            {
-              company: {
-                subscriptions: {
-                  some: {
-                    status: "ACTIVE",
-                    endDate: { gte: new Date() },
-                    package: {
-                      audience: "SELLER",
-                      isActive: true,
-                      track: "INTERNATIONAL_B2B",
-                      marketplaceVisibility: true,
-                    },
-                  },
-                },
-              },
-            },
-          ],
-        };
-        whereClause.AND = [
-          ...((whereClause.AND as Record<string, unknown>[] | undefined) ?? []),
-          visibilityBoundary,
-        ];
-      }
+
 
       const dbProducts = await prisma.b2bProduct.findMany({
         where: whereClause,
@@ -149,11 +122,25 @@ export async function GET(request: Request) {
           status: true,
           createdAt: true,
           updatedAt: true,
+          company: {
+            select: {
+              displayName: true,
+              legalName: true,
+            },
+          },
+          user: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
         },
       });
 
       const { page, pagination } = getPageInfo(dbProducts, idParam ? 1 : limit);
-      const formatted = page.map((p) => ({
+      const formatted = page.map((p) => {
+        const postedByName = p.company?.displayName || p.company?.legalName || p.user?.name || p.user?.email || "Verified Supplier";
+        return {
           id: p.id,
           companyId: p.companyId,
           productName: p.productName,
@@ -169,13 +156,16 @@ export async function GET(request: Request) {
           paymentTerm: p.paymentTerm,
           contact: p.contact,
           email: p.email,
+          postedBy: postedByName,
+          sellerCompany: postedByName,
           isFeatured: p.isFeatured,
           packageTier: p.packageTier,
           status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
           createdAt: p.createdAt.toISOString(),
           updatedAt: p.updatedAt.toISOString(),
           marketplace: "b2b",
-        }));
+        };
+      });
       return NextResponse.json(
         {
           products: formatted,
@@ -321,23 +311,18 @@ export async function PATCH(request: Request) {
         const company = updated.companyId
           ? await prisma.company.findUnique({
               where: { id: updated.companyId },
-              select: { displayName: true, email: true, businessTrack: true },
+              select: { displayName: true, email: true },
             })
           : null;
 
         const recipient = company?.email ?? updated.email;
 
         if (recipient) {
-          const dashboardPath =
-            company?.businessTrack === "local_ecommerce"
-              ? "/mydashboard/local/listings"
-              : "/mydashboard/international-b2b/listings";
-
           const { subject, html } = listingDecisionEmail({
             productName: updated.productName,
             approved: status === "APPROVED",
             companyName: company?.displayName ?? null,
-            dashboardPath,
+            dashboardPath: "/mydashboard/seller/listings",
           });
 
           sendTransactionalEmail({ kind: `listing.${status.toLowerCase()}`, to: recipient, subject, html });

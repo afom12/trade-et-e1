@@ -3,7 +3,7 @@ import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membership";
-import { FREE_TIER_LISTING_CAP, getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
+import { FREE_TIER_LISTING_CAP, getCompanyAccessLevel } from "@/lib/company-access";
 import { ACTIVE_LISTING_STATUSES, isListingStatus } from "@/lib/listing-options";
 
 /** `legacyId` is a BigInt, which JSON.stringify cannot serialize. */
@@ -44,12 +44,9 @@ export async function GET(request: Request) {
     ];
   }
 
-  const company = await prisma.company.findUnique({
-    where: { id: companyId },
-    select: { businessTrack: true },
-  });
-  const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
-
+  // This route is exclusively for LocalProduct (Local B2B track) listings,
+  // regardless of the company's own native businessTrack — a company can
+  // hold packages for both tracks (see lib/company-access.ts).
   const [products, total, statusGroups, access] = await Promise.all([
     prisma.localProduct.findMany({
       where,
@@ -63,7 +60,7 @@ export async function GET(request: Request) {
       where: { companyId, track: "B2B_WHOLESALE" },
       _count: true,
     }),
-    track ? getCompanyAccessLevel(companyId, track) : null,
+    getCompanyAccessLevel(companyId, "LOCAL_B2B"),
   ]);
 
   const counts = statusGroups.reduce<Record<string, number>>((acc, group) => {
@@ -229,15 +226,16 @@ export async function PATCH(request: Request) {
     }
 
     const company = await prisma.company.findUnique({ where: { id: companyId } });
-    const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
-    if (!track) {
+    if (!company) {
       return NextResponse.json({ error: "Company not found." }, { status: 404 });
     }
 
     const activeCount = await prisma.localProduct.count({
       where: { companyId, track: "B2B_WHOLESALE", status: { in: [...ACTIVE_LISTING_STATUSES] } },
     });
-    const access = await getCompanyAccessLevel(companyId, track);
+    // Fixed to LOCAL_B2B — this route is exclusively for LocalProduct
+    // listings, independent of the company's own native businessTrack.
+    const access = await getCompanyAccessLevel(companyId, "LOCAL_B2B");
     if (!access.canPostProducts) {
       return NextResponse.json(
         { error: "Your package does not include product posting.", code: "PRODUCT_POSTING_REQUIRED" },
@@ -268,13 +266,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ product: serialize(restored) });
   }
 
-  const company = await prisma.company.findUnique({
-    where: { id: companyId },
-    select: { businessTrack: true },
-  });
-  const track = company ? mapBusinessTrackToPackageTrack(company.businessTrack) : null;
-  const access = track ? await getCompanyAccessLevel(companyId, track) : null;
-  if (!access?.canPostProducts) {
+  // Fixed to LOCAL_B2B — this route is exclusively for LocalProduct
+  // listings, independent of the company's own native businessTrack.
+  const access = await getCompanyAccessLevel(companyId, "LOCAL_B2B");
+  if (!access.canPostProducts) {
     return NextResponse.json(
       {
         error: "Editing listings requires an active Local B2B package with marketplace visibility.",

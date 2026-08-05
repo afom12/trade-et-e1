@@ -7,12 +7,6 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
 import { useCallback, useEffect, useState } from "react";
 
-type InboxSnapshot = {
-  id: string;
-  status: string;
-  unreadCount?: number;
-};
-
 export function SupplierDashboardTopbar({
   companyId,
   companyName,
@@ -24,14 +18,19 @@ export function SupplierDashboardTopbar({
   inboxHref: string;
   homeHref: string;
 }) {
-  const [leads, setLeads] = useState<InboxSnapshot[]>([]);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [newRequests, setNewRequests] = useState(0);
 
+  // Counts only — this topbar is mounted on every dashboard page, so it must
+  // stay cheap. The full lead list (with all its relations) is fetched by
+  // LeadsInboxPanel only when the inbox page is actually open.
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch(`/api/company/leads?companyId=${companyId}&role=seller`);
+      const response = await fetch(`/api/company/leads?companyId=${companyId}&role=seller&summary=1`);
       if (!response.ok) return;
       const data = await response.json();
-      setLeads(data.leads ?? []);
+      setUnreadMessages(data.unreadMessages ?? 0);
+      setNewRequests(data.newRequests ?? 0);
     } catch {
       // The dashboard content remains usable if the lightweight badge refresh fails.
     }
@@ -42,9 +41,6 @@ export function SupplierDashboardTopbar({
     return () => window.clearTimeout(initialRefresh);
   }, [refresh]);
   useLivePoll(refresh, 15000);
-
-  const unreadMessages = leads.reduce((total, lead) => total + (lead.unreadCount ?? 0), 0);
-  const newRequests = leads.filter((lead) => lead.status === "NEW").length;
 
   return (
     <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#101827]/90 sm:px-6">

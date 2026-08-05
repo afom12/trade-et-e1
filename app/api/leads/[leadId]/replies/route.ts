@@ -182,15 +182,11 @@ export async function POST(request: Request, context: RouteContext) {
   // In-app notification, separate from `recipient` above (which is email-only)
   // since this needs a userId/company, not an email address.
   if (access.role === "BUYER" && access.sellerCompany) {
-    const dashboardPath =
-      access.lead.track === "local_ecommerce"
-        ? "/mydashboard/local/leads-inbox"
-        : "/mydashboard/international-b2b/leads-inbox";
     notifyCompanyMembers(access.sellerCompany.id, {
       type: "LEAD_REPLY",
       title: `New message: ${access.lead.itemRequested}`,
       body: parsed.data.body,
-      link: `${dashboardPath}?companyId=${access.sellerCompany.id}`,
+      link: `/mydashboard/seller/leads-inbox?companyId=${access.sellerCompany.id}`,
     });
   } else if (access.role !== "BUYER" && access.lead.userId) {
     // Anonymous buyers (no account) have no userId to attach an in-app

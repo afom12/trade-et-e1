@@ -20,9 +20,9 @@ describe("dashboard destination resolver", () => {
       resolveSingleDashboardDestination({
         hasBuyerWorkspace: false,
         hasAdminWorkspace: false,
-        companyDestinations: ["/mydashboard/local?companyId=company-1"],
+        companyDestinations: ["/mydashboard/seller?companyId=company-1"],
       }),
-      "/mydashboard/local?companyId=company-1",
+      "/mydashboard/seller?companyId=company-1",
     );
   });
 
@@ -31,7 +31,7 @@ describe("dashboard destination resolver", () => {
       resolveSingleDashboardDestination({
         hasBuyerWorkspace: true,
         hasAdminWorkspace: false,
-        companyDestinations: ["/mydashboard/local?companyId=company-1"],
+        companyDestinations: ["/mydashboard/seller?companyId=company-1"],
       }),
       null,
     );
@@ -43,8 +43,8 @@ describe("dashboard destination resolver", () => {
         hasBuyerWorkspace: false,
         hasAdminWorkspace: false,
         companyDestinations: [
-          "/mydashboard/local?companyId=company-1",
-          "/mydashboard/international-b2b?companyId=company-2",
+          "/mydashboard/seller?companyId=company-1",
+          "/mydashboard/seller?companyId=company-2",
         ],
       }),
       null,

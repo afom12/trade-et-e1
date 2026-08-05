@@ -43,7 +43,7 @@ export function BecomeSellerModal({ isOpen, onClose }: BecomeSellerModalProps) {
 
           <div className="mt-5 space-y-2.5">
             <Link
-              href="/onboarding/international-b2b?callbackUrl=/mydashboard/international-b2b/post-product"
+              href="/onboarding/international-b2b?callbackUrl=/mydashboard/seller/post-product"
               className="group flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20"
             >
               <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export function BecomeSellerModal({ isOpen, onClose }: BecomeSellerModalProps) {
             </Link>
 
             <Link
-              href="/onboarding/local-ecommerce?callbackUrl=/mydashboard/local/post-product"
+              href="/onboarding/local-ecommerce?callbackUrl=/mydashboard/seller/post-product?tab=local"
               className="group flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 transition hover:border-blue-300 hover:bg-blue-50 dark:border-blue-900/50 dark:bg-blue-950/20"
             >
               <div className="flex items-center gap-3">

@@ -19,6 +19,7 @@ export async function GET(request: Request) {
       ...(track === "international_b2b" || track === "local_ecommerce" ? { track } : {}),
     },
     orderBy: { createdAt: "desc" },
+    take: 500,
     include: {
       user: { select: { id: true, name: true, email: true } },
       company: { select: { id: true, displayName: true } },

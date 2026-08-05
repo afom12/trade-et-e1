@@ -24,6 +24,7 @@ export async function GET(request: Request) {
         package: { audience: "BUYER", buyerCanUnlockSupplierContacts: true, isActive: true },
       },
       orderBy: { createdAt: "desc" },
+      take: 500,
       include: {
         package: true,
         user: { select: { id: true, name: true, email: true } },
@@ -64,6 +65,7 @@ export async function GET(request: Request) {
   const grants = await prisma.supplierAccessGrant.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
+    take: 200,
     include: {
       company: { select: { id: true, displayName: true, legalName: true, businessTrack: true, phone: true, email: true } },
     },

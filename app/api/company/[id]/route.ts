@@ -52,101 +52,125 @@ function maskWebsite(website: string | null) {
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
 
+  const companyInclude = {
+    verification: true,
+    documents: {
+      where: { status: "APPROVED" as const },
+      orderBy: { createdAt: "desc" as const },
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        originalFileName: true,
+        issueDate: true,
+        expiryDate: true,
+        createdAt: true,
+      },
+    },
+    b2bProducts: {
+      where: { status: "APPROVED" as const },
+      orderBy: { createdAt: "desc" as const },
+      take: 24,
+      select: {
+        id: true,
+        productName: true,
+        slug: true,
+        description: true,
+        price: true,
+        currency: true,
+        quantity: true,
+        image: true,
+      },
+    },
+    localProducts: {
+      where: { status: "APPROVED" as const },
+      orderBy: { createdAt: "desc" as const },
+      take: 24,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        description: true,
+        price: true,
+        image: true,
+      },
+    },
+    subscriptions: {
+      where: { status: "ACTIVE" as const, endDate: { gte: new Date() } },
+      take: 1,
+      include: { package: true },
+    },
+    reviews: {
+      orderBy: { createdAt: "desc" as const },
+      take: 20,
+    },
+    _count: {
+      select: {
+        // Only approved listings are publicly visible, so only those are counted.
+        b2bProducts: { where: { status: "APPROVED" as const } },
+        localProducts: { where: { status: "APPROVED" as const } },
+        members: true,
+        reviews: true,
+      },
+    },
+  };
+
   try {
-    const company = await prisma.company.findFirst({
-      where: {
-        OR: [{ id }, { legalName: { equals: id, mode: "insensitive" } }, { displayName: { equals: id, mode: "insensitive" } }],
-      },
-      include: {
-        verification: true,
-        documents: {
-          where: { status: "APPROVED" },
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            type: true,
-            status: true,
-            originalFileName: true,
-            issueDate: true,
-            expiryDate: true,
-            createdAt: true,
-          },
+    // The overwhelming majority of lookups pass the real company id (every
+    // internal link builds /company/${company.id}) — try that as a direct,
+    // PK-indexed lookup first. legalName/displayName have no index and
+    // Prisma's insensitive-mode equals compiles to ILIKE, which an OR across
+    // an indexed and two unindexed columns can force into a full table scan.
+    // Falling back only on a miss keeps that scan rare instead of universal.
+    const company =
+      (await prisma.company.findUnique({ where: { id }, include: companyInclude })) ??
+      (await prisma.company.findFirst({
+        where: {
+          OR: [
+            { legalName: { equals: id, mode: "insensitive" } },
+            { displayName: { equals: id, mode: "insensitive" } },
+          ],
         },
-        b2bProducts: {
-          where: { status: "APPROVED" },
-          orderBy: { createdAt: "desc" },
-          take: 24,
-          select: {
-            id: true,
-            productName: true,
-            slug: true,
-            description: true,
-            price: true,
-            currency: true,
-            quantity: true,
-            image: true,
-          },
-        },
-        localProducts: {
-          where: { status: "APPROVED" },
-          orderBy: { createdAt: "desc" },
-          take: 24,
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            description: true,
-            price: true,
-            image: true,
-          },
-        },
-        subscriptions: {
-          where: { status: "ACTIVE", endDate: { gte: new Date() } },
-          take: 1,
-          include: { package: true },
-        },
-        reviews: {
-          orderBy: { createdAt: "desc" },
-          take: 20,
-        },
-        _count: {
-          select: {
-            // Only approved listings are publicly visible, so only those are counted.
-            b2bProducts: { where: { status: "APPROVED" } },
-            localProducts: { where: { status: "APPROVED" } },
-            members: true,
-            reviews: true,
-          },
-        },
-      },
-    });
+        include: companyInclude,
+      }));
 
     if (!company) {
       return NextResponse.json({ error: "Company profile not found." }, { status: 404 });
     }
 
     // Response performance is measured from the company's own inbox: an
-    // inquiry counts as answered once the company has replied to it.
-    const inquiries = await prisma.lead.findMany({
-      where: { targetCompanyId: company.id },
-      select: {
-        createdAt: true,
-        replies: {
-          where: { authorCompanyId: company.id },
-          orderBy: { createdAt: "asc" },
-          take: 1,
-          select: { createdAt: true },
+    // inquiry counts as answered once the company has replied to it. Capped
+    // and ordered to the most recent inquiries — a "recent responsiveness"
+    // metric over the whole history either way, but bounded so a long-lived
+    // company's entire lead history isn't refetched on every profile view.
+    // Independent of each other and of the auth session, so all three run
+    // concurrently rather than as sequential round trips.
+    const [inquiries, reviewAggregate, session] = await Promise.all([
+      prisma.lead.findMany({
+        where: { targetCompanyId: company.id },
+        orderBy: { createdAt: "desc" },
+        take: 500,
+        select: {
+          createdAt: true,
+          replies: {
+            where: { authorCompanyId: company.id },
+            orderBy: { createdAt: "asc" },
+            take: 1,
+            select: { createdAt: true },
+          },
         },
-      },
-    });
+      }),
+      prisma.companyReview.aggregate({
+        where: { companyId: company.id },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+      // Whether *this viewer* may see contact details — a supplier's own
+      // subscription is irrelevant here; what matters is the buyer's unlock.
+      getAuthSession(),
+    ]);
 
     const responseMetrics = computeResponseMetrics(inquiries);
-
-    const reviewAggregate = await prisma.companyReview.aggregate({
-      where: { companyId: company.id },
-      _avg: { rating: true },
-      _count: { _all: true },
-    });
 
     const reviewCount = reviewAggregate._count._all;
     const averageRating = reviewAggregate._avg.rating
@@ -158,22 +182,37 @@ export async function GET(_request: Request, context: RouteContext) {
 
     const exportMarkets = parseExportMarkets(company.exportMarkets);
 
-    // Whether *this viewer* may see contact details — a supplier's own
-    // subscription is irrelevant here; what matters is the buyer's unlock.
-    const session = await getAuthSession();
     const packageTrack = mapBusinessTrackToBuyerPackageTrack(company.businessTrack);
     let unlocked = false;
     let isOwnCompany = false;
     let canViewCompanyProfiles = false;
     let quota = null;
     if (session?.user?.id) {
-      const [grant, buyerQuota, buyerProfileAccess] = await Promise.all([
+      // viewerSellerMembership doesn't depend on the other three results, so
+      // it runs alongside them instead of as a separate round trip after.
+      const [grant, buyerQuota, buyerProfileAccess, viewerSellerMembership] = await Promise.all([
         prisma.supplierAccessGrant.findUnique({
           where: { userId_companyId: { userId: session.user.id, companyId: company.id } },
           select: { id: true },
         }),
         packageTrack ? getBuyerSupplierQuota(session.user.id, packageTrack) : null,
         canBuyerViewSupplierProfiles(session.user.id, company.businessTrack),
+        prisma.companyMember.findFirst({
+          where: {
+            userId: session.user.id,
+            status: "ACTIVE",
+            company: {
+              subscriptions: {
+                some: {
+                  status: "ACTIVE",
+                  endDate: { gte: new Date() },
+                  package: { audience: "SELLER", sellerCanViewProfiles: true, isActive: true },
+                },
+              },
+            },
+          },
+          select: { companyId: true },
+        }),
       ]);
       // A grant identifies which supplier the buyer chose, but the package is
       // the live access window. Cancellation/expiry immediately masks the
@@ -181,7 +220,8 @@ export async function GET(_request: Request, context: RouteContext) {
       unlocked = !!grant && !!buyerQuota?.hasActiveSubscription;
       quota = buyerQuota;
 
-      // The company's own team always sees its real details.
+      // The company's own team always sees its real details. Only checked
+      // when not already unlocked via a grant, since it's otherwise moot.
       if (!unlocked) {
         const membership = await prisma.companyMember.findFirst({
           where: { userId: session.user.id, companyId: company.id, status: "ACTIVE" },
@@ -191,22 +231,6 @@ export async function GET(_request: Request, context: RouteContext) {
         if (membership) isOwnCompany = true;
       }
 
-      const viewerSellerMembership = await prisma.companyMember.findFirst({
-        where: {
-          userId: session.user.id,
-          status: "ACTIVE",
-          company: {
-            subscriptions: {
-              some: {
-                status: "ACTIVE",
-                endDate: { gte: new Date() },
-                package: { audience: "SELLER", sellerCanViewProfiles: true, isActive: true },
-              },
-            },
-          },
-        },
-        select: { companyId: true },
-      });
       canViewCompanyProfiles = Boolean(viewerSellerMembership) || buyerProfileAccess;
     }
 

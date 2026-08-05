@@ -53,7 +53,7 @@ const trackConfig: Record<
 > = {
   local_ecommerce: {
     label: "Local Ecommerce",
-    href: "/mydashboard/local",
+    href: "/mydashboard/seller",
     color: "text-blue-600 dark:text-blue-400",
     iconBg: "bg-blue-100 dark:bg-blue-500/15",
     iconColor: "text-blue-600 dark:text-blue-400",
@@ -63,7 +63,7 @@ const trackConfig: Record<
   },
   international_b2b: {
     label: "International B2B",
-    href: "/mydashboard/international-b2b",
+    href: "/mydashboard/seller",
     color: "text-emerald-600 dark:text-emerald-400",
     iconBg: "bg-emerald-100 dark:bg-emerald-500/15",
     iconColor: "text-emerald-600 dark:text-emerald-400",

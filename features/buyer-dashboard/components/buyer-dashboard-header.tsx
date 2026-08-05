@@ -385,15 +385,13 @@ export function BuyerDashboardHeader() {
 
       {/* ── MOBILE DRAWER OVERLAY ── */}
       <div
-        className={`fixed inset-0 top-0 z-[60] transition-all duration-200 lg:hidden ${
-          mobileMenuOpen ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
-        }`}
+        className={`fixed inset-0 top-0 z-[60] transition-all duration-200 lg:hidden ${mobileMenuOpen ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+          }`}
         onClick={() => setMobileMenuOpen(false)}
       >
         <aside
-          className={`absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white dark:bg-slate-900 p-5 shadow-2xl transition-transform duration-250 ${
-            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white dark:bg-slate-900 p-5 shadow-2xl transition-transform duration-250 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-5 border-b border-slate-100 dark:border-slate-800 pb-4">

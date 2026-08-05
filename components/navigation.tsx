@@ -139,7 +139,7 @@ function AccountPackagePromo() {
   const title = plan?.package.name ?? "Free account";
   const detail = plan
     ? plan.company?.displayName ??
-      (plan.package.audience === "BUYER" ? "Buyer sourcing access" : "Seller package")
+    (plan.package.audience === "BUYER" ? "Buyer sourcing access" : "Seller package")
     : "Start free, then unlock more visibility, leads, and supplier access.";
   const href = hasPlan ? "/packages" : "/packages";
 
@@ -386,7 +386,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
-                      <AccountPackagePromo />
+                      {!isAdmin && <AccountPackagePromo />}
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -489,38 +489,28 @@ export function Navigation() {
                   <span>Suppliers</span>
                 </Link>
                 <Link
-                  href="/marketplace/b2b#latest-rfq"
-                  onClick={(e) => scrollToB2BSection("latest-rfq", e)}
+                  href="/marketplace/local"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
-                  <FileText className="w-3.5 h-3.5 text-purple-600" />
-                  <span>RFQs</span>
+                  <Store className="w-3.5 h-3.5 text-[#1a6b3c]" />
+                  <span>Local Market</span>
                 </Link>
                 <Link
-                  href="/marketplace/b2b#b2b-services"
-                  onClick={(e) => scrollToB2BSection("b2b-services", e)}
+                  href="/marketplace/africa"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
-                  <Briefcase className="w-3.5 h-3.5 text-amber-600" />
-                  <span>B2B Services</span>
+                  <Globe className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Africa Trade</span>
                 </Link>
-                <Link
-                  href="/marketplace/b2b#b2b-services"
-                  onClick={(e) => scrollToB2BSection("b2b-services", e)}
+                <a
+                  href="https://tesbinn.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
-                  <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Trade Assurance</span>
-                </Link>
-
-                <Link
-                  href="/marketplace/b2b#resources"
-                  onClick={(e) => scrollToB2BSection("resources", e)}
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <Compass className="w-3.5 h-3.5 text-teal-600" />
-                  <span>Resources</span>
-                </Link>
+                  <GraduationCap className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Import & Export Training</span>
+                </a>
               </nav>
 
               <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
@@ -574,15 +564,16 @@ export function Navigation() {
                 <div className="space-y-1">
                   {[
                     { label: "Products Catalog", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]" },
-                    { label: "Verified Suppliers", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
-                    { label: "Buying RFQs", href: "/marketplace/b2b#latest-rfq", icon: FileText, color: "text-purple-600" },
-                    { label: "B2B Services", href: "/marketplace/b2b#b2b-services", icon: Briefcase, color: "text-teal-600" },
-                    { label: "Trade Assurance", href: "/marketplace/b2b#b2b-services", icon: ShieldAlert, color: "text-emerald-600" },
-
+                    { label: "Verified Exporters", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
+                    { label: "Local Market", href: "/marketplace/local", icon: Store, color: "text-[#1a6b3c]" },
+                    { label: "Africa Trade Hub", href: "/marketplace/africa", icon: Globe, color: "text-amber-600" },
+                    { label: "Import & Export Training", href: "https://tesbinn.com", icon: GraduationCap, color: "text-purple-600", external: true },
                   ].map((item) => (
                     <Link
                       key={item.label}
                       href={item.href}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
                     >
@@ -774,7 +765,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
-                      <AccountPackagePromo />
+                      {!isAdmin && <AccountPackagePromo />}
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -863,11 +854,11 @@ export function Navigation() {
                 <div className="flex items-center gap-1.5">
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Services", href: "#explore-services" },
-                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
-                    { label: "Deals", href: "#promo-cards" },
-                    { label: "New Arrivals", href: "#featured-products" },
-                    { label: "Made in Ethiopia", href: "#why-buy-local" },
+                    { label: "Local Market", href: "/marketplace/local" },
+                    { label: "International B2B", href: "/marketplace/b2b" },
+                    { label: "Africa Trade", href: "/marketplace/africa" },
+                    { label: "Deals & Offers", href: "/marketplace/local/wholesale?sort=price-asc" },
+                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale" },
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -947,11 +938,11 @@ export function Navigation() {
                 <div className="space-y-1">
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Services", href: "#explore-services" },
-                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
-                    { label: "Deals", href: "#promo-cards" },
-                    { label: "New Arrivals", href: "#featured-products" },
-                    { label: "Made in Ethiopia", href: "#why-buy-local" },
+                    { label: "Local Market", href: "/marketplace/local" },
+                    { label: "International B2B", href: "/marketplace/b2b" },
+                    { label: "Africa Trade", href: "/marketplace/africa" },
+                    { label: "Deals & Offers", href: "/marketplace/local/wholesale?sort=price-asc" },
+                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale" },
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -1078,7 +1069,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
-                      <AccountPackagePromo />
+                      {!isAdmin && <AccountPackagePromo />}
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -1369,7 +1360,7 @@ export function Navigation() {
                           </p>
                         </div>
                       </div>
-                      <AccountPackagePromo />
+                      {!isAdmin && <AccountPackagePromo />}
                       <DropdownMenuSeparator className="mx-1 my-2" />
                       {isAdmin && (
                         <>
@@ -1771,8 +1762,8 @@ export function Navigation() {
                           {session.user.email}
                         </p>
                       </div>
-                      </div>
-                    <AccountPackagePromo />
+                    </div>
+                    {!isAdmin && <AccountPackagePromo />}
                     <DropdownMenuSeparator className="mx-1 my-2" />
                     {isAdmin ? (
                       <DropdownMenuItem
@@ -1859,7 +1850,7 @@ export function Navigation() {
                       <ChevronDown className={`h-3.5 w-3.5 text-slate-300 transition-transform duration-200 ${mainCategoriesDropdownOpen ? "rotate-180" : ""}`} />
                     </button>
                   </DropdownMenuTrigger>
-                  
+
                   <DropdownMenuContent
                     align="start"
                     sideOffset={8}

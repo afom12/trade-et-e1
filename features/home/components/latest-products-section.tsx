@@ -13,6 +13,8 @@ interface RawB2BProduct {
   quantity?: string | null;
   image?: string | null;
   email?: string | null;
+  postedBy?: string | null;
+  sellerCompany?: string | null;
   status?: string | null;
   isFeatured?: boolean | null;
   packageTier?: string | null;
@@ -28,14 +30,17 @@ function getCategoryForProduct(name: string): string {
   return "AGRICULTURE & COMMODITIES";
 }
 
-function getSupplierName(email?: string | null): string {
+function getSupplierName(raw: RawB2BProduct): string {
+  if (raw.postedBy) return raw.postedBy;
+  if (raw.sellerCompany) return raw.sellerCompany;
+  const email = raw.email;
   if (!email) return "Verified Exporter";
   if (email.includes("sajoet")) return "Sajoet Trading LLC";
   if (email.includes("eferata")) return "Eferata Import & Exp";
   if (email.includes("kaliabu")) return "Kali Coffee Exporters";
   if (email.includes("muhaba")) return "Muhaba Coffee Trade";
   if (email.includes("abinetyemariam")) return "Abinet Spice Exporte";
-  return "TradeEthiopia Seller";
+  return email.split("@")[0] || "TradeEthiopia Seller";
 }
 
 /**
@@ -102,7 +107,7 @@ export function LatestProductsSection() {
               id: String(raw.id),
               name: cleanName,
               categoryTag: getCategoryForProduct(cleanName),
-              supplier: getSupplierName(raw.email),
+              supplier: getSupplierName(raw),
               price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
               quantity: rawQty,
               image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
@@ -132,7 +137,7 @@ export function LatestProductsSection() {
     <div className="flex flex-col space-y-3 min-w-0">
       {/* Top Header */}
       <div className="flex items-center justify-between gap-3">
-        <div className="space-y-0.5 min-w-0">
+        <div className="space-y-0.5 min-[#0] flex-1">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e6f4ea] border border-[#15803d]/20 text-[#15803d] text-[9.5px] font-semibold uppercase tracking-wider">
             <Globe className="h-2.5 w-2.5 text-[#15803d]" />
             WHOLESALE SOURCING

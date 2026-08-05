@@ -14,6 +14,8 @@ interface RawB2BProduct {
   image: string;
   email?: string | null;
   contact?: string | null;
+  postedBy?: string | null;
+  sellerCompany?: string | null;
   status?: string | null;
 }
 
@@ -27,14 +29,17 @@ function getCategoryName(name: string): string {
   return "Agriculture & Commodities";
 }
 
-function getSupplierName(email?: string | null): string {
+function getSupplierName(prod: RawB2BProduct): string {
+  if (prod.postedBy) return prod.postedBy;
+  if (prod.sellerCompany) return prod.sellerCompany;
+  const email = prod.email;
   if (!email) return "Verified Ethiopian Exporter";
   if (email.includes("sajoet")) return "Sajoet Trading LLC";
   if (email.includes("eferata")) return "Eferata Import & Export PLC";
   if (email.includes("kaliabu")) return "Kali Coffee Exporters";
   if (email.includes("muhaba")) return "Muhaba Coffee Trade";
   if (email.includes("abinetyemariam")) return "Abinet Spice Exporters";
-  return "TradeEthiopia Verified Exporter";
+  return email.split("@")[0] || "TradeEthiopia Verified Exporter";
 }
 
 function deduplicateProducts(items: RawB2BProduct[]): RawB2BProduct[] {
@@ -72,7 +77,7 @@ function formatB2BDeal(prod: RawB2BProduct) {
     moq: moqDisplay,
     badge: qualityTag,
     image: prod.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-    supplier: getSupplierName(prod.email),
+    supplier: getSupplierName(prod),
   };
 }
 

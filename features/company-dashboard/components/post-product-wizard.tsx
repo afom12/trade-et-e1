@@ -291,9 +291,7 @@ export function PostProductWizard({ kind = "b2b", companyId, companyName, defaul
           <Button
             onClick={() =>
               router.push(
-                isLocal
-                  ? `/mydashboard/local/listings?companyId=${companyId}`
-                  : `/mydashboard/international-b2b/listings?companyId=${companyId}`
+                `/mydashboard/seller/listings?tab=${isLocal ? "local" : "international"}&companyId=${companyId}`
               )
             }
             className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700"

@@ -6,6 +6,9 @@ import { updateLeadStatusSchema } from "@/lib/validation/lead";
 import { companyInboxLeadFilter, isCompanyLeadOwner } from "@/lib/lead-routing";
 import { getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 
+/** Protects against pathologically large inboxes until real pagination lands. */
+const LEADS_LIST_LIMIT = 200;
+
 export async function GET(request: Request) {
   const authResult = await requireAuthApi();
   if ("error" in authResult) return authResult.error;
@@ -20,6 +23,8 @@ export async function GET(request: Request) {
   // one it's looking at rather than assuming the company's native track.
   const productKindParam = searchParams.get("productKind");
   const productKind = productKindParam === "local" || productKindParam === "b2b" ? productKindParam : null;
+  // Badge-only mode: counts, not full rows — see the seller branch below.
+  const summaryOnly = searchParams.get("summary") === "1";
 
   if (!companyId) {
     return NextResponse.json({ error: "companyId is required." }, { status: 400 });
@@ -50,13 +55,15 @@ export async function GET(request: Request) {
       : { b2bProductId: { not: null } }
     : {};
 
-  let leads;
   if (role === "seller") {
     // Lead access is a paid entitlement (ServicePackage.leadAccess) — without
     // it, sellers can list and get discovered but the inbox itself is gated,
     // same as maxListings gates listing count in b2b-products/local-products.
     const access = companyAccess;
     if (!access?.hasLeadAccess) {
+      if (summaryOnly) {
+        return NextResponse.json({ unreadMessages: 0, newRequests: 0, locked: true });
+      }
       const message = access?.requestsExhausted
         ? "You've used all of your package's lead requests. Purchase a new package to keep receiving leads."
         : access?.hasActiveSubscription
@@ -76,12 +83,28 @@ export async function GET(request: Request) {
       );
     }
 
+    // Badge-only path (SupplierDashboardTopbar, mounted on every dashboard
+    // page): two cheap counts instead of fetching every lead with its full
+    // relations just to sum them client-side.
+    if (summaryOnly) {
+      const [unreadMessages, newRequests] = await Promise.all([
+        prisma.leadReply.count({
+          where: { readAt: null, authorType: "BUYER", lead: companyInboxLeadFilter(companyId) },
+        }),
+        prisma.lead.count({
+          where: { ...companyInboxLeadFilter(companyId), status: "NEW" },
+        }),
+      ]);
+      return NextResponse.json({ unreadMessages, newRequests, locked: false });
+    }
+
     // Incoming RFQs/inquiries directed at this company's listings. Matched by
     // listing ownership as well as targetCompanyId, so inquiries captured
     // before routing was derived server-side still reach the right supplier.
-    leads = await prisma.lead.findMany({
+    const leads = await prisma.lead.findMany({
       where: { ...companyInboxLeadFilter(companyId), ...statusFilter, ...productKindFilter },
       orderBy: { createdAt: "desc" },
+      take: LEADS_LIST_LIMIT,
       include: {
         user: { select: { id: true, name: true, email: true } },
         b2bProduct: { select: { id: true, productName: true, slug: true } },
@@ -94,39 +117,49 @@ export async function GET(request: Request) {
         },
       },
     });
-  } else {
-    // Outgoing requests this company's team members have sent as buyers.
-    // requesterCompanyId isn't populated by public marketplace flows yet, so
-    // fall back to attributing by team membership.
-    const memberUserIds = await getActiveCompanyMemberUserIds(companyId);
-    leads = await prisma.lead.findMany({
-      where: {
-        OR: [{ requesterCompanyId: companyId }, { userId: { in: memberUserIds } }],
-        ...statusFilter,
-      },
-      orderBy: { createdAt: "desc" },
-      include: {
-        targetCompany: { select: { id: true, displayName: true } },
-        b2bProduct: { select: { id: true, productName: true, slug: true } },
-        localProduct: { select: { id: true, title: true, slug: true } },
-        _count: { select: { replies: true } },
-        // Unread here means: sent by the supplier/admin and not yet read by us.
-        replies: {
-          where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
-          select: { id: true },
-        },
-      },
-    });
+
+    return NextResponse.json({ leads: shapeLeads(leads) });
   }
 
-  // Flatten the unread probe into a count so clients don't handle raw rows.
-  const shaped = leads.map(({ replies, _count, ...lead }) => ({
+  // Outgoing requests this company's team members have sent as buyers.
+  // requesterCompanyId isn't populated by public marketplace flows yet, so
+  // fall back to attributing by team membership.
+  const memberUserIds = await getActiveCompanyMemberUserIds(companyId);
+  const leads = await prisma.lead.findMany({
+    where: {
+      OR: [{ requesterCompanyId: companyId }, { userId: { in: memberUserIds } }],
+      ...statusFilter,
+    },
+    orderBy: { createdAt: "desc" },
+    take: LEADS_LIST_LIMIT,
+    include: {
+      targetCompany: { select: { id: true, displayName: true } },
+      b2bProduct: { select: { id: true, productName: true, slug: true } },
+      localProduct: { select: { id: true, title: true, slug: true } },
+      _count: { select: { replies: true } },
+      // Unread here means: sent by the supplier/admin and not yet read by us.
+      replies: {
+        where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
+        select: { id: true },
+      },
+    },
+  });
+
+  return NextResponse.json({ leads: shapeLeads(leads) });
+}
+
+type LeadWithReadProbe = {
+  replies: { id: string }[];
+  _count: { replies: number };
+};
+
+// Flattens the unread probe into a count so clients don't handle raw rows.
+function shapeLeads<T extends LeadWithReadProbe>(leads: T[]) {
+  return leads.map(({ replies, _count, ...lead }) => ({
     ...lead,
     replyCount: _count.replies,
     unreadCount: replies.length,
   }));
-
-  return NextResponse.json({ leads: shaped });
 }
 
 export async function PATCH(request: Request) {

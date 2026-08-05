@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Tag, CheckCircle2, Clock, Store, Globe2, MessageCircle } from "lucide-react";
+import { Loader2, Tag, CheckCircle2, Clock, MessageCircle, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
+import { PackagePaymentStatus } from "@/components/package-payment-status";
 
 interface PackageItem {
   id: string;
@@ -100,10 +101,13 @@ export function PackagesPanel({
   const handlePurchase = async (packageId: string) => {
     setPurchasingId(packageId);
     try {
+      // Bring the seller back to this dashboard tab, not the public pricing
+      // page, once Stripe checkout completes.
+      const returnTo = `${window.location.pathname}?tab=${track === "LOCAL_B2B" ? "local" : "international"}&companyId=${companyId}`;
       const res = await fetch("/api/packages/stripe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId, packageId }),
+        body: JSON.stringify({ companyId, packageId, returnTo }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
@@ -139,6 +143,8 @@ export function PackagesPanel({
 
   return (
     <div className="space-y-5">
+      <PackagePaymentStatus onActivated={fetchData} />
+
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -151,8 +157,8 @@ export function PackagesPanel({
           </div>
           <p className="mt-1 text-xs text-[#64748b] dark:text-slate-400">
             {isLocalB2B
-              ? "Select a domestic wholesale package to unlock local product listings, regional buyer leads, and featured placement across Ethiopia."
-              : "Pay online with Stripe or request sales approval for international export packages."}
+              ? "Request sales approval for domestic wholesale packages — our team reviews and activates it."
+              : "Pay online with Stripe — your package activates automatically as soon as payment is confirmed."}
           </p>
         </div>
       </div>
@@ -218,29 +224,66 @@ export function PackagesPanel({
                 <Button size="sm" variant="outline" disabled className="mt-auto gap-2">
                   Unavailable
                 </Button>
+              ) : isLocalB2B ? (
+                // Local B2B stays sales-assisted — no card payment for this track.
+                <>
+                  <a
+                    href={`https://wa.me/251904944444?text=${encodeURIComponent(
+                      `Hello TradeEthiopia Sales Desk, I would like to purchase/subscribe to the package: ${pkg.name} (${Number(pkg.price).toLocaleString()} ${pkg.currency}).`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Contact Sales on WhatsApp
+                  </a>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={requestingId === pkg.id}
+                    onClick={() => handleRequest(pkg.id)}
+                    className="gap-2"
+                  >
+                    {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Request Sales Approval
+                  </Button>
+                </>
               ) : (
-                <a
-                  href={`https://wa.me/251904944444?text=${encodeURIComponent(
-                    `Hello TradeEthiopia Sales Desk, I would like to purchase/subscribe to the package: ${pkg.name} (${Number(pkg.price).toLocaleString()} ${pkg.currency}).`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  Contact Sales on WhatsApp
-                </a>
+                // International B2B: card payment via Stripe is the main path
+                // (same as the public /packages page, activates automatically
+                // on payment), with sales-assisted approval still available
+                // as a fallback for anyone who'd rather not pay online.
+                <>
+                  <Button
+                    disabled={purchasingId === pkg.id}
+                    onClick={() => handlePurchase(pkg.id)}
+                    className="mt-auto gap-2 bg-emerald-600 text-white hover:bg-emerald-500"
+                  >
+                    {purchasingId === pkg.id ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Processing Payment…
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="h-4 w-4" />
+                        Pay with Card
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={requestingId === pkg.id}
+                    onClick={() => handleRequest(pkg.id)}
+                    className="gap-2"
+                  >
+                    {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Request Sales Approval
+                  </Button>
+                </>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!!subscription || requestingId === pkg.id}
-                onClick={() => handleRequest(pkg.id)}
-                className="gap-2"
-              >
-                {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Request Sales Approval
-              </Button>
             </Card>
           );
         })}

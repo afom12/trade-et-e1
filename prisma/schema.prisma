@@ -489,6 +489,7 @@ model Lead {
   @@index([targetCompanyId, status])
   @@index([b2bProductId])
   @@index([localProductId])
+  @@index([track])
   @@map("leads")
 }
 

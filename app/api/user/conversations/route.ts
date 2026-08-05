@@ -18,21 +18,30 @@ export async function GET() {
         track.track === "INTERNATIONAL_B2B" ? "international_b2b" : "local_ecommerce"
       );
 
-    // 1. Fetch user's buying conversations (inquiries sent by this user)
-    const buyingLeads = await prisma.lead.findMany({
-      where: { userId, track: { in: buyerMessageTracks } },
-      orderBy: { createdAt: "desc" },
-      include: {
-        targetCompany: { select: { id: true, displayName: true, legalName: true } },
-        b2bProduct: { select: { id: true, productName: true, slug: true } },
-        localProduct: { select: { id: true, title: true, slug: true } },
-        _count: { select: { replies: true } },
-        replies: {
-          where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
-          select: { id: true },
+    // 1. Buying conversations, 2. this user's company memberships (for step
+    // 3) — independent of each other, so fetched concurrently.
+    const CONVERSATIONS_LIMIT = 200;
+    const [buyingLeads, userMemberships] = await Promise.all([
+      prisma.lead.findMany({
+        where: { userId, track: { in: buyerMessageTracks } },
+        orderBy: { createdAt: "desc" },
+        take: CONVERSATIONS_LIMIT,
+        include: {
+          targetCompany: { select: { id: true, displayName: true, legalName: true } },
+          b2bProduct: { select: { id: true, productName: true, slug: true } },
+          localProduct: { select: { id: true, title: true, slug: true } },
+          _count: { select: { replies: true } },
+          replies: {
+            where: { readAt: null, authorType: { in: ["SELLER", "ADMIN"] } },
+            select: { id: true },
+          },
         },
-      },
-    });
+      }),
+      prisma.companyMember.findMany({
+        where: { userId, status: "ACTIVE" },
+        select: { companyId: true, company: { select: { displayName: true } } },
+      }),
+    ]);
 
     const shapedBuying = buyingLeads.map(({ replies, _count, ...lead }) => ({
       ...lead,
@@ -42,12 +51,8 @@ export async function GET() {
       counterpartyName: lead.targetCompany?.displayName || lead.targetCompany?.legalName || "Supplier",
     }));
 
-    // 2. Fetch user's selling conversations (inquiries received by companies user belongs to)
-    const userMemberships = await prisma.companyMember.findMany({
-      where: { userId, status: "ACTIVE" },
-      select: { companyId: true, company: { select: { displayName: true } } },
-    });
-
+    // 3. Selling conversations (inquiries received by companies user belongs
+    // to) — needs userMemberships' companyIds, so it can't start until above.
     let shapedSelling: any[] = [];
     if (userMemberships.length > 0) {
       const companyIds = userMemberships.map((m) => m.companyId);
@@ -57,6 +62,7 @@ export async function GET() {
           OR: companyIds.map((cId) => companyInboxLeadFilter(cId)),
         },
         orderBy: { createdAt: "desc" },
+        take: CONVERSATIONS_LIMIT,
         include: {
           user: { select: { id: true, name: true, email: true } },
           targetCompany: { select: { id: true, displayName: true } },

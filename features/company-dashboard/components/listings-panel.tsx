@@ -171,7 +171,8 @@ type ListingForm = typeof emptyForm;
 export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
   const isB2b = kind === "b2b";
   const apiBase = isB2b ? "/api/company/b2b-products" : "/api/company/local-products";
-  const dashboardBase = isB2b ? "/mydashboard/international-b2b" : "/mydashboard/local";
+  const dashboardBase = "/mydashboard/seller";
+  const dashboardTab = isB2b ? "international" : "local";
 
   const [listings, setListings] = useState<Listing[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -487,7 +488,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
           </Button>
         ) : (
           <Button asChild size="sm" className="gap-1.5 self-start">
-            <Link href={`${dashboardBase}/post-product?companyId=${companyId}`}>
+            <Link href={`${dashboardBase}/post-product?tab=${dashboardTab}&companyId=${companyId}`}>
               <Plus className="h-4 w-4" />
               Post Product
             </Link>
@@ -528,7 +529,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
               </div>
               {quotaFull && (
                 <Button asChild size="sm" variant="outline" className="h-7 text-[11px]">
-                  <Link href={`${dashboardBase}/packages?companyId=${companyId}`}>Upgrade</Link>
+                  <Link href={`${dashboardBase}/packages?tab=${dashboardTab}&companyId=${companyId}`}>Upgrade</Link>
                 </Button>
               )}
             </div>
@@ -576,7 +577,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
             </p>
           </div>
           <Button asChild size="sm" className="shrink-0 bg-amber-700 text-white hover:bg-amber-800">
-            <Link href={`${dashboardBase}/packages?companyId=${companyId}`}>
+            <Link href={`${dashboardBase}/packages?tab=${dashboardTab}&companyId=${companyId}`}>
               Restore visibility
               <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
             </Link>
@@ -937,7 +938,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
                 </Button>
               ) : (
                 <Button asChild size="sm" className="mt-1 gap-1.5">
-                  <Link href={`${dashboardBase}/post-product?companyId=${companyId}`}>
+                  <Link href={`${dashboardBase}/post-product?tab=${dashboardTab}&companyId=${companyId}`}>
                     <Plus className="h-3.5 w-3.5" />
                     Post your first product
                   </Link>
@@ -1119,7 +1120,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
             <AlertDialogFooter className="mt-5">
               <AlertDialogCancel>Not now</AlertDialogCancel>
               <AlertDialogAction asChild className="bg-emerald-600 hover:bg-emerald-700">
-                <Link href={`${dashboardBase}/packages?companyId=${companyId}`}>
+                <Link href={`${dashboardBase}/packages?tab=${dashboardTab}&companyId=${companyId}`}>
                   View packages
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Link>

@@ -53,7 +53,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const company = await prisma.company.findUnique({
       where: { id: companyId },
-      select: { id: true, displayName: true, legalName: true, businessTrack: true },
+      select: { id: true, displayName: true, legalName: true },
     });
 
     if (!company) {
@@ -158,10 +158,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     // Only tell the company about outcomes that actually mean something to
     // them — internal moves back to IN_REVIEW/NOT_SUBMITTED aren't worth an email.
     if (status === "APPROVED" || status === "REJECTED" || status === "ESCALATED") {
-      const dashboardPath =
-        company.businessTrack === "local_ecommerce"
-          ? "/mydashboard/local/verification-status"
-          : "/mydashboard/international-b2b/verification-status";
+      const dashboardPath = "/mydashboard/seller/verification-status";
 
       const to = await resolveCompanyNotifyEmail(companyId);
       if (to) {

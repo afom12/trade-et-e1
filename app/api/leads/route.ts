@@ -233,16 +233,13 @@ export async function POST(request: Request) {
     if (targetCompanyId) {
       const targetCompany = await prisma.company.findUnique({
         where: { id: targetCompanyId },
-        select: { displayName: true, email: true, businessTrack: true },
+        select: { displayName: true, email: true },
       });
 
       if (targetCompany) {
         targetCompanyName = targetCompany.displayName;
 
-        const dashboardPath =
-          targetCompany.businessTrack === "local_ecommerce"
-            ? "/mydashboard/local/leads-inbox"
-            : "/mydashboard/international-b2b/leads-inbox";
+        const dashboardPath = "/mydashboard/seller/leads-inbox";
 
         if (targetCompany.email) {
           const { subject, html } = sellerNewLeadEmail({

@@ -21,13 +21,6 @@ function statusForResult(result: "PASS" | "FAIL" | "WARNING") {
   return "ESCALATED" as const;
 }
 
-/** Suppliers manage documents from the dashboard matching their business track. */
-function documentsPathForTrack(track: string) {
-  return track === "local_ecommerce"
-    ? "/mydashboard/local/documents"
-    : "/mydashboard/international-b2b/documents";
-}
-
 export async function POST(request: Request, context: RouteContext) {
   try {
     const { documentId } = await context.params;
@@ -52,7 +45,7 @@ export async function POST(request: Request, context: RouteContext) {
         type: true,
         originalFileName: true,
         companyId: true,
-        company: { select: { displayName: true, legalName: true, businessTrack: true } },
+        company: { select: { displayName: true, legalName: true } },
       },
     });
 
@@ -96,7 +89,7 @@ export async function POST(request: Request, context: RouteContext) {
         documentLabel,
         result: parsed.data.result,
         details: parsed.data.details || null,
-        dashboardPath: documentsPathForTrack(document.company.businessTrack),
+        dashboardPath: "/mydashboard/seller/documents",
       });
 
       sendTransactionalEmail({ to, subject, html, kind: "document.decision" });
