@@ -490,14 +490,16 @@ export default function LocalProductDetailPage() {
                   </button>
                 )}
 
-                {/* CHAT BUTTON: styled in Ubuy Yellow Buy-now style */}
-                <Link
-                  href="/messages"
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#ffc200] hover:bg-[#e5ae00] py-3.5 text-xs font-black text-slate-900 transition shadow-md active:scale-95 text-center"
+                {/* CHAT BUTTON: Disabled for Retail B2C products */}
+                <button
+                  type="button"
+                  disabled
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-100 border border-slate-200 py-3.5 text-xs font-bold text-slate-400 cursor-not-allowed select-none transition opacity-70"
+                  title="Direct chat is currently unavailable for this listing. Please use the Call Seller button above to contact the seller."
                 >
-                  <MessageCircle className="w-4 h-4 text-slate-900 fill-slate-900" />
-                  <span>Start Chat with Seller</span>
-                </Link>
+                  <MessageCircle className="w-4 h-4 text-slate-400 fill-slate-300" />
+                  <span>Start Chat with Seller (Disabled)</span>
+                </button>
 
               </div>
 

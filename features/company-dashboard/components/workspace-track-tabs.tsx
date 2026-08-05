@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import Link from "next/link";
 import { Globe2, ShoppingCart, Building2 } from "lucide-react";
 
 type TrackTab = "international" | "local";
@@ -32,12 +33,21 @@ export function WorkspaceTrackTabs({
     return defaultTab;
   });
 
+  const selectTab = (tab: TrackTab) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", tab);
+      window.history.replaceState(null, "", url.toString());
+    }
+  };
+
   return (
     <div className="space-y-0">
       {/* ── Tab Switcher Bar ── */}
       <div className="flex items-center gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-slate-800/60">
         <button
-          onClick={() => setActiveTab("international")}
+          onClick={() => selectTab("international")}
           className={`group relative flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all duration-200 ${
             activeTab === "international"
               ? "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200/60 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800/40"
@@ -53,7 +63,7 @@ export function WorkspaceTrackTabs({
         </button>
 
         <button
-          onClick={() => setActiveTab("local")}
+          onClick={() => selectTab("local")}
           className={`group relative flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all duration-200 ${
             activeTab === "local"
               ? "bg-white text-blue-700 shadow-sm ring-1 ring-blue-200/60 dark:bg-slate-900 dark:text-blue-300 dark:ring-blue-800/40"

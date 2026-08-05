@@ -442,12 +442,19 @@ function StatCard({
     amber: "hover:border-amber-200 dark:hover:border-amber-800/50",
     slate: "hover:border-slate-300 dark:hover:border-slate-700",
   };
+  const glowBg: Record<string, string> = {
+    emerald: "bg-emerald-400/10 dark:bg-emerald-500/10",
+    blue: "bg-blue-400/10 dark:bg-blue-500/10",
+    violet: "bg-violet-400/10 dark:bg-violet-500/10",
+    amber: "bg-amber-400/10 dark:bg-amber-500/10",
+    slate: "bg-slate-400/10 dark:bg-slate-500/10",
+  };
 
   const content = (
     <div
       className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/70 p-4 backdrop-blur-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 dark:border-white/10 dark:bg-white/[0.03] ${hoverBorder[accentColor] ?? ""}`}
     >
-      <div className={`pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-${accentColor}-400/10 blur-xl transition-opacity duration-300 group-hover:opacity-100 opacity-0 dark:bg-${accentColor}-500/10`} />
+      <div className={`pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full blur-xl transition-opacity duration-300 group-hover:opacity-100 opacity-0 ${glowBg[accentColor] ?? ""}`} />
 
       <div className="relative">
         <div className="flex items-center justify-between">
