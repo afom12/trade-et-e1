@@ -8,7 +8,7 @@ const globalForPrisma = global as unknown as {
 
 // Bump this value when a schema change needs a fresh client during Next.js HMR.
 // Production processes always start with a newly generated client.
-const PRISMA_SCHEMA_VERSION = "2026-07-31-seller-package-entitlements";
+const PRISMA_SCHEMA_VERSION = "2026-08-07-add-b2b-is-latest";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,

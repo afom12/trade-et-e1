@@ -72,33 +72,52 @@ interface B2BProductItem {
 }
 
 // Categorization logic based on b2b-products.json items
-function getCategoryForProduct(name: string): string {
-  const n = name.toLowerCase();
-  if (n.includes("coffee") || n.includes("yigracheffe") || n.includes("sidama")) {
+function getCategoryForProduct(name: string, description?: string): string {
+  const n = `${name} ${description || ""}`.toLowerCase();
+  if (n.includes("coffee") || n.includes("yigracheffe") || n.includes("sidama") || n.includes("harar")) {
     return "Coffee & Beverages";
   }
-  if (n.includes("avocado")) {
+  if (n.includes("avocado") || n.includes("fruit") || n.includes("vegetable")) {
     return "Fresh Produce";
   }
-  if (n.includes("lupini") || n.includes("kidney") || n.includes("chickpea") || n.includes("bean") || n.includes("flour")) {
+  if (n.includes("lupini") || n.includes("kidney") || n.includes("chickpea") || n.includes("bean") || n.includes("flour") || n.includes("pulse") || n.includes("sesame") || n.includes("seed")) {
     return "Pulses & Legumes";
   }
-  if (n.includes("pepper") || n.includes("chile") || n.includes("cardamon") || n.includes("spice")) {
+  if (n.includes("pepper") || n.includes("chile") || n.includes("cardamon") || n.includes("spice") || n.includes("ginger")) {
     return "Spices & Seasonings";
   }
-  if (n.includes("frankincense") || n.includes("resin") || n.includes("gum")) {
-    return "Natural Resins";
+  if (n.includes("frankincense") || n.includes("resin") || n.includes("gum") || n.includes("olbanum") || n.includes("chemical")) {
+    return "Chemicals & Materials";
   }
-  return "Agriculture & Commodities";
+  if (n.includes("machin") || n.includes("equipment") || n.includes("mill") || n.includes("tractor") || n.includes("tool") || n.includes("generator") || n.includes("engine")) {
+    return "Machinery & Equipment";
+  }
+  if (n.includes("textile") || n.includes("apparel") || n.includes("garment") || n.includes("cotton") || n.includes("yarn") || n.includes("fabric") || n.includes("leather") || n.includes("shoe")) {
+    return "Textile & Apparel";
+  }
+  if (n.includes("construction") || n.includes("building") || n.includes("cement") || n.includes("marble") || n.includes("granite") || n.includes("steel") || n.includes("rebar")) {
+    return "Construction & Building";
+  }
+  if (n.includes("electronic") || n.includes("tech") || n.includes("solar") || n.includes("battery") || n.includes("cable") || n.includes("electrical")) {
+    return "Electronics & Technology";
+  }
+  if (n.includes("package") || n.includes("packaging") || n.includes("box") || n.includes("jute") || n.includes("bag") || n.includes("carton")) {
+    return "Packaging & Printing";
+  }
+  return "Agriculture & Food";
 }
 
 const B2B_CATEGORIES_CONFIG = [
   { id: "All", label: "All Categories", icon: "🌐" },
+  { id: "Agriculture & Food", label: "Agriculture & Food", icon: "🌾" },
   { id: "Coffee & Beverages", label: "Coffee & Beverages", icon: "☕" },
   { id: "Fresh Produce", label: "Fresh Produce & Avocado", icon: "🥑" },
-  { id: "Pulses & Legumes", label: "Pulses, Beans & Flour", icon: "🫘" },
+  { id: "Pulses & Legumes", label: "Pulses, Beans & Seeds", icon: "🫘" },
   { id: "Spices & Seasonings", label: "Spices & Seasonings", icon: "🌶️" },
-  { id: "Natural Resins", label: "Frankincense & Resins", icon: "🌿" },
+  { id: "Machinery & Equipment", label: "Machinery & Equipment", icon: "⚙️" },
+  { id: "Textile & Apparel", label: "Textiles & Garments", icon: "👕" },
+  { id: "Chemicals & Materials", label: "Chemicals & Resins", icon: "🧪" },
+  { id: "Construction & Building", label: "Construction & Materials", icon: "🏗️" },
 ];
 
 const TOP_FILTER_CHIPS = [
@@ -109,6 +128,50 @@ const TOP_FILTER_CHIPS = [
   { id: "spices", label: "Spices & Resins 🌶️", icon: "🌶️", category: "Spices & Seasonings" },
 ];
 
+function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selectedCategory: string): boolean {
+  if (selectedCategory === "All" || !selectedCategory) return true;
+  const target = selectedCategory.trim().toLowerCase();
+  const cat = itemCategory.trim().toLowerCase();
+
+  if (target === cat) return true;
+
+  if (target.includes("agriculture") || target.includes("food")) {
+    return cat.includes("agriculture") || cat.includes("food") || cat.includes("coffee") || cat.includes("produce") || cat.includes("pulse") || cat.includes("spice");
+  }
+  if (target.includes("coffee")) {
+    return cat.includes("coffee") || itemTitle.toLowerCase().includes("coffee");
+  }
+  if (target.includes("produce") || target.includes("avocado")) {
+    return cat.includes("produce") || itemTitle.toLowerCase().includes("avocado");
+  }
+  if (target.includes("pulse") || target.includes("bean")) {
+    return cat.includes("pulse") || cat.includes("bean") || itemTitle.toLowerCase().includes("bean") || itemTitle.toLowerCase().includes("pulse");
+  }
+  if (target.includes("spice")) {
+    return cat.includes("spice") || itemTitle.toLowerCase().includes("spice");
+  }
+  if (target.includes("machin") || target.includes("equipment")) {
+    return cat.includes("machin") || cat.includes("equipment");
+  }
+  if (target.includes("textile") || target.includes("apparel") || target.includes("garment")) {
+    return cat.includes("textile") || cat.includes("apparel") || cat.includes("garment");
+  }
+  if (target.includes("chemical") || target.includes("resin")) {
+    return cat.includes("chemical") || cat.includes("resin") || cat.includes("material");
+  }
+  if (target.includes("construction") || target.includes("building")) {
+    return cat.includes("construction") || cat.includes("building");
+  }
+  if (target.includes("electronic") || target.includes("tech")) {
+    return cat.includes("electronic") || cat.includes("tech");
+  }
+  if (target.includes("package") || target.includes("packaging")) {
+    return cat.includes("package") || cat.includes("packaging");
+  }
+
+  return cat === target || cat.includes(target) || target.includes(cat);
+}
+
 export default function B2BProductsListingPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -116,6 +179,16 @@ export default function B2BProductsListingPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const catParam = params.get("category");
+      const qParam = params.get("q");
+      if (catParam) setSelectedCategory(catParam);
+      if (qParam) setSearchQuery(qParam);
+    }
+  }, []);
 
   // Instant Sourcing & Lead Request modal state
   const [leadModalOpen, setLeadModalOpen] = useState(false);
@@ -172,7 +245,7 @@ export default function B2BProductsListingPage() {
     return approvedOnly.map((raw) => {
       const cleanName = raw.productName ? raw.productName.trim() : "Export Commodity";
       const cleanQuality = raw.quality && raw.quality.trim() ? raw.quality.trim() : "Export Quality";
-      const cat = getCategoryForProduct(cleanName);
+      const cat = getCategoryForProduct(cleanName, raw.description || undefined);
 
       return {
         id: String(raw.id),
@@ -198,8 +271,7 @@ export default function B2BProductsListingPage() {
   const filteredProducts = useMemo(() => {
     return masterProducts.filter((item) => {
       // Category Filter
-      const matchesCategory =
-        selectedCategory === "All" || item.category === selectedCategory;
+      const matchesCategory = checkB2BCategoryMatch(item.category, item.title, selectedCategory);
 
       // Filter Chip Filter
       let matchesChip = true;
@@ -210,7 +282,7 @@ export default function B2BProductsListingPage() {
       } else if (selectedFilterChip === "pulses") {
         matchesChip = item.category === "Pulses & Legumes";
       } else if (selectedFilterChip === "spices") {
-        matchesChip = item.category === "Spices & Seasonings" || item.category === "Natural Resins";
+        matchesChip = item.category === "Spices & Seasonings" || item.category === "Chemicals & Materials";
       }
 
       // Search Filter
@@ -375,7 +447,7 @@ export default function B2BProductsListingPage() {
                   const isSelected = selectedCategory === cat.id;
                   const countVal = cat.id === "All"
                     ? masterProducts.length
-                    : masterProducts.filter((p) => p.category === cat.id).length;
+                    : masterProducts.filter((p) => checkB2BCategoryMatch(p.category, p.title, cat.id)).length;
                   return (
                     <button
                       key={cat.id}
@@ -643,7 +715,7 @@ export default function B2BProductsListingPage() {
                 const isSelected = selectedCategory === cat.id;
                 const countVal = cat.id === "All"
                   ? masterProducts.length
-                  : masterProducts.filter((p) => p.category === cat.id).length;
+                  : masterProducts.filter((p) => checkB2BCategoryMatch(p.category, p.title, cat.id)).length;
                 return (
                   <button
                     key={cat.id}

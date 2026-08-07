@@ -143,9 +143,11 @@ export default function LocalProductDetailPage() {
   const id = params.id as string;
   const { data: session, isPending } = authClient.useSession();
   const [showNumber, setShowNumber] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [listings, setListings] = useState<RawProduct[]>([]);
 
   useEffect(() => {
+    setIsLoading(true);
     fetch(`/api/marketplace/local/sync?id=${encodeURIComponent(id)}`)
       .then((res) => res.json())
       .then((data) => {
@@ -153,7 +155,8 @@ export default function LocalProductDetailPage() {
           setListings(data.listings);
         }
       })
-      .catch((err) => console.error("Error loading Jiji items:", err));
+      .catch((err) => console.error("Error loading Jiji items:", err))
+      .finally(() => setIsLoading(false));
   }, [id]);
 
   // Auth Redirect Guard
@@ -165,6 +168,28 @@ export default function LocalProductDetailPage() {
 
   // Construct master database lookup
   const masterProducts: DisplayProduct[] = useMemo(() => {
+    const fallbackListings: DisplayProduct[] = localMarketplaceItems.map((item) => {
+      const cleanPrice = item.price.replace(/[^\d]/g, "");
+      return {
+        id: item.id,
+        title: item.title,
+        subtitle: item.subtitle,
+        category: item.category,
+        price: item.price,
+        priceNum: cleanPrice ? parseInt(cleanPrice) : 0,
+        image: item.image,
+        brand: item.brand,
+        contact: item.contact,
+        location: item.location,
+        condition: item.condition,
+        verified: item.verifiedSeller,
+        description: item.description,
+        rating: item.rating,
+        reviews: item.reviews,
+        isJiji: false,
+      };
+    });
+
     const rawListings = listings.map((item) => {
       const cleanPrice = item.price.replace(/[^\d]/g, "");
       const priceNum = cleanPrice ? parseInt(cleanPrice) : 0;
@@ -197,7 +222,7 @@ export default function LocalProductDetailPage() {
       };
     });
 
-    return rawListings;
+    return [...fallbackListings, ...rawListings];
   }, [listings]);
 
   const product = useMemo(() => {
@@ -211,12 +236,23 @@ export default function LocalProductDetailPage() {
       .slice(0, 4);
   }, [masterProducts, product]);
 
-  if (isPending || !session?.user) {
+  if (isPending || isLoading) {
     return (
-      <div className="min-h-screen bg-[#f4f6f8] flex items-center justify-center pt-24 pb-16">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" />
-          <p className="text-xs font-bold text-slate-500">Checking authorization...</p>
+      <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-24 pb-16">
+        <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-6">
+          <div className="h-6 w-72 bg-slate-200/80 rounded-lg animate-pulse" />
+          <div className="grid gap-8 lg:grid-cols-[480px_1fr_320px]">
+            <div className="aspect-square w-full rounded-2xl bg-slate-200/80 animate-pulse" />
+            <div className="space-y-4">
+              <div className="h-8 w-3/4 bg-slate-200/80 rounded-xl animate-pulse" />
+              <div className="h-6 w-1/3 bg-slate-200/80 rounded-lg animate-pulse" />
+              <div className="h-28 w-full bg-slate-200/80 rounded-2xl animate-pulse" />
+              <div className="h-36 w-full bg-slate-200/80 rounded-2xl animate-pulse" />
+            </div>
+            <div className="space-y-4">
+              <div className="h-56 w-full bg-slate-200/80 rounded-2xl animate-pulse" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -225,7 +261,7 @@ export default function LocalProductDetailPage() {
   if (!product) {
     return (
       <div className="min-h-screen bg-[#f4f6f8] text-slate-900 pt-24 pb-16">
-        <div className="mx-auto w-full max-w-lg text-center p-8 bg-white rounded-3xl border border-slate-200 mt-12 space-y-4">
+        <div className="mx-auto w-full max-w-lg text-center p-8 bg-white rounded-3xl border border-slate-200 mt-12 space-y-4 shadow-sm">
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
           <h2 className="text-sm font-black uppercase tracking-wider text-slate-800">Product Not Found</h2>
           <p className="text-xs text-slate-500 font-medium">
@@ -246,23 +282,32 @@ export default function LocalProductDetailPage() {
     <div className="min-h-screen bg-white text-slate-900 font-sans pb-0 pt-6">
       <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-6 pb-6">
 
-        {/* Navigation Breadcrumb Row (Ubuy Style) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2 text-slate-500 font-semibold">
-            <Link href="/marketplace/local" className="hover:text-[#ff6600] transition">Home</Link>
-            <ChevronRight className="w-3 h-3 text-slate-400" />
-            <Link href="/marketplace/local/products" className="hover:text-[#ff6600] transition">Local Marketplace</Link>
-            <ChevronRight className="w-3 h-3 text-slate-400" />
-            <Link href={"/marketplace/local/products?category=" + encodeURIComponent(product.category)} className="hover:text-[#ff6600] transition">
+        {/* Navigation Breadcrumb Row (Responsive & Scrollable on Mobile) */}
+        <div className="flex items-center justify-between gap-3 text-xs border-b border-slate-100 pb-3 min-w-0">
+          <div className="flex items-center gap-1.5 text-slate-500 font-semibold overflow-x-auto no-scrollbar whitespace-nowrap py-0.5 min-w-0">
+            <Link href="/marketplace/local" className="hover:text-[#ff6600] transition shrink-0">
+              Home
+            </Link>
+            <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
+            <Link href="/marketplace/local/products" className="hover:text-[#ff6600] transition shrink-0 hidden sm:inline-flex">
+              Local Marketplace
+            </Link>
+            <Link href="/marketplace/local/products" className="hover:text-[#ff6600] transition shrink-0 sm:hidden">
+              Local
+            </Link>
+            <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
+            <Link href={"/marketplace/local/products?category=" + encodeURIComponent(product.category)} className="hover:text-[#ff6600] transition shrink-0">
               {product.category}
             </Link>
-            <ChevronRight className="w-3 h-3 text-slate-400" />
-            <span className="text-slate-400 font-bold truncate max-w-xs">{product.title}</span>
+            <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
+            <span className="text-slate-400 font-bold truncate max-w-[140px] sm:max-w-xs shrink-0">
+              {product.title}
+            </span>
           </div>
 
           <Link
             href="/marketplace/local/products"
-            className="flex items-center gap-1 text-[11px] font-black text-slate-600 hover:text-[#ff6600] transition bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg"
+            className="hidden sm:flex items-center gap-1 text-[11px] font-black text-slate-600 hover:text-[#ff6600] transition bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Catalog

@@ -12,30 +12,38 @@ const nextConfig: NextConfig = {
     root: import.meta.dirname,
   },
   images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 86400, // 24-hour edge caching for all product images
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     remotePatterns: [
       {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
+        protocol: "https",
+        hostname: "cloud.appwrite.io",
       },
       {
-        protocol: 'https',
-        hostname: '*.aliexpress-media.com',
+        protocol: "https",
+        hostname: "images.unsplash.com",
       },
       {
-        protocol: 'https',
-        hostname: 'ae-pic-a1.aliexpress-media.com',
+        protocol: "https",
+        hostname: "*.aliexpress-media.com",
       },
       {
-        protocol: 'https',
-        hostname: '*.alicdn.com',
+        protocol: "https",
+        hostname: "ae-pic-a1.aliexpress-media.com",
       },
       {
-        protocol: 'https',
-        hostname: 'ae01.alicdn.com',
+        protocol: "https",
+        hostname: "*.alicdn.com",
       },
       {
-        protocol: 'https',
-        hostname: 'cloud.appwrite.io',
+        protocol: "https",
+        hostname: "ae01.alicdn.com",
+      },
+      {
+        protocol: "https",
+        hostname: "**",
       },
     ],
   },

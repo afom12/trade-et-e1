@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
+import { compressImage } from "@/lib/image-compressor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,6 +100,29 @@ export function CompanyOnboardingForm({
     supportingDocuments: [null],
   });
 
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const [checkingExisting, setCheckingExisting] = useState(true);
+
+  useEffect(() => {
+    if (sessionPending) return;
+
+    if (!session?.user) {
+      setCheckingExisting(false);
+      return;
+    }
+
+    fetch("/api/user/seller-status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.isSeller) {
+          router.replace(data.redirectUrl || "/mydashboard/seller/post-product");
+        } else {
+          setCheckingExisting(false);
+        }
+      })
+      .catch(() => setCheckingExisting(false));
+  }, [session, sessionPending, router]);
+
   const activeStep = steps[stepIndex];
 
   const progress = useMemo(() => ((stepIndex + 1) / steps.length) * 100, [stepIndex]);
@@ -165,8 +190,9 @@ export function CompanyOnboardingForm({
     const documentKey = `${type}:${file.name}:${file.size}:${file.lastModified}`;
     if (storedDocumentKeys.current.has(documentKey)) return;
 
+    const fileToUpload = file.type.startsWith("image/") ? await compressImage(file) : file;
     const uploadBody = new FormData();
-    uploadBody.append("file", file);
+    uploadBody.append("file", fileToUpload);
     uploadBody.append("purpose", "document");
 
     const uploadResponse = await fetch("/api/upload", {
@@ -284,6 +310,15 @@ export function CompanyOnboardingForm({
       setLoading(false);
     }
   };
+
+  if (sessionPending || checkingExisting) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 px-6 text-center bg-white dark:bg-[#10141f] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Verifying seller status...</p>
+      </div>
+    );
+  }
 
   return (
     <div

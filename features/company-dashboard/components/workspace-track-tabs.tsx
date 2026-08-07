@@ -105,13 +105,13 @@ export function LocalB2BSetupPrompt() {
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           To post products and manage leads on the Local B2B Wholesale marketplace, register a company under the <strong>Local E-Commerce</strong> business track.
         </p>
-        <a
+        <Link
           href="/mydashboard?register=local"
           className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-md shadow-blue-600/15 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
           <Building2 className="h-4 w-4" />
           Register Local B2B Company
-        </a>
+        </Link>
       </div>
     </div>
   );

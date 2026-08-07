@@ -30,12 +30,13 @@ export function PackagePaymentStatus({ onActivated }: PackagePaymentStatusProps)
   }>({ payment: null, packageId: null });
 
   useEffect(() => {
-    setIsMounted(true);
     const params = new URLSearchParams(window.location.search);
-    setCheckoutReturn({
-      payment: params.get("payment"),
-      packageId: params.get("packageId"),
-    });
+    const payment = params.get("payment");
+    const packageId = params.get("packageId");
+    setTimeout(() => {
+      setIsMounted(true);
+      setCheckoutReturn({ payment, packageId });
+    }, 0);
   }, []);
 
   const [activation, setActivation] = useState<"polling" | "active" | "slow">("polling");

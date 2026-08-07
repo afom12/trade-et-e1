@@ -719,6 +719,7 @@ model B2bProduct {
   email       String? // Supplier Email
   isVerified  Boolean            @default(true)
   isFeatured  Boolean            @default(false)
+  isLatest    Boolean            @default(false) @map("showInLatest")
   packageTier String             @default("FREE")
   status      B2bProductStatus   @default(APPROVED)
 
@@ -737,6 +738,7 @@ model B2bProduct {
   @@index([status, createdAt])
   @@index([categoryId, status])
   @@index([isFeatured, status])
+  @@index([isLatest, status])
   @@index([userId])
   @@index([companyId])
   @@index([contact])

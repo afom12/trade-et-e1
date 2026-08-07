@@ -28,8 +28,15 @@ const scopes: {
     href: "/marketplace/local",
   },
   {
+    key: "b2b",
+    label: "International B2B",
+    icon: Handshake,
+    color: "text-purple-500 bg-purple-500/10",
+    href: "/marketplace/b2b",
+  },
+  {
     key: "local_b2b",
-    label: "Local B2B Wholesale",
+    label: "Local B2B Market",
     icon: Building2,
     color: "text-teal-600 bg-teal-500/10",
     href: "/marketplace/local/wholesale",
@@ -47,13 +54,6 @@ const scopes: {
     icon: Globe,
     color: "text-blue-500 bg-blue-500/10",
     href: "/global",
-  },
-  {
-    key: "b2b",
-    label: "International B2B",
-    icon: Handshake,
-    color: "text-purple-500 bg-purple-500/10",
-    href: "/marketplace/b2b",
   },
   {
     key: "china",

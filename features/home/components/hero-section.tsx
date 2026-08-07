@@ -15,6 +15,7 @@ import {
   MapPin,
   Building2,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 const heroSlides = [
   {
@@ -59,8 +60,13 @@ const tradeLinks = [
 ];
 
 export function HeroSection() {
+  const { data: session } = authClient.useSession();
   const [currentSlide, setCurrentSlide] = useState(0);
   const slide = heroSlides[currentSlide];
+
+  const joinSellerHref = session?.user
+    ? "/mydashboard"
+    : "/sign-in?callbackUrl=%2Fonboarding%2Finternational-b2b";
 
   // Auto-play sliding carousel every 7 seconds
   useEffect(() => {
@@ -155,10 +161,10 @@ export function HeroSection() {
                   Explore Marketplace
                 </Link>
                 <Link
-                  href="/onboarding/international-b2b"
+                  href={joinSellerHref}
                   className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/15 px-6 py-3 text-xs font-bold text-white shadow-lg backdrop-blur-md transition duration-300 hover:bg-white hover:text-[#0c244b] hover:border-white hover:scale-[1.03] active:scale-95"
                 >
-                  Join as Seller
+                  {session?.user ? "Seller Dashboard" : "Join to Sell"}
                 </Link>
               </div>
             </div>
@@ -275,7 +281,7 @@ export function HeroSection() {
           </div>
 
           {/* Content Block */}
-          <div className="relative z-20 space-y-2.5 max-w-[64%]">
+          <div className="relative z-20 space-y-2.5 max-w-full sm:max-w-[75%]">
             <div className="space-y-0.5">
               <h2 className="text-lg sm:text-xl font-extrabold leading-tight tracking-tight text-white">
                 {slide.title}
@@ -291,7 +297,7 @@ export function HeroSection() {
               Connect with verified buyers, sellers and businesses across Ethiopia and beyond.
             </p>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <Link
                 href="/marketplace/b2b"
                 className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-[11px] font-bold whitespace-nowrap shadow-md active:scale-95 transition-all"
@@ -299,10 +305,10 @@ export function HeroSection() {
                 Explore Marketplace
               </Link>
               <Link
-                href="/onboarding/international-b2b"
+                href={joinSellerHref}
                 className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/35 text-white text-[11px] font-bold whitespace-nowrap backdrop-blur-xs active:scale-95 transition-all"
               >
-                Join as Seller
+                {session?.user ? "Seller Dashboard" : "Join to Sell"}
               </Link>
             </div>
           </div>
