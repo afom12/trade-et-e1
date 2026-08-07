@@ -206,7 +206,7 @@ const GLOBAL_PARTNER_LOGOS = [
 export default function EnhancedB2BMarketplacePage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<{ category?: string; q?: string; search?: string }>;
 }) {
   const resolvedParams = React.use(searchParams);
   const router = useRouter();
@@ -222,16 +222,26 @@ export default function EnhancedB2BMarketplacePage({
   };
 
   // State variables
-  const [searchQuery, setSearchQuery] = useState("");
+  const initialSearchQuery = resolvedParams.q || resolvedParams.search || "";
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [searchType, setSearchType] = useState<"Products" | "Suppliers" | "Companies" | "RFQs">("Products");
   const [selectedCategory, setSelectedCategory] = useState<string>(resolvedParams.category || "All");
   const [selectedRegion, setSelectedRegion] = useState<string>("All Regions");
   const [trackedCategoryParam, setTrackedCategoryParam] = useState(resolvedParams.category);
+  const [trackedSearchParam, setTrackedSearchParam] = useState(initialSearchQuery);
 
   if (resolvedParams.category !== trackedCategoryParam) {
     setTrackedCategoryParam(resolvedParams.category);
     setSelectedCategory(resolvedParams.category || "All");
   }
+
+  React.useEffect(() => {
+    const incomingSearch = resolvedParams.q || resolvedParams.search || "";
+    if (incomingSearch !== trackedSearchParam) {
+      setTrackedSearchParam(incomingSearch);
+      setSearchQuery(incomingSearch);
+    }
+  }, [resolvedParams.q, resolvedParams.search, trackedSearchParam]);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [showAllProducts, setShowAllProducts] = useState(false);
   const [rfqSidebarCollapsed, setRfqSidebarCollapsed] = useState(false);
@@ -494,6 +504,24 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
     }, 3200);
   };
 
+  const handleMarketplaceSearch = () => {
+    const query = searchQuery.trim();
+    const encodedQuery = encodeURIComponent(query);
+
+    if (searchType === "Suppliers" || searchType === "Companies") {
+      router.push(query ? `/marketplace/b2b/suppliers?q=${encodedQuery}` : "/marketplace/b2b/suppliers");
+      return;
+    }
+
+    if (searchType === "RFQs") {
+      const target = query ? `/marketplace/b2b?search=${encodedQuery}#latest-rfq` : "/marketplace/b2b#latest-rfq";
+      router.push(target);
+      return;
+    }
+
+    router.push(query ? `/marketplace/b2b/products?q=${encodedQuery}` : "/marketplace/b2b/products");
+  };
+
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
 
@@ -537,7 +565,7 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
               </div>
               <button
                 type="button"
-                onClick={() => router.push(`/marketplace/b2b/products?q=${encodeURIComponent(searchQuery)}`)}
+                onClick={handleMarketplaceSearch}
                 className="h-9 w-9 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white flex items-center justify-center shadow-md shrink-0 active:scale-95"
               >
                 <Search className="h-4 w-4" />
@@ -842,6 +870,7 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
 
                 <button
                   type="button"
+                  onClick={handleMarketplaceSearch}
                   className="flex h-10 px-5 items-center justify-center rounded-xl bg-[#0d9488] text-white hover:bg-[#0f766e] transition-all shadow-md active:scale-95 flex-shrink-0 text-xs font-bold gap-2"
                   aria-label="Search"
                 >

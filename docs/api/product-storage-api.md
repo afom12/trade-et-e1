@@ -10,6 +10,9 @@ from `b2b_products`. An optional `id` selects one product. Authenticated create,
 update, and delete requests persist exclusively to that table.
 List responses preserve each stored row, including legacy import rows with the
 same name, quality, or supplier email.
+The public B2B catalog accepts `search` or `q`; either value filters by product
+name, description, quality, origin/location, destination, contact/email, and
+linked supplier company/user names.
 
 `PATCH /api/admin/products` validates the product ID and update fields. Status
 values are case-insensitive (`Approved`, `Pending`, `Rejected`, or their
@@ -38,6 +41,7 @@ maximum accepted page size is 40.
 GET /api/marketplace/local/sync?limit=30
 GET /api/marketplace/local/sync?limit=30&cursor=<nextCursor>
 GET /api/marketplace/local/sync?search=iphone&category=Electronics&limit=30
+GET /api/admin/products?status=Approved&q=coffee&limit=30
 ```
 
 Each response includes:

@@ -15,7 +15,7 @@ export function parseProductPageQuery(searchParams: URLSearchParams) {
     id: searchParams.get("id") || undefined,
     cursor: searchParams.get("cursor") || undefined,
     limit: searchParams.get("limit") || undefined,
-    search: searchParams.get("search") || undefined,
+    search: searchParams.get("search") || searchParams.get("q") || undefined,
     category: searchParams.get("category") || undefined,
     city: searchParams.get("city") || undefined,
     country: searchParams.get("country") || undefined,
