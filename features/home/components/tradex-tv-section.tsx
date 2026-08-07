@@ -26,7 +26,6 @@ export function TradexTvSection() {
             alt="TradEx TV Live Channel"
             fill
             className="object-cover object-top opacity-95"
-            unoptimized
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none" />
           <button

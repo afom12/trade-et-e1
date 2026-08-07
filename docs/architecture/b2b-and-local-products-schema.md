@@ -10,7 +10,7 @@ Stores international export/import listings, bulk commodities, RFQs, and leasing
 
 - **Primary Key**: `id` (CUID String)
 - **Legacy Key**: `legacyId` (unique `BIGINT`, preserving timestamp-sized IDs from the JSON catalog)
-- **Attributes**: `productName`, `description`, `quality`, `transaction` (`SELLER_LISTING`, `BUYER_RFQ`, `LEASING`), `categoryId`, `price`, `currency`, `quantity`, `destination`, `location`, `image`, `paymentTerm`, `contact`, `email`, `isVerified`, `isFeatured`, `packageTier`, `status` (`DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `ARCHIVED`).
+- **Attributes**: `productName`, `description`, `quality`, `transaction` (`SELLER_LISTING`, `BUYER_RFQ`, `LEASING`), `categoryId`, `price`, `currency`, `quantity`, `destination`, `location`, `image`, `paymentTerm`, `contact`, `email`, `isVerified`, `isFeatured`, `showInLatest` (boolean, default `true`), `packageTier`, `status` (`DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `ARCHIVED`).
 - **Relations**:
   - `user`: Foreign key `userId` -> `user(id)`
   - `company`: Foreign key `companyId` -> `Company(id)`
@@ -18,6 +18,7 @@ Stores international export/import listings, bulk commodities, RFQs, and leasing
   - `(status, createdAt)`
   - `(categoryId, status)`
   - `(isFeatured, status)`
+  - `(showInLatest, status)`
 
 ### 2. LocalProduct (`local_products`)
 Stores local Ethiopian domestic retail and wholesale items.

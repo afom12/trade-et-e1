@@ -295,7 +295,6 @@ export default function LocalWholesaleProductsPage({
                   alt={prod.title}
                   fill
                   className="object-cover transition duration-300 group-hover:scale-105"
-                  unoptimized
                 />
                 <div className="absolute right-3 top-3">
                   <SaveProductButton localProductId={prod.id} />
@@ -366,7 +365,6 @@ export default function LocalWholesaleProductsPage({
                   alt={selectedProduct.title}
                   fill
                   className="object-cover"
-                  unoptimized
                 />
               </div>
 

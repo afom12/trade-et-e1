@@ -5,6 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { getB2bCategoryName } from "@/lib/listing-options";
+
+const isCategoryMatch = (productCategory: string, targetCategory: string) => {
+  if (!targetCategory || targetCategory === "All") return true;
+  if (!productCategory) return false;
+  const pNorm = productCategory.toLowerCase().trim();
+  const tNorm = targetCategory.toLowerCase().trim();
+  if (pNorm === tNorm) return true;
+  const words = tNorm.split(/[\s(),&]+/);
+  return words.some((w) => w.length > 3 && pNorm.includes(w));
+};
 import { B2B_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 import {
   Search,
@@ -320,7 +331,7 @@ export default function EnhancedB2BMarketplacePage({
       companyId: item.companyId ?? null,
       title: item.productName || item.title,
       subtitle: item.quality || item.subtitle,
-      category: item.category || "Agriculture & Food",
+      category: item.category || getB2bCategoryName(item.categoryId),
       price: item.price || "Inquire Bulk Price",
       moq: item.quantity || item.moq || "1 container",
       image: item.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
@@ -335,8 +346,7 @@ export default function EnhancedB2BMarketplacePage({
 
   // Filter real verified Ethiopian export listings dynamically based on search & category
   const filteredProducts = UNIFIED_B2B_PRODUCTS.filter((item) => {
-    const matchesCategory =
-      selectedCategory === "All" || item.category === selectedCategory;
+    const matchesCategory = isCategoryMatch(item.category, selectedCategory);
 
     let matchesRegion = true;
     if (selectedRegion === "Ethiopia") {
@@ -544,7 +554,7 @@ export default function EnhancedB2BMarketplacePage({
 
           <div className="flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
             {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
-              const count = UNIFIED_B2B_PRODUCTS.filter((p) => p.category === cat.id).length;
+              const count = UNIFIED_B2B_PRODUCTS.filter((p) => isCategoryMatch(p.category, cat.id)).length;
               const isSelected = selectedCategory === cat.id;
               return (
                 <button
@@ -575,15 +585,17 @@ export default function EnhancedB2BMarketplacePage({
         {/* 5. FEATURED PRODUCTS SECTION */}
         <section id="featured-products" className="px-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-900">Featured Products</h2>
-            <Link href="/marketplace/b2b/products" className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5">
+            <h2 className="text-sm font-black text-slate-900">
+              {selectedCategory === "All" ? "Featured Products" : `${selectedCategory} Products`}
+            </h2>
+            <Link href={`/marketplace/b2b/products${selectedCategory !== "All" ? `?category=${encodeURIComponent(selectedCategory)}` : ""}`} className="text-xs font-bold text-[#0d9488] hover:underline flex items-center gap-0.5">
               <span>View all</span>
               <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            {UNIFIED_B2B_PRODUCTS.slice(0, 4).map((item) => (
+            {(filteredProducts.length > 0 ? filteredProducts : UNIFIED_B2B_PRODUCTS).slice(0, 6).map((item) => (
               <Link
                 key={item.id}
                 href={item.detailUrl}
@@ -950,9 +962,9 @@ export default function EnhancedB2BMarketplacePage({
                   </button>
                 </div>
 
-                <div className="space-y-2 pt-3 max-h-[420px] overflow-y-auto pr-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+                <div className="space-y-2 pt-3 max-h-[calc(100vh-320px)] min-h-[220px] overflow-y-auto pr-1 scroll-smooth" style={{ scrollbarWidth: "thin" }}>
                   {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
-                    const count = UNIFIED_B2B_PRODUCTS.filter((p) => p.category === cat.id).length;
+                    const count = UNIFIED_B2B_PRODUCTS.filter((p) => isCategoryMatch(p.category, cat.id)).length;
                     const isSelected = selectedCategory === cat.id;
                     return (
                       <div

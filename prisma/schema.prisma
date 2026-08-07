@@ -717,10 +717,11 @@ model B2bProduct {
   paymentTerm String? // "LC / Escrow", "TT"
   contact     String // Verified Supplier Phone
   email       String? // Supplier Email
-  isVerified  Boolean            @default(true)
-  isFeatured  Boolean            @default(false)
-  packageTier String             @default("FREE")
-  status      B2bProductStatus   @default(APPROVED)
+  isVerified   Boolean            @default(true)
+  isFeatured   Boolean            @default(false)
+  showInLatest Boolean            @default(true)
+  packageTier  String             @default("FREE")
+  status       B2bProductStatus   @default(APPROVED)
 
   // Relations
   userId    String?
@@ -737,6 +738,7 @@ model B2bProduct {
   @@index([status, createdAt])
   @@index([categoryId, status])
   @@index([isFeatured, status])
+  @@index([showInLatest, status])
   @@index([userId])
   @@index([companyId])
   @@index([contact])

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import { compressImage } from "@/lib/image-compression";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -151,8 +152,9 @@ export function PostProductWizard({ kind = "b2b", companyId, companyName, defaul
 
     setUploading(true);
     try {
+      const compressed = await compressImage(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", compressed);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (data.url) {

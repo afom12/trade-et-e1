@@ -168,6 +168,7 @@ export async function POST(request: Request) {
       contact: String(body.contact).trim(),
       email: body.email || company.email || null,
       isFeatured: false,
+      showInLatest: true,
       packageTier: access.isFeaturedEligible ? "GOLD" : "FREE",
       status: "PENDING",
       userId: session.user.id,
