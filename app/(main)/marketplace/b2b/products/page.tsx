@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { Suspense, useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -108,7 +108,38 @@ const TOP_FILTER_CHIPS = [
   { id: "Spices (Turmeric, Ginger, Cardamom)", label: "Spices 🌶️", icon: "🌶️", category: "Spices (Turmeric, Ginger, Cardamom)" },
 ];
 
+/**
+ * `useSearchParams` opts this subtree out of prerendering, so keep the page
+ * shell behind Suspense to avoid a production CSR bailout build failure.
+ */
 export default function B2BProductsListingPage() {
+  return (
+    <Suspense fallback={<B2BProductsListingFallback />}>
+      <B2BProductsListingContent />
+    </Suspense>
+  );
+}
+
+function B2BProductsListingFallback() {
+  return (
+    <div className="min-h-screen bg-[#f8fafc] pt-[64px] md:pt-[104px]">
+      <section className="w-full bg-[#0c244b] px-4 py-12 sm:px-6 lg:px-12">
+        <div className="mx-auto max-w-3xl rounded-2xl bg-white p-2 shadow-2xl">
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
+      </section>
+      <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <ProductCardSkeleton key={index} />
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function B2BProductsListingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialSearchQuery = searchParams.get("q") || searchParams.get("search") || "";
@@ -116,7 +147,7 @@ export default function B2BProductsListingPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedFilterChip, setSelectedFilterChip] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
+  const [sortBy, setSortBy] = useState<SortOption>("id-desc");
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
   const [catSearch, setCatSearch] = useState("");
 
@@ -331,7 +362,7 @@ export default function B2BProductsListingPage() {
               <span className="text-slate-400 font-semibold hidden sm:inline">Sort:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
                 className="py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#0d9488]"
               >
                 <option value="featured">Featured First</option>
