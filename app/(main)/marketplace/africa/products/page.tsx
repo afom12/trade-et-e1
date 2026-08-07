@@ -521,6 +521,7 @@ function AfricaProductsContent() {
                           alt={prod.title}
                           fill
                           className="object-contain p-2 transition duration-500 group-hover:scale-105"
+                          unoptimized
                         />
                         <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase flex items-center gap-1">
                           <span>{prod.flag}</span>
@@ -580,6 +581,7 @@ function AfricaProductsContent() {
                           alt={prod.title}
                           fill
                           className="object-contain p-2"
+                          unoptimized
                         />
                         <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase flex items-center gap-1">
                           <span>{prod.flag}</span>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { compressImage } from "@/lib/image-compression";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -290,9 +289,8 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
   const handleImageUpload = async (file: File) => {
     setUploading(true);
     try {
-      const compressed = await compressImage(file);
       const formData = new FormData();
-      formData.append("file", compressed);
+      formData.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (data.url) {

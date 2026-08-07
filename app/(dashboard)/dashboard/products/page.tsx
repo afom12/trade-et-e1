@@ -70,7 +70,6 @@ interface ProductItem {
   sellerCompany?: string | null;
   status: "Approved" | "Pending" | "Rejected";
   isFeatured?: boolean;
-  showInLatest?: boolean;
   packageTier?: string;
   createdAt?: string;
   marketplace?: string; // "b2b", "local-b2b", "local-b2c", "africa"
@@ -639,36 +638,6 @@ export default function AdminB2BProductsPage() {
       }
     } catch (err) {
       console.error("Error toggling featured status:", err);
-      setProducts(previousProducts);
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  // Zero-Latency Optimistic Toggle Show in Latest Action
-  const handleToggleLatest = async (id: string | number, currentShowInLatest: boolean) => {
-    const nextShowInLatest = !currentShowInLatest;
-    const previousProducts = [...products];
-
-    setProducts((prev) =>
-      prev.map((p) => (String(p.id) === String(id) ? { ...p, showInLatest: nextShowInLatest } : p))
-    );
-    setUpdatingId(id);
-
-    try {
-      const res = await fetch("/api/admin/products", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, showInLatest: nextShowInLatest }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setProducts(previousProducts);
-        alert(data?.error || "Failed to update latest status.");
-      }
-    } catch (err) {
-      console.error("Error toggling latest status:", err);
       setProducts(previousProducts);
     } finally {
       setUpdatingId(null);
@@ -1446,25 +1415,6 @@ export default function AdminB2BProductsPage() {
                         >
                           <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
                           {p.isFeatured ? "Featured" : "Feature"}
-                        </Button>
-                      )}
-
-                      {/* Toggle Latest Products Display */}
-                      {p.marketplace === "b2b" && (
-                        <Button
-                          onClick={() => handleToggleLatest(p.id, p.showInLatest !== false)}
-                          disabled={updatingId === p.id}
-                          size="sm"
-                          variant="outline"
-                          className={
-                            p.showInLatest !== false
-                              ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                          }
-                          title={p.showInLatest !== false ? "Hide from Latest Products section" : "Show in Latest Products section"}
-                        >
-                          <Clock className="w-3.5 h-3.5 mr-1 text-emerald-500" />
-                          {p.showInLatest !== false ? "In Latest" : "Hidden from Latest"}
                         </Button>
                       )}
 

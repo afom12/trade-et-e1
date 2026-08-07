@@ -50,7 +50,6 @@ import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketpl
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
-import { FEATURED_PRODUCTS_DATABASE } from "@/features/marketplaces/data/b2b-products";
 
 /* ═══════════════════════════════════════════════════════════════
    TYPES
@@ -149,7 +148,7 @@ export default function AfricaMarketplacePage({
     setSelectedCategory(resolvedParams.category || null);
   }
 
-  // Dynamic African Marketplace Posts & Sync States
+  // Dynamic Scraped Listings & Sync States
   const [listingsList, setListingsList] = useState<ProductItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -158,45 +157,40 @@ export default function AfricaMarketplacePage({
       const cleanPrice = item.price ? item.price.replace(/[^\d]/g, "") : "";
       const numericPrice = cleanPrice ? parseInt(cleanPrice) : 1200;
       return {
-        id: String(item.id || item.legacyId),
+        id: item.id,
         title: item.title,
-        subtitle: item.description ? item.description.slice(0, 50) + "..." : `${item.seller} • Verified Exporter`,
-        country: item.country || "Ethiopia",
-        countryCode: item.countryCode || "et",
+        subtitle: `${item.seller} • Verified Supplier`,
+        country: item.country,
+        countryCode: item.countryCode,
         price: item.price || "ETB 1,200",
         numericPrice,
-        originalPrice: item.price ? `ETB ${(numericPrice * 1.15).toFixed(0)}` : undefined,
+        originalPrice: `ETB ${(numericPrice * 1.15).toFixed(0)}`,
         discount: "-15%",
         rating: 4.8,
-        reviews: 0,
-        image: item.image || "/images/spices-bundle.png",
-        category: item.category || "Agriculture",
+        reviews: 12 + (item.title.charCodeAt(0) % 30),
+        image: item.image,
+        category: item.category,
         moq: item.moq || "10 units",
         supplier: {
-          name: item.seller || "Verified African Exporter",
+          name: item.seller,
           verified: true,
-          years: 4,
+          years: 3,
           responseTime: "< 30 mins"
         }
       };
     });
   };
 
-  // Mount effect to fetch real African Marketplace posts managed by admin
+  // Mount effect to fetch compiled listings database
   useEffect(() => {
-    async function loadAfricanPosts() {
-      try {
-        const res = await fetch("/api/marketplace/africa/sync");
-        const data = await res.json();
-        if (data.success && data.listings && data.listings.length > 0) {
+    fetch("/api/marketplace/africa/sync")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.listings) {
           setListingsList(mapRawListings(data.listings));
         }
-      } catch (err) {
-        console.error("Error loading African Marketplace posts:", err);
-      }
-    }
-
-    loadAfricanPosts();
+      })
+      .catch((err) => console.error("Error loading Africa listings:", err));
   }, []);
 
   // Background search/category scraper execution trigger
@@ -255,29 +249,9 @@ export default function AfricaMarketplacePage({
   const [rfqMessage, setRfqMessage] = useState("");
   const [rfqSubmitted, setRfqSubmitted] = useState(false);
 
+  // Chat messages state
   const [chatMessages, setChatMessages] = useState<Array<{ sender: "user" | "supplier"; text: string; time: string }>>([]);
   const [chatInput, setChatInput] = useState("");
-
-  const verifiedSuppliers = useMemo(() => {
-    const map = new Map<string, { name: string; country: string; code: string; category: string; count: number; years: number }>();
-    listingsList.forEach((item) => {
-      const name = item.supplier?.name || "Verified African Exporter";
-      if (!map.has(name)) {
-        map.set(name, {
-          name,
-          country: item.country || "Ethiopia",
-          code: item.countryCode || "et",
-          category: item.category || "Agriculture",
-          count: 1,
-          years: item.supplier?.years || 4,
-        });
-      } else {
-        const existing = map.get(name)!;
-        existing.count += 1;
-      }
-    });
-    return Array.from(map.values()).slice(0, 4);
-  }, [listingsList]);
 
   const totalSlides = 4;
 
@@ -329,35 +303,21 @@ export default function AfricaMarketplacePage({
     );
   };
 
-  const isCategoryMatch = (itemCategory: string, selectedCat: string | null): boolean => {
-    if (!selectedCat || selectedCat === "All") return true;
-    if (!itemCategory) return false;
-    const itemC = itemCategory.toLowerCase();
-    const selC = selectedCat.toLowerCase();
-    if (itemC === selC || itemC.includes(selC) || selC.includes(itemC)) return true;
-    if (selC.includes("agri") && itemC.includes("agri")) return true;
-    if (selC.includes("machin") && itemC.includes("machin")) return true;
-    if (selC.includes("textil") && itemC.includes("textil")) return true;
-    if (selC.includes("build") && (itemC.includes("build") || itemC.includes("construct") || itemC.includes("material"))) return true;
-    if (selC.includes("mineral") && itemC.includes("mineral")) return true;
-    return false;
-  };
-
   // Filter products by country or category
   const filteredDeals = useMemo(() => {
     return topDeals.filter((deal) => {
-      if (selectedCountry && selectedCountry !== "all" && deal.country !== selectedCountry) return false;
-      if (selectedCategory && selectedCategory !== "All" && !isCategoryMatch(deal.category, selectedCategory)) return false;
+      if (selectedCountry && deal.country !== selectedCountry) return false;
+      if (selectedCategory && selectedCategory !== "All" && deal.category !== selectedCategory) return false;
       return true;
     }).slice(0, 8);
   }, [topDeals, selectedCountry, selectedCategory]);
 
   const filteredFeatured = useMemo(() => {
     return featuredProducts.filter((prod) => {
-      if (selectedCountry && selectedCountry !== "all" && prod.country !== selectedCountry) return false;
-      if (selectedCategory && selectedCategory !== "All" && !isCategoryMatch(prod.category, selectedCategory)) return false;
+      if (selectedCountry && prod.country !== selectedCountry) return false;
+      if (selectedCategory && selectedCategory !== "All" && prod.category !== selectedCategory) return false;
       return true;
-    }).slice(0, 16);
+    }).slice(0, 8);
   }, [featuredProducts, selectedCountry, selectedCategory]);
 
   // Calculate cart total
@@ -1316,14 +1276,51 @@ export default function AfricaMarketplacePage({
           </div>
 
           <div className="grid grid-cols-4 gap-4">
-            {verifiedSuppliers.map((supplier, idx) => (
+            {[
+              {
+                name: "Dangote Agri Machinery Ltd",
+                country: "Nigeria",
+                code: "ng",
+                category: "Machinery & Equipment",
+                products: "48 Products Listed",
+                years: "8 Yrs Verified",
+                logo: "👑",
+              },
+              {
+                name: "BunaTale Specialty Coffee PLC",
+                country: "Ethiopia",
+                code: "et",
+                category: "Agriculture & Agro",
+                products: "24 Products Listed",
+                years: "9 Yrs Verified",
+                logo: "☕",
+              },
+              {
+                name: "Ashanti Cocoa & Spice Co-op",
+                country: "Ghana",
+                code: "gh",
+                category: "Raw Agricultural Commodities",
+                products: "36 Products Listed",
+                years: "12 Yrs Verified",
+                logo: "🌱",
+              },
+              {
+                name: "Marrakech Leather Guild",
+                country: "Morocco",
+                code: "ma",
+                category: "Textiles & Leather Crafts",
+                products: "52 Products Listed",
+                years: "7 Yrs Verified",
+                logo: "🏺",
+              },
+            ].map((supplier, idx) => (
               <div
                 key={idx}
                 className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-2xl">🏢</span>
+                    <span className="text-2xl">{supplier.logo}</span>
                     <span className="flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#15803d]">
                       <BadgeCheck className="h-3.5 w-3.5" /> Verified
                     </span>
@@ -1332,7 +1329,7 @@ export default function AfricaMarketplacePage({
                   <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`https://flagcdn.com/w40/${supplier.code.toLowerCase()}.png`}
+                      src={`https://flagcdn.com/w40/${supplier.code}.png`}
                       alt={supplier.country}
                       className="h-3 w-4 rounded-[2px]"
                     />
@@ -1340,8 +1337,8 @@ export default function AfricaMarketplacePage({
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-2 text-[10px] text-slate-500">
-                  <span>{supplier.count} Active Post{supplier.count > 1 ? "s" : ""}</span>
-                  <span className="font-bold text-slate-700">{supplier.years} Yrs Verified</span>
+                  <span>{supplier.products}</span>
+                  <span className="font-bold text-slate-700">{supplier.years}</span>
                 </div>
               </div>
             ))}
@@ -1513,11 +1510,13 @@ export default function AfricaMarketplacePage({
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      disabled
-                      className="flex-1 rounded-lg bg-slate-100 border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-400 opacity-60 cursor-not-allowed flex items-center justify-center gap-2"
-                      title="Add to Cart is currently inactivated"
+                      onClick={() => {
+                        addToCart(activeProduct, orderQuantity);
+                        setActiveProduct(null);
+                      }}
+                      className="flex-1 rounded-lg bg-[#15803d] px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-[#166534] flex items-center justify-center gap-2"
                     >
-                      <ShoppingCart className="h-4 w-4 text-slate-400" /> Add to Cart (Inactive)
+                      <ShoppingCart className="h-4 w-4" /> Add to Cart
                     </button>
                     <button
                       type="button"
@@ -1533,20 +1532,14 @@ export default function AfricaMarketplacePage({
 
                   <button
                     type="button"
-                    disabled
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-bold text-slate-400 opacity-60 cursor-not-allowed flex items-center justify-center gap-2"
-                    title="Live Chat is currently inactivated"
+                    onClick={() => {
+                      handleOpenChat(activeProduct);
+                      setActiveProduct(null);
+                    }}
+                    className="w-full rounded-lg border border-slate-300 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"
                   >
-                    <MessageCircle className="h-4 w-4 text-slate-400" /> Chat Live with Supplier (Inactive)
+                    <MessageCircle className="h-4 w-4 text-[#15803d]" /> Chat Live with Supplier
                   </button>
-
-                  <Link
-                    href={`/marketplace/africa/product/${activeProduct.id}`}
-                    onClick={() => setActiveProduct(null)}
-                    className="w-full rounded-lg border border-emerald-200 bg-emerald-50 py-2 text-xs font-bold text-[#15803d] hover:bg-emerald-100 transition flex items-center justify-center gap-1.5"
-                  >
-                    View Full Product Specifications & Details →
-                  </Link>
                 </div>
               </div>
             </div>
@@ -1830,8 +1823,8 @@ function DealCard({
   onClick: () => void;
 }) {
   return (
-    <div
-      onClick={onClick}
+    <Link
+      href={`/marketplace/africa/product/${deal.id}`}
       className="group relative flex-shrink-0 w-[155px] cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md lg:w-auto"
     >
       <span className="absolute left-2 top-2 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
@@ -1861,7 +1854,7 @@ function DealCard({
           </p>
         )}
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -1873,8 +1866,8 @@ function FeaturedCard({
   onClick: () => void;
 }) {
   return (
-    <div
-      onClick={onClick}
+    <Link
+      href={`/marketplace/africa/product/${product.id}`}
       className="group relative cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md"
     >
       <SaveProductButton
@@ -1909,7 +1902,7 @@ function FeaturedCard({
           </span>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 

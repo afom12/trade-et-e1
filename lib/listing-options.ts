@@ -22,23 +22,6 @@ export const B2B_CATEGORIES = [
   { id: 15, name: "Other" },
 ] as const;
 
-/**
- * Resolves a stored B2bProduct.categoryId back to its display name. This is
- * the single source of truth both the Post Product wizard (write side) and
- * the public B2B marketplace browse/filter page (read side) must share —
- * they drifted apart before, which is why category filtering silently
- * didn't work despite categoryId being saved correctly.
- */
-export function getB2bCategoryName(categoryId: number | null | undefined): string {
-  return B2B_CATEGORIES.find((c) => c.id === categoryId)?.name ?? "Other";
-}
-
-/** Reverse lookup used when a category filter arrives as a name (e.g. from a URL param). */
-export function getB2bCategoryIdByName(name: string): number | undefined {
-  const normalized = name.trim().toLowerCase();
-  return B2B_CATEGORIES.find((c) => c.name.toLowerCase() === normalized)?.id;
-}
-
 export const QUALITY_GRADES = [
   "Grade 1",
   "Grade 2",
