@@ -217,7 +217,7 @@ const GLOBAL_PARTNER_LOGOS = [
 export default function EnhancedB2BMarketplacePage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<{ category?: string; q?: string }>;
 }) {
   const resolvedParams = React.use(searchParams);
   const router = useRouter();
@@ -233,15 +233,20 @@ export default function EnhancedB2BMarketplacePage({
   };
 
   // State variables
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(resolvedParams.q || "");
   const [searchType, setSearchType] = useState<"Products" | "Suppliers" | "Companies" | "RFQs">("Products");
   const [selectedCategory, setSelectedCategory] = useState<string>(resolvedParams.category || "All");
   const [selectedRegion, setSelectedRegion] = useState<string>("All Regions");
   const [trackedCategoryParam, setTrackedCategoryParam] = useState(resolvedParams.category);
+  const [trackedQueryParam, setTrackedQueryParam] = useState(resolvedParams.q);
 
   if (resolvedParams.category !== trackedCategoryParam) {
     setTrackedCategoryParam(resolvedParams.category);
     setSelectedCategory(resolvedParams.category || "All");
+  }
+  if (resolvedParams.q !== trackedQueryParam) {
+    setTrackedQueryParam(resolvedParams.q);
+    setSearchQuery(resolvedParams.q || "");
   }
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [showAllProducts, setShowAllProducts] = useState(false);
