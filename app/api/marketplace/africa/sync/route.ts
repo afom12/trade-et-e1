@@ -377,7 +377,7 @@ export async function GET(request: Request) {
     const products = await prisma.africaProduct.findMany({
       where: {
         status: "APPROVED",
-        ...(id ? { id } : {}),
+        ...(id ? { OR: [{ id }, { legacyId: id }] } : {}),
         ...(category && category !== "All"
           ? { category: { contains: category, mode: "insensitive" } }
           : {}),

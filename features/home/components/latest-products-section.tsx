@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { getCardThumbnail } from "@/lib/image-url";
 import { ShieldCheck, Globe, Building2, ArrowRight } from "lucide-react";
 
 interface RawB2BProduct {
@@ -17,6 +18,7 @@ interface RawB2BProduct {
   sellerCompany?: string | null;
   status?: string | null;
   isFeatured?: boolean | null;
+  showInLatest?: boolean | null;
   packageTier?: string | null;
 }
 
@@ -68,14 +70,14 @@ export function LatestProductsSection() {
     let isMounted = true;
     async function fetchApprovedLatest() {
       try {
-        const res = await fetch("/api/admin/products?status=Approved");
+        const res = await fetch("/api/admin/products?status=Approved&latest=true");
         if (res.ok) {
           const data = await res.json();
           const items: RawB2BProduct[] = data.products || [];
 
-          // 1. STRICT FILTER: ONLY APPROVED PRODUCTS
+          // 1. STRICT FILTER: ONLY APPROVED PRODUCTS ELIGIBLE FOR LATEST PRODUCTS
           const approvedOnly = items.filter(
-            (p) => !p.status || p.status.toLowerCase() === "approved"
+            (p) => (!p.status || p.status.toLowerCase() === "approved") && p.showInLatest !== false
           );
 
           // 2. SORT NEWEST FIRST (so new products appear in front)
@@ -89,8 +91,7 @@ export function LatestProductsSection() {
           // B2B Showcase strip below — deprioritizing them here keeps the same
           // product from appearing twice on the homepage), topping up with
           // featured items only if there aren't enough non-featured ones to fill the row.
-          const isFeaturedItem = (p: RawB2BProduct) =>
-            Boolean(p.isFeatured) || ["GOLD", "PLATINUM"].includes((p.packageTier || "").toUpperCase());
+          const isFeaturedItem = (p: RawB2BProduct) => Boolean(p.isFeatured);
           const nonFeatured = sortedApproved.filter((p) => !isFeaturedItem(p));
           const featured = sortedApproved.filter(isFeaturedItem);
           const uniqueItems = deduplicateProducts([...nonFeatured, ...featured]);
@@ -110,7 +111,7 @@ export function LatestProductsSection() {
               supplier: getSupplierName(raw),
               price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
               quantity: rawQty,
-              image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+              image: getCardThumbnail(raw.image) || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/preview?project=66fa8216001614a2f7cd&width=400&quality=80&output=webp",
               href: `/marketplace/b2b/product/${raw.id}`,
             };
           });
@@ -174,7 +175,6 @@ export function LatestProductsSection() {
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-                  unoptimized
                 />
               </div>
 

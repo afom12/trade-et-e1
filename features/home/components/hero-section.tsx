@@ -94,7 +94,6 @@ export function HeroSection() {
                   fill
                   className="object-cover object-center"
                   priority={idx === 0}
-                  unoptimized
                 />
               </div>
             </div>
@@ -266,7 +265,6 @@ export function HeroSection() {
                   fill
                   className="object-cover object-right sm:object-center"
                   priority={idx === 0}
-                  unoptimized
                 />
               </div>
             ))}

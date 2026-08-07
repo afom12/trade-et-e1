@@ -16,6 +16,7 @@ export const b2bProductPatchSchema = z.object({
   categoryId: z.coerce.number().int().positive().optional(),
   transaction: z.enum(["Seller", "Buyer", "Leasing"]).optional(),
   isFeatured: z.boolean().optional(),
+  showInLatest: z.boolean().optional(),
   packageTier: z.string().trim().max(50).optional(),
 });
 

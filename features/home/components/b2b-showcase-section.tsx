@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { getCardThumbnail } from "@/lib/image-url";
 import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
 
 interface RawB2BProduct {
@@ -17,6 +18,7 @@ interface RawB2BProduct {
   postedBy?: string | null;
   sellerCompany?: string | null;
   status?: string | null;
+  isFeatured?: boolean | null;
 }
 
 function getCategoryName(name: string): string {
@@ -76,7 +78,7 @@ function formatB2BDeal(prod: RawB2BProduct) {
     price: priceDisplay,
     moq: moqDisplay,
     badge: qualityTag,
-    image: prod.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+    image: getCardThumbnail(prod.image) || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/preview?project=66fa8216001614a2f7cd&width=400&quality=80&output=webp",
     supplier: getSupplierName(prod),
   };
 }
@@ -94,9 +96,9 @@ export function B2BShowcaseSection() {
           const data = await res.json();
           const items: RawB2BProduct[] = data.products || [];
 
-          // STRICT FILTER: REMOVE REJECTED / PENDING PRODUCTS FROM FEATURED B2B DEALS
+          // STRICT FILTER: REMOVE REJECTED / PENDING PRODUCTS AND REQUIRE EXPLICIT ISFEATURED
           const approvedOnly = items.filter(
-            (p) => !p.status || p.status.toLowerCase() === "approved"
+            (p) => (!p.status || p.status.toLowerCase() === "approved") && p.isFeatured === true
           );
 
           const sortedApproved = [...approvedOnly].sort((a, b) => {
@@ -173,7 +175,6 @@ export function B2BShowcaseSection() {
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                     sizes="225px"
-                    unoptimized
                   />
                   {prod.badge && (
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#0d9488] text-white text-[8.5px] font-extrabold uppercase tracking-wider shadow-2xs">
