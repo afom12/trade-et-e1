@@ -14,8 +14,8 @@ async function loadVerifiedSuppliers() {
   const companies = await prisma.company.findMany({
     where: {
       OR: [
-        { b2bProducts: { some: { status: "APPROVED" } } },
-        { localProducts: { some: { status: "APPROVED" } } },
+        { isTrustBadge: true },
+        { status: "VERIFIED" },
       ],
     },
     select: {
@@ -24,6 +24,8 @@ async function loadVerifiedSuppliers() {
       city: true,
       region: true,
       status: true,
+      isTrustBadge: true,
+      businessTrack: true,
       b2bProducts: {
         where: { status: "APPROVED" },
         select: { categoryId: true },
@@ -37,20 +39,20 @@ async function loadVerifiedSuppliers() {
         take: 1,
       },
     },
-    orderBy: { createdAt: "desc" },
-    take: 4,
+    orderBy: [{ isTrustBadge: "desc" }, { updatedAt: "desc" }],
+    take: 30,
   });
 
   return companies.map((c) => {
     const type = c.b2bProducts[0]
       ? getB2bCategoryName(c.b2bProducts[0].categoryId)
-      : c.localProducts[0]?.category || "Verified Supplier";
+      : c.localProducts[0]?.category || (c.businessTrack === "international_b2b" ? "Agriculture & Farming Tools" : "Verified Supplier");
 
     return {
       id: c.id,
       name: c.displayName,
       type,
-      location: [c.city, c.region].filter(Boolean).join(", ") || "Ethiopia",
+      location: [c.city, c.region].filter(Boolean).join(", ") || "Addis Ababa, Ethiopia",
       initials: getInitials(c.displayName),
       verified: c.status === "VERIFIED",
     };
@@ -73,8 +75,8 @@ export async function VerifiedSuppliersSection() {
         </Link>
       </div>
 
-      {/* Supplier List: Stacked at Top with Extra Whitespace at Bottom matching Image 2 */}
-      <div className="flex-1 divide-y divide-slate-100/70 flex flex-col justify-start">
+      {/* Supplier List: Internal Scrollable Box */}
+      <div className="flex-1 overflow-y-auto max-h-[380px] divide-y divide-slate-100/70 scrollbar-thin scrollbar-thumb-slate-200">
         {suppliers.length === 0 ? (
           <p className="px-4 py-6 text-center text-[11px] text-slate-400">
             New suppliers are joining every week — check back soon.

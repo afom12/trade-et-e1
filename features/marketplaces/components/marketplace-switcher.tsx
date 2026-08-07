@@ -35,13 +35,6 @@ const scopes: {
     href: "/marketplace/local/wholesale",
   },
   {
-    key: "b2b",
-    label: "International B2B",
-    icon: Handshake,
-    color: "text-purple-500 bg-purple-500/10",
-    href: "/marketplace/b2b",
-  },
-  {
     key: "africa",
     label: "Africa Marketplace",
     icon: Compass,
@@ -54,6 +47,13 @@ const scopes: {
     icon: Globe,
     color: "text-blue-500 bg-blue-500/10",
     href: "/global",
+  },
+  {
+    key: "b2b",
+    label: "International B2B",
+    icon: Handshake,
+    color: "text-purple-500 bg-purple-500/10",
+    href: "/marketplace/b2b",
   },
   {
     key: "china",

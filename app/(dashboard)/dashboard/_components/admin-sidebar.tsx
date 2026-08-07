@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Building2,
   ChevronDown,
   LayoutDashboard,
   Package,
@@ -242,6 +243,16 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             icon={<Tag className="h-4 w-4" />}
             label="Subscriptions"
             active={pathname === "/dashboard/packages"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/suppliers"
+            icon={<Building2 className="h-4 w-4" />}
+            label="Suppliers & Companies"
+            active={
+              pathname === "/dashboard/suppliers" ||
+              pathname.startsWith("/dashboard/suppliers/")
+            }
             onClick={onClose}
           />
           <SideItem

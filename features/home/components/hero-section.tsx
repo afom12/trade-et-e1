@@ -154,7 +154,7 @@ export function HeroSection() {
                   Explore Marketplace
                 </Link>
                 <Link
-                  href="/onboarding/local-ecommerce"
+                  href="/onboarding/international-b2b"
                   className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/15 px-6 py-3 text-xs font-bold text-white shadow-lg backdrop-blur-md transition duration-300 hover:bg-white hover:text-[#0c244b] hover:border-white hover:scale-[1.03] active:scale-95"
                 >
                   Join as Seller
@@ -297,7 +297,7 @@ export function HeroSection() {
                 Explore Marketplace
               </Link>
               <Link
-                href="/onboarding/local-ecommerce"
+                href="/onboarding/international-b2b"
                 className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/35 text-white text-[11px] font-bold whitespace-nowrap backdrop-blur-xs active:scale-95 transition-all"
               >
                 Join as Seller

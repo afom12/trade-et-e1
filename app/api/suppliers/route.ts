@@ -41,7 +41,11 @@ export async function GET(request: Request) {
         },
       },
       ...(search ? { displayName: { contains: search, mode: "insensitive" } } : {}),
-      OR: [{ b2bProducts: { some: { status: "APPROVED" } } }, { localProducts: { some: { status: "APPROVED" } } }],
+      OR: [
+        { status: "VERIFIED" },
+        { b2bProducts: { some: { status: "APPROVED" } } },
+        { localProducts: { some: { status: "APPROVED" } } },
+      ],
     },
     select: {
       id: true,

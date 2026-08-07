@@ -58,10 +58,10 @@ import { getCartItemCount, parseStoredCart } from "@/lib/cart-storage";
 
 /* ─── Secondary nav items (ecosystem links) ─── */
 const ecosystemLinks = [
-  { icon: Handshake, label: "B2B Trade", href: "/marketplace/b2b" },
   { icon: Store, label: "Local Marketplace", href: "/marketplace/local" },
   { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
   { icon: Globe, label: "Global Marketplace", href: "/global" },
+  { icon: Handshake, label: "B2B Trade", href: "/marketplace/b2b" },
 
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
