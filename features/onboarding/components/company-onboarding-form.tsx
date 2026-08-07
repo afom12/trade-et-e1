@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { compressImage } from "@/lib/image-compressor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -189,8 +190,9 @@ export function CompanyOnboardingForm({
     const documentKey = `${type}:${file.name}:${file.size}:${file.lastModified}`;
     if (storedDocumentKeys.current.has(documentKey)) return;
 
+    const fileToUpload = file.type.startsWith("image/") ? await compressImage(file) : file;
     const uploadBody = new FormData();
-    uploadBody.append("file", file);
+    uploadBody.append("file", fileToUpload);
     uploadBody.append("purpose", "document");
 
     const uploadResponse = await fetch("/api/upload", {

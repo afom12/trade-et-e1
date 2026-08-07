@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Image from "next/image";
+import { compressImage } from "@/lib/image-compressor";
 import {
   Package,
   Search,
@@ -2029,8 +2030,9 @@ export default function AdminB2BProductsPage() {
                                 const file = e.target.files?.[0];
                                 if (!file) return;
                                 try {
+                                  const optimizedFile = await compressImage(file);
                                   const uploadFormData = new FormData();
-                                  uploadFormData.append("file", file);
+                                  uploadFormData.append("file", optimizedFile);
                                   const res = await fetch("/api/upload", { method: "POST", body: uploadFormData });
                                   const data = await res.json();
                                   if (data.url) setFormData((prev) => ({ ...prev, image: data.url }));

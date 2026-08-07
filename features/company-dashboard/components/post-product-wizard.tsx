@@ -32,6 +32,7 @@ import {
   PAYMENT_TERMS,
   QUALITY_GRADES,
 } from "@/lib/listing-options";
+import { compressImage } from "@/lib/image-compressor";
 
 /* ── Constants ── */
 
@@ -151,8 +152,9 @@ export function PostProductWizard({ kind = "b2b", companyId, companyName, defaul
 
     setUploading(true);
     try {
+      const optimizedFile = await compressImage(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", optimizedFile);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (data.url) {

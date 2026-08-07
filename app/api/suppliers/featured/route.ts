@@ -29,7 +29,14 @@ export async function GET() {
       take: 30,
     });
 
-    return NextResponse.json({ success: true, companies });
+    return NextResponse.json(
+      { success: true, companies },
+      {
+        headers: {
+          "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to fetch featured suppliers";
     console.error("Error in GET /api/suppliers/featured:", error);

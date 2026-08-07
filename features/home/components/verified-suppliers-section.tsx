@@ -18,24 +18,21 @@ interface FeaturedCompany {
 
 export function VerifiedSuppliersSection() {
   const [companies, setCompanies] = useState<FeaturedCompany[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
     async function loadFeaturedSuppliers() {
       try {
-        setLoading(true);
         const res = await fetch("/api/suppliers/featured");
         if (res.ok) {
           const data = await res.json();
-          if (isMounted) {
-            setCompanies(data.companies || []);
+          if (isMounted && data.companies?.length > 0) {
+            setCompanies(data.companies);
           }
         }
       } catch (err) {
         console.warn("Error fetching featured suppliers:", err);
-      } finally {
-        if (isMounted) setLoading(false);
       }
     }
 
