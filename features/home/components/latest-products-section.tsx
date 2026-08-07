@@ -204,70 +204,70 @@ export function LatestProductsSection() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
         {products.length > 0
           ? products.map((product) => (
-              <Link
-                key={product.id}
-                href={product.href}
-                className="group rounded-2xl bg-white overflow-hidden border border-slate-200/90 hover:border-[#10b981] hover:ring-2 hover:ring-[#10b981]/20 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  {/* Image Box */}
-                  <ProductCardImage src={product.image} alt={product.name} />
+            <Link
+              key={product.id}
+              href={product.href}
+              className="group rounded-2xl bg-white overflow-hidden border border-slate-200/90 hover:border-[#10b981] hover:ring-2 hover:ring-[#10b981]/20 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+            >
+              <div>
+                {/* Image Box */}
+                <ProductCardImage src={product.image} alt={product.name} />
 
-                  {/* Text Body */}
-                  <div className="p-2.5 space-y-1">
-                    <span className="text-[9px] font-semibold uppercase tracking-wider text-[#0d7a45] block truncate">
-                      {product.categoryTag}
+                {/* Text Body */}
+                <div className="p-2.5 space-y-1">
+                  <span className="text-[9px] font-semibold uppercase tracking-wider text-[#0d7a45] block truncate">
+                    {product.categoryTag}
+                  </span>
+
+                  <h4 className="text-xs sm:text-[13px] font-semibold text-slate-800 line-clamp-1 group-hover:text-[#0d7a45] transition-colors">
+                    {product.name}
+                  </h4>
+
+                  <p className="text-[10px] text-slate-500 font-normal truncate flex items-center gap-1">
+                    <Building2 className="h-2.5 w-2.5 shrink-0 text-slate-400" />
+                    {product.supplier}
+                  </p>
+
+                  <div className="border-b border-slate-100/90 my-1" />
+
+                  {/* Non-Bold Quantity Tag */}
+                  <div className="pt-0.5">
+                    <span className="inline-flex items-center text-[10px] font-normal text-[#0d7a45] bg-[#e8f7ee] border border-[#0d7a45]/30 px-2.5 py-0.5 rounded-full truncate max-w-full">
+                      {product.quantity}
                     </span>
-
-                    <h4 className="text-xs sm:text-[13px] font-semibold text-slate-800 line-clamp-1 group-hover:text-[#0d7a45] transition-colors">
-                      {product.name}
-                    </h4>
-
-                    <p className="text-[10px] text-slate-500 font-normal truncate flex items-center gap-1">
-                      <Building2 className="h-2.5 w-2.5 shrink-0 text-slate-400" />
-                      {product.supplier}
-                    </p>
-
-                    <div className="border-b border-slate-100/90 my-1" />
-
-                    {/* Non-Bold Quantity Tag */}
-                    <div className="pt-0.5">
-                      <span className="inline-flex items-center text-[10px] font-normal text-[#0d7a45] bg-[#e8f7ee] border border-[#0d7a45]/30 px-2.5 py-0.5 rounded-full truncate max-w-full">
-                        {product.quantity}
-                      </span>
-                    </div>
                   </div>
-                </div>
-
-                {/* Action View Button */}
-                <div className="p-2.5 pt-0">
-                  <div className="w-full py-1.5 border border-slate-200/90 bg-white group-hover:bg-[#0d7a45] text-slate-700 group-hover:text-white group-hover:border-[#0d7a45] font-semibold text-[10.5px] rounded-md shadow-2xs group-hover:shadow-xs transition-all duration-200 flex items-center justify-center">
-                    View
-                  </div>
-                </div>
-              </Link>
-            ))
-          : Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="rounded-2xl bg-white overflow-hidden border border-slate-200/90 shadow-2xs flex flex-col justify-between animate-pulse min-h-[260px]"
-              >
-                <div>
-                  <div className="aspect-square bg-slate-100/80 rounded-t-2xl relative">
-                    <div className="absolute top-2 left-2 w-14 h-4 rounded-full bg-slate-200/90" />
-                  </div>
-                  <div className="p-2.5 space-y-2">
-                    <div className="w-16 h-2 rounded bg-slate-200/90" />
-                    <div className="w-full h-3.5 rounded bg-slate-200/90" />
-                    <div className="w-20 h-2.5 rounded bg-slate-200/90" />
-                    <div className="w-16 h-4 rounded-full bg-emerald-100/70 mt-1" />
-                  </div>
-                </div>
-                <div className="p-2.5 pt-0">
-                  <div className="w-full h-7 rounded-md bg-slate-200/90" />
                 </div>
               </div>
-            ))}
+
+              {/* Action View Button */}
+              <div className="p-2.5 pt-0">
+                <div className="w-full py-1.5 border border-slate-200/90 bg-white group-hover:bg-[#0d7a45] text-slate-700 group-hover:text-white group-hover:border-[#0d7a45] font-semibold text-[10.5px] rounded-md shadow-2xs group-hover:shadow-xs transition-all duration-200 flex items-center justify-center">
+                  View
+                </div>
+              </div>
+            </Link>
+          ))
+          : Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="rounded-2xl bg-white overflow-hidden border border-slate-200/90 shadow-2xs flex flex-col justify-between animate-pulse min-h-[260px]"
+            >
+              <div>
+                <div className="aspect-square bg-slate-100/80 rounded-t-2xl relative">
+                  <div className="absolute top-2 left-2 w-14 h-4 rounded-full bg-slate-200/90" />
+                </div>
+                <div className="p-2.5 space-y-2">
+                  <div className="w-16 h-2 rounded bg-slate-200/90" />
+                  <div className="w-full h-3.5 rounded bg-slate-200/90" />
+                  <div className="w-20 h-2.5 rounded bg-slate-200/90" />
+                  <div className="w-16 h-4 rounded-full bg-emerald-100/70 mt-1" />
+                </div>
+              </div>
+              <div className="p-2.5 pt-0">
+                <div className="w-full h-7 rounded-md bg-slate-200/90" />
+              </div>
+            </div>
+          ))}
       </div>
 
       {/* Business Growth Banner */}

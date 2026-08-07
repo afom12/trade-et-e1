@@ -18,12 +18,13 @@ interface FeaturedCompany {
 
 export function VerifiedSuppliersSection() {
   const [companies, setCompanies] = useState<FeaturedCompany[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
     async function loadFeaturedSuppliers() {
       try {
+        setLoading(true);
         const res = await fetch("/api/suppliers/featured");
         if (res.ok) {
           const data = await res.json();
@@ -33,6 +34,8 @@ export function VerifiedSuppliersSection() {
         }
       } catch (err) {
         console.warn("Error fetching featured suppliers:", err);
+      } finally {
+        if (isMounted) setLoading(false);
       }
     }
 
@@ -63,11 +66,19 @@ export function VerifiedSuppliersSection() {
 
       {/* Supplier List Container */}
       <div className="flex-1 overflow-y-auto max-h-[420px] divide-y divide-slate-100/70">
-        {loading ? (
-          <div className="p-8 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
-            <RefreshCw className="w-5 h-5 animate-spin text-[#15803d]" />
-            <p className="text-xs font-medium">Loading verified suppliers...</p>
-          </div>
+        {loading && companies.length === 0 ? (
+          Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex items-center justify-between gap-3 px-4 py-3.5 animate-pulse">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-9 w-9 shrink-0 rounded-xl bg-slate-100" />
+                <div className="space-y-1.5 min-w-0">
+                  <div className="w-28 h-3 rounded bg-slate-200" />
+                  <div className="w-20 h-2 rounded bg-slate-100" />
+                </div>
+              </div>
+              <div className="w-14 h-4 rounded-full bg-emerald-100/60" />
+            </div>
+          ))
         ) : companies.length > 0 ? (
           companies.map((c) => {
             const name = c.displayName || c.legalName || "Supplier Company";
