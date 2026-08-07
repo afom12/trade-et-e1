@@ -1,4 +1,4 @@
-# Trade Ethiopia (trade-et-e)
+# Trade Ethiopia
 
 TradeEthiopia is a Next.js + TypeScript ecommerce platform with Better Auth, Prisma, and PostgreSQL.
 
