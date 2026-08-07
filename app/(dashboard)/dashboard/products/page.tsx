@@ -70,6 +70,7 @@ interface ProductItem {
   sellerCompany?: string | null;
   status: "Approved" | "Pending" | "Rejected";
   isFeatured?: boolean;
+  isLatest?: boolean;
   packageTier?: string;
   createdAt?: string;
   marketplace?: string; // "b2b", "local-b2b", "local-b2c", "africa"
@@ -210,6 +211,8 @@ export default function AdminB2BProductsPage() {
     contact: "",
     email: "",
     image: "",
+    isFeatured: false,
+    isLatest: false,
     status: "Approved" as "Approved" | "Pending" | "Rejected",
   });
 
@@ -644,6 +647,36 @@ export default function AdminB2BProductsPage() {
     }
   };
 
+  // Zero-Latency Optimistic Toggle Latest Action
+  const handleToggleLatest = async (id: string | number, currentLatest: boolean) => {
+    const nextLatest = !currentLatest;
+    const previousProducts = [...products];
+
+    setProducts((prev) =>
+      prev.map((p) => (String(p.id) === String(id) ? { ...p, isLatest: nextLatest } : p))
+    );
+    setUpdatingId(id);
+
+    try {
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isLatest: nextLatest }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setProducts(previousProducts);
+        alert(data?.error || "Failed to update latest status.");
+      }
+    } catch (err) {
+      console.error("Error toggling latest status:", err);
+      setProducts(previousProducts);
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   // Zero-Latency Optimistic Single Item Delete
   const handleDelete = async (id: string | number, marketplace = "b2b") => {
     if (!confirm("Are you sure you want to delete this product listing?")) return;
@@ -823,6 +856,8 @@ export default function AdminB2BProductsPage() {
             contact: formData.contact,
             email: formData.email,
             image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+            isFeatured: formData.isFeatured,
+            isLatest: formData.isLatest,
             status: formData.status,
           };
 
@@ -851,6 +886,8 @@ export default function AdminB2BProductsPage() {
               contact: "",
               email: "",
               image: "",
+              isFeatured: false,
+              isLatest: false,
               status: "Approved",
             }
             : {
@@ -866,6 +903,8 @@ export default function AdminB2BProductsPage() {
               contact: "+251911000000",
               email: "",
               image: "",
+              isFeatured: false,
+              isLatest: false,
               status: "Approved",
             },
         );
@@ -1203,11 +1242,11 @@ export default function AdminB2BProductsPage() {
       )}
 
       {/* Main Data Table (Matching Image 1) */}
-      <div className="max-w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <Table className="min-w-[820px] table-fixed xl:min-w-[1080px]">
-          <TableHeader className="bg-slate-50/80 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800">
+      <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <Table className="w-full min-w-[900px] text-xs">
+          <TableHeader className="bg-slate-50/90 dark:bg-slate-950/90 border-b border-slate-200/80 dark:border-slate-800">
             <TableRow className="border-slate-200/80 dark:border-slate-800 hover:bg-transparent">
-              <TableHead className="w-10 text-center">
+              <TableHead className="w-9 py-2.5 text-center">
                 <input
                   type="checkbox"
                   checked={selectedIds.size > 0 && selectedIds.size === filteredProducts.length}
@@ -1215,29 +1254,29 @@ export default function AdminB2BProductsPage() {
                   className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
               </TableHead>
-              <TableHead className="w-[240px] text-xs font-bold text-slate-700 dark:text-slate-300">Product & Specs</TableHead>
-              <TableHead className="w-[125px] text-xs font-bold text-slate-700 dark:text-slate-300">Market Track</TableHead>
-              <TableHead className="hidden w-[120px] text-xs font-bold text-slate-700 dark:text-slate-300 lg:table-cell">Price & Batch</TableHead>
-              <TableHead className="hidden w-[170px] text-xs font-bold text-slate-700 dark:text-slate-300 md:table-cell">Posted By (Owner)</TableHead>
-              <TableHead className="hidden w-[155px] text-xs font-bold text-slate-700 dark:text-slate-300 xl:table-cell">Supplier Contact</TableHead>
-              <TableHead className="w-[105px] text-xs font-bold text-slate-700 dark:text-slate-300">Status</TableHead>
-              <TableHead className="w-[280px] text-right text-xs font-bold text-slate-700 dark:text-slate-300">Moderation Actions</TableHead>
+              <TableHead className="py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Product & Specs</TableHead>
+              <TableHead className="py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Market Track</TableHead>
+              <TableHead className="hidden py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 lg:table-cell whitespace-nowrap">Price & Batch</TableHead>
+              <TableHead className="hidden py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 md:table-cell whitespace-nowrap">Posted By (Owner)</TableHead>
+              <TableHead className="hidden py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 xl:table-cell whitespace-nowrap">Supplier Contact</TableHead>
+              <TableHead className="py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Status</TableHead>
+              <TableHead className="py-2.5 text-right text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Moderation Actions</TableHead>
             </TableRow>
           </TableHeader>
 
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-12 text-slate-500">
-                  <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mx-auto mb-2" />
-                  <p className="text-xs font-semibold">Loading B2B products...</p>
+                <TableCell colSpan={8} className="text-center py-10 text-slate-500">
+                  <Loader2 className="w-7 h-7 animate-spin text-emerald-600 mx-auto mb-2" />
+                  <p className="text-xs font-semibold">Loading products...</p>
                 </TableCell>
               </TableRow>
             ) : filteredProducts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-12 text-slate-500">
-                  <Package className="w-10 h-10 text-slate-400 mx-auto mb-2" />
-                  <p className="text-xs font-semibold text-slate-500">No B2B product listings match your search filters.</p>
+                <TableCell colSpan={8} className="text-center py-10 text-slate-500">
+                  <Package className="w-9 h-9 text-slate-400 mx-auto mb-2" />
+                  <p className="text-xs font-semibold text-slate-500">No product listings match your search filters.</p>
                 </TableCell>
               </TableRow>
             ) : (
@@ -1352,24 +1391,38 @@ export default function AdminB2BProductsPage() {
                     )}
                   </TableCell>
 
-                  {/* Status Badge */}
+                  {/* Status & Highlights Badges */}
                   <TableCell>
-                    {p.status === "Approved" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approved
-                      </span>
-                    ) : p.status === "Pending" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-400 text-[11px] font-semibold">
-                        <Clock className="w-3.5 h-3.5" /> Pending
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-400 text-[11px] font-semibold">
-                        <XCircle className="w-3.5 h-3.5" /> Rejected
-                      </span>
-                    )}
+                    <div className="flex flex-col gap-1 items-start">
+                      {p.status === "Approved" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Approved
+                        </span>
+                      ) : p.status === "Pending" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-400 text-[11px] font-semibold">
+                          <Clock className="w-3.5 h-3.5" /> Pending
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-400 text-[11px] font-semibold">
+                          <XCircle className="w-3.5 h-3.5" /> Rejected
+                        </span>
+                      )}
+
+                      {p.isLatest && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-[10px] font-extrabold uppercase">
+                          <Clock className="w-3 h-3 text-blue-500" /> Latest Pick
+                        </span>
+                      )}
+
+                      {p.isFeatured && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold uppercase">
+                          <Sparkles className="w-3 h-3 text-amber-500" /> Featured
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
 
-                  {/* Actions (Matching Image 1) */}
+                  {/* Actions */}
                   <TableCell className="whitespace-normal text-right">
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {/* Quick Approve */}
@@ -1400,23 +1453,38 @@ export default function AdminB2BProductsPage() {
                       )}
 
                       {/* Toggle Featured Showcase Deal */}
-                      {p.marketplace === "b2b" && (
-                        <Button
-                          onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
-                          disabled={updatingId === p.id}
-                          size="sm"
-                          variant="outline"
-                          className={
-                            p.isFeatured
-                              ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                              : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                          }
-                          title={p.isFeatured ? "Unfeature Showcase Deal" : "Feature in B2B Showcase"}
-                        >
-                          <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
-                          {p.isFeatured ? "Featured" : "Feature"}
-                        </Button>
-                      )}
+                      <Button
+                        onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
+                        disabled={updatingId === p.id}
+                        size="sm"
+                        variant="outline"
+                        className={
+                          p.isFeatured
+                            ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
+                        }
+                        title={p.isFeatured ? "Unfeature Showcase Deal" : "Feature in B2B Showcase"}
+                      >
+                        <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
+                        {p.isFeatured ? "Featured" : "Feature"}
+                      </Button>
+
+                      {/* Toggle Latest B2B Listing */}
+                      <Button
+                        onClick={() => handleToggleLatest(p.id, Boolean(p.isLatest))}
+                        disabled={updatingId === p.id}
+                        size="sm"
+                        variant="outline"
+                        className={
+                          p.isLatest
+                            ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/60 dark:border-blue-800 dark:text-blue-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
+                        }
+                        title={p.isLatest ? "Remove from Homepage Latest Products" : "Set as Latest B2B Product"}
+                      >
+                        <Clock className="w-3.5 h-3.5 mr-1 text-blue-500" />
+                        {p.isLatest ? "Latest" : "Set Latest"}
+                      </Button>
 
                       {/* Detail View */}
                       <Button
@@ -1538,7 +1606,43 @@ export default function AdminB2BProductsPage() {
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  onClick={() => {
+                    handleToggleLatest(viewingProduct.id, Boolean(viewingProduct.isLatest));
+                    setViewingProduct((prev) => prev ? { ...prev, isLatest: !prev.isLatest } : null);
+                  }}
+                  size="sm"
+                  variant="outline"
+                  className={
+                    viewingProduct.isLatest
+                      ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/60 dark:border-blue-800 text-xs font-bold rounded-xl"
+                      : "border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl"
+                  }
+                >
+                  <Clock className="w-3.5 h-3.5 mr-1 text-blue-500" />
+                  {viewingProduct.isLatest ? "Latest Pick Active" : "Set as Latest Product"}
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    handleToggleFeatured(viewingProduct.id, Boolean(viewingProduct.isFeatured));
+                    setViewingProduct((prev) => prev ? { ...prev, isFeatured: !prev.isFeatured } : null);
+                  }}
+                  size="sm"
+                  variant="outline"
+                  className={
+                    viewingProduct.isFeatured
+                      ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/60 text-xs font-bold rounded-xl"
+                      : "border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl"
+                  }
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
+                  {viewingProduct.isFeatured ? "Featured Showcase Active" : "Feature in Showcase"}
+                </Button>
+              </div>
+
               <Button onClick={() => setViewingProduct(null)} className="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs rounded-xl">
                 Close
               </Button>
@@ -1825,6 +1929,34 @@ export default function AdminB2BProductsPage() {
                             </select>
                           </div>
                         </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-4 pt-2">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          <input
+                            type="checkbox"
+                            checked={formData.isLatest}
+                            onChange={(e) => setFormData({ ...formData, isLatest: e.target.checked })}
+                            className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
+                          />
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 text-blue-500" />
+                            Mark as Latest Product (Promote on Homepage)
+                          </span>
+                        </label>
+
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          <input
+                            type="checkbox"
+                            checked={formData.isFeatured}
+                            onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+                            className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300"
+                          />
+                          <span className="flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                            Feature in B2B Showcase
+                          </span>
+                        </label>
                       </div>
                     </>
                   )}

@@ -59,7 +59,7 @@ const ecosystemLinks = [
   { icon: Handshake, label: "International B2B Marketplace", href: "/marketplace/b2b?audience=BUYER" },
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
-  { icon: Plane, label: "Expo", href: "/expo" },
+  { icon: Plane, label: "Expo", href: "https://ethiointernationalexpo.com/", external: true },
   { icon: Compass, label: "ShebaLandTour", href: "https://www.shebalandtour.com", external: true },
   { icon: Coffee, label: "BunaTale Coffee", href: "https://www.bunatalecoffee.com", external: true },
   { icon: Tv, label: "TradEx TV Media", href: "https://www.tradextv.com", external: true },

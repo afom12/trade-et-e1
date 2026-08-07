@@ -28,6 +28,7 @@ export interface B2BProductItem {
   contact?: string | null;
   email?: string | null;
   isFeatured?: boolean;
+  isLatest?: boolean;
   packageTier?: string;
   status: "Approved" | "Pending" | "Rejected";
   createdAt?: string;
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
     const categoryParam = searchParams.get("category");
     const statusParam = searchParams.get("status");
     const featuredParam = searchParams.get("featured");
+    const latestParam = searchParams.get("latest");
     const searchParam = parsedSearch?.toLowerCase();
 
     const isPublicQuery = !statusParam || statusParam.toUpperCase() === "APPROVED" || statusParam === "Approved";
@@ -74,10 +76,11 @@ export async function GET(request: Request) {
       }
 
       if (featuredParam === "true") {
-        whereClause.OR = [
-          { isFeatured: true },
-          { packageTier: { in: ["GOLD", "PLATINUM"] } },
-        ];
+        whereClause.isFeatured = true;
+      }
+
+      if (latestParam === "true") {
+        whereClause.isLatest = true;
       }
 
       if (categoryParam && categoryParam !== "ALL" && categoryParam !== "0") {
@@ -95,47 +98,95 @@ export async function GET(request: Request) {
 
 
 
-      const dbProducts = await prisma.b2bProduct.findMany({
-        where: whereClause,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        cursor: cursor && !idParam ? { id: cursor } : undefined,
-        skip: cursor && !idParam ? 1 : 0,
-        take: idParam ? 1 : limit + 1,
-        select: {
-          id: true,
-          companyId: true,
-          productName: true,
-          description: true,
-          quality: true,
-          transaction: true,
-          categoryId: true,
-          price: true,
-          quantity: true,
-          destination: true,
-          location: true,
-          image: true,
-          paymentTerm: true,
-          contact: true,
-          email: true,
-          isFeatured: true,
-          packageTier: true,
-          status: true,
-          createdAt: true,
-          updatedAt: true,
-          company: {
-            select: {
-              displayName: true,
-              legalName: true,
+      let dbProducts;
+      try {
+        dbProducts = await prisma.b2bProduct.findMany({
+          where: whereClause,
+          orderBy: [{ isLatest: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+          cursor: cursor && !idParam ? { id: cursor } : undefined,
+          skip: cursor && !idParam ? 1 : 0,
+          take: idParam ? 1 : limit + 1,
+          select: {
+            id: true,
+            companyId: true,
+            productName: true,
+            description: true,
+            quality: true,
+            transaction: true,
+            categoryId: true,
+            price: true,
+            quantity: true,
+            destination: true,
+            location: true,
+            image: true,
+            paymentTerm: true,
+            contact: true,
+            email: true,
+            isFeatured: true,
+            isLatest: true,
+            packageTier: true,
+            status: true,
+            createdAt: true,
+            updatedAt: true,
+            company: {
+              select: {
+                displayName: true,
+                legalName: true,
+              },
+            },
+            user: {
+              select: {
+                name: true,
+                email: true,
+              },
             },
           },
-          user: {
-            select: {
-              name: true,
-              email: true,
+        });
+      } catch (findErr) {
+        console.warn("Retrying B2B products query without isLatest sort fallback:", findErr);
+        dbProducts = await prisma.b2bProduct.findMany({
+          where: whereClause,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          cursor: cursor && !idParam ? { id: cursor } : undefined,
+          skip: cursor && !idParam ? 1 : 0,
+          take: idParam ? 1 : limit + 1,
+          select: {
+            id: true,
+            companyId: true,
+            productName: true,
+            description: true,
+            quality: true,
+            transaction: true,
+            categoryId: true,
+            price: true,
+            quantity: true,
+            destination: true,
+            location: true,
+            image: true,
+            paymentTerm: true,
+            contact: true,
+            email: true,
+            isFeatured: true,
+            isLatest: true,
+            packageTier: true,
+            status: true,
+            createdAt: true,
+            updatedAt: true,
+            company: {
+              select: {
+                displayName: true,
+                legalName: true,
+              },
+            },
+            user: {
+              select: {
+                name: true,
+                email: true,
+              },
             },
           },
-        },
-      });
+        });
+      }
 
       const { page, pagination } = getPageInfo(dbProducts, idParam ? 1 : limit);
       const formatted = page.map((p) => {
@@ -159,6 +210,7 @@ export async function GET(request: Request) {
           postedBy: postedByName,
           sellerCompany: postedByName,
           isFeatured: p.isFeatured,
+          isLatest: p.isLatest,
           packageTier: p.packageTier,
           status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
           createdAt: p.createdAt.toISOString(),
@@ -238,6 +290,7 @@ export async function POST(request: Request) {
           contact: body.contact.trim(),
           email: body.email || "customerservice@tradethiopia.com",
           isFeatured: isAdmin ? Boolean(body.isFeatured) : false,
+          isLatest: isAdmin ? Boolean(body.isLatest) : false,
           packageTier: isAdmin ? body.packageTier || "FREE" : "FREE",
           status:
             normalizedStatus === "PENDING"
@@ -279,7 +332,7 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, packageTier } = parsedBody.data;
+    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, isLatest, packageTier } = parsedBody.data;
 
     // Try updating DB first
     try {
@@ -293,6 +346,7 @@ export async function PATCH(request: Request) {
           ...(contact && { contact }),
           ...(email && { email }),
           ...(isFeatured !== undefined && { isFeatured: Boolean(isFeatured) }),
+          ...(isLatest !== undefined && { isLatest: Boolean(isLatest) }),
           ...(packageTier && { packageTier }),
           ...(categoryId && { categoryId: Number(categoryId) }),
           ...(transaction && {

@@ -309,6 +309,98 @@ export default function EnhancedB2BMarketplacePage({
     void fetchDirectorySuppliers();
   }, [session?.user?.id]);
 
+function resolveB2BCategoryName(item: any): string {
+  if (item.category && typeof item.category === "string" && item.category !== "All") {
+    const raw = item.category.trim();
+    const match = B2B_MARKETPLACE_CATEGORIES.find(
+      (c) => c.id.toLowerCase() === raw.toLowerCase() || c.label.toLowerCase() === raw.toLowerCase()
+    );
+    if (match) return match.id;
+  }
+
+  if (item.categoryId === 2) return "Machinery & Equipment";
+  if (item.categoryId === 3) return "Chemicals & Materials";
+  if (item.categoryId === 4) return "Textile & Apparel";
+  if (item.categoryId === 5) return "Construction & Building";
+  if (item.categoryId === 6) return "Electronics & Technology";
+
+  const text = `${item.productName || item.title || ""} ${item.description || ""} ${item.quality || ""}`.toLowerCase();
+
+  if (text.match(/machin|equipment|mill|tractor|tool|generator|engine|pump|factory/)) {
+    return "Machinery & Equipment";
+  }
+  if (text.match(/textile|apparel|garment|cotton|yarn|fabric|leather|shoe|clothing|wear/)) {
+    return "Textile & Apparel";
+  }
+  if (text.match(/chemical|fertilizer|plastic|polymer|resin|frankincense|gum|olbanum/)) {
+    return "Chemicals & Materials";
+  }
+  if (text.match(/construction|building|cement|marble|granite|steel|rebar|pipe|metal|brick/)) {
+    return "Construction & Building";
+  }
+  if (text.match(/electronic|tech|solar|battery|cable|electrical|computer|phone/)) {
+    return "Electronics & Technology";
+  }
+  if (text.match(/package|packaging|box|jute|carton|bag|container|label|bottle/)) {
+    return "Packaging & Printing";
+  }
+  if (text.match(/energy|power|fuel|biofuel|diesel/)) {
+    return "Energy & Power";
+  }
+  if (text.match(/auto|vehicle|truck|car|tire|transport/)) {
+    return "Automotive & Transport";
+  }
+  if (text.match(/medical|health|pharma|herb|medicine|glove|mask/)) {
+    return "Health & Medical Supplies";
+  }
+
+  return "Agriculture & Food";
+}
+
+function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selectedCategory: string): boolean {
+  if (selectedCategory === "All" || !selectedCategory) return true;
+  const target = selectedCategory.trim().toLowerCase();
+  const cat = itemCategory.trim().toLowerCase();
+
+  if (target === cat) return true;
+
+  if (target.includes("agriculture") || target.includes("food")) {
+    return cat.includes("agriculture") || cat.includes("food") || cat.includes("coffee") || cat.includes("produce") || cat.includes("pulse") || cat.includes("spice");
+  }
+  if (target.includes("coffee")) {
+    return cat.includes("coffee") || itemTitle.toLowerCase().includes("coffee");
+  }
+  if (target.includes("produce") || target.includes("avocado")) {
+    return cat.includes("produce") || itemTitle.toLowerCase().includes("avocado");
+  }
+  if (target.includes("pulse") || target.includes("bean")) {
+    return cat.includes("pulse") || cat.includes("bean") || itemTitle.toLowerCase().includes("bean") || itemTitle.toLowerCase().includes("pulse");
+  }
+  if (target.includes("spice")) {
+    return cat.includes("spice") || itemTitle.toLowerCase().includes("spice");
+  }
+  if (target.includes("machin") || target.includes("equipment")) {
+    return cat.includes("machin") || cat.includes("equipment");
+  }
+  if (target.includes("textile") || target.includes("apparel") || target.includes("garment")) {
+    return cat.includes("textile") || cat.includes("apparel") || cat.includes("garment");
+  }
+  if (target.includes("chemical") || target.includes("resin")) {
+    return cat.includes("chemical") || cat.includes("resin") || cat.includes("material");
+  }
+  if (target.includes("construction") || target.includes("building")) {
+    return cat.includes("construction") || cat.includes("building");
+  }
+  if (target.includes("electronic") || target.includes("tech")) {
+    return cat.includes("electronic") || cat.includes("tech");
+  }
+  if (target.includes("package") || target.includes("packaging")) {
+    return cat.includes("package") || cat.includes("packaging");
+  }
+
+  return cat === target || cat.includes(target) || target.includes(cat);
+}
+
   const activeListings = dbB2bProducts.filter(
     (p: any) => !p.status || p.status.toLowerCase() === "approved"
   );
@@ -320,7 +412,7 @@ export default function EnhancedB2BMarketplacePage({
       companyId: item.companyId ?? null,
       title: item.productName || item.title,
       subtitle: item.quality || item.subtitle,
-      category: item.category || "Agriculture & Food",
+      category: resolveB2BCategoryName(item),
       price: item.price || "Inquire Bulk Price",
       moq: item.quantity || item.moq || "1 container",
       image: item.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
@@ -335,8 +427,7 @@ export default function EnhancedB2BMarketplacePage({
 
   // Filter real verified Ethiopian export listings dynamically based on search & category
   const filteredProducts = UNIFIED_B2B_PRODUCTS.filter((item) => {
-    const matchesCategory =
-      selectedCategory === "All" || item.category === selectedCategory;
+    const matchesCategory = checkB2BCategoryMatch(item.category, item.title, selectedCategory);
 
     let matchesRegion = true;
     if (selectedRegion === "Ethiopia") {
@@ -544,7 +635,7 @@ export default function EnhancedB2BMarketplacePage({
 
           <div className="flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
             {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
-              const count = UNIFIED_B2B_PRODUCTS.filter((p) => p.category === cat.id).length;
+              const count = UNIFIED_B2B_PRODUCTS.filter((p) => checkB2BCategoryMatch(p.category, p.title, cat.id)).length;
               const isSelected = selectedCategory === cat.id;
               return (
                 <button
@@ -952,7 +1043,7 @@ export default function EnhancedB2BMarketplacePage({
 
                 <div className="space-y-2 pt-3 max-h-[420px] overflow-y-auto pr-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
                   {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
-                    const count = UNIFIED_B2B_PRODUCTS.filter((p) => p.category === cat.id).length;
+                    const count = UNIFIED_B2B_PRODUCTS.filter((p) => checkB2BCategoryMatch(p.category, p.title, cat.id)).length;
                     const isSelected = selectedCategory === cat.id;
                     return (
                       <div

@@ -37,7 +37,7 @@ export default async function SellerDashboardLayout({
   const companies = await getActiveCompanies(session.user.id);
 
   if (companies.length === 0) {
-    redirect("/mydashboard/buyer?upgrade=1");
+    redirect("/onboarding/international-b2b");
   }
 
   // Resolve active company from URL or default to first

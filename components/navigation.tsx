@@ -43,7 +43,6 @@ import {
   MessageCircle,
   Heart,
   UserCheck,
-  FileText,
   MapPin,
   Building2,
   Sparkles,
@@ -62,11 +61,11 @@ const ecosystemLinks = [
   { icon: Store, label: "Local Marketplace", href: "/marketplace/local" },
   { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
   { icon: Globe, label: "Global Marketplace", href: "/global" },
-  { icon: Handshake, label: "B2B Trade", href: "/marketplace/b2b" },
+  { icon: Handshake, label: "International B2B", href: "/marketplace/b2b" },
 
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
-  { icon: Plane, label: "Expo", href: "/expo" },
+  { icon: Plane, label: "Expo", href: "https://ethiointernationalexpo.com/", external: true },
   { icon: Compass, label: "ShebaLandTour", href: "https://www.shebalandtour.com", external: true },
   { icon: Coffee, label: "BunaTale Coffee", href: "https://www.bunatalecoffee.com", external: true },
   { icon: Tv, label: "TradEx TV Media", href: "https://www.tradextv.com", external: true },
@@ -83,7 +82,7 @@ const sellerTracks = [
   },
   {
     key: "local_b2b",
-    title: "Local B2B Wholesale",
+    title: "Local B2B Market",
     href: "/onboarding/local-b2b",
     icon: Building2,
     description: "Sell wholesale to Ethiopian businesses, factories, and institutions.",
@@ -257,17 +256,6 @@ export function Navigation() {
     await authClient.signOut();
     setLoading(false);
     router.refresh();
-  };
-
-  const scrollToB2BSection = (id: string, e: React.MouseEvent) => {
-    if (pathname === "/marketplace/b2b") {
-      e.preventDefault();
-      const el = document.getElementById(id);
-      if (el) {
-        const top = el.getBoundingClientRect().top + window.scrollY - 110;
-        window.scrollTo({ top, behavior: "smooth" });
-      }
-    }
   };
 
   if (isB2BMarketplace) {
@@ -489,6 +477,13 @@ export function Navigation() {
                   <span>Suppliers</span>
                 </Link>
                 <Link
+                  href="/marketplace/local/wholesale"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Local B2B</span>
+                </Link>
+                <Link
                   href="/marketplace/local"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
@@ -543,7 +538,7 @@ export function Navigation() {
                   <span className="text-base font-extrabold text-[#0c244b]">
                     Trade<span className="text-[#0d9488]">Ethiopia</span>
                   </span>
-                  <p className="text-[8px] text-slate-500 font-medium">B2B Trade Platform</p>
+                  <p className="text-[8px] text-slate-500 font-medium">International B2B Platform</p>
                 </div>
               </Link>
               <button
@@ -565,6 +560,7 @@ export function Navigation() {
                   {[
                     { label: "Products Catalog", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]" },
                     { label: "Verified Exporters", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
+                    { label: "Local B2B Market", href: "/marketplace/local/wholesale", icon: Building2, color: "text-teal-600" },
                     { label: "Local Market", href: "/marketplace/local", icon: Store, color: "text-[#1a6b3c]" },
                     { label: "Africa Trade Hub", href: "/marketplace/africa", icon: Globe, color: "text-amber-600" },
                     { label: "Import & Export Training", href: "https://tesbinn.com", icon: GraduationCap, color: "text-purple-600", external: true },
@@ -854,7 +850,7 @@ export function Navigation() {
                 <div className="flex items-center gap-1.5">
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Local Market", href: "/marketplace/local" },
+                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
                     { label: "International B2B", href: "/marketplace/b2b" },
                     { label: "Africa Trade", href: "/marketplace/africa" },
                     { label: "Deals & Offers", href: "/marketplace/local/wholesale?sort=price-asc" },
@@ -938,7 +934,7 @@ export function Navigation() {
                 <div className="space-y-1">
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Local Market", href: "/marketplace/local" },
+                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
                     { label: "International B2B", href: "/marketplace/b2b" },
                     { label: "Africa Trade", href: "/marketplace/africa" },
                     { label: "Deals & Offers", href: "/marketplace/local/wholesale?sort=price-asc" },

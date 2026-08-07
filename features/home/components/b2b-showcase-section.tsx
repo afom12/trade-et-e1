@@ -17,6 +17,7 @@ interface RawB2BProduct {
   postedBy?: string | null;
   sellerCompany?: string | null;
   status?: string | null;
+  isFeatured?: boolean;
 }
 
 function getCategoryName(name: string): string {
@@ -82,7 +83,7 @@ function formatB2BDeal(prod: RawB2BProduct) {
 }
 
 export function B2BShowcaseSection() {
-  const [b2bDeals, setB2bDeals] = useState<any[]>([]);
+  const [b2bDeals, setB2bDeals] = useState<ReturnType<typeof formatB2BDeal>[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -94,9 +95,9 @@ export function B2BShowcaseSection() {
           const data = await res.json();
           const items: RawB2BProduct[] = data.products || [];
 
-          // STRICT FILTER: REMOVE REJECTED / PENDING PRODUCTS FROM FEATURED B2B DEALS
+          // STRICT FILTER: ONLY APPROVED & ADMIN-FEATURED PRODUCTS
           const approvedOnly = items.filter(
-            (p) => !p.status || p.status.toLowerCase() === "approved"
+            (p) => (!p.status || p.status.toLowerCase() === "approved") && Boolean(p.isFeatured)
           );
 
           const sortedApproved = [...approvedOnly].sort((a, b) => {

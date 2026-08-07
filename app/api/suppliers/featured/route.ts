@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+
+export async function GET() {
+  try {
+    const companies = await prisma.company.findMany({
+      where: {
+        OR: [
+          { isTrustBadge: true },
+          { status: "VERIFIED" },
+        ],
+      },
+      select: {
+        id: true,
+        displayName: true,
+        legalName: true,
+        businessTrack: true,
+        city: true,
+        region: true,
+        countryCode: true,
+        status: true,
+        isTrustBadge: true,
+        createdAt: true,
+      },
+      orderBy: [
+        { isTrustBadge: "desc" },
+        { createdAt: "desc" },
+      ],
+      take: 30,
+    });
+
+    return NextResponse.json({ success: true, companies });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to fetch featured suppliers";
+    console.error("Error in GET /api/suppliers/featured:", error);
+    return NextResponse.json(
+      { error: message },
+      { status: 500 }
+    );
+  }
+}

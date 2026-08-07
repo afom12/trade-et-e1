@@ -17,6 +17,7 @@ interface RawB2BProduct {
   sellerCompany?: string | null;
   status?: string | null;
   isFeatured?: boolean | null;
+  isLatest?: boolean | null;
   packageTier?: string | null;
 }
 
@@ -61,8 +62,20 @@ function deduplicateProducts(items: RawB2BProduct[]): RawB2BProduct[] {
   return uniqueList;
 }
 
+interface LatestProductItem {
+  id: string;
+  name: string;
+  categoryTag: string;
+  supplier: string;
+  price: string;
+  quantity: string;
+  image: string;
+  href: string;
+  isLatest?: boolean;
+}
+
 export function LatestProductsSection() {
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<LatestProductItem[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -78,8 +91,11 @@ export function LatestProductsSection() {
             (p) => !p.status || p.status.toLowerCase() === "approved"
           );
 
-          // 2. SORT NEWEST FIRST (so new products appear in front)
-          const sortedApproved = [...approvedOnly].sort((a, b) => {
+          // 2. PRIORITIZE ADMIN-MARKED LATEST PRODUCTS AND NEWEST ADDED ITEMS
+          const latestMarked = approvedOnly.filter((p) => Boolean(p.isLatest));
+          const otherApproved = approvedOnly.filter((p) => !p.isLatest);
+
+          const sortedOther = [...otherApproved].sort((a, b) => {
             const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
             const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
             return numB - numA;
@@ -89,11 +105,11 @@ export function LatestProductsSection() {
           // B2B Showcase strip below — deprioritizing them here keeps the same
           // product from appearing twice on the homepage), topping up with
           // featured items only if there aren't enough non-featured ones to fill the row.
-          const isFeaturedItem = (p: RawB2BProduct) =>
-            Boolean(p.isFeatured) || ["GOLD", "PLATINUM"].includes((p.packageTier || "").toUpperCase());
-          const nonFeatured = sortedApproved.filter((p) => !isFeaturedItem(p));
-          const featured = sortedApproved.filter(isFeaturedItem);
-          const uniqueItems = deduplicateProducts([...nonFeatured, ...featured]);
+          const isFeaturedItem = (p: RawB2BProduct) => Boolean(p.isFeatured);
+          const nonFeatured = sortedOther.filter((p) => !isFeaturedItem(p));
+          const featured = sortedOther.filter(isFeaturedItem);
+
+          const uniqueItems = deduplicateProducts([...latestMarked, ...nonFeatured, ...featured]);
 
           const formatted = uniqueItems.slice(0, 6).map((raw) => {
             const cleanName = raw.productName?.trim() || "Export Commodity";
@@ -112,6 +128,7 @@ export function LatestProductsSection() {
               quantity: rawQty,
               image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
               href: `/marketplace/b2b/product/${raw.id}`,
+              isLatest: Boolean(raw.isLatest),
             };
           });
 
@@ -134,23 +151,25 @@ export function LatestProductsSection() {
   }, []);
 
   return (
-    <div className="flex flex-col space-y-3 min-w-0">
-      {/* Top Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="space-y-0.5 min-[#0] flex-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e6f4ea] border border-[#15803d]/20 text-[#15803d] text-[9.5px] font-semibold uppercase tracking-wider">
-            <Globe className="h-2.5 w-2.5 text-[#15803d]" />
-            WHOLESALE SOURCING
-          </div>
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-            Latest B2B Wholesale Products
+    <section className="mx-auto w-full max-w-[1600px] px-3 sm:px-6 lg:px-8 py-5">
+      {/* Section Header */}
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm sm:text-base font-black text-[#0c244b] tracking-tight">
+            Latest B2B Products
           </h3>
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700 border border-emerald-200">
+            <ShieldCheck className="h-3 w-3 text-emerald-600" />
+            Live Listings
+          </span>
         </div>
+
         <Link
           href="/marketplace/b2b/products"
-          className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-[#15803d] hover:text-[#166534] hover:underline transition-colors"
+          className="text-xs font-bold text-[#0d7a45] hover:underline inline-flex items-center gap-1"
         >
-          View All <ArrowRight className="h-3.5 w-3.5" />
+          <span>View All Products</span>
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
@@ -232,6 +251,6 @@ export function LatestProductsSection() {
           Advertise Now &rarr;
         </Link>
       </div>
-    </div>
+    </section>
   );
 }
