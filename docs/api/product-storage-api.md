@@ -6,9 +6,8 @@ are not runtime fallbacks.
 ## B2B products
 
 `GET /api/admin/products?status=Approved&limit=30` returns approved B2B products
-from `b2b_products`. Optional `id`, `category`, and `search` parameters filter
-database records; public marketplace URLs may also pass `q` as a search alias.
-Authenticated create, update, and delete requests persist exclusively to that table.
+from `b2b_products`. An optional `id` selects one product. Authenticated create,
+update, and delete requests persist exclusively to that table.
 List responses preserve each stored row, including legacy import rows with the
 same name, quality, or supplier email.
 
@@ -39,7 +38,6 @@ maximum accepted page size is 40.
 GET /api/marketplace/local/sync?limit=30
 GET /api/marketplace/local/sync?limit=30&cursor=<nextCursor>
 GET /api/marketplace/local/sync?search=iphone&category=Electronics&limit=30
-GET /api/admin/products?status=Approved&q=goat&limit=30
 ```
 
 Each response includes:

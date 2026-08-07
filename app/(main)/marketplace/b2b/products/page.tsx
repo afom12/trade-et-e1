@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   Grid,
@@ -111,10 +110,7 @@ const TOP_FILTER_CHIPS = [
 ];
 
 export default function B2BProductsListingPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialSearchQuery = searchParams.get("q") || searchParams.get("search") || "";
-  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedFilterChip, setSelectedFilterChip] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -138,10 +134,6 @@ export default function B2BProductsListingPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [isLoadingPage, setIsLoadingPage] = useState(true);
-
-  useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-  }, [initialSearchQuery]);
 
   const loadDatabasePage = useCallback(async (cursor?: string, append = false) => {
     setIsLoadingPage(true);
@@ -270,10 +262,6 @@ export default function B2BProductsListingPage() {
             </div>
             <button
               type="button"
-              onClick={() => {
-                const nextQuery = searchQuery.trim();
-                router.push(nextQuery ? `/marketplace/b2b/products?q=${encodeURIComponent(nextQuery)}` : "/marketplace/b2b/products");
-              }}
               className="px-6 py-3 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-extrabold text-xs shadow-md transition flex items-center gap-2 shrink-0 active:scale-95"
             >
               <span>Search Catalog</span>
