@@ -424,10 +424,11 @@ export default function LocalMarketplacePage() {
           <div className="relative rounded-2xl bg-white overflow-hidden min-h-[190px] p-5 flex flex-col justify-start gap-4 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-emerald-500/10">
             <div className="absolute inset-0 z-0 select-none pointer-events-none">
               <Image
-                src="/local_marketplace_mobile_hero_bg.png"
+                src="/local_marketplace_mobile_hero_bg.png?v=4"
                 alt="Local Marketplace Products Background"
                 fill
                 className="object-cover object-right opacity-100"
+                unoptimized
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#f4faf6]/85 via-[#f4faf6]/35 to-transparent z-10" />
             </div>
@@ -552,6 +553,7 @@ export default function LocalMarketplacePage() {
                   alt="Become a Seller Packaging Boxes"
                   fill
                   className="object-contain"
+                  unoptimized
                 />
               </div>
             </div>
@@ -609,6 +611,7 @@ export default function LocalMarketplacePage() {
                       alt={prod.title}
                       fill
                       className="object-contain p-2"
+                      unoptimized
                     />
                     {prod.isJiji && (
                       <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase">
@@ -684,11 +687,12 @@ export default function LocalMarketplacePage() {
         <section className="relative mx-3 mt-3 overflow-hidden rounded-2xl lg:mx-6 lg:mt-4 lg:rounded-2xl shadow-sm border border-slate-100 bg-[#fafbfc]">
           <div className="absolute inset-0 z-0 select-none pointer-events-none">
             <Image
-              src="/local_marketplace_hero_bg.png"
+              src="/local_marketplace_hero_bg.png?v=4"
               alt="Local Marketplace Banner Background"
               fill
               priority
               className="object-cover object-right sm:object-center opacity-100"
+              unoptimized
             />
           </div>
 
@@ -992,6 +996,7 @@ export default function LocalMarketplacePage() {
                           alt={prod.title}
                           fill
                           className="object-contain p-2 transition duration-500 group-hover:scale-105"
+                          unoptimized
                         />
                         {prod.isJiji && (
                           <span className="absolute top-2.5 left-2.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase">
@@ -1147,6 +1152,7 @@ export default function LocalMarketplacePage() {
                             alt={item.title}
                             fill
                             className="object-cover transition duration-300 group-hover:scale-105"
+                            unoptimized
                           />
                           <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[7.5px] font-extrabold uppercase shadow-2xs">
                             <ShieldCheck className="w-2 h-2" /> Verified
@@ -1433,6 +1439,7 @@ export default function LocalMarketplacePage() {
                   alt={selectedJijiProduct.title}
                   fill
                   className="object-cover"
+                  unoptimized
                 />
               </div>
 

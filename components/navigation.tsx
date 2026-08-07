@@ -30,6 +30,7 @@ import {
   Store,
   User,
   Phone,
+  HelpCircle,
   Globe,
   Earth,
   Briefcase,
@@ -472,70 +473,47 @@ export function Navigation() {
 
             {/* --- SECONDARY NAVIGATION BAR (Row 2) --- */}
             <div className="hidden md:flex h-10 items-center justify-between border-t border-slate-100 px-4 sm:px-6">
-              <nav className="flex items-center gap-4 text-xs font-medium text-slate-600 overflow-x-auto no-scrollbar">
+              <nav className="flex items-center gap-5 text-xs font-medium text-slate-600">
                 <Link
                   href="/marketplace/b2b/products"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <Package className="w-3.5 h-3.5 text-[#0d9488]" />
                   <span>Products</span>
                 </Link>
                 <Link
                   href="/marketplace/b2b/suppliers"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <UserCheck className="w-3.5 h-3.5 text-blue-600" />
                   <span>Suppliers</span>
                 </Link>
                 <Link
-                  href="/marketplace/local/wholesale"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 font-bold text-teal-700 shrink-0"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-teal-600" />
-                  <span>Local B2B</span>
-                </Link>
-                <Link
                   href="/marketplace/local"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <Store className="w-3.5 h-3.5 text-[#1a6b3c]" />
                   <span>Local Market</span>
                 </Link>
                 <Link
                   href="/marketplace/africa"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
-                  <Earth className="w-3.5 h-3.5 text-amber-600" />
+                  <Globe className="w-3.5 h-3.5 text-amber-600" />
                   <span>Africa Trade</span>
-                </Link>
-                <Link
-                  href="/global"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
-                >
-                  <Globe className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Global Market</span>
                 </Link>
                 <a
                   href="https://tesbinn.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <GraduationCap className="w-3.5 h-3.5 text-purple-600" />
-                  <span>Tesbinn Training</span>
-                </a>
-                <a
-                  href="https://www.bunatalecoffee.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 shrink-0"
-                >
-                  <Coffee className="w-3.5 h-3.5 text-amber-800" />
-                  <span>BunaTale Coffee</span>
+                  <span>Import & Export Training</span>
                 </a>
               </nav>
 
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium shrink-0 ml-2">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                 <span>Ship to</span>
                 <span className="text-sm">🇺🇸</span>
                 <LanguageSwitcher className="!px-1 !py-0 text-slate-600 hover:bg-transparent hover:text-slate-800" />
@@ -587,12 +565,9 @@ export function Navigation() {
                   {[
                     { label: "Products Catalog", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]" },
                     { label: "Verified Exporters", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
-                    { label: "Local B2B Wholesale", href: "/marketplace/local/wholesale", icon: Building2, color: "text-teal-600" },
                     { label: "Local Market", href: "/marketplace/local", icon: Store, color: "text-[#1a6b3c]" },
-                    { label: "Africa Trade Hub", href: "/marketplace/africa", icon: Earth, color: "text-amber-600" },
-                    { label: "Global Market", href: "/global", icon: Globe, color: "text-blue-600" },
-                    { label: "Tesbinn Training", href: "https://tesbinn.com", icon: GraduationCap, color: "text-purple-600", external: true },
-                    { label: "BunaTale Coffee", href: "https://www.bunatalecoffee.com", icon: Coffee, color: "text-amber-800", external: true },
+                    { label: "Africa Trade Hub", href: "/marketplace/africa", icon: Globe, color: "text-amber-600" },
+                    { label: "Import & Export Training", href: "https://tesbinn.com", icon: GraduationCap, color: "text-purple-600", external: true },
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -1729,6 +1704,15 @@ export function Navigation() {
             <div className="flex items-center gap-1 sm:gap-2">
               {/* Language (desktop) */}
               <LanguageSwitcher className="hidden xl:flex" />
+
+              {/* Support (desktop) */}
+              <Link
+                href="/support"
+                className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 xl:flex"
+              >
+                <HelpCircle className="h-4 w-4" />
+                Support
+              </Link>
 
               {/* Call Center (desktop) */}
               <div className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-gray-600 xl:flex">

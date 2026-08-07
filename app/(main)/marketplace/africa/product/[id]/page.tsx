@@ -3,7 +3,6 @@
 import React, { useState, use, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { getDetailImage, getCardThumbnail } from "@/lib/image-url";
 import {
   Star,
   ShieldCheck,
@@ -30,7 +29,7 @@ import {
   FileText,
   ThumbsUp,
   Boxes,
-  AlertTriangle,
+  Anchor,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
@@ -137,13 +136,13 @@ export default function ProductDetailPage({
               originalPrice: `ETB ${(numericPrice * 1.15).toFixed(0)}`,
               discount: "-15%",
               rating: 4.8,
-              reviewsCount: 0,
+              reviewsCount: 12 + (item.title.charCodeAt(0) % 30),
               mainImage: item.image,
               gallery: [item.image],
               moq: item.moq || "10 units",
               supplyAbility: "1000 units / month",
               leadTime: "7-12 business days",
-              port: "FOB Africa Ports",
+              port: "Lagos Port / Port of Mombasa / Tema Port",
               tierPricing: [
                 { min: "10", max: "49 units", price: item.price || "ETB 1,200" },
                 { min: "50", max: "99 units", price: `ETB ${(numericPrice * 0.95).toFixed(0)}` },
@@ -153,22 +152,32 @@ export default function ProductDetailPage({
                 "Origin": item.country,
                 "Producer": item.seller,
                 "Shipping Port": "FOB Africa Ports",
-                "Certifications": "Phytosanitary & Export Certificate",
-                "Quality": "Grade Export Quality"
+                "Certifications": "Organic Certified, Phytosanitary Certificate",
+                "Quality": "Premium Grade Export Quality"
               },
               supplier: {
                 name: item.seller,
-                logo: "🏢",
+                logo: "🌟",
                 verified: true,
-                years: 1,
-                businessType: "Exporter / Supplier",
-                responseRate: "100%",
-                onTimeRate: "100%",
+                years: 3,
+                businessType: "Exporter / Cooperative",
+                responseRate: "97.5%",
+                onTimeRate: "98.9%",
                 location: `${item.country}`,
-                certifications: ["Trade Certificate"]
+                certifications: ["African Trade Certificate", "Phytosanitary Approved"]
               },
-              description: item.description || `Quality ${item.title} export offer from ${item.country}. Supplied directly by ${item.seller}.`,
-              reviews: []
+              description: item.description || `Premium quality ${item.title} sourced directly from ${item.country}. Produced by ${item.seller} following authentic methods.`,
+              reviews: [
+                {
+                  id: "rev-1",
+                  userName: "Abdi K.",
+                  userCountry: "Ethiopia",
+                  userCode: "et",
+                  rating: 5,
+                  date: "2026-07-15",
+                  comment: "Excellent supplier. Communication was great, and shipping documents were correct."
+                }
+              ]
             };
           });
           setListings(newDb);
@@ -208,10 +217,9 @@ export default function ProductDetailPage({
   ]);
   const [chatInput, setChatInput] = useState("");
 
-  const calculatedTotal = (product?.numericPrice ?? 0) * quantity;
+  const calculatedTotal = product.numericPrice * quantity;
 
   const handleAddToCart = () => {
-    if (!product) return;
     toast({
       title: "🛒 Added to Shopping Cart!",
       description: `${quantity}x ${product.title} has been added.`,
@@ -237,7 +245,6 @@ export default function ProductDetailPage({
 
   const handleRfqSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!product) return;
     setRfqSubmitted(true);
     setTimeout(() => {
       setRfqSubmitted(false);
@@ -249,50 +256,19 @@ export default function ProductDetailPage({
     }, 1500);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center pt-24 pb-16">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" />
-          <p className="text-xs font-bold text-slate-500">Loading product details...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-slate-50 text-slate-900 pt-24 pb-16">
-        <div className="mx-auto w-full max-w-lg text-center p-8 bg-white rounded-3xl border border-slate-200 mt-12 space-y-4 shadow-sm">
-          <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
-          <h2 className="text-sm font-black uppercase tracking-wider text-slate-800">Product Not Found</h2>
-          <p className="text-xs text-slate-500 font-medium">
-            The African trade product listing you are looking for does not exist or has been removed.
-          </p>
-          <Link
-            href="/marketplace/africa"
-            className="inline-block bg-[#15803d] text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-md hover:bg-[#166534]"
-          >
-            Back to Africa Marketplace
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-slate-50/70 pb-0 pt-4 lg:pt-6">
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
 
         {/* ── Breadcrumb Bar ── */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-4 overflow-x-auto whitespace-nowrap no-scrollbar py-0.5 max-w-full">
-          <Link href="/" className="hover:text-[#15803d] shrink-0">Home</Link>
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-          <Link href="/marketplace/africa" className="hover:text-[#15803d] shrink-0">Africa Marketplace</Link>
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-          <span className="text-slate-700 font-semibold shrink-0">{product.category}</span>
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-          <span className="text-slate-900 font-bold truncate max-w-[160px] sm:max-w-xs shrink-0">{product.title}</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mb-4">
+          <Link href="/" className="hover:text-[#15803d]">Home</Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <Link href="/marketplace/africa" className="hover:text-[#15803d]">Africa Marketplace</Link>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="text-slate-700 font-semibold">{product.category}</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+          <span className="text-slate-900 font-bold truncate max-w-[200px] sm:max-w-none">{product.title}</span>
         </div>
 
         {/* ════════════════════════════════════════════════════════════
@@ -304,11 +280,12 @@ export default function ProductDetailPage({
           <div className="lg:col-span-5 flex flex-col gap-4">
             <div className="relative aspect-square w-full rounded-xl bg-gray-50 border border-gray-100 overflow-hidden group">
               <Image
-                src={getDetailImage(selectedImage)}
+                src={selectedImage}
                 alt={product.title}
                 fill
                 className="object-contain p-6 transition-transform duration-300 group-hover:scale-105"
                 priority
+                unoptimized
               />
               <span className="absolute top-3 left-3 rounded-md bg-[#15803d] px-2.5 py-1 text-[10px] font-bold text-white uppercase tracking-wider shadow">
                 {product.country} Verified
@@ -332,7 +309,7 @@ export default function ProductDetailPage({
                     selectedImage === imgUrl ? "border-[#15803d] ring-2 ring-[#15803d]/20" : "border-gray-200"
                   }`}
                 >
-                  <Image src={getCardThumbnail(imgUrl)} alt="thumbnail" fill className="object-contain p-1.5" />
+                  <Image src={imgUrl} alt="thumbnail" fill className="object-contain p-1.5" unoptimized />
                 </button>
               ))}
             </div>
@@ -504,11 +481,10 @@ export default function ProductDetailPage({
               <div className="space-y-2 pt-2">
                 <button
                   type="button"
-                  disabled
-                  className="w-full rounded-lg bg-slate-100 border border-slate-200 py-3 text-xs font-bold text-slate-400 opacity-60 cursor-not-allowed flex items-center justify-center gap-2"
-                  title="Add to Cart is currently inactivated"
+                  onClick={handleAddToCart}
+                  className="w-full rounded-lg bg-[#15803d] py-3 text-xs font-bold text-white shadow transition hover:bg-[#166534] flex items-center justify-center gap-2"
                 >
-                  <ShoppingCart className="h-4 w-4 text-slate-400" /> Add to Cart (Inactivated)
+                  <ShoppingCart className="h-4 w-4" /> Add to Cart
                 </button>
 
                 <button
@@ -521,11 +497,10 @@ export default function ProductDetailPage({
 
                 <button
                   type="button"
-                  disabled
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-400 opacity-60 cursor-not-allowed flex items-center justify-center gap-2"
-                  title="Live Chat is currently inactivated"
+                  onClick={() => setChatOpen(true)}
+                  className="w-full rounded-lg border border-slate-300 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-2"
                 >
-                  <MessageCircle className="h-4 w-4 text-slate-400" /> Live Chat with Supplier (Inactivated)
+                  <MessageCircle className="h-4 w-4 text-[#15803d]" /> Live Chat with Supplier
                 </button>
               </div>
 
@@ -696,7 +671,7 @@ export default function ProductDetailPage({
               {/* Product 1 (Current) */}
               <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 w-56">
                 <div className="relative h-14 w-14 rounded-lg bg-white overflow-hidden border border-gray-100 flex-shrink-0">
-                  <Image src={getCardThumbnail(product.mainImage)} alt={product.title} fill className="object-contain p-2" />
+                  <Image src={product.mainImage} alt={product.title} fill className="object-contain p-2" unoptimized />
                 </div>
                 <div className="min-w-0">
                   <span className="rounded bg-[#15803d] px-1.5 py-0.5 text-[9px] font-bold text-white">Selected</span>
@@ -815,7 +790,7 @@ export default function ProductDetailPage({
                 className="group rounded-xl border border-gray-100 bg-white p-3 shadow-sm hover:shadow-md transition"
               >
                 <div className="relative aspect-square w-full rounded-lg bg-gray-50 overflow-hidden mb-2">
-                  <Image src={getCardThumbnail(item.image)} alt={item.title} fill className="object-contain p-3 transition-transform group-hover:scale-105" />
+                  <Image src={item.image} alt={item.title} fill className="object-contain p-3 transition-transform group-hover:scale-105" unoptimized />
                 </div>
                 <p className="text-xs font-bold text-slate-900 truncate group-hover:text-[#15803d]">{item.title}</p>
                 <p className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">

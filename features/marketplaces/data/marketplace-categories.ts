@@ -58,20 +58,16 @@ export const LOCAL_MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
  * The first five ids match the real filter used on /marketplace/b2b.
  */
 export const B2B_MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
-  { id: "Coffee", label: "Coffee ☕", icon: Coffee },
-  { id: "Oilseeds (Sesame, Niger, Linseed)", label: "Oilseeds & Sesame", icon: Sprout },
-  { id: "Pulses & Legumes", label: "Pulses & Legumes", icon: Wheat },
-  { id: "Spices (Turmeric, Ginger, Cardamom)", label: "Spices & Herbs", icon: Wheat },
-  { id: "Cereals & Grains", label: "Cereals & Grains", icon: Wheat },
-  { id: "Leather & Hides", label: "Leather & Hides", icon: Shirt },
-  { id: "Textiles & Garments", label: "Textiles & Garments", icon: Shirt },
-  { id: "Flowers & Horticulture", label: "Flowers & Plants", icon: Sprout },
-  { id: "Minerals & Mining", label: "Minerals & Mining", icon: Gem },
+  { id: "Agriculture & Food", label: "Agriculture & Food", icon: Wheat },
   { id: "Machinery & Equipment", label: "Machinery & Equipment", icon: Settings },
-  { id: "Food & Beverages", label: "Food & Beverages", icon: Wheat },
-  { id: "Chemicals & Plastics", label: "Chemicals & Resins", icon: FlaskConical },
-  { id: "Construction Materials", label: "Construction & Building", icon: Building2 },
+  { id: "Chemicals & Materials", label: "Chemicals & Materials", icon: FlaskConical },
+  { id: "Textile & Apparel", label: "Textile & Apparel", icon: Shirt },
+  { id: "Construction & Building", label: "Construction & Building", icon: Building2 },
+  { id: "Electronics & Technology", label: "Electronics & Technology", icon: Cpu },
+  { id: "Packaging & Printing", label: "Packaging & Printing", icon: Package },
   { id: "Energy & Power", label: "Energy & Power", icon: Zap },
+  { id: "Automotive & Transport", label: "Automotive & Transport", icon: Truck },
+  { id: "Health & Medical Supplies", label: "Health & Medical Supplies", icon: Stethoscope },
 ];
 
 /**

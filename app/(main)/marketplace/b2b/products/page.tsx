@@ -20,7 +20,6 @@ import { MarketplaceFooter } from "@/features/marketplaces/components/marketplac
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
-import { B2B_CATEGORIES, getB2bCategoryName } from "@/lib/listing-options";
 
 const ProductCardSkeleton = () => (
   <div className="rounded-3xl bg-white p-3.5 border border-slate-200/80 shadow-2xs space-y-3">
@@ -41,7 +40,6 @@ interface RawB2BProduct {
   quality?: string;
   transaction?: string;
   categoryId?: number | null;
-  category?: string;
   subcategoryId?: number | null;
   price?: string;
   quantity?: string;
@@ -73,38 +71,42 @@ interface B2BProductItem {
   detailUrl: string;
 }
 
-// Icons for the real B2B_CATEGORIES taxonomy (lib/listing-options.ts) — the
-// same list sellers pick from in the Post Product wizard, so a category
-// selected there is guaranteed to be filterable here.
-const CATEGORY_ICONS: Record<string, string> = {
-  "Coffee": "☕",
-  "Oilseeds (Sesame, Niger, Linseed)": "🌻",
-  "Pulses & Legumes": "🫘",
-  "Spices (Turmeric, Ginger, Cardamom)": "🌶️",
-  "Cereals & Grains": "🌾",
-  "Leather & Hides": "🧳",
-  "Textiles & Garments": "🧵",
-  "Flowers & Horticulture": "🌸",
-  "Minerals & Mining": "⛏️",
-  "Machinery & Equipment": "⚙️",
-  "Food & Beverages": "🍽️",
-  "Chemicals & Plastics": "🧪",
-  "Construction Materials": "🏗️",
-  "Energy & Power": "⚡",
-  "Other": "📦",
-};
+// Categorization logic based on b2b-products.json items
+function getCategoryForProduct(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes("coffee") || n.includes("yigracheffe") || n.includes("sidama")) {
+    return "Coffee & Beverages";
+  }
+  if (n.includes("avocado")) {
+    return "Fresh Produce";
+  }
+  if (n.includes("lupini") || n.includes("kidney") || n.includes("chickpea") || n.includes("bean") || n.includes("flour")) {
+    return "Pulses & Legumes";
+  }
+  if (n.includes("pepper") || n.includes("chile") || n.includes("cardamon") || n.includes("spice")) {
+    return "Spices & Seasonings";
+  }
+  if (n.includes("frankincense") || n.includes("resin") || n.includes("gum")) {
+    return "Natural Resins";
+  }
+  return "Agriculture & Commodities";
+}
 
 const B2B_CATEGORIES_CONFIG = [
   { id: "All", label: "All Categories", icon: "🌐" },
-  ...B2B_CATEGORIES.map((c) => ({ id: c.name, label: c.name, icon: CATEGORY_ICONS[c.name] ?? "📦" })),
+  { id: "Coffee & Beverages", label: "Coffee & Beverages", icon: "☕" },
+  { id: "Fresh Produce", label: "Fresh Produce & Avocado", icon: "🥑" },
+  { id: "Pulses & Legumes", label: "Pulses, Beans & Flour", icon: "🫘" },
+  { id: "Spices & Seasonings", label: "Spices & Seasonings", icon: "🌶️" },
+  { id: "Natural Resins", label: "Frankincense & Resins", icon: "🌿" },
 ];
 
 const TOP_FILTER_CHIPS = [
   { id: "all", label: "All Wholesale Items", icon: "✨" },
-  { id: "Coffee", label: "Coffee ☕", icon: "☕", category: "Coffee" },
-  { id: "Machinery & Equipment", label: "Machinery & Equipment ⚙️", icon: "⚙️", category: "Machinery & Equipment" },
-  { id: "Pulses & Legumes", label: "Pulses & Legumes 🫘", icon: "🫘", category: "Pulses & Legumes" },
-  { id: "Spices (Turmeric, Ginger, Cardamom)", label: "Spices 🌶️", icon: "🌶️", category: "Spices (Turmeric, Ginger, Cardamom)" },
+  { id: "coffee", label: "Specialty Coffee ☕", icon: "☕", category: "Coffee & Beverages" },
+  { id: "avocado", label: "Fresh Avocado 🥑", icon: "🥑", category: "Fresh Produce" },
+  { id: "pulses", label: "Pulses & Beans 🫘", icon: "🫘", category: "Pulses & Legumes" },
+  { id: "spices", label: "Spices & Resins 🌶️", icon: "🌶️", category: "Spices & Seasonings" },
 ];
 
 export default function B2BProductsListingPage() {
@@ -114,15 +116,6 @@ export default function B2BProductsListingPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
   const [mobileCatModalOpen, setMobileCatModalOpen] = useState(false);
-  const [catSearch, setCatSearch] = useState("");
-
-  const filteredCategoriesConfig = useMemo(() => {
-    if (!catSearch.trim()) return B2B_CATEGORIES_CONFIG;
-    const query = catSearch.toLowerCase().trim();
-    return B2B_CATEGORIES_CONFIG.filter((cat) =>
-      cat.label.toLowerCase().includes(query) || cat.id.toLowerCase().includes(query)
-    );
-  }, [catSearch]);
 
   // Instant Sourcing & Lead Request modal state
   const [leadModalOpen, setLeadModalOpen] = useState(false);
@@ -150,7 +143,6 @@ export default function B2BProductsListingPage() {
       url.searchParams.set("limit", "30");
       if (cursor) url.searchParams.set("cursor", cursor);
       if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
-      if (selectedCategory !== "All") url.searchParams.set("category", selectedCategory);
 
       const response = await fetch(url.toString());
       const data = await response.json();
@@ -164,7 +156,7 @@ export default function B2BProductsListingPage() {
     } finally {
       setIsLoadingPage(false);
     }
-  }, [searchQuery, selectedCategory]);
+  }, [searchQuery]);
 
   useEffect(() => {
     const timeout = setTimeout(() => void loadDatabasePage(), 300);
@@ -180,9 +172,7 @@ export default function B2BProductsListingPage() {
     return approvedOnly.map((raw) => {
       const cleanName = raw.productName ? raw.productName.trim() : "Export Commodity";
       const cleanQuality = raw.quality && raw.quality.trim() ? raw.quality.trim() : "Export Quality";
-      // Real category, resolved from the categoryId the seller actually
-      // picked in the Post Product wizard — not guessed from the title.
-      const cat = raw.category || getB2bCategoryName(raw.categoryId);
+      const cat = getCategoryForProduct(cleanName);
 
       return {
         id: String(raw.id),
@@ -204,14 +194,26 @@ export default function B2BProductsListingPage() {
     });
   }, [liveProducts]);
 
-  // Filtering & Sorting Logic — category is already applied server-side via
-  // loadDatabasePage, this re-checks client-side so the UI stays correct in
-  // the brief window before a category change's refetch resolves.
+  // Filtering & Sorting Logic
   const filteredProducts = useMemo(() => {
     return masterProducts.filter((item) => {
+      // Category Filter
       const matchesCategory =
         selectedCategory === "All" || item.category === selectedCategory;
 
+      // Filter Chip Filter
+      let matchesChip = true;
+      if (selectedFilterChip === "coffee") {
+        matchesChip = item.category === "Coffee & Beverages";
+      } else if (selectedFilterChip === "avocado") {
+        matchesChip = item.category === "Fresh Produce";
+      } else if (selectedFilterChip === "pulses") {
+        matchesChip = item.category === "Pulses & Legumes";
+      } else if (selectedFilterChip === "spices") {
+        matchesChip = item.category === "Spices & Seasonings" || item.category === "Natural Resins";
+      }
+
+      // Search Filter
       const query = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !query ||
@@ -220,13 +222,13 @@ export default function B2BProductsListingPage() {
         item.location.toLowerCase().includes(query) ||
         item.supplier.toLowerCase().includes(query);
 
-      return matchesCategory && matchesSearch;
+      return matchesCategory && matchesChip && matchesSearch;
     }).sort((a, b) => {
       if (sortBy === "id-desc") return Number(b.id) - Number(a.id);
       if (sortBy === "id-asc") return Number(a.id) - Number(b.id);
       return Number(b.id) - Number(a.id);
     });
-  }, [masterProducts, selectedCategory, searchQuery, sortBy]);
+  }, [masterProducts, selectedCategory, selectedFilterChip, searchQuery, sortBy]);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
@@ -360,50 +362,16 @@ export default function B2BProductsListingPage() {
           {/* LEFT SIDEBAR: PRODUCT CATEGORIES ONLY (DESKTOP ONLY) */}
           <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-[120px] lg:self-start space-y-6">
 
-            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs space-y-3.5">
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+            <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                   <SlidersHorizontal className="w-4 h-4 text-[#0d9488]" />
                   <span>Product Categories</span>
                 </h3>
-                {selectedCategory !== "All" && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory("All")}
-                    className="text-[11px] font-extrabold text-[#0d9488] hover:underline"
-                  >
-                    Reset
-                  </button>
-                )}
               </div>
 
-              {/* Category Quick Search Input */}
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Filter categories..."
-                  value={catSearch}
-                  onChange={(e) => setCatSearch(e.target.value)}
-                  className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0d9488] focus:bg-white transition"
-                />
-                {catSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setCatSearch("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-
-              {/* Scrollable Container constrained to fit screen height */}
-              <div
-                className="space-y-1 max-h-[calc(100vh-290px)] min-h-[160px] overflow-y-auto pr-1 scroll-smooth"
-                style={{ scrollbarWidth: "thin" }}
-              >
-                {filteredCategoriesConfig.map((cat) => {
+              <div className="space-y-1.5">
+                {B2B_CATEGORIES_CONFIG.map((cat) => {
                   const isSelected = selectedCategory === cat.id;
                   const countVal = cat.id === "All"
                     ? masterProducts.length
@@ -413,23 +381,20 @@ export default function B2BProductsListingPage() {
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`w-full flex items-center justify-between p-2.5 rounded-2xl text-xs font-extrabold transition ${
+                      className={`w-full flex items-center justify-between p-3 rounded-2xl text-xs font-extrabold transition ${
                         isSelected
                           ? "bg-[#e6f4f1] text-[#0d9488] border border-teal-200/80 shadow-2xs"
                           : "text-slate-700 hover:bg-slate-50 border border-transparent"
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <span className="shrink-0">{cat.icon}</span>
+                      <div className="flex items-center gap-2.5">
+                        <span>{cat.icon}</span>
                         <span className="truncate">{cat.label}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-semibold shrink-0 ml-1.5">{countVal}</span>
+                      <span className="text-[10px] text-slate-400 font-semibold">{countVal} Offers</span>
                     </button>
                   );
                 })}
-                {filteredCategoriesConfig.length === 0 && (
-                  <p className="text-xs text-slate-400 text-center py-4 font-medium">No categories match &ldquo;{catSearch}&rdquo;</p>
-                )}
               </div>
             </div>
 
@@ -657,7 +622,7 @@ export default function B2BProductsListingPage() {
           ═══════════════════════════════════════════════════════════ */}
       {mobileCatModalOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
-          <div className="relative w-full max-w-lg rounded-t-[2.5rem] sm:rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 animate-in slide-in-from-bottom duration-200">
+          <div className="relative w-full max-w-lg rounded-t-[2.5rem] sm:rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5 animate-in slide-in-from-bottom duration-200">
             
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -673,29 +638,8 @@ export default function B2BProductsListingPage() {
               </button>
             </div>
 
-            {/* Quick Search Input inside Mobile Sheet */}
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search categories..."
-                value={catSearch}
-                onChange={(e) => setCatSearch(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0d9488] focus:bg-white transition"
-              />
-              {catSearch && (
-                <button
-                  type="button"
-                  onClick={() => setCatSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 max-h-[55vh] overflow-y-auto pr-1">
-              {filteredCategoriesConfig.map((cat) => {
+            <div className="grid grid-cols-1 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
+              {B2B_CATEGORIES_CONFIG.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
                 const countVal = cat.id === "All"
                   ? masterProducts.length
@@ -714,17 +658,14 @@ export default function B2BProductsListingPage() {
                         : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/60"
                     }`}
                   >
-                    <div className="flex items-center gap-3 truncate">
-                      <span className="text-base shrink-0">{cat.icon}</span>
-                      <span className="text-xs font-extrabold text-slate-900 truncate">{cat.label}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg">{cat.icon}</span>
+                      <span className="text-xs font-extrabold text-slate-900">{cat.label}</span>
                     </div>
-                    <span className="text-xs text-[#0d9488] font-black shrink-0 ml-2">{countVal} Offers</span>
+                    <span className="text-xs text-[#0d9488] font-black">{countVal} Offers</span>
                   </button>
                 );
               })}
-              {filteredCategoriesConfig.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-6 font-medium">No categories match &ldquo;{catSearch}&rdquo;</p>
-              )}
             </div>
           </div>
         </div>

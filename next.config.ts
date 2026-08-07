@@ -12,8 +12,6 @@ const nextConfig: NextConfig = {
     root: import.meta.dirname,
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
-    minimumCacheTTL: 2592000,
     remotePatterns: [
       {
         protocol: 'https',
@@ -38,22 +36,6 @@ const nextConfig: NextConfig = {
       {
         protocol: 'https',
         hostname: 'cloud.appwrite.io',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.jijistatic.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'pictures-ethiopia.jijistatic.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.cloudfront.net',
-      },
-      {
-        protocol: 'https',
-        hostname: 'd13k5xkmdqbhs.cloudfront.net',
       },
     ],
   },

@@ -10,7 +10,6 @@ import {
 import { b2bProductPatchSchema } from "@/lib/validation/product-mutation";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { listingDecisionEmail } from "@/lib/email/templates";
-import { getB2bCategoryIdByName, getB2bCategoryName } from "@/lib/listing-options";
 
 export interface B2BProductItem {
   id: number | string;
@@ -50,7 +49,6 @@ export async function GET(request: Request) {
     const categoryParam = searchParams.get("category");
     const statusParam = searchParams.get("status");
     const featuredParam = searchParams.get("featured");
-    const latestParam = searchParams.get("latest");
     const searchParam = parsedSearch?.toLowerCase();
 
     const isPublicQuery = !statusParam || statusParam.toUpperCase() === "APPROVED" || statusParam === "Approved";
@@ -76,24 +74,14 @@ export async function GET(request: Request) {
       }
 
       if (featuredParam === "true") {
-        whereClause.isFeatured = true;
+        whereClause.OR = [
+          { isFeatured: true },
+          { packageTier: { in: ["GOLD", "PLATINUM"] } },
+        ];
       }
 
-      if (latestParam === "true") {
-        whereClause.showInLatest = true;
-      }
-
-      if (categoryParam && categoryParam.toUpperCase() !== "ALL" && categoryParam !== "0") {
-        // Category filters can arrive as either the numeric categoryId or the
-        // real category name (e.g. "Machinery & Equipment") — the latter is
-        // what every category link/chip in the UI actually sends.
-        const numericId = Number(parsedCategory);
-        const resolvedId = Number.isFinite(numericId) && numericId > 0
-          ? numericId
-          : getB2bCategoryIdByName(parsedCategory ?? categoryParam);
-        if (resolvedId) {
-          whereClause.categoryId = resolvedId;
-        }
+      if (categoryParam && categoryParam !== "ALL" && categoryParam !== "0") {
+        whereClause.categoryId = Number(parsedCategory);
       }
 
       if (searchParam) {
@@ -130,7 +118,6 @@ export async function GET(request: Request) {
           contact: true,
           email: true,
           isFeatured: true,
-          showInLatest: true,
           packageTier: true,
           status: true,
           createdAt: true,
@@ -161,7 +148,6 @@ export async function GET(request: Request) {
           quality: p.quality,
           transaction: p.transaction === "BUYER_RFQ" ? "Buyer" : "Seller",
           categoryId: p.categoryId,
-          category: getB2bCategoryName(p.categoryId),
           price: p.price,
           quantity: p.quantity,
           destination: p.destination,
@@ -173,7 +159,6 @@ export async function GET(request: Request) {
           postedBy: postedByName,
           sellerCompany: postedByName,
           isFeatured: p.isFeatured,
-          showInLatest: p.showInLatest ?? true,
           packageTier: p.packageTier,
           status: p.status === "APPROVED" ? "Approved" : p.status === "PENDING" ? "Pending" : "Rejected",
           createdAt: p.createdAt.toISOString(),
@@ -294,7 +279,7 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, showInLatest, packageTier } = parsedBody.data;
+    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, packageTier } = parsedBody.data;
 
     // Try updating DB first
     try {
@@ -308,7 +293,6 @@ export async function PATCH(request: Request) {
           ...(contact && { contact }),
           ...(email && { email }),
           ...(isFeatured !== undefined && { isFeatured: Boolean(isFeatured) }),
-          ...(showInLatest !== undefined && { showInLatest: Boolean(showInLatest) }),
           ...(packageTier && { packageTier }),
           ...(categoryId && { categoryId: Number(categoryId) }),
           ...(transaction && {

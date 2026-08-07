@@ -672,6 +672,7 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                           alt={prod.title}
                           fill
                           className="object-contain p-3.5 transition duration-500 group-hover:scale-105"
+                          unoptimized
                         />
 
                         {/* Top badges row */}
@@ -759,6 +760,7 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
                           alt={prod.title}
                           fill
                           className="object-contain p-2"
+                          unoptimized
                         />
                         {prod.verified && (
                           <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[7.5px] font-black uppercase shadow-xs">

@@ -3,7 +3,6 @@
 import React, { useMemo, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { getDetailImage, getCardThumbnail } from "@/lib/image-url";
 import { useRouter, useParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -145,10 +144,8 @@ export default function LocalProductDetailPage() {
   const { data: session, isPending } = authClient.useSession();
   const [showNumber, setShowNumber] = useState(false);
   const [listings, setListings] = useState<RawProduct[]>([]);
-  const [isLoadingProduct, setIsLoadingProduct] = useState(true);
 
   useEffect(() => {
-    setIsLoadingProduct(true);
     fetch(`/api/marketplace/local/sync?id=${encodeURIComponent(id)}`)
       .then((res) => res.json())
       .then((data) => {
@@ -156,8 +153,7 @@ export default function LocalProductDetailPage() {
           setListings(data.listings);
         }
       })
-      .catch((err) => console.error("Error loading Jiji items:", err))
-      .finally(() => setIsLoadingProduct(false));
+      .catch((err) => console.error("Error loading Jiji items:", err));
   }, [id]);
 
   // Auth Redirect Guard
@@ -167,32 +163,9 @@ export default function LocalProductDetailPage() {
     }
   }, [session, isPending, router]);
 
-  // Construct master database lookup (static fallback items + dynamic API listings)
+  // Construct master database lookup
   const masterProducts: DisplayProduct[] = useMemo(() => {
-    const staticItems: DisplayProduct[] = localMarketplaceItems.map((item) => {
-      const cleanPrice = item.price.replace(/[^\d]/g, "");
-      const priceNum = cleanPrice ? parseInt(cleanPrice) : 0;
-      return {
-        id: item.id,
-        title: item.title,
-        subtitle: item.subtitle,
-        category: item.category,
-        price: item.price,
-        priceNum,
-        image: item.image,
-        brand: item.brand,
-        contact: item.contact,
-        location: item.location,
-        condition: item.condition,
-        verified: item.verifiedSeller,
-        description: item.description,
-        rating: item.rating,
-        reviews: item.reviews,
-        isJiji: false,
-      };
-    });
-
-    const rawListings: DisplayProduct[] = listings.map((item) => {
+    const rawListings = listings.map((item) => {
       const cleanPrice = item.price.replace(/[^\d]/g, "");
       const priceNum = cleanPrice ? parseInt(cleanPrice) : 0;
 
@@ -224,7 +197,7 @@ export default function LocalProductDetailPage() {
       };
     });
 
-    return [...rawListings, ...staticItems];
+    return rawListings;
   }, [listings]);
 
   const product = useMemo(() => {
@@ -238,14 +211,12 @@ export default function LocalProductDetailPage() {
       .slice(0, 4);
   }, [masterProducts, product]);
 
-  if (isPending || !session?.user || isLoadingProduct) {
+  if (isPending || !session?.user) {
     return (
       <div className="min-h-screen bg-[#f4f6f8] flex items-center justify-center pt-24 pb-16">
         <div className="flex flex-col items-center gap-3">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600" />
-          <p className="text-xs font-bold text-slate-500">
-            {isPending || !session?.user ? "Checking authorization..." : "Loading product details..."}
-          </p>
+          <p className="text-xs font-bold text-slate-500">Checking authorization...</p>
         </div>
       </div>
     );
@@ -275,26 +246,26 @@ export default function LocalProductDetailPage() {
     <div className="min-h-screen bg-white text-slate-900 font-sans pb-0 pt-6">
       <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 space-y-6 pb-6">
 
-        {/* Responsive Navigation Breadcrumb Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-1.5 text-slate-500 font-semibold overflow-x-auto whitespace-nowrap no-scrollbar py-0.5 max-w-full">
-            <Link href="/marketplace/local" className="hover:text-[#ff6600] transition shrink-0">Home</Link>
-            <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
-            <Link href="/marketplace/local/products" className="hover:text-[#ff6600] transition shrink-0">Local Marketplace</Link>
-            <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
-            <Link href={"/marketplace/local/products?category=" + encodeURIComponent(product.category)} className="hover:text-[#ff6600] transition shrink-0 font-bold text-slate-700">
+        {/* Navigation Breadcrumb Row (Ubuy Style) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2 text-slate-500 font-semibold">
+            <Link href="/marketplace/local" className="hover:text-[#ff6600] transition">Home</Link>
+            <ChevronRight className="w-3 h-3 text-slate-400" />
+            <Link href="/marketplace/local/products" className="hover:text-[#ff6600] transition">Local Marketplace</Link>
+            <ChevronRight className="w-3 h-3 text-slate-400" />
+            <Link href={"/marketplace/local/products?category=" + encodeURIComponent(product.category)} className="hover:text-[#ff6600] transition">
               {product.category}
             </Link>
-            <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
-            <span className="text-slate-400 font-medium truncate max-w-[150px] sm:max-w-xs shrink-0">{product.title}</span>
+            <ChevronRight className="w-3 h-3 text-slate-400" />
+            <span className="text-slate-400 font-bold truncate max-w-xs">{product.title}</span>
           </div>
 
           <Link
             href="/marketplace/local/products"
-            className="inline-flex items-center gap-1.5 text-[11px] font-black text-slate-600 hover:text-[#ff6600] transition bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl shrink-0 self-start sm:self-auto shadow-2xs"
+            className="flex items-center gap-1 text-[11px] font-black text-slate-600 hover:text-[#ff6600] transition bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Catalog</span>
+            Back to Catalog
           </Link>
         </div>
 
@@ -306,10 +277,11 @@ export default function LocalProductDetailPage() {
             {/* Main Picture Frame */}
             <div className="relative aspect-square w-full rounded-xl border border-slate-200 bg-white shadow-3xs flex items-center justify-center p-6 group overflow-hidden">
               <Image
-                src={getDetailImage(product.image)}
+                src={product.image}
                 alt={product.title}
                 fill
                 className="object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+                unoptimized
               />
 
               {/* Share & Wishlist overlay */}
@@ -335,10 +307,10 @@ export default function LocalProductDetailPage() {
             {/* Thumbnail selector (Preview Strip) */}
             <div className="grid grid-cols-5 gap-2">
               <div className="aspect-square rounded-lg border-2 border-[#ff6600] overflow-hidden bg-slate-50 relative p-1 cursor-pointer">
-                <Image src={getCardThumbnail(product.image)} alt="thumbnail" fill className="object-contain p-1" />
+                <Image src={product.image} alt="thumbnail" fill className="object-contain p-1" unoptimized />
               </div>
               <div className="aspect-square rounded-lg border border-slate-200 overflow-hidden bg-slate-50 relative p-1 opacity-60 hover:opacity-100 cursor-pointer">
-                <Image src={getCardThumbnail(product.image)} alt="thumbnail" fill className="object-contain p-1 filter grayscale" />
+                <Image src={product.image} alt="thumbnail" fill className="object-contain p-1 filter grayscale" unoptimized />
               </div>
               <div className="aspect-square rounded-lg border border-slate-200 overflow-hidden bg-slate-50 relative p-1 opacity-60 hover:opacity-100 cursor-pointer flex items-center justify-center">
                 <span className="text-[10px] font-bold text-slate-400">Angle 2</span>
@@ -591,10 +563,11 @@ export default function LocalProductDetailPage() {
                   <div>
                     <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-slate-50 mb-2 flex items-center justify-center p-2 border border-slate-100">
                       <Image
-                        src={getCardThumbnail(prod.image)}
+                        src={prod.image}
                         alt={prod.title}
                         fill
                         className="object-contain p-2 transition duration-300 group-hover:scale-105"
+                        unoptimized
                       />
                     </div>
 

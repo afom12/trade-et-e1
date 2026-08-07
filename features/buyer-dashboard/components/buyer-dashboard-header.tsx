@@ -11,6 +11,7 @@ import {
   Globe,
   Search,
   Phone,
+  HelpCircle,
   ChevronDown,
   Menu,
   X,
@@ -193,6 +194,15 @@ export function BuyerDashboardHeader() {
               className="hidden md:flex items-center rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:border-slate-300 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
             >
               Back to Home
+            </Link>
+
+            {/* Support Link */}
+            <Link
+              href="/support"
+              className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#1a6b3c] dark:text-slate-300 dark:hover:text-emerald-400 transition"
+            >
+              <HelpCircle className="h-4 w-4 text-slate-500" />
+              <span>Support</span>
             </Link>
 
             {/* Call Center Hotline */}
@@ -414,11 +424,20 @@ export function BuyerDashboardHeader() {
 
             <div>
               <p className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Contact
+                Support & Contact
               </p>
-              <div className="flex items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
-                <Phone className="h-4 w-4 text-[#1a6b3c]" />
-                <span className="text-xs font-bold text-[#0c244b] dark:text-white">9665 Call Center</span>
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-[#1a6b3c]" />
+                  <span className="text-xs font-bold text-[#0c244b] dark:text-white">9665 Call Center</span>
+                </div>
+                <Link
+                  href="/support"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-xs font-semibold text-[#1a6b3c] hover:underline"
+                >
+                  Support
+                </Link>
               </div>
             </div>
 
