@@ -72,8 +72,6 @@ interface B2BProductItem {
   detailUrl: string;
 }
 
-type SortOption = "featured" | "id-desc" | "id-asc";
-
 // Categorization logic based on b2b-products.json items
 function getCategoryForProduct(name: string): string {
   const n = name.toLowerCase();
