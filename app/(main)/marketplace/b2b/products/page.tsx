@@ -172,8 +172,15 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
   return cat === target || cat.includes(target) || target.includes(cat);
 }
 
-export default function B2BProductsListingPage() {
-  const [searchQuery, setSearchQuery] = useState("");
+export default function B2BProductsListingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; search?: string }>;
+}) {
+  const resolvedParams = React.use(searchParams);
+  const urlQuery = resolvedParams.q || resolvedParams.search || "";
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
+  const [trackedUrlQuery, setTrackedUrlQuery] = useState(urlQuery);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedFilterChip, setSelectedFilterChip] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -207,6 +214,13 @@ export default function B2BProductsListingPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [isLoadingPage, setIsLoadingPage] = useState(true);
+
+  useEffect(() => {
+    if (urlQuery !== trackedUrlQuery) {
+      setTrackedUrlQuery(urlQuery);
+      setSearchQuery(urlQuery);
+    }
+  }, [trackedUrlQuery, urlQuery]);
 
   const loadDatabasePage = useCallback(async (cursor?: string, append = false) => {
     setIsLoadingPage(true);

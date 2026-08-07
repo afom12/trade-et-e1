@@ -90,9 +90,32 @@ export async function GET(request: Request) {
       if (searchParam) {
         whereClause.OR = [
           { productName: { contains: searchParam, mode: "insensitive" } },
+          { description: { contains: searchParam, mode: "insensitive" } },
           { quality: { contains: searchParam, mode: "insensitive" } },
+          { location: { contains: searchParam, mode: "insensitive" } },
+          { destination: { contains: searchParam, mode: "insensitive" } },
           { contact: { contains: searchParam, mode: "insensitive" } },
           { email: { contains: searchParam, mode: "insensitive" } },
+          {
+            company: {
+              is: {
+                OR: [
+                  { displayName: { contains: searchParam, mode: "insensitive" } },
+                  { legalName: { contains: searchParam, mode: "insensitive" } },
+                ],
+              },
+            },
+          },
+          {
+            user: {
+              is: {
+                OR: [
+                  { name: { contains: searchParam, mode: "insensitive" } },
+                  { email: { contains: searchParam, mode: "insensitive" } },
+                ],
+              },
+            },
+          },
         ];
       }
 
