@@ -20,6 +20,10 @@ import { MarketplaceFooter } from "@/features/marketplaces/components/marketplac
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
+import {
+  INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES,
+  resolveInternationalB2BListingCategory,
+} from "@/lib/marketplace-product-categories";
 
 const ProductCardSkeleton = () => (
   <div className="rounded-3xl bg-white p-3.5 border border-slate-200/80 shadow-2xs space-y-3">
@@ -72,116 +76,55 @@ interface B2BProductItem {
 }
 
 // Categorization logic based on b2b-products.json items
-function getCategoryForProduct(name: string, description?: string): string {
-  const n = `${name} ${description || ""}`.toLowerCase();
-  if (n.includes("coffee") || n.includes("yigracheffe") || n.includes("sidama") || n.includes("harar")) {
-    return "Coffee & Beverages";
-  }
-  if (n.includes("avocado") || n.includes("fruit") || n.includes("vegetable")) {
-    return "Fresh Produce";
-  }
-  if (n.includes("lupini") || n.includes("kidney") || n.includes("chickpea") || n.includes("bean") || n.includes("flour") || n.includes("pulse") || n.includes("sesame") || n.includes("seed")) {
-    return "Pulses & Legumes";
-  }
-  if (n.includes("pepper") || n.includes("chile") || n.includes("cardamon") || n.includes("spice") || n.includes("ginger")) {
-    return "Spices & Seasonings";
-  }
-  if (n.includes("frankincense") || n.includes("resin") || n.includes("gum") || n.includes("olbanum") || n.includes("chemical")) {
-    return "Chemicals & Materials";
-  }
-  if (n.includes("machin") || n.includes("equipment") || n.includes("mill") || n.includes("tractor") || n.includes("tool") || n.includes("generator") || n.includes("engine")) {
-    return "Machinery & Equipment";
-  }
-  if (n.includes("textile") || n.includes("apparel") || n.includes("garment") || n.includes("cotton") || n.includes("yarn") || n.includes("fabric") || n.includes("leather") || n.includes("shoe")) {
-    return "Textile & Apparel";
-  }
-  if (n.includes("construction") || n.includes("building") || n.includes("cement") || n.includes("marble") || n.includes("granite") || n.includes("steel") || n.includes("rebar")) {
-    return "Construction & Building";
-  }
-  if (n.includes("electronic") || n.includes("tech") || n.includes("solar") || n.includes("battery") || n.includes("cable") || n.includes("electrical")) {
-    return "Electronics & Technology";
-  }
-  if (n.includes("package") || n.includes("packaging") || n.includes("box") || n.includes("jute") || n.includes("bag") || n.includes("carton")) {
-    return "Packaging & Printing";
-  }
-  return "Agriculture & Food";
+function getCategoryForProduct(name: string, description?: string, categoryId?: number | null): string {
+  return resolveInternationalB2BListingCategory({ productName: name, description, categoryId });
 }
+
+const CATEGORY_ICONS: Record<string, string> = {
+  Coffee: "☕",
+  "Oilseeds (Sesame, Niger, Linseed)": "🌻",
+  "Pulses & Legumes": "🫘",
+  "Spices (Turmeric, Ginger, Cardamom)": "🌶️",
+  "Cereals & Grains": "🌾",
+  "Leather & Hides": "👜",
+  "Textiles & Garments": "👕",
+  "Flowers & Horticulture": "🌷",
+  "Minerals & Mining": "💎",
+  "Machinery & Equipment": "⚙️",
+  "Food & Beverages": "🥫",
+  "Chemicals & Plastics": "🧪",
+  "Construction Materials": "🏗️",
+  "Energy & Power": "⚡",
+  Other: "📦",
+};
 
 const B2B_CATEGORIES_CONFIG = [
   { id: "All", label: "All Categories", icon: "🌐" },
-  { id: "Agriculture & Food", label: "Agriculture & Food", icon: "🌾" },
-  { id: "Coffee & Beverages", label: "Coffee & Beverages", icon: "☕" },
-  { id: "Fresh Produce", label: "Fresh Produce & Avocado", icon: "🥑" },
-  { id: "Pulses & Legumes", label: "Pulses, Beans & Seeds", icon: "🫘" },
-  { id: "Spices & Seasonings", label: "Spices & Seasonings", icon: "🌶️" },
-  { id: "Machinery & Equipment", label: "Machinery & Equipment", icon: "⚙️" },
-  { id: "Textile & Apparel", label: "Textiles & Garments", icon: "👕" },
-  { id: "Chemicals & Materials", label: "Chemicals & Resins", icon: "🧪" },
-  { id: "Construction & Building", label: "Construction & Materials", icon: "🏗️" },
+  ...INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES.map((name) => ({
+    id: name,
+    label: name,
+    icon: CATEGORY_ICONS[name] ?? "📦",
+  })),
 ];
 
 const TOP_FILTER_CHIPS = [
   { id: "all", label: "All Wholesale Items", icon: "✨" },
-  { id: "coffee", label: "Specialty Coffee ☕", icon: "☕", category: "Coffee & Beverages" },
-  { id: "avocado", label: "Fresh Avocado 🥑", icon: "🥑", category: "Fresh Produce" },
+  { id: "coffee", label: "Specialty Coffee ☕", icon: "☕", category: "Coffee" },
+  { id: "avocado", label: "Fresh Avocado 🥑", icon: "🥑", category: "Flowers & Horticulture" },
   { id: "pulses", label: "Pulses & Beans 🫘", icon: "🫘", category: "Pulses & Legumes" },
-  { id: "spices", label: "Spices & Resins 🌶️", icon: "🌶️", category: "Spices & Seasonings" },
+  { id: "spices", label: "Spices & Resins 🌶️", icon: "🌶️", category: "Spices (Turmeric, Ginger, Cardamom)" },
 ];
-
-function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selectedCategory: string): boolean {
-  if (selectedCategory === "All" || !selectedCategory) return true;
-  const target = selectedCategory.trim().toLowerCase();
-  const cat = itemCategory.trim().toLowerCase();
-
-  if (target === cat) return true;
-
-  if (target.includes("agriculture") || target.includes("food")) {
-    return cat.includes("agriculture") || cat.includes("food") || cat.includes("coffee") || cat.includes("produce") || cat.includes("pulse") || cat.includes("spice");
-  }
-  if (target.includes("coffee")) {
-    return cat.includes("coffee") || itemTitle.toLowerCase().includes("coffee");
-  }
-  if (target.includes("produce") || target.includes("avocado")) {
-    return cat.includes("produce") || itemTitle.toLowerCase().includes("avocado");
-  }
-  if (target.includes("pulse") || target.includes("bean")) {
-    return cat.includes("pulse") || cat.includes("bean") || itemTitle.toLowerCase().includes("bean") || itemTitle.toLowerCase().includes("pulse");
-  }
-  if (target.includes("spice")) {
-    return cat.includes("spice") || itemTitle.toLowerCase().includes("spice");
-  }
-  if (target.includes("machin") || target.includes("equipment")) {
-    return cat.includes("machin") || cat.includes("equipment");
-  }
-  if (target.includes("textile") || target.includes("apparel") || target.includes("garment")) {
-    return cat.includes("textile") || cat.includes("apparel") || cat.includes("garment");
-  }
-  if (target.includes("chemical") || target.includes("resin")) {
-    return cat.includes("chemical") || cat.includes("resin") || cat.includes("material");
-  }
-  if (target.includes("construction") || target.includes("building")) {
-    return cat.includes("construction") || cat.includes("building");
-  }
-  if (target.includes("electronic") || target.includes("tech")) {
-    return cat.includes("electronic") || cat.includes("tech");
-  }
-  if (target.includes("package") || target.includes("packaging")) {
-    return cat.includes("package") || cat.includes("packaging");
-  }
-
-  return cat === target || cat.includes(target) || target.includes(cat);
-}
 
 export default function B2BProductsListingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; search?: string }>;
+  searchParams: Promise<{ q?: string; search?: string; category?: string }>;
 }) {
   const resolvedParams = React.use(searchParams);
   const urlQuery = resolvedParams.q || resolvedParams.search || "";
   const [searchQuery, setSearchQuery] = useState(urlQuery);
   const [trackedUrlQuery, setTrackedUrlQuery] = useState(urlQuery);
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState(resolvedParams.category || "All");
   const [selectedFilterChip, setSelectedFilterChip] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<"featured" | "id-desc" | "id-asc">("id-desc");
@@ -214,6 +157,8 @@ export default function B2BProductsListingPage({
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [isLoadingPage, setIsLoadingPage] = useState(true);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
+  const [categoryTotal, setCategoryTotal] = useState(0);
 
   useEffect(() => {
     if (urlQuery !== trackedUrlQuery) {
@@ -230,6 +175,8 @@ export default function B2BProductsListingPage({
       url.searchParams.set("limit", "30");
       if (cursor) url.searchParams.set("cursor", cursor);
       if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
+      if (selectedCategory !== "All") url.searchParams.set("marketCategory", selectedCategory);
+      url.searchParams.set("includeCategoryCounts", "true");
 
       const response = await fetch(url.toString());
       const data = await response.json();
@@ -238,12 +185,14 @@ export default function B2BProductsListingPage({
       setLiveProducts((current) => append ? [...current, ...data.products] : data.products);
       setNextCursor(data.pagination?.nextCursor ?? null);
       setHasMore(Boolean(data.pagination?.hasMore));
+      if (data.categoryCounts) setCategoryCounts(data.categoryCounts);
+      if (typeof data.categoryTotal === "number") setCategoryTotal(data.categoryTotal);
     } catch (error) {
       console.warn("B2B database fetch error:", error);
     } finally {
       setIsLoadingPage(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, selectedCategory]);
 
   useEffect(() => {
     const timeout = setTimeout(() => void loadDatabasePage(), 300);
@@ -259,7 +208,7 @@ export default function B2BProductsListingPage({
     return approvedOnly.map((raw) => {
       const cleanName = raw.productName ? raw.productName.trim() : "Export Commodity";
       const cleanQuality = raw.quality && raw.quality.trim() ? raw.quality.trim() : "Export Quality";
-      const cat = getCategoryForProduct(cleanName, raw.description || undefined);
+      const cat = getCategoryForProduct(cleanName, raw.description || undefined, raw.categoryId);
 
       return {
         id: String(raw.id),
@@ -285,18 +234,19 @@ export default function B2BProductsListingPage({
   const filteredProducts = useMemo(() => {
     return masterProducts.filter((item) => {
       // Category Filter
-      const matchesCategory = checkB2BCategoryMatch(item.category, item.title, selectedCategory);
+      const matchesCategory = selectedCategory === "All" || item.category === selectedCategory;
 
       // Filter Chip Filter
       let matchesChip = true;
+      const productText = `${item.title} ${item.subtitle}`.toLowerCase();
       if (selectedFilterChip === "coffee") {
-        matchesChip = item.category === "Coffee & Beverages";
+        matchesChip = /coffee|yirgacheffe|sidama|harar/.test(productText);
       } else if (selectedFilterChip === "avocado") {
-        matchesChip = item.category === "Fresh Produce";
+        matchesChip = /avocado/.test(productText);
       } else if (selectedFilterChip === "pulses") {
-        matchesChip = item.category === "Pulses & Legumes";
+        matchesChip = /pulse|bean|chickpea|lentil|sesame|oilseed/.test(productText);
       } else if (selectedFilterChip === "spices") {
-        matchesChip = item.category === "Spices & Seasonings" || item.category === "Chemicals & Materials";
+        matchesChip = /spice|pepper|ginger|turmeric|cardamom|resin|frankincense/.test(productText);
       }
 
       // Search Filter
@@ -315,6 +265,13 @@ export default function B2BProductsListingPage({
       return Number(b.id) - Number(a.id);
     });
   }, [masterProducts, selectedCategory, selectedFilterChip, searchQuery, sortBy]);
+
+  const visibleCategoryConfig = B2B_CATEGORIES_CONFIG.filter(
+    (category) => category.id === "All" || (categoryCounts[category.id] ?? 0) > 0,
+  );
+  const selectedDatabaseTotal = selectedCategory === "All"
+    ? categoryTotal
+    : (categoryCounts[selectedCategory] ?? 0);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
@@ -457,11 +414,9 @@ export default function B2BProductsListingPage({
               </div>
 
               <div className="space-y-1.5">
-                {B2B_CATEGORIES_CONFIG.map((cat) => {
+                {visibleCategoryConfig.map((cat) => {
                   const isSelected = selectedCategory === cat.id;
-                  const countVal = cat.id === "All"
-                    ? masterProducts.length
-                    : masterProducts.filter((p) => checkB2BCategoryMatch(p.category, p.title, cat.id)).length;
+                  const countVal = cat.id === "All" ? categoryTotal : (categoryCounts[cat.id] ?? 0);
                   return (
                     <button
                       key={cat.id}
@@ -491,7 +446,7 @@ export default function B2BProductsListingPage({
 
             <div className="text-xs text-slate-500 font-medium">
               Showing <span className="font-extrabold text-slate-900">{filteredProducts.length}</span> of{" "}
-              <span className="font-extrabold text-slate-900">{masterProducts.length}</span> products
+              <span className="font-extrabold text-slate-900">{selectedDatabaseTotal}</span> database products
             </div>
 
             {/* PRODUCTS GRID / LIST DISPLAY */}
@@ -725,11 +680,9 @@ export default function B2BProductsListingPage({
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
-              {B2B_CATEGORIES_CONFIG.map((cat) => {
+              {visibleCategoryConfig.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
-                const countVal = cat.id === "All"
-                  ? masterProducts.length
-                  : masterProducts.filter((p) => checkB2BCategoryMatch(p.category, p.title, cat.id)).length;
+                const countVal = cat.id === "All" ? categoryTotal : (categoryCounts[cat.id] ?? 0);
                 return (
                   <button
                     key={cat.id}

@@ -1,10 +1,41 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useNotifications, type NotificationItem } from "@/features/notifications/hooks/use-notifications";
+
+const subscribeToHydration = () => () => undefined;
+
+function BellButton({
+  className,
+  unreadCount,
+}: {
+  className?: string;
+  unreadCount: number;
+}) {
+  const badgeText = unreadCount > 99 ? "99+" : String(unreadCount);
+
+  return (
+    <button
+      type="button"
+      className={cn(
+        "relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10",
+        className,
+      )}
+      aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+    >
+      <Bell className="h-5 w-5" />
+      {unreadCount > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white">
+          {badgeText}
+        </span>
+      )}
+    </button>
+  );
+}
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -70,26 +101,23 @@ function NotificationRow({
 
 export function NotificationBell({ className }: { className?: string }) {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
-  const badgeText = unreadCount > 99 ? "99+" : String(unreadCount);
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+
+  // Radix derives aria-controls from React's generated id sequence. Rendering
+  // the Popover only after hydration prevents a different server/client tree
+  // elsewhere in Navigation from producing mismatched trigger ids.
+  if (!hydrated) {
+    return <BellButton className={className} unreadCount={unreadCount} />;
+  }
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10",
-            className
-          )}
-          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-        >
-          <Bell className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white">
-              {badgeText}
-            </span>
-          )}
-        </button>
+        <BellButton className={className} unreadCount={unreadCount} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5 dark:border-white/10">

@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 interface CompanyItem {
   id: string;
@@ -469,6 +470,19 @@ export default function AdminSuppliersPage() {
 
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <Button
+                            asChild
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                            title="Manage Full Company Profile"
+                          >
+                            <Link href={`/dashboard/suppliers/${company.id}`}>
+                              <Building2 className="h-3.5 w-3.5" />
+                            </Link>
+                          </Button>
+
                           <Button
                             type="button"
                             variant="ghost"

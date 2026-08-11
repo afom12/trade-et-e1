@@ -154,6 +154,8 @@ Protected pre-check used by the public seller package catalog before calling Str
 - `sellerCanPostProducts`
 - `sellerCanMessage`
 - `sellerCanViewProfiles`
+- `sellerCanAccessSupplierContacts` — reveals verified supplier contact details
+  to active members of the subscribed seller company in the package track.
 - `sellerCanReceiveInquiries`
 - `sellerCanRespondDemands`
 - `companyProfileVisibility`
@@ -312,14 +314,61 @@ Update lead status (`NEW` | `CONTACTED` | `IN_PROGRESS` | `CONVERTED` | `CLOSED`
 
 Company listing APIs return seller entitlement keys using their package field
 names: `sellerCanPostProducts`, `sellerCanMessage`, `sellerCanViewProfiles`,
-`sellerCanReceiveInquiries`, and `sellerCanRespondDemands`. Dashboard action
+`sellerCanAccessSupplierContacts`, `sellerCanReceiveInquiries`, and
+`sellerCanRespondDemands`. Dashboard action
 states must use these authoritative keys.
 
 `GET /api/suppliers` returns `profileVisible` separately from `unlocked`.
+
+The public company-profile contact gate always requests the `BUYER` catalog with
+`feature=buyerCanUnlockSupplierContacts`, regardless of stale `audience` query
+parameters or whether the account also owns a seller workspace. An active buyer
+package that only includes profile viewing does not suppress contact-capable
+upgrade choices. If contact allowance is exhausted, only compatible upgrades
+that preserve the buyer's existing features and limits are presented. Pending
+requests remain visible and are not duplicated.
+
+For an active buyer subscription, a replacement package is purchasable only
+when it is strictly higher-priced, preserves every enabled buyer capability,
+does not reduce any allowance, and improves at least one capability or
+allowance. The active package is labelled as current and cannot be repurchased.
+Equal-priced, lower-priced, and capability-reducing packages remain visible for
+comparison but have no purchase action. While another package request is
+pending, only payment for that same pending package is allowed; checkout for a
+different package is rejected server-side.
 `profileVisible` can be granted by a seller package with
 `sellerCanViewProfiles`; `unlocked` represents a buyer supplier-contact grant.
 Seller profile access can reveal the real company identity and profile link,
 but does not silently consume or bypass buyer contact-unlock quotas.
+An active seller-company package with `sellerCanAccessSupplierContacts=true`
+also returns supplier contacts as unlocked for company members. This seller
+entitlement is package-term access and does not create or consume
+`SupplierAccessGrant` rows.
+
+The endpoint selects every `VERIFIED` company in the requested business track,
+regardless of whether it was created by an administrator or supplier onboarding.
+An active seller subscription or approved product is not required for directory
+membership. `PENDING_VERIFICATION`, `DRAFT`, and `REJECTED` companies are not
+returned. Existing viewer entitlements still determine which identity, profile,
+and private contact fields are included in each result.
+
+Locked supplier actions link to `/packages` with `audience=BUYER`, the relevant
+`track`, a supported `feature` key (`buyerCanViewSupplierProfiles`,
+`buyerCanUnlockSupplierContacts`, or `buyerCanMessageSuppliers`), and a safe
+relative `continue` path. These parameters drive catalog recommendation and the
+post-activation return link; they do not grant access.
+
+When `feature` is one of the supported buyer supplier-entitlement keys, the
+packages page forwards it to `GET /api/packages`. The API preserves the explicit
+`audience=BUYER` selection even for a supplier-only account, because the user
+arrived from a buyer-gated marketplace action. Ordinary package navigation
+continues to follow the active workspace audience.
+
+`POST /api/packages/stripe` permits an active buyer to purchase a different
+package in the same track only when the target preserves every enabled buyer
+capability and numeric allowance and improves at least one. The endpoint returns
+`409` for the current package, a downgrade, or a lateral replacement. Payment
+activation expires the previous active package only after successful payment.
 ## Buyer package enforcement
 
 - Buying-request creation requires `buyerCanPostRequests` for the request's marketplace track and remains subject to `buyerMaxRfqs`.

@@ -54,6 +54,7 @@ describe("seller service-package validation", () => {
     assert.equal(parsed.sellerCanPostProducts, false);
     assert.equal(parsed.sellerCanMessage, false);
     assert.equal(parsed.sellerCanViewProfiles, false);
+    assert.equal(parsed.sellerCanAccessSupplierContacts, false);
     assert.equal(parsed.sellerCanReceiveInquiries, false);
     assert.equal(parsed.sellerCanRespondDemands, false);
     assert.equal(parsed.companyProfileVisibility, false);
@@ -65,9 +66,11 @@ describe("seller service-package validation", () => {
       sellerCanPostProducts: true,
       sellerCanMessage: true,
       sellerCanViewProfiles: false,
+      sellerCanAccessSupplierContacts: true,
     });
     assert.equal(parsed.sellerCanPostProducts, true);
     assert.equal(parsed.sellerCanMessage, true);
     assert.equal(parsed.sellerCanViewProfiles, false);
+    assert.equal(parsed.sellerCanAccessSupplierContacts, true);
   });
 });

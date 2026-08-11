@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { PackagePaymentStatus } from "@/components/package-payment-status";
+import { isValidSellerPackageUpgrade } from "@/lib/seller-package-upgrade";
 
 interface PackageItem {
   id: string;
@@ -27,6 +28,7 @@ interface PackageItem {
   sellerCanPostProducts: boolean;
   sellerCanMessage: boolean;
   sellerCanViewProfiles: boolean;
+  sellerCanAccessSupplierContacts: boolean;
   sellerCanReceiveInquiries: boolean;
   sellerCanRespondDemands: boolean;
   companyProfileVisibility: boolean;
@@ -36,7 +38,7 @@ interface PackageItem {
 interface SubscriptionInfo {
   id: string;
   status: "ACTIVE" | "EXPIRED" | "CANCELLED" | "PENDING";
-  package: { id: string; name: string };
+  package: PackageItem;
   endDate: string;
 }
 
@@ -186,6 +188,11 @@ export function PackagesPanel({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {packages.map((pkg) => {
           const isCurrent = subscription?.package.id === pkg.id;
+          const isPending = subscription?.status === "PENDING";
+          const isUpgrade = Boolean(
+            subscription?.status === "ACTIVE" &&
+              isValidSellerPackageUpgrade(subscription.package, pkg),
+          );
           return (
             <Card key={pkg.id} className={`relative flex flex-col gap-3 p-5 transition-shadow ${pkg.isPopular ? (isLocalB2B ? "border-blue-400 dark:border-blue-600 shadow-md" : "border-emerald-300 dark:border-emerald-700 shadow-md") : ""}`}>
               {pkg.isPopular && (
@@ -220,9 +227,9 @@ export function PackagesPanel({
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                   Current Package
                 </Button>
-              ) : subscription ? (
+              ) : subscription && !isUpgrade ? (
                 <Button size="sm" variant="outline" disabled className="mt-auto gap-2">
-                  Unavailable
+                  {isPending ? "Pending request in progress" : "Not an eligible upgrade"}
                 </Button>
               ) : isLocalB2B ? (
                 // Local B2B stays sales-assisted — no card payment for this track.
@@ -268,7 +275,7 @@ export function PackagesPanel({
                     ) : (
                       <>
                         <CreditCard className="h-4 w-4" />
-                        Pay with Card
+                        {isUpgrade ? "Upgrade with Card" : "Pay with Card"}
                       </>
                     )}
                   </Button>
@@ -280,7 +287,7 @@ export function PackagesPanel({
                     className="gap-2"
                   >
                     {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Request Sales Approval
+                    {isUpgrade ? "Request Upgrade Approval" : "Request Sales Approval"}
                   </Button>
                 </>
               )}

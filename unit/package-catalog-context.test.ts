@@ -43,4 +43,16 @@ describe("package catalog audience", () => {
       "BUYER"
     );
   });
+
+  it("opens the requested buyer catalog for a feature-driven marketplace action", () => {
+    assert.equal(
+      resolvePackageAudience({
+        requestedAudience: "BUYER",
+        hasBuyerWorkspace: false,
+        hasSellerWorkspace: true,
+        preserveRequestedAudience: true,
+      }),
+      "BUYER"
+    );
+  });
 });

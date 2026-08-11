@@ -15,6 +15,7 @@ import {
 } from "@/lib/supplier-access";
 import { isAdminUser } from "@/lib/require-admin";
 import { canBuyerViewSupplierProfiles } from "@/lib/buyer-access";
+import { deriveCompanyProfileDefaults } from "@/lib/company-profile-defaults";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -206,18 +207,52 @@ export async function GET(_request: Request, context: RouteContext) {
                 some: {
                   status: "ACTIVE",
                   endDate: { gte: new Date() },
-                  package: { audience: "SELLER", sellerCanViewProfiles: true, isActive: true },
+                  package: {
+                    audience: "SELLER",
+                    isActive: true,
+                    OR: [
+                      { sellerCanViewProfiles: true },
+                      { sellerCanAccessSupplierContacts: true },
+                    ],
+                  },
                 },
               },
             },
           },
-          select: { companyId: true },
+          select: {
+            companyId: true,
+            company: {
+              select: {
+                subscriptions: {
+                  where: {
+                    status: "ACTIVE",
+                    endDate: { gte: new Date() },
+                    package: { audience: "SELLER", isActive: true },
+                  },
+                  select: {
+                    package: {
+                      select: {
+                        sellerCanViewProfiles: true,
+                        sellerCanAccessSupplierContacts: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         }),
       ]);
       // A grant identifies which supplier the buyer chose, but the package is
       // the live access window. Cancellation/expiry immediately masks the
       // contact again without deleting the historical grant.
       unlocked = !!grant && !!buyerQuota?.hasActiveSubscription;
+      const sellerCanAccessContacts = Boolean(
+        viewerSellerMembership?.company.subscriptions.some(
+          (subscription) => subscription.package.sellerCanAccessSupplierContacts
+        )
+      );
+      if (sellerCanAccessContacts) unlocked = true;
       quota = buyerQuota;
 
       // The company's own team always sees its real details. Only checked
@@ -231,18 +266,27 @@ export async function GET(_request: Request, context: RouteContext) {
         if (membership) isOwnCompany = true;
       }
 
-      canViewCompanyProfiles = Boolean(viewerSellerMembership) || buyerProfileAccess;
+      canViewCompanyProfiles = Boolean(
+        buyerProfileAccess ||
+          viewerSellerMembership?.company.subscriptions.some(
+            (subscription) =>
+              subscription.package.sellerCanViewProfiles ||
+              subscription.package.sellerCanAccessSupplierContacts
+          )
+      );
     }
 
     const isAdmin = Boolean(
       session?.user && isAdminUser(session.user as { id: string; role?: string | null })
     );
-    const profileIsPublished = company.subscriptions.some(
-      (subscription) =>
-        subscription.package.audience === "SELLER" &&
-        subscription.package.isActive &&
-        subscription.package.companyProfileVisibility
-    );
+    const profileIsPublished =
+      company.status === "VERIFIED" ||
+      company.subscriptions.some(
+        (subscription) =>
+          subscription.package.audience === "SELLER" &&
+          subscription.package.isActive &&
+          subscription.package.companyProfileVisibility
+      );
     if (!profileIsPublished && !isOwnCompany && !isAdmin) {
       return NextResponse.json({ error: "Company profile not found." }, { status: 404 });
     }
@@ -256,14 +300,26 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
 
+    const profileGenerated = !company.description?.trim();
+    const profileDefaults = deriveCompanyProfileDefaults({
+      displayName: company.displayName,
+      businessTrack: company.businessTrack,
+      city: company.city,
+      region: company.region,
+      countryCode: company.countryCode,
+      status: company.status,
+      productsCount: company._count.b2bProducts + company._count.localProducts,
+    });
+
     return NextResponse.json({
       success: true,
       company: {
         id: company.id,
         legalName: company.legalName,
         displayName: company.displayName,
-        tagline: company.tagline || null,
-        description: company.description || null,
+        tagline: company.tagline || profileDefaults.tagline,
+        description: company.description || profileDefaults.description,
+        profileGenerated,
         logoUrl: company.logoUrl || null,
         bannerUrl: company.bannerUrl || null,
         aboutImageUrl: company.aboutImageUrl || null,

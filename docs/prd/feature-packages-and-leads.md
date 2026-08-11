@@ -72,3 +72,40 @@ the buyer package catalog with a clear explanation. Existing conversations,
 buying requests, saved products and grants remain stored when access expires;
 private responses, messages, saved items and contact details are withheld until
 the matching feature becomes active again.
+
+The supplier directory contains every verified company in its marketplace in
+one list, whether the company was created by an administrator or through
+supplier onboarding. Pending, draft, and rejected companies remain private.
+Company origin and seller subscription status do not create separate public
+lists or duplicate entries; buyer and seller entitlements still determine how
+much profile and contact information each viewer may see.
+
+Seller packages may independently include **View company profiles** and
+**Access supplier contacts**. The latter reveals verified supplier phone and
+email details to active members of the subscribed seller company for the
+package term. A seller browsing the supplier directory is directed to seller
+packages for these capabilities rather than being forced into a buyer package.
+Buyer contact grants and quotas remain a separate sourcing workflow.
+
+### Contextual package recommendations and buyer upgrades
+
+Locked supplier-profile, contact-unlock, and supplier-messaging actions route
+the buyer to the matching marketplace package catalog with the missing feature
+identified. The catalog highlights the lowest-priced package that supplies the
+feature. If the buyer already has an active package, a recommendation is shown
+only when the replacement preserves every enabled buyer feature and allowance
+and improves at least one capability.
+
+Buyer upgrades are new one-time purchases rather than prorated amendments. The
+current package remains active until Stripe payment is confirmed. Activation
+then expires the previous package for that marketplace and starts the upgraded
+package for its full configured term. Existing supplier grants remain stored
+and count against the upgraded package's allowance. Same-package purchases,
+downgrades, and replacements that remove access are rejected server-side.
+
+Seller upgrades use the same safe replacement rule. The dashboard enables only
+strictly higher-priced packages that preserve every existing seller feature
+and allowance and improve at least one capability. Stripe confirmation or
+admin approval expires the previous package and activates the upgraded package
+for its full term. Current, lower, capability-reducing, and competing pending
+package selections remain disabled with a specific reason.

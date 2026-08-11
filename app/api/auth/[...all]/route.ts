@@ -1,19 +1,10 @@
 import { auth } from "@/lib/auth"; // path to your auth file
 import { toNextJsHandler } from "better-auth/next-js";
-import { NextRequest } from "next/server";
 
-const handler = toNextJsHandler(auth);
-
-export async function GET(request: NextRequest) {
-  const url = new URL(request.url);
-  const origin = `${url.protocol}//${url.host}`;
-  process.env.BETTER_AUTH_URL = origin;
-  return handler.GET(request);
-}
-
-export async function POST(request: NextRequest) {
-  const url = new URL(request.url);
-  const origin = `${url.protocol}//${url.host}`;
-  process.env.BETTER_AUTH_URL = origin;
-  return handler.POST(request);
-}
+// better-auth resolves its base URL from the BETTER_AUTH_URL env var
+// automatically. Do not derive/override it from the request's Host header
+// here — that would let a spoofed Host header redirect password-reset
+// links (and any other auth-generated URLs) to an attacker-controlled
+// origin, and process.env mutation is process-global so it can also race
+// across concurrent requests.
+export const { GET, POST } = toNextJsHandler(auth);

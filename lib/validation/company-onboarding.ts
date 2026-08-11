@@ -6,21 +6,30 @@ export const businessTrackSchema = z.enum([
   "global",
 ]);
 
+const requiredText = (message: string, minimum = 2) =>
+  z.string().trim().min(minimum, message);
+
+const optionalText = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
 export const companyIdentitySchema = z.object({
-  legalName: z.string().min(2, "Legal company name is required."),
-  displayName: z.string().min(2, "Display name is required."),
-  registrationNo: z.string().optional(),
-  tinNumber: z.string().optional(),
-  countryCode: z.string().min(2).max(2).default("ET"),
+  legalName: requiredText("Legal company name is required."),
+  displayName: requiredText("Display name is required."),
+  registrationNo: optionalText,
+  tinNumber: optionalText,
+  countryCode: z.string().trim().length(2).transform((value) => value.toUpperCase()).default("ET"),
 });
 
 export const companyLocationContactSchema = z.object({
-  region: z.string().min(2, "Region is required."),
-  city: z.string().min(2, "City is required."),
-  addressLine1: z.string().min(4, "Address line 1 is required."),
-  addressLine2: z.string().optional(),
-  phone: z.string().min(7, "Phone is required."),
-  email: z.email("Valid email is required."),
+  region: requiredText("Region is required."),
+  city: requiredText("City is required."),
+  addressLine1: requiredText("Address line 1 is required.", 4),
+  addressLine2: optionalText,
+  phone: requiredText("Phone is required.", 7),
+  email: z.string().trim().email("Valid email is required.").toLowerCase(),
   website: z
     .string()
     .trim()

@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getSession, isAdminUser, requireAdminApi } from "@/lib/require-admin";
 import { getPageInfo, parseProductPageQuery } from "@/lib/validation/product-query";
 import { localProductPatchSchema } from "@/lib/validation/product-mutation";
+import { parsePriceAmount } from "@/lib/parse-price-amount";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { listingDecisionEmail } from "@/lib/email/templates";
 
@@ -152,6 +153,20 @@ export async function POST(request: Request) {
     const contact = (body.contact || "+251911000000").trim();
     const price = body.price || "Contact for Price";
 
+    const requestedCompany =
+      isAdmin && typeof body.companyId === "string" && body.companyId.trim()
+        ? await prisma.company.findFirst({
+            where: { id: body.companyId.trim(), businessTrack: "local_ecommerce" },
+            select: { id: true, displayName: true },
+          })
+        : null;
+    if (isAdmin && body.companyId && !requestedCompany) {
+      return NextResponse.json(
+        { error: "The selected Local company was not found." },
+        { status: 400 },
+      );
+    }
+
     if (!title) {
       return NextResponse.json({ error: "Product Title is required" }, { status: 400 });
     }
@@ -168,13 +183,14 @@ export async function POST(request: Request) {
         city: body.city || "Addis Ababa",
         condition: body.condition || "Brand New",
         price,
+        priceAmount: parsePriceAmount(price),
         currency: body.currency || "ETB",
         moq: body.moq || (body.track === "B2B_WHOLESALE" ? "10 quintals" : null),
         unit: body.unit || null,
         image: body.image || body.imageUrl || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
         contact,
         email: body.email || null,
-        sellerCompany: body.sellerCompany || "Verified Supplier",
+        sellerCompany: requestedCompany?.displayName || body.sellerCompany || "Verified Supplier",
         status:
           normalizedStatus === "PENDING"
             ? "PENDING"
@@ -182,6 +198,7 @@ export async function POST(request: Request) {
               ? "REJECTED"
               : "APPROVED",
         userId: session.user.id,
+        companyId: requestedCompany?.id ?? null,
       },
     });
 
@@ -213,7 +230,23 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    const { id, status, title, price, moq, track, contact, category, district } = parsedBody.data;
+    const {
+      id, status, title, price, moq, track, contact, category, district,
+      description, city, region, condition, image, email, companyId,
+    } = parsedBody.data;
+
+    const assignedCompany = companyId
+      ? await prisma.company.findFirst({
+          where: { id: companyId, businessTrack: "local_ecommerce" },
+          select: { id: true, displayName: true },
+        })
+      : null;
+    if (companyId && !assignedCompany) {
+      return NextResponse.json(
+        { error: "The selected Local company was not found." },
+        { status: 400 },
+      );
+    }
 
     const updated = await prisma.localProduct.update({
       where: { id },
@@ -221,11 +254,21 @@ export async function PATCH(request: Request) {
         ...(status && { status }),
         ...(track && { track }),
         ...(title && { title }),
-        ...(price && { price }),
+        ...(price && { price, priceAmount: parsePriceAmount(price) }),
         ...(moq !== undefined && { moq }),
         ...(contact && { contact }),
         ...(category && { category }),
         ...(district && { district }),
+        ...(description !== undefined && { description }),
+        ...(city !== undefined && { city }),
+        ...(region !== undefined && { region }),
+        ...(condition !== undefined && { condition }),
+        ...(image !== undefined && { image }),
+        ...(email !== undefined && { email }),
+        ...(companyId !== undefined && {
+          company: companyId ? { connect: { id: companyId } } : { disconnect: true },
+          ...(assignedCompany && { sellerCompany: assignedCompany.displayName }),
+        }),
       },
     });
 

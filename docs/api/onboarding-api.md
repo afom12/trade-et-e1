@@ -33,12 +33,19 @@
 - `201`: `{ "companyId": "..." }`
 - `400`: `{ "error": "validation message" }`
 - `401`: `{ "error": "Unauthorized" }`
+- `409`: a company already uses the submitted TIN or registration number
 - `500`: `{ "error": "Failed to create company onboarding profile." }`
+- `503`: session/database connectivity was temporarily unavailable; the request
+  is safe to retry because no partial company profile is persisted
 
 ## Data Effects
 
-- Creates one `Company` record.
-- Creates one `CompanyMember` record with `OWNER` role for the authenticated user.
+- Atomically creates one `Company` and one active `CompanyMember` record with
+  `OWNER` role for the authenticated user. Neither record is persisted if the
+  operation fails.
+- Trims submitted text, uppercases the country code, lowercases the email, and
+  stores blank optional identifiers as `null` so multiple companies without a
+  TIN or registration number do not conflict.
 - Persists `businessTrack` on the created `Company`:
   - `local_ecommerce`
   - `international_b2b`

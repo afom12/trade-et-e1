@@ -158,6 +158,8 @@ creation could not fail and no historical row was touched.
 - `sellerCanPostProducts` controls listing creation, editing, and restoration.
 - `sellerCanMessage` controls seller access to lead conversations and replies.
 - `sellerCanViewProfiles` controls access to other companies' full profiles.
+- `sellerCanAccessSupplierContacts` controls access to protected supplier phone
+  and email details for members of the subscribed seller company.
 - `sellerCanReceiveInquiries` controls whether buyers may submit inquiries to the seller.
 - `sellerCanRespondDemands` controls responses to matching buyer demand posts.
 - `companyProfileVisibility` controls whether the seller's company profile is publicly available.

@@ -67,7 +67,10 @@ function emptyQuota(track: PackageTrack, pendingPackageId: string | null): Buyer
 export function unlockableCompanyWhere(businessTrack: BusinessTrack): Prisma.CompanyWhereInput {
   return {
     businessTrack,
-    status: { in: ["VERIFIED", "PENDING_VERIFICATION"] },
+    // Keep unlock eligibility identical to the public supplier directory.
+    // Pending, draft, and rejected companies must not be discoverable through
+    // a guessed company ID.
+    status: "VERIFIED",
     OR: [
       { b2bProducts: { some: { status: "APPROVED" } } },
       { localProducts: { some: { status: "APPROVED" } } },

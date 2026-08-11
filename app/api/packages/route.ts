@@ -10,6 +10,12 @@ import {
   formatCurrency,
   detectUserCurrencyFromHeaders,
 } from "@/lib/currency-formatting";
+import {
+  BUYER_PACKAGE_FEATURES,
+  SELLER_SUPPLIER_FEATURES,
+  type BuyerPackageFeature,
+  type SellerSupplierFeature,
+} from "@/lib/buyer-package-upgrade";
 
 const OFFICIAL_PACKAGES = [
   {
@@ -554,6 +560,13 @@ export async function GET(request: Request) {
     const audienceParam = searchParams.get("audience");
     const requestedAudience =
       audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
+    const featureParam = searchParams.get("feature");
+    const requestedBuyerFeature = BUYER_PACKAGE_FEATURES.includes(
+      featureParam as BuyerPackageFeature
+    );
+    const requestedSellerFeature = SELLER_SUPPLIER_FEATURES.includes(
+      featureParam as SellerSupplierFeature
+    );
 
     // Auto-seed initial catalog if table is empty (checked once per process).
     if (!packagesConfirmedSeeded) {
@@ -601,6 +614,9 @@ export async function GET(request: Request) {
       requestedAudience,
       hasBuyerWorkspace,
       hasSellerWorkspace,
+      preserveRequestedAudience:
+        (requestedAudience === "BUYER" && requestedBuyerFeature) ||
+        (requestedAudience === "SELLER" && requestedSellerFeature),
     });
 
     const packages = await prisma.servicePackage.findMany({

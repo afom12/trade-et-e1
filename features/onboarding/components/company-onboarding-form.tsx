@@ -114,7 +114,9 @@ export function CompanyOnboardingForm({
     fetch("/api/user/seller-status")
       .then((res) => res.json())
       .then((data) => {
-        if (data.isSeller) {
+        // Selecting the SUPPLIER account role is what brings a new user here;
+        // only an existing active company membership means onboarding is done.
+        if (data.hasCompany) {
           router.replace(data.redirectUrl || "/mydashboard/seller/post-product");
         } else {
           setCheckingExisting(false);

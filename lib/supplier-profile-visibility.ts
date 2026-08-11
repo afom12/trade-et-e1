@@ -1,15 +1,17 @@
 export function resolveSupplierProfileVisibility({
   hasActiveBuyerGrant,
   sellerCanViewProfiles,
+  sellerCanAccessSupplierContacts = false,
   buyerCanViewProfiles = false,
 }: {
   hasActiveBuyerGrant: boolean;
   sellerCanViewProfiles: boolean;
+  sellerCanAccessSupplierContacts?: boolean;
   buyerCanViewProfiles?: boolean;
 }) {
   return {
-    contactUnlocked: hasActiveBuyerGrant,
+    contactUnlocked: hasActiveBuyerGrant || sellerCanAccessSupplierContacts,
     profileVisible:
-      hasActiveBuyerGrant || sellerCanViewProfiles || buyerCanViewProfiles,
+      hasActiveBuyerGrant || sellerCanViewProfiles || sellerCanAccessSupplierContacts || buyerCanViewProfiles,
   };
 }

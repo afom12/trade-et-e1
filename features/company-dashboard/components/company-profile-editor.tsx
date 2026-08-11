@@ -106,7 +106,7 @@ type FormState = {
 };
 
 const SECTIONS = [
-  { id: "brand", label: "Brand & Identity", icon: Sparkles },
+  { id: "brand", label: "About & Identity", icon: Sparkles },
   { id: "media", label: "Storefront Media", icon: ImageIcon },
   { id: "operations", label: "Company Facts", icon: Building2 },
   { id: "export", label: "Export & Logistics", icon: Truck },
@@ -174,7 +174,13 @@ function toForm(c: EditableCompany): FormState {
   };
 }
 
-export function CompanyProfileEditor({ company }: { company: EditableCompany }) {
+export function CompanyProfileEditor({
+  company,
+  adminMode = false,
+}: {
+  company: EditableCompany;
+  adminMode?: boolean;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
@@ -182,7 +188,7 @@ export function CompanyProfileEditor({ company }: { company: EditableCompany }) 
   const [initial, setInitial] = useState<FormState>(() => toForm(company));
   const [form, setForm] = useState<FormState>(() => toForm(company));
 
-  const identityLocked = company.verificationStatus === "APPROVED";
+  const identityLocked = !adminMode && company.verificationStatus === "APPROVED";
 
   const set =
     (key: keyof FormState) =>
@@ -307,7 +313,9 @@ export function CompanyProfileEditor({ company }: { company: EditableCompany }) 
                 Company Storefront Editor
               </h2>
               <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                Everything buyers see on your public profile is controlled from here.
+                {adminMode
+                  ? "You are editing this supplier profile with administrator authorization; no supplier impersonation is used."
+                  : "Everything buyers see on your public profile is controlled from here."}
               </p>
             </div>
           </div>
@@ -398,7 +406,7 @@ export function CompanyProfileEditor({ company }: { company: EditableCompany }) 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-white/10 dark:bg-[#0f172a] sm:p-6">
           {section === "brand" && (
             <SectionBody
-              title="Brand & Identity"
+              title="About, Brand & Identity"
               description="Your name, headline, and story — the first thing a buyer reads at the top of your profile."
             >
               <div className="grid gap-4 sm:grid-cols-2">

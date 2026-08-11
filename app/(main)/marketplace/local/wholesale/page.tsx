@@ -35,6 +35,7 @@ import { MarketplaceFooter } from "@/features/marketplaces/components/marketplac
 import { LOCAL_B2B_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
+import { resolveLocalB2BCategory } from "@/lib/marketplace-product-categories";
 
 interface LocalB2BProductItem {
   id: string;
@@ -122,7 +123,7 @@ export default function LocalWholesaleProductsPage({
         companyId: p.companyId || null,
         title: p.title || "Local Wholesale Item",
         subtitle: p.subtitle || `${p.district || p.city || "Ethiopia"} • Wholesale`,
-        category: p.category || "Agriculture & Food",
+        category: resolveLocalB2BCategory(p),
         price: p.price || "Inquire Price",
         priceNum,
         moq: p.moq || "10 Units",

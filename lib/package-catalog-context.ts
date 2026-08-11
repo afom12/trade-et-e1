@@ -4,6 +4,8 @@ type PackageCatalogContextInput = {
   requestedAudience?: PackageAudience;
   hasBuyerWorkspace: boolean;
   hasSellerWorkspace: boolean;
+  /** Feature-gated marketplace actions must be able to open the catalog that sells that feature. */
+  preserveRequestedAudience?: boolean;
 };
 
 /**
@@ -17,7 +19,9 @@ export function resolvePackageAudience({
   requestedAudience,
   hasBuyerWorkspace,
   hasSellerWorkspace,
+  preserveRequestedAudience = false,
 }: PackageCatalogContextInput): PackageAudience {
+  if (preserveRequestedAudience && requestedAudience) return requestedAudience;
   if (hasBuyerWorkspace && !hasSellerWorkspace) return "BUYER";
   if (hasSellerWorkspace && !hasBuyerWorkspace) return "SELLER";
   return requestedAudience ?? "BUYER";

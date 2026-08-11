@@ -17,3 +17,10 @@ export type AdminCreateCompanyInput = z.infer<typeof adminCreateCompanySchema>;
 
 export const adminUpdateCompanySchema = adminCreateCompanySchema.partial();
 export type AdminUpdateCompanyInput = z.infer<typeof adminUpdateCompanySchema>;
+
+export const adminAssignCompanyOwnerSchema = z.object({
+  email: z.string().trim().email(),
+  name: z.string().trim().min(2).max(160).optional(),
+  createAccount: z.boolean().default(false),
+  sendAccessLink: z.boolean().default(false),
+});

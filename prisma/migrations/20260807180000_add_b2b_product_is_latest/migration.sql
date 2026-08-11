@@ -1,5 +1,7 @@
--- AlterTable
-ALTER TABLE "b2b_products" ADD COLUMN "isLatest" BOOLEAN NOT NULL DEFAULT false;
-
--- CreateIndex
-CREATE INDEX "b2b_products_isLatest_status_idx" ON "b2b_products"("isLatest", "status");
+-- Historical no-op alias.
+--
+-- Production already applied the same feature as
+-- 20260806120000_add_b2b_product_show_in_latest. Prisma maps the application
+-- field `isLatest` to the physical `showInLatest` column, so no second column
+-- should be created here. Keeping this migration as a no-op preserves the
+-- committed migration name without changing the deployed schema.

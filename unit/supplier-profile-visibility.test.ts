@@ -41,4 +41,15 @@ describe("supplier profile visibility", () => {
       { contactUnlocked: false, profileVisible: true }
     );
   });
+
+  it("reveals supplier profiles and contacts when the seller package includes contact access", () => {
+    assert.deepEqual(
+      resolveSupplierProfileVisibility({
+        hasActiveBuyerGrant: false,
+        sellerCanViewProfiles: false,
+        sellerCanAccessSupplierContacts: true,
+      }),
+      { contactUnlocked: true, profileVisible: true }
+    );
+  });
 });

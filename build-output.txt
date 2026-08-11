@@ -1,0 +1,188 @@
+﻿Γû▓ Next.js 16.1.6 (Turbopack)
+- Environments: .env
+
+npx : ΓÜá The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: 
+https://nextjs.org/docs/messages/middleware-to-proxy
+At line:1 char:1
++ npx next build 2>&1 | Out-File -FilePath ".\build-output.txt" -Encodi ...
++ ~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ΓÜá The "middle...leware-to-proxy:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Creating an optimized production build ...
+Γ£ô Compiled successfully in 27.6s
+  Running TypeScript ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/132) ...
+  Generating static pages using 7 workers (33/132) 
+  Generating static pages using 7 workers (66/132) 
+  Generating static pages using 7 workers (99/132) 
+Γ£ô Generating static pages using 7 workers (132/132) in 2.2s
+  Finalizing page optimization ...
+
+Route (app)
+Γöî Γùï /
+Γö£ Γùï /_not-found
+Γö£ ╞Æ /[...ecosystem]
+Γö£ Γùï /account
+Γö£ Γùï /add-listing
+Γö£ Γùï /admin/login
+Γö£ ╞Æ /api/admin/africa-products
+Γö£ ╞Æ /api/admin/companies
+Γö£ ╞Æ /api/admin/companies/[companyId]
+Γö£ ╞Æ /api/admin/companies/[companyId]/owner
+Γö£ ╞Æ /api/admin/companies/[companyId]/verification-status
+Γö£ ╞Æ /api/admin/company-documents/[documentId]/verification-check
+Γö£ ╞Æ /api/admin/dashboard-stats
+Γö£ ╞Æ /api/admin/demands
+Γö£ ╞Æ /api/admin/exchange-rate
+Γö£ ╞Æ /api/admin/leads
+Γö£ ╞Æ /api/admin/local-products
+Γö£ ╞Æ /api/admin/pending-counts
+Γö£ ╞Æ /api/admin/products
+Γö£ ╞Æ /api/admin/roles
+Γö£ ╞Æ /api/admin/roles/[roleId]/users/[userId]
+Γö£ ╞Æ /api/admin/search
+Γö£ ╞Æ /api/admin/service-packages
+Γö£ ╞Æ /api/admin/session
+Γö£ ╞Æ /api/admin/subscriptions
+Γö£ ╞Æ /api/admin/supplier-grants
+Γö£ ╞Æ /api/admin/users
+Γö£ ╞Æ /api/admin/users/[userId]
+Γö£ ╞Æ /api/admin/users/[userId]/assign-role
+Γö£ ╞Æ /api/admin/users/[userId]/reset-password
+Γö£ ╞Æ /api/admin/users/[userId]/send-email
+Γö£ ╞Æ /api/admin/users/bulk-action
+Γö£ ╞Æ /api/ae/authorize
+Γö£ ╞Æ /api/ae/callback
+Γö£ ╞Æ /api/ae/categories
+Γö£ ╞Æ /api/ae/get-access-token
+Γö£ ╞Æ /api/ae/get-freight-info
+Γö£ ╞Æ /api/ae/order-detail
+Γö£ ╞Æ /api/ae/place-order
+Γö£ ╞Æ /api/ae/product/[id]
+Γö£ ╞Æ /api/ae/products
+Γö£ ╞Æ /api/ae/refresh-access-token
+Γö£ ╞Æ /api/ae/search
+Γö£ ╞Æ /api/ae/stripe
+Γö£ ╞Æ /api/ae/token-status
+Γö£ ╞Æ /api/auth/[...all]
+Γö£ ╞Æ /api/buyer/access
+Γö£ ╞Æ /api/buyer/packages/request
+Γö£ ╞Æ /api/buyer/suppliers
+Γö£ ╞Æ /api/buyer/suppliers/unlock
+Γö£ ╞Æ /api/company/[id]
+Γö£ ╞Æ /api/company/[id]/reviews
+Γö£ ╞Æ /api/company/b2b-products
+Γö£ ╞Æ /api/company/documents
+Γö£ ╞Æ /api/company/leads
+Γö£ ╞Æ /api/company/local-products
+Γö£ ╞Æ /api/company/packages
+Γö£ ╞Æ /api/company/packages/request
+Γö£ ╞Æ /api/company/profile
+Γö£ ╞Æ /api/cron/subscription-reminders
+Γö£ ╞Æ /api/demands
+Γö£ ╞Æ /api/demands/[id]
+Γö£ ╞Æ /api/demands/[id]/contact-requests
+Γö£ ╞Æ /api/demands/mine
+Γö£ ╞Æ /api/demands/responses
+Γö£ ╞Æ /api/leads
+Γö£ ╞Æ /api/leads/[leadId]/replies
+Γö£ ╞Æ /api/leads/mine
+Γö£ ╞Æ /api/marketplace/africa/sync
+Γö£ ╞Æ /api/marketplace/local/sync
+Γö£ ╞Æ /api/notifications
+Γö£ ╞Æ /api/notifications/[id]/read
+Γö£ ╞Æ /api/notifications/read-all
+Γö£ ╞Æ /api/onboarding/company
+Γö£ ╞Æ /api/packages
+Γö£ ╞Æ /api/packages/checkout-context
+Γö£ ╞Æ /api/packages/me
+Γö£ ╞Æ /api/packages/stripe
+Γö£ ╞Æ /api/saved-products
+Γö£ ╞Æ /api/suppliers
+Γö£ ╞Æ /api/suppliers/featured
+Γö£ ╞Æ /api/upload
+Γö£ ╞Æ /api/user/conversations
+Γö£ ╞Æ /api/user/select-role
+Γö£ ╞Æ /api/user/seller-status
+Γö£ ╞Æ /api/webhook
+Γö£ Γùï /b2b
+Γö£ Γùï /b2b/products
+Γö£ Γùï /b2b/suppliers
+Γö£ Γùï /cart
+Γö£ ╞Æ /company/[id]
+Γö£ ╞Æ /dashboard
+Γö£ ╞Æ /dashboard/company-verifications
+Γö£ ╞Æ /dashboard/company-verifications/[companyId]
+Γö£ ╞Æ /dashboard/demands
+Γö£ ╞Æ /dashboard/leads
+Γö£ ╞Æ /dashboard/packages
+Γö£ ╞Æ /dashboard/products
+Γö£ ╞Æ /dashboard/service-packages
+Γö£ ╞Æ /dashboard/supplier-access
+Γö£ ╞Æ /dashboard/suppliers
+Γö£ ╞Æ /dashboard/suppliers/[companyId]
+Γö£ ╞Æ /dashboard/suppliers/[companyId]/products/new
+Γö£ ╞Æ /dashboard/users
+Γö£ ╞Æ /dashboard/users/roles
+Γö£ Γùï /global
+Γö£ Γùï /global/cart
+Γö£ ╞Æ /global/product/[id]
+Γö£ Γùï /global/products
+Γö£ Γùï /global/thank-you
+Γö£ ╞Æ /marketplace/africa
+Γö£ ╞Æ /marketplace/africa/product/[id]
+Γö£ Γùï /marketplace/africa/products
+Γö£ ╞Æ /marketplace/b2b
+Γö£ ╞Æ /marketplace/b2b/listing/[id]
+Γö£ ╞Æ /marketplace/b2b/product/[id]
+Γö£ ╞Æ /marketplace/b2b/products
+Γö£ Γùï /marketplace/b2b/suppliers
+Γö£ Γùï /marketplace/local
+Γö£ ╞Æ /marketplace/local/product/[id]
+Γö£ ╞Æ /marketplace/local/products
+Γö£ ╞Æ /marketplace/local/wholesale
+Γö£ Γùï /messages
+Γö£ ╞Æ /mydashboard
+Γö£ ╞Æ /mydashboard/buyer
+Γö£ ╞Æ /mydashboard/company-profile
+Γö£ ╞Æ /mydashboard/international-b2b
+Γö£ ╞Æ /mydashboard/international-b2b/company-profile
+Γö£ ╞Æ /mydashboard/international-b2b/documents
+Γö£ ╞Æ /mydashboard/international-b2b/leads-inbox
+Γö£ ╞Æ /mydashboard/international-b2b/listings
+Γö£ ╞Æ /mydashboard/international-b2b/my-requests
+Γö£ ╞Æ /mydashboard/international-b2b/packages
+Γö£ ╞Æ /mydashboard/international-b2b/post-product
+Γö£ ╞Æ /mydashboard/international-b2b/verification-status
+Γö£ ╞Æ /mydashboard/local
+Γö£ ╞Æ /mydashboard/local/company-profile
+Γö£ ╞Æ /mydashboard/local/documents
+Γö£ ╞Æ /mydashboard/local/leads-inbox
+Γö£ ╞Æ /mydashboard/local/listings
+Γö£ ╞Æ /mydashboard/local/my-requests
+Γö£ ╞Æ /mydashboard/local/packages
+Γö£ ╞Æ /mydashboard/local/post-product
+Γö£ ╞Æ /mydashboard/local/verification-status
+Γö£ ╞Æ /mydashboard/seller
+Γö£ ╞Æ /mydashboard/seller/company-profile
+Γö£ ╞Æ /mydashboard/seller/documents
+Γö£ ╞Æ /mydashboard/seller/leads-inbox
+Γö£ ╞Æ /mydashboard/seller/listings
+Γö£ ╞Æ /mydashboard/seller/my-requests
+Γö£ ╞Æ /mydashboard/seller/packages
+Γö£ ╞Æ /mydashboard/seller/post-product
+Γö£ ╞Æ /mydashboard/seller/verification-status
+Γö£ ╞Æ /onboarding/global
+Γö£ ╞Æ /onboarding/international-b2b
+Γö£ ╞Æ /onboarding/local-ecommerce
+Γö£ Γùï /packages
+Γöö ╞Æ /sign-in
+
+
+╞Æ Proxy (Middleware)
+
+Γùï  (Static)   prerendered as static content
+╞Æ  (Dynamic)  server-rendered on demand
+

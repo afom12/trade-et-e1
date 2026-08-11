@@ -30,6 +30,7 @@ export interface PackageData {
   sellerCanPostProducts?: boolean;
   sellerCanMessage?: boolean;
   sellerCanViewProfiles?: boolean;
+  sellerCanAccessSupplierContacts?: boolean;
   sellerCanReceiveInquiries?: boolean;
   sellerCanRespondDemands?: boolean;
   companyProfileVisibility?: boolean;
@@ -53,6 +54,10 @@ interface PackageCardProps {
   isPendingPlan?: boolean;
   hasActivePlan?: boolean;
   activePlanName?: string;
+  isRecommended?: boolean;
+  isUpgrade?: boolean;
+  upgradeBlocked?: boolean;
+  purchaseBlockedReason?: string;
   onRequestLeadCallback: (pkg: PackageData) => void;
   onInspectDetails: (pkg: PackageData) => void;
   onPayWithCard?: (pkg: PackageData) => void;
@@ -67,6 +72,10 @@ export function PackageCard({
   isPendingPlan = false,
   hasActivePlan = false,
   activePlanName,
+  isRecommended = false,
+  isUpgrade = false,
+  upgradeBlocked = false,
+  purchaseBlockedReason,
   onRequestLeadCallback,
   onInspectDetails,
   onPayWithCard,
@@ -95,6 +104,7 @@ export function PackageCard({
     pkg.sellerCanPostProducts && "Post products",
     pkg.sellerCanMessage && "Message buyers",
     pkg.sellerCanViewProfiles && "View company profiles",
+    pkg.sellerCanAccessSupplierContacts && "Access supplier contacts",
     pkg.sellerCanReceiveInquiries && "Receive buyer inquiries",
     pkg.sellerCanRespondDemands && "Respond to buyer demands",
     pkg.companyProfileVisibility && "Public company profile",
@@ -122,16 +132,23 @@ export function PackageCard({
   return (
     <Card
       className={`relative flex flex-col h-full transition-all duration-300 hover:shadow-lg rounded-2xl sm:rounded-3xl border overflow-hidden ${
-        pkg.isPopular
+        isRecommended
+          ? "border-blue-500 ring-2 ring-blue-500/20 shadow-lg bg-gradient-to-b from-blue-500/5 via-card to-card"
+          : pkg.isPopular
           ? "border-emerald-500/60 shadow-md shadow-emerald-500/10 bg-gradient-to-b from-emerald-500/5 via-card to-card"
           : "border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 bg-card"
       }`}
     >
-      {pkg.isPopular && (
+      {pkg.isPopular && !isRecommended && (
         <div className="absolute top-0 right-0">
           <div className="bg-gradient-to-l from-amber-500 to-amber-600 text-white text-[11px] font-bold px-3.5 py-1 rounded-bl-xl shadow-xs flex items-center gap-1">
             <Sparkles className="w-3 h-3" /> Most Popular
           </div>
+        </div>
+      )}
+      {isRecommended && (
+        <div className="absolute left-0 top-0 rounded-br-xl bg-blue-600 px-3.5 py-1 text-[11px] font-bold text-white shadow-xs">
+          Recommended for your request
         </div>
       )}
 
@@ -197,10 +214,14 @@ export function PackageCard({
       </CardContent>
 
       <CardFooter className="pt-3 pb-5 px-6 flex flex-col gap-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
-        {isCurrentPlan || hasActivePlan ? (
+        {isCurrentPlan || hasActivePlan || upgradeBlocked || purchaseBlockedReason ? (
           <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center text-xs font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-4 h-4 shrink-0" />{" "}
-            {isCurrentPlan
+            {purchaseBlockedReason
+              ? purchaseBlockedReason
+              : upgradeBlocked
+              ? "Not an upgrade from your current package"
+              : isCurrentPlan
               ? "Current Membership Package"
               : `Covered by ${activePlanName || "Current Package"}`}
           </div>
@@ -224,13 +245,13 @@ export function PackageCard({
                   </span>
                 ) : (
                   <span className="flex items-center justify-center gap-2">
-                    Pay Online with Card <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    {isUpgrade ? "Upgrade Online with Card" : "Pay Online with Card"} <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </span>
                 )}
               </Button>
             )}
 
-            {!isPendingPlan && (
+            {!isPendingPlan && !isUpgrade && (
               <Button
                 type="button"
                 variant={onPayWithCard ? "outline" : "default"}

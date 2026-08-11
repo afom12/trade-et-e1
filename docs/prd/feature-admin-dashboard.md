@@ -61,7 +61,16 @@ Access is restricted to authenticated admin users.
     - Decision controls for changing verification status (In Review, Approved, Rejected, Escalated, Not Submitted)
     - Approval guard enforces that all uploaded documents must have latest check result `PASS` before company can be approved
 
+- `app/(dashboard)/dashboard/suppliers/[companyId]/page.tsx`
+  - Lets an authorized administrator complete every storefront field for an admin-created or supplier-created company without impersonating a supplier session.
+  - Uses the exact same six-section storefront editor as the company workspace, including About & Identity, media, company facts, export/logistics, certifications/updates, and contact/address.
+  - Links to the live public profile and existing package-management area.
+  - Provides a **Post product** action that creates a listing under the selected company through the normal company listing workflow. Package capabilities and listing limits remain enforced, and the new listing enters moderation as pending.
+  - Assigns an existing account or securely provisions a new supplier-owner account. New owners receive an expiring password-setup link; admins never generate, view, or distribute a usable password.
+
 - **Product Management View (`/dashboard/products`)**:
+  - Admins can edit any product's title, description, category, price, logistics, image, contact details, visibility/moderation fields, and public company assignment.
+  - The **Posted by company** assignment controls the public owner label while the original creator remains preserved for audit history. Cross-marketplace company assignment is rejected server-side.
   - Structured into dedicated tabs: "All Marketplaces", "Global B2B Exports" (`/api/admin/products`), "Local B2B Wholesale" (`/api/admin/local-products?track=B2B_WHOLESALE`), and "Retail B2C" (`/api/admin/local-products?track=B2C_RETAIL`).
   - Full Admin moderation: Approve, Reject, Edit, Delete, Bulk Action, and MOQ/Unit editing for local wholesale items.
   - The "All" status explicitly requests every moderation state; it does not inherit the public approved-only API default.

@@ -8,6 +8,7 @@ import {
   getPublicProductCacheHeaders,
   parseProductPageQuery,
 } from "@/lib/validation/product-query";
+import { parsePriceAmount } from "@/lib/parse-price-amount";
 
 const syncQuerySchema = z.object({
   category: z.string().trim().max(100).optional(),
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
       legacyId: string;
       title: string;
       price: string;
+      priceAmount: number | null;
       category: string;
       country: string;
       countryCode: string;
@@ -162,6 +164,7 @@ export async function POST(request: Request) {
               legacyId: `anka-real-${idCounter++}`,
               title: item.title,
               price: item.price,
+              priceAmount: parsePriceAmount(item.price),
               category: item.category,
               country: countryObj.name,
               countryCode: countryObj.code,
