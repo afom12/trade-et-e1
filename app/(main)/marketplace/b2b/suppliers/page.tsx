@@ -42,25 +42,65 @@ export default function B2BSuppliersPage() {
   const [loading, setLoading] = useState(true);
   const [quota, setQuota] = useState<BuyerSupplierQuota | null>(null);
   const [canMessageSuppliers, setCanMessageSuppliers] = useState(false);
+  const [hasSellerWorkspace, setHasSellerWorkspace] = useState(false);
+  const [sellerCanAccessSupplierContacts, setSellerCanAccessSupplierContacts] =
+    useState(false);
 
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [startingPayment, setStartingPayment] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
-  const [selectedSupplier, setSelectedSupplier] = useState<SupplierApiItem | null>(null);
+  const [selectedSupplier, setSelectedSupplier] =
+    useState<SupplierApiItem | null>(null);
 
   const fetchSuppliers = useCallback(async (q: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/suppliers?track=international_b2b${q ? `&search=${encodeURIComponent(q)}` : ""}`);
-      const data = await res.json();
-      if (res.ok) {
-        setSuppliers(data.suppliers || []);
-        setQuota(data.quota ?? null);
-        setCanMessageSuppliers(Boolean(data.buyerCanMessageSuppliers));
+      const res = await fetch(
+        `/api/suppliers?track=international_b2b${q ? `&search=${encodeURIComponent(q)}` : ""}`,
+      );
+      const responseText = await res.text();
+      let data: Record<string, unknown> = {};
+
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText) as Record<string, unknown>;
+        } catch {
+          throw new Error(
+            `Supplier service returned an invalid response (${res.status}).`,
+          );
+        }
       }
+
+      if (!res.ok) {
+        throw new Error(
+          typeof data.error === "string"
+            ? data.error
+            : `Could not load suppliers (${res.status}).`,
+        );
+      }
+
+      setSuppliers(
+        Array.isArray(data.suppliers)
+          ? (data.suppliers as SupplierApiItem[])
+          : [],
+      );
+      setQuota((data.quota as BuyerSupplierQuota | null | undefined) ?? null);
+      setCanMessageSuppliers(Boolean(data.buyerCanMessageSuppliers));
+      setHasSellerWorkspace(Boolean(data.hasSellerWorkspace));
+      setSellerCanAccessSupplierContacts(
+        Boolean(data.sellerCanAccessSupplierContacts),
+      );
     } catch (err) {
       console.error("Failed to load suppliers:", err);
+      toast({
+        title: "Couldn’t load suppliers",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Please refresh the page and try again.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -77,6 +117,12 @@ export default function B2BSuppliersPage() {
     (quota.isUnlimited || quota.remaining > 0);
   /** Has a package with quota left, but only the sourcing desk can spend it. */
   const deskCurated = !!quota?.hasActiveSubscription && !quota.selfServeUnlock;
+  const profilePackageHref = hasSellerWorkspace
+    ? "/packages?audience=SELLER&track=INTERNATIONAL_B2B&feature=sellerCanViewProfiles&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
+    : "/packages?audience=BUYER&track=INTERNATIONAL_B2B&feature=buyerCanViewSupplierProfiles&continue=%2Fmarketplace%2Fb2b%2Fsuppliers";
+  const contactPackageHref = hasSellerWorkspace
+    ? "/packages?audience=SELLER&track=INTERNATIONAL_B2B&feature=sellerCanAccessSupplierContacts&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
+    : "/packages?track=INTERNATIONAL_B2B&audience=BUYER&feature=buyerCanUnlockSupplierContacts&continue=%2Fmarketplace%2Fb2b%2Fsuppliers";
 
   const handleContactSupplier = (sup: SupplierApiItem) => {
     setSelectedSupplier(sup);
@@ -102,7 +148,10 @@ export default function B2BSuppliersPage() {
 
       if (!res.ok) {
         toast({
-          title: data.code === "QUOTA_EXHAUSTED" ? "No unlocks left" : "Couldn't unlock supplier",
+          title:
+            data.code === "QUOTA_EXHAUSTED"
+              ? "No unlocks left"
+              : "Couldn't unlock supplier",
           description: data.error || "Please try again.",
           variant: "destructive",
         });
@@ -156,7 +205,8 @@ export default function B2BSuppliersPage() {
     } catch (error) {
       toast({
         title: "Couldn't start payment",
-        description: error instanceof Error ? error.message : "Please try again.",
+        description:
+          error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
       setStartingPayment(false);
@@ -180,14 +230,16 @@ export default function B2BSuppliersPage() {
       <section className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-950 text-white py-10 px-4 sm:px-6 lg:px-12 border-b border-slate-800">
         <div className="mx-auto max-w-7xl space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-[#2dd4bf] text-xs font-bold border border-teal-400/30">
-            <UserCheck className="w-3.5 h-3.5" /> VERIFIED EXPORTERS & MANUFACTURERS
+            <UserCheck className="w-3.5 h-3.5" /> VERIFIED EXPORTERS &
+            MANUFACTURERS
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
             Audited Ethiopian Exporters & Global Manufacturers
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-            Discover verified suppliers, view company profiles, and unlock private contact details when your buyer package includes them.
+            Discover verified suppliers, view company profiles, and unlock
+            private contact details when your buyer package includes them.
           </p>
 
           <div className="p-2 rounded-2xl bg-white shadow-xl max-w-2xl flex items-center gap-2 text-slate-900">
@@ -205,7 +257,10 @@ export default function B2BSuppliersPage() {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div className="flex items-center justify-between">
-          <Link href="/marketplace/b2b" className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-emerald-700">
+          <Link
+            href="/marketplace/b2b"
+            className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-emerald-700"
+          >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to B2B Main
           </Link>
           <span className="text-xs font-bold text-slate-500">
@@ -217,7 +272,9 @@ export default function B2BSuppliersPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
             <div className="flex items-center gap-2 text-xs">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span className="font-bold text-slate-900">{quota.packageName}</span>
+              <span className="font-bold text-slate-900">
+                {quota.packageName}
+              </span>
               <span className="text-slate-600">
                 {quota.isUnlimited
                   ? `${quota.used} unlocked · unlimited remaining`
@@ -226,7 +283,7 @@ export default function B2BSuppliersPage() {
             </div>
             {!quota.isUnlimited && quota.remaining === 0 && (
               <Link
-                href="/packages?track=INTERNATIONAL_B2B&audience=BUYER"
+                href={contactPackageHref}
                 className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-500"
               >
                 Upgrade for more unlocks
@@ -254,21 +311,31 @@ export default function B2BSuppliersPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="h-11 w-11 rounded-full bg-slate-800 text-white flex items-center justify-center font-extrabold text-xs shadow-sm ring-2 ring-emerald-500/20 shrink-0">
-                      {sup.profileVisible && sup.displayName ? sup.displayName.slice(0, 3).toUpperCase() : <Lock className="w-4 h-4" />}
+                      {sup.profileVisible && sup.displayName ? (
+                        sup.displayName.slice(0, 3).toUpperCase()
+                      ) : (
+                        <Lock className="w-4 h-4" />
+                      )}
                     </div>
                     {sup.verified && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9.5px] font-extrabold flex items-center gap-1 shrink-0 whitespace-nowrap">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Verified
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />{" "}
+                        Verified
                       </span>
                     )}
                   </div>
 
                   {sup.profileVisible ? (
-                    <Link href={`/company/${sup.id}`} className="block space-y-1">
+                    <Link
+                      href={`/company/${sup.id}`}
+                      className="block space-y-1"
+                    >
                       <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
                         {sup.displayName || "Verified Supplier"}
                       </h3>
-                      <p className="text-xs text-slate-500 font-medium">{sup.legalName || "Verified company profile"}</p>
+                      <p className="text-xs text-slate-500 font-medium">
+                        {sup.legalName || "Verified company profile"}
+                      </p>
                     </Link>
                   ) : (
                     <button
@@ -277,30 +344,46 @@ export default function B2BSuppliersPage() {
                       className="space-y-1 text-left w-full"
                     >
                       <div className="flex items-center gap-1.5">
-                        <h3 className="text-base font-extrabold text-slate-400 select-none">Verified Supplier</h3>
+                        <h3 className="text-base font-extrabold text-slate-400 select-none">
+                          Verified Supplier
+                        </h3>
                         <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       </div>
                       <p className="text-[10px] font-bold text-amber-600">
-                        {canSpendUnlock ? "🔓 Tap to unlock with your package" : "🔒 Unlock with a Sourcing Package"}
+                        {canSpendUnlock
+                          ? "🔓 Tap to unlock with your package"
+                          : "🔒 Unlock with a Sourcing Package"}
                       </p>
                     </button>
                   )}
 
                   <div className="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-100">
                     <div className="flex justify-between">
-                      <span className="text-slate-400 flex items-center gap-1"><MapPin className="w-3 h-3" /> Region</span>
-                      <span className="font-bold text-slate-900">{sup.region || "Ethiopia"}</span>
+                      <span className="text-slate-400 flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> Region
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {sup.region || "Ethiopia"}
+                      </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400 flex items-center gap-1"><Package className="w-3 h-3" /> Listings</span>
-                      <span className="font-bold text-slate-900">{sup.productCount} products</span>
+                      <span className="text-slate-400 flex items-center gap-1">
+                        <Package className="w-3 h-3" /> Listings
+                      </span>
+                      <span className="font-bold text-slate-900">
+                        {sup.productCount} products
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                   <Link
-                    href={sup.profileVisible ? `/company/${sup.id}` : "/packages?audience=BUYER&track=INTERNATIONAL_B2B"}
+                    href={
+                      sup.profileVisible
+                        ? `/company/${sup.id}`
+                        : profilePackageHref
+                    }
                     className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-700 text-white font-extrabold text-[11px] transition text-center flex items-center justify-center gap-1 shadow-2xs"
                   >
                     {sup.profileVisible ? "View Profile" : "Unlock Profile"}
@@ -314,9 +397,16 @@ export default function B2BSuppliersPage() {
                     >
                       <MessageSquare className="w-3.5 h-3.5" /> Contact
                     </button>
+                  ) : sup.unlocked && sellerCanAccessSupplierContacts ? (
+                    <Link
+                      href={`/company/${sup.id}`}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-emerald-500"
+                    >
+                      View Contacts
+                    </Link>
                   ) : sup.unlocked ? (
                     <Link
-                      href="/packages?audience=BUYER&track=INTERNATIONAL_B2B"
+                      href="/packages?audience=BUYER&track=INTERNATIONAL_B2B&feature=buyerCanMessageSuppliers&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
                       className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-blue-700"
                     >
                       <Lock className="h-3.5 w-3.5" /> Unlock Messages
@@ -354,14 +444,22 @@ export default function B2BSuppliersPage() {
               <>
                 <div className="text-center space-y-2">
                   <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs font-extrabold uppercase tracking-wider">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> {quota?.packageName}
+                    <CheckCircle2 className="w-3.5 h-3.5" />{" "}
+                    {quota?.packageName}
                   </div>
-                  <h3 className="text-xl font-extrabold text-slate-900">Unlock this supplier?</h3>
+                  <h3 className="text-xl font-extrabold text-slate-900">
+                    Unlock this supplier?
+                  </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     This uses <strong>1</strong> of your{" "}
-                    {quota?.isUnlimited ? "unlimited" : <strong>{quota?.remaining}</strong>} remaining supplier
-                    unlocks. You&apos;ll immediately see the full company name, phone, and email — and it stays
-                    unlocked for the life of your package.
+                    {quota?.isUnlimited ? (
+                      "unlimited"
+                    ) : (
+                      <strong>{quota?.remaining}</strong>
+                    )}{" "}
+                    remaining supplier unlocks. You&apos;ll immediately see the
+                    full company name, phone, and email — and it stays unlocked
+                    for the life of your package.
                   </p>
                 </div>
 
@@ -388,9 +486,13 @@ export default function B2BSuppliersPage() {
                 <div className="text-center space-y-2">
                   <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-extrabold uppercase tracking-wider">
                     <Lock className="w-3.5 h-3.5" />{" "}
-                    {quota?.hasActiveSubscription ? "No Unlocks Remaining" : "Sourcing Package Required"}
+                    {quota?.hasActiveSubscription
+                      ? "No Unlocks Remaining"
+                      : "Sourcing Package Required"}
                   </div>
-                  <h3 className="text-xl font-extrabold text-slate-900">Unlock Supplier Details</h3>
+                  <h3 className="text-xl font-extrabold text-slate-900">
+                    Unlock Supplier Details
+                  </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {quota?.isPending
                       ? "Your sourcing package is awaiting approval. We'll email you the moment it's active, then you can unlock suppliers instantly."
@@ -409,18 +511,24 @@ export default function B2BSuppliersPage() {
                     disabled={startingPayment || !quota.pendingPackageId}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
                   >
-                    {startingPayment && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {startingPayment ? "Opening secure payment…" : "Pay securely with card"}
+                    {startingPayment && (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                    {startingPayment
+                      ? "Opening secure payment…"
+                      : "Pay securely with card"}
                   </button>
-                ) : !deskCurated && (
-                  <Link
-                    href="/packages?track=INTERNATIONAL_B2B&audience=BUYER"
-                    className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
-                  >
-                    {quota?.hasActiveSubscription
-                      ? "Upgrade my package"
-                      : "View packages & payment options"}
-                  </Link>
+                ) : (
+                  !deskCurated && (
+                    <Link
+                      href={contactPackageHref}
+                      className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
+                    >
+                      {quota?.hasActiveSubscription
+                        ? "Upgrade my package"
+                        : "View packages & payment options"}
+                    </Link>
+                  )
                 )}
 
                 <a
@@ -429,7 +537,8 @@ export default function B2BSuppliersPage() {
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 font-bold text-xs hover:bg-emerald-500/20 transition"
                 >
-                  <MessageCircle className="w-4 h-4" /> Chat with our Sourcing Desk
+                  <MessageCircle className="w-4 h-4" /> Chat with our Sourcing
+                  Desk
                 </a>
               </>
             )}
@@ -444,7 +553,11 @@ export default function B2BSuppliersPage() {
           setLeadModalOpen(false);
           setSelectedSupplier(null);
         }}
-        defaultItemRequested={selectedSupplier?.displayName ? `Direct Supplier Contact Request for ${selectedSupplier.displayName}` : "Direct Supplier Inquiry"}
+        defaultItemRequested={
+          selectedSupplier?.displayName
+            ? `Direct Supplier Contact Request for ${selectedSupplier.displayName}`
+            : "Direct Supplier Inquiry"
+        }
         source="DIRECT_CONTACT"
         track="international_b2b"
         targetCompanyId={selectedSupplier?.id}

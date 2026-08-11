@@ -3,9 +3,9 @@ import { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { requireCompanyManager } from "@/lib/company-membership";
-import { mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 import { packageRequestSchema } from "@/lib/validation/package-request";
 import { notifyAdmins } from "@/lib/notifications";
+import { isValidSellerPackageUpgrade } from "@/lib/seller-package-upgrade";
 
 export async function POST(request: Request) {
   const authResult = await requireAuthApi();
@@ -48,17 +48,28 @@ export async function POST(request: Request) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"seller-package:" + companyId}, 0))`;
 
         // Check for existing pending or active subscription FOR THIS SPECIFIC TRACK
-        const existing = await tx.userSubscription.findFirst({
+        const pending = await tx.userSubscription.findFirst({
           where: {
             companyId,
             package: { track: targetPackage.track },
-            OR: [
-              { status: "PENDING" },
-              { status: "ACTIVE", requestsRemaining: { gt: 0 } },
-            ],
+            status: "PENDING",
           },
         });
-        if (existing) throw new ExistingPackageRequestError(existing.status);
+        if (pending) throw new ExistingPackageRequestError("PENDING");
+
+        const active = await tx.userSubscription.findFirst({
+          where: {
+            companyId,
+            package: { track: targetPackage.track },
+            status: "ACTIVE",
+            endDate: { gte: new Date() },
+          },
+          include: { package: true },
+          orderBy: { createdAt: "desc" },
+        });
+        if (active && !isValidSellerPackageUpgrade(active.package, targetPackage)) {
+          throw new ExistingPackageRequestError("ACTIVE");
+        }
 
         // endDate/requestsRemaining are placeholders until admin approval sets
         // the real activation window; PENDING subscriptions grant no access.
@@ -83,7 +94,7 @@ export async function POST(request: Request) {
           error:
             error.status === "PENDING"
               ? "A package request for this company is already pending admin approval."
-              : "This company already has an active package subscription.",
+              : "Choose a higher seller package that preserves your current features and allowances.",
         },
         { status: 409 }
       );

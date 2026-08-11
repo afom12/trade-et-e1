@@ -5,6 +5,8 @@ import { requireCompanyManager } from "@/lib/company-membership";
 import prisma from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
 import { getExchangeRate, convertEtbToUsd, convertUsdToEtb } from "@/lib/currency-formatting";
+import { isValidBuyerPackageUpgrade } from "@/lib/buyer-package-upgrade";
+import { isValidSellerPackageUpgrade } from "@/lib/seller-package-upgrade";
 
 export const runtime = "nodejs";
 
@@ -88,6 +90,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const pending = await prisma.userSubscription.findFirst({
+      where: {
+        companyId,
+        status: "PENDING",
+        package: { audience: "SELLER", track: targetPackage.track },
+      },
+      select: { packageId: true, package: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (pending) {
+      return NextResponse.json(
+        {
+          error: `Your request for ${pending.package.name} is still pending. Complete or resolve it before choosing another seller package.`,
+        },
+        { status: 409 },
+      );
+    }
+
     // requestsRemaining > 0 so a company that has used up its lead allowance
     // can buy a fresh package before the time-based endDate — exhaustion is
     // its own cutoff, not just expiry (see lib/company-access.ts).
@@ -99,10 +119,16 @@ export async function POST(req: NextRequest) {
         requestsRemaining: { gt: 0 },
         package: { track: targetPackage.track },
       },
+      include: { package: true },
     });
-    if (active) {
+    if (active && !isValidSellerPackageUpgrade(active.package, targetPackage)) {
       return NextResponse.json(
-        { error: "This company already has an active package subscription." },
+        {
+          error:
+            active.packageId === targetPackage.id
+              ? "This is already your active seller package."
+              : "Choose a higher seller package that preserves your current features and allowances.",
+        },
         { status: 409 }
       );
     }
@@ -112,6 +138,25 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   } else {
+    const pending = await prisma.userSubscription.findFirst({
+      where: {
+        userId: session.user.id,
+        companyId: null,
+        status: "PENDING",
+        package: { audience: "BUYER", track: targetPackage.track },
+      },
+      select: { packageId: true, package: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (pending && pending.packageId !== targetPackage.id) {
+      return NextResponse.json(
+        {
+          error: `Your request for ${pending.package.name} is still pending. Complete or resolve that request before choosing another package.`,
+        },
+        { status: 409 },
+      );
+    }
+
     const active = await prisma.userSubscription.findFirst({
       where: {
         userId: session.user.id,
@@ -120,10 +165,16 @@ export async function POST(req: NextRequest) {
         endDate: { gte: now },
         package: { audience: "BUYER", track: targetPackage.track },
       },
+      include: { package: true },
     });
-    if (active) {
+    if (active && !isValidBuyerPackageUpgrade(active.package, targetPackage)) {
       return NextResponse.json(
-        { error: "You already have an active buyer package for this service." },
+        {
+          error:
+            active.packageId === targetPackage.id
+              ? "This is already your active buyer package."
+              : "Choose a package that preserves your current access and increases at least one feature or allowance.",
+        },
         { status: 409 }
       );
     }

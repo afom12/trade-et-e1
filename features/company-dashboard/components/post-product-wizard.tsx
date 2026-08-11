@@ -54,6 +54,7 @@ interface PostProductWizardProps {
   companyName: string;
   defaultPhone: string;
   defaultEmail: string;
+  returnTo?: string;
 }
 
 interface ProductForm {
@@ -74,7 +75,14 @@ interface ProductForm {
   email: string;
 }
 
-export function PostProductWizard({ kind = "b2b", companyId, companyName, defaultPhone, defaultEmail }: PostProductWizardProps) {
+export function PostProductWizard({
+  kind = "b2b",
+  companyId,
+  companyName,
+  defaultPhone,
+  defaultEmail,
+  returnTo,
+}: PostProductWizardProps) {
   const router = useRouter();
   const isLocal = kind === "local";
   const [currentStep, setCurrentStep] = useState(1);
@@ -293,13 +301,14 @@ export function PostProductWizard({ kind = "b2b", companyId, companyName, defaul
           <Button
             onClick={() =>
               router.push(
-                `/mydashboard/seller/listings?tab=${isLocal ? "local" : "international"}&companyId=${companyId}`
+                returnTo ??
+                  `/mydashboard/seller/listings?tab=${isLocal ? "local" : "international"}&companyId=${companyId}`,
               )
             }
             className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700"
           >
             <Package className="h-4 w-4" />
-            View Listings
+            {returnTo ? "Back to supplier" : "View Listings"}
           </Button>
         </div>
       </div>

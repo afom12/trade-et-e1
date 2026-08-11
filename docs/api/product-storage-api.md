@@ -75,3 +75,41 @@ use `id` and return exactly one product.
 
 If PostgreSQL is unavailable, these endpoints return an error instead of
 serving or modifying JSON files.
+# Admin product editing and assignment
+
+Authenticated platform administrators can update B2B and Local product content through the existing admin product `PATCH` endpoints. Editable fields include identity, description, category, price, logistics, contact details, image, moderation state, and the public company assignment.
+
+`companyId` assigns the public **Posted by** company. The API verifies that an International B2B product is assigned only to an International B2B company and a Local product only to a Local company. Passing `null` removes the public company assignment. This operation does not rewrite the original product `userId`, preserving who originally created the record for audit history.
+
+## International B2B marketplace categories
+
+`GET /api/admin/products` accepts `marketCategory` using one of the canonical
+International B2B marketplace category names. The server resolves legacy
+numeric category schemes from stored product facts, selects every matching
+approved database record, and only then applies cursor pagination.
+
+With `includeCategoryCounts=true`, the response also includes
+`categoryCounts` and `categoryTotal`. These totals cover the complete approved
+B2B product table rather than only the returned page. Unknown marketplace
+category names return `400`.
+
+The full International B2B Products directory uses the detailed supplier
+taxonomy (Coffee, Oilseeds, Pulses, Spices, Cereals, Leather, Textiles,
+Horticulture, Minerals, Machinery, Food, Chemicals, Construction, Energy, and
+Other). Category buttons with no matching database listing are omitted. The
+landing page may still group these into broader discovery categories, but both
+views resolve from the same stored product facts.
+
+Equipment terms in a product title take precedence over the commodity being
+processed. For example, a coffee roasting machine is classified as Machinery
+& Equipment rather than Coffee.
+
+The canonical International B2B category ID `10` is used as a Machinery &
+Equipment fallback so components such as silos, filters, control cabinets, and
+destoners remain in the administrator-selected category. Descriptive product
+facts take priority because some older imports reused ID `10` for food products.
+
+The marketplace imports the same canonical 15-category catalog used by supplier
+posting and admin product editing. Recognizable product facts correct known
+legacy ID conflicts; otherwise, the category explicitly stored by the posting
+or admin workflow is authoritative.

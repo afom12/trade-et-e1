@@ -34,17 +34,30 @@ The verification step now includes upload controls for:
 - Other Supporting Documents
 
 Current behavior:
-- Files are captured client-side for onboarding flow completion and review readiness.
-- Files are **not persisted** to backend storage/database yet.
+- Files are uploaded to document storage and recorded against the Draft company.
+- Verification submission requires both a Trade License and TIN Certificate.
 
 ## Access Control
 
 - Onboarding routes under `/onboarding/*` require an authenticated user session.
 - Unauthenticated users are redirected to `/sign-in`.
+- Selecting the Supplier role does not count as completed onboarding. A user is
+  redirected away from onboarding only after an active company membership exists.
 
 ## Output
 
 On successful submit, a company profile is created and linked to the signed-in user as `OWNER`.
+
+## Product Category Consistency
+
+International and Local B2B marketplace category navigation and product cards
+use shared marketplace taxonomies. Existing legacy numeric IDs and free-text
+Local categories are normalized from the product name, description, quality,
+stored category, and canonical posting ID. Supplier posting keeps its detailed
+category choices, while public cards group them into stable buyer-facing
+marketplace categories. Admin category selectors use the same supplier posting
+definitions and reset when switching marketplaces so category values cannot
+leak between numeric International and text-based Local catalogs.
 
 ---
 

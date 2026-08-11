@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { getPageInfo, parseProductPageQuery } from "@/lib/validation/product-query";
 import { africaProductPatchSchema } from "@/lib/validation/product-mutation";
+import { parsePriceAmount } from "@/lib/parse-price-amount";
 
 const countryCodeMap: Record<string, { code: string; flag: string }> = {
   Nigeria: { code: "ng", flag: "🇳🇬" },
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
       data: {
         title,
         price: body.price || "Contact for Price",
+        priceAmount: parsePriceAmount(body.price),
         category: body.category || "Agriculture",
         country,
         countryCode: body.countryCode || countryMeta.code,
@@ -176,7 +178,7 @@ export async function PATCH(request: Request) {
       data: {
         ...(status && { status }),
         ...(title && { title }),
-        ...(price && { price }),
+        ...(price && { price, priceAmount: parsePriceAmount(price) }),
         ...(category && { category }),
         ...(country && { country }),
         ...(countryCode && { countryCode }),

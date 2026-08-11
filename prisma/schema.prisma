@@ -577,6 +577,9 @@ model ServicePackage {
   sellerCanPostProducts    Boolean         @default(false)
   sellerCanMessage         Boolean         @default(false)
   sellerCanViewProfiles    Boolean         @default(false)
+  // Grants members of the subscribed seller company access to verified
+  // supplier contact details in the same marketplace for the package term.
+  sellerCanAccessSupplierContacts Boolean  @default(false)
   sellerCanReceiveInquiries Boolean        @default(false)
   sellerCanRespondDemands  Boolean         @default(false)
   companyProfileVisibility Boolean         @default(false)
@@ -708,6 +711,7 @@ model B2bProduct {
   transaction B2bTransactionType @default(SELLER_LISTING)
   categoryId  Int?
   price       String?
+  priceAmount Decimal?           @db.Decimal(12, 2) // Parsed numeric price for sort/filter; null when price is free-text
   currency    String             @default("ETB")
   quantity    String? // e.g., "1 container", "100 kg"
   destination String? // Destination port / city
@@ -742,6 +746,7 @@ model B2bProduct {
   @@index([userId])
   @@index([companyId])
   @@index([contact])
+  @@index([priceAmount])
   @@map("b2b_products")
 }
 
@@ -775,6 +780,7 @@ model LocalProduct {
   region        String?            @default("Addis Ababa")
   condition     String?            @default("Brand New") // "Brand New", "Like New", "Refurbished", "Used"
   price         String // ETB Price or "Inquire Bulk Quote"
+  priceAmount   Decimal?           @db.Decimal(12, 2) // Parsed numeric price for sort/filter; null when price is free-text
   currency      String             @default("ETB")
   moq           String? // e.g. "10 quintals", "50 cartons" for B2B Wholesale
   unit          String? // "QUINTAL", "CARTON", "PIECE", "SET", "KG"
@@ -804,6 +810,7 @@ model LocalProduct {
   @@index([userId])
   @@index([companyId])
   @@index([contact])
+  @@index([priceAmount])
   @@map("local_products")
 }
 
@@ -812,6 +819,7 @@ model AfricaProduct {
   legacyId    String?            @unique
   title       String
   price       String
+  priceAmount Decimal?           @db.Decimal(12, 2) // Parsed numeric price for sort/filter; null when price is free-text
   category    String
   country     String
   countryCode String
@@ -830,6 +838,7 @@ model AfricaProduct {
   @@index([status, createdAt])
   @@index([category, status])
   @@index([countryCode, status])
+  @@index([priceAmount])
   @@map("africa_products")
 }
 

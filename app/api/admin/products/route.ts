@@ -8,6 +8,11 @@ import {
   parseProductPageQuery,
 } from "@/lib/validation/product-query";
 import { b2bProductPatchSchema } from "@/lib/validation/product-mutation";
+import { parsePriceAmount } from "@/lib/parse-price-amount";
+import {
+  INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES,
+  resolveInternationalB2BListingCategory,
+} from "@/lib/marketplace-product-categories";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { listingDecisionEmail } from "@/lib/email/templates";
 
@@ -51,6 +56,8 @@ export async function GET(request: Request) {
     const statusParam = searchParams.get("status");
     const featuredParam = searchParams.get("featured");
     const latestParam = searchParams.get("latest");
+    const marketCategoryParam = searchParams.get("marketCategory");
+    const includeCategoryCounts = searchParams.get("includeCategoryCounts") === "true";
     const searchParam = parsedSearch?.toLowerCase();
 
     const isPublicQuery = !statusParam || statusParam.toUpperCase() === "APPROVED" || statusParam === "Approved";
@@ -119,7 +126,38 @@ export async function GET(request: Request) {
         ];
       }
 
+      const requestedMarketCategory = INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES.find(
+        (name) => name.toLowerCase() === marketCategoryParam?.toLowerCase(),
+      );
+      if (marketCategoryParam && !requestedMarketCategory) {
+        return NextResponse.json({ error: "Unknown International B2B category." }, { status: 400 });
+      }
 
+      let categoryCounts: Record<string, number> | undefined;
+      if (includeCategoryCounts) {
+        const categoryRows = await prisma.b2bProduct.findMany({
+          where: { status: "APPROVED" },
+          select: { productName: true, description: true, quality: true, categoryId: true },
+        });
+        categoryCounts = Object.fromEntries(INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES.map((name) => [name, 0]));
+        for (const product of categoryRows) {
+          const category = resolveInternationalB2BListingCategory(product);
+          categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+        }
+      }
+
+      if (requestedMarketCategory) {
+        const candidates = await prisma.b2bProduct.findMany({
+          where: whereClause,
+          select: { id: true, productName: true, description: true, quality: true, categoryId: true },
+        });
+        const matchingIds = candidates
+          .filter((product) => resolveInternationalB2BListingCategory(product) === requestedMarketCategory)
+          .map((product) => product.id);
+        whereClause.id = idParam
+          ? (matchingIds.includes(idParam) ? idParam : { in: [] })
+          : { in: matchingIds };
+      }
 
       let dbProducts;
       try {
@@ -248,6 +286,10 @@ export async function GET(request: Request) {
           pagination: idParam
             ? { limit: 1, hasMore: false, nextCursor: null }
             : pagination,
+          categoryCounts,
+          categoryTotal: categoryCounts
+            ? Object.values(categoryCounts).reduce((sum, count) => sum + count, 0)
+            : undefined,
           source: "DATABASE",
         },
         {
@@ -287,8 +329,24 @@ export async function POST(request: Request) {
       // Link the listing to the poster's company when they have exactly one.
       // Without this the row carries only a userId, and every buyer inquiry
       // against it is unroutable — it can never reach a supplier's leads inbox.
+      const requestedCompanyId =
+        isAdmin && typeof body.companyId === "string" && body.companyId.trim()
+          ? body.companyId.trim()
+          : null;
+      if (requestedCompanyId) {
+        const company = await prisma.company.findFirst({
+          where: { id: requestedCompanyId, businessTrack: "international_b2b" },
+          select: { id: true },
+        });
+        if (!company) {
+          return NextResponse.json(
+            { error: "The selected International B2B company was not found." },
+            { status: 400 },
+          );
+        }
+      }
       const companyId = isAdmin
-        ? null
+        ? requestedCompanyId
         : await resolvePosterCompanyId(session.user.id, "international_b2b");
 
       const txType =
@@ -305,6 +363,7 @@ export async function POST(request: Request) {
           transaction: txType,
           categoryId: body.categoryId ? Number(body.categoryId) : 1,
           price: body.price || "",
+          priceAmount: parsePriceAmount(body.price),
           quantity: body.quantity || "1 container",
           destination: body.destination || "Djibouti Port",
           location: body.location || "Addis Ababa, Ethiopia",
@@ -355,7 +414,24 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    const { id, status, productName, quality, quantity, contact, email, categoryId, transaction, isFeatured, isLatest, packageTier } = parsedBody.data;
+    const {
+      id, status, productName, description, quality, quantity, contact, email,
+      categoryId, price, destination, location, image, paymentTerm, companyId,
+      transaction, isFeatured, isLatest, packageTier,
+    } = parsedBody.data;
+
+    if (companyId) {
+      const company = await prisma.company.findFirst({
+        where: { id: companyId, businessTrack: "international_b2b" },
+        select: { id: true },
+      });
+      if (!company) {
+        return NextResponse.json(
+          { error: "The selected International B2B company was not found." },
+          { status: 400 },
+        );
+      }
+    }
 
     // Try updating DB first
     try {
@@ -364,10 +440,17 @@ export async function PATCH(request: Request) {
         data: {
           ...(status && { status }),
           ...(productName && { productName }),
+          ...(description !== undefined && { description }),
           ...(quality !== undefined && { quality }),
           ...(quantity && { quantity }),
           ...(contact && { contact }),
           ...(email && { email }),
+          ...(price !== undefined && { price, priceAmount: parsePriceAmount(price) }),
+          ...(destination !== undefined && { destination }),
+          ...(location !== undefined && { location }),
+          ...(image !== undefined && { image }),
+          ...(paymentTerm !== undefined && { paymentTerm }),
+          ...(companyId !== undefined && { companyId }),
           ...(isFeatured !== undefined && { isFeatured: Boolean(isFeatured) }),
           ...(isLatest !== undefined && { isLatest: Boolean(isLatest) }),
           ...(packageTier && { packageTier }),

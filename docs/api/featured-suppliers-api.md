@@ -30,7 +30,7 @@
 
 ### Response Status Codes
 
-- `200 OK`: Request succeeded, returns list of featured / verified companies sorted by trust badge status and creation date (up to 30 entries).
+- `200 OK`: Request succeeded, returns verified companies sorted by trust badge status and creation date (up to 30 entries). A trust badge never makes an unverified company publicly eligible.
 - `500 Internal Server Error`: Returns `{ "error": "Failed to fetch featured suppliers" }` if database query fails.
 
 ### Data Model & Ordering Rules

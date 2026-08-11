@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { B2B_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
+import { resolveInternationalB2BCategory } from "@/lib/marketplace-product-categories";
 import {
   Search,
   Globe,
@@ -319,97 +320,99 @@ export default function EnhancedB2BMarketplacePage({
     void fetchDirectorySuppliers();
   }, [session?.user?.id]);
 
-function resolveB2BCategoryName(item: any): string {
-  if (item.category && typeof item.category === "string" && item.category !== "All") {
-    const raw = item.category.trim();
-    const match = B2B_MARKETPLACE_CATEGORIES.find(
-      (c) => c.id.toLowerCase() === raw.toLowerCase() || c.label.toLowerCase() === raw.toLowerCase()
-    );
-    if (match) return match.id;
+  function resolveB2BCategoryName(item: any): string {
+    return resolveInternationalB2BCategory(item);
+    /*
+    if (item.category && typeof item.category === "string" && item.category !== "All") {
+      const raw = item.category.trim();
+      const match = B2B_MARKETPLACE_CATEGORIES.find(
+        (c) => c.id.toLowerCase() === raw.toLowerCase() || c.label.toLowerCase() === raw.toLowerCase()
+      );
+      if (match) return match.id;
+    }
+  
+    if (item.categoryId === 2) return "Machinery & Equipment";
+    if (item.categoryId === 3) return "Chemicals & Materials";
+    if (item.categoryId === 4) return "Textile & Apparel";
+    if (item.categoryId === 5) return "Construction & Building";
+    if (item.categoryId === 6) return "Electronics & Technology";
+  
+    const text = `${item.productName || item.title || ""} ${item.description || ""} ${item.quality || ""}`.toLowerCase();
+  
+    if (text.match(/machin|equipment|mill|tractor|tool|generator|engine|pump|factory/)) {
+      return "Machinery & Equipment";
+    }
+    if (text.match(/textile|apparel|garment|cotton|yarn|fabric|leather|shoe|clothing|wear/)) {
+      return "Textile & Apparel";
+    }
+    if (text.match(/chemical|fertilizer|plastic|polymer|resin|frankincense|gum|olbanum/)) {
+      return "Chemicals & Materials";
+    }
+    if (text.match(/construction|building|cement|marble|granite|steel|rebar|pipe|metal|brick/)) {
+      return "Construction & Building";
+    }
+    if (text.match(/electronic|tech|solar|battery|cable|electrical|computer|phone/)) {
+      return "Electronics & Technology";
+    }
+    if (text.match(/package|packaging|box|jute|carton|bag|container|label|bottle/)) {
+      return "Packaging & Printing";
+    }
+    if (text.match(/energy|power|fuel|biofuel|diesel/)) {
+      return "Energy & Power";
+    }
+    if (text.match(/auto|vehicle|truck|car|tire|transport/)) {
+      return "Automotive & Transport";
+    }
+    if (text.match(/medical|health|pharma|herb|medicine|glove|mask/)) {
+      return "Health & Medical Supplies";
+    }
+  
+    return "Agriculture & Food"; */
   }
 
-  if (item.categoryId === 2) return "Machinery & Equipment";
-  if (item.categoryId === 3) return "Chemicals & Materials";
-  if (item.categoryId === 4) return "Textile & Apparel";
-  if (item.categoryId === 5) return "Construction & Building";
-  if (item.categoryId === 6) return "Electronics & Technology";
+  function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selectedCategory: string): boolean {
+    if (selectedCategory === "All" || !selectedCategory) return true;
+    const target = selectedCategory.trim().toLowerCase();
+    const cat = itemCategory.trim().toLowerCase();
 
-  const text = `${item.productName || item.title || ""} ${item.description || ""} ${item.quality || ""}`.toLowerCase();
+    if (target === cat) return true;
 
-  if (text.match(/machin|equipment|mill|tractor|tool|generator|engine|pump|factory/)) {
-    return "Machinery & Equipment";
-  }
-  if (text.match(/textile|apparel|garment|cotton|yarn|fabric|leather|shoe|clothing|wear/)) {
-    return "Textile & Apparel";
-  }
-  if (text.match(/chemical|fertilizer|plastic|polymer|resin|frankincense|gum|olbanum/)) {
-    return "Chemicals & Materials";
-  }
-  if (text.match(/construction|building|cement|marble|granite|steel|rebar|pipe|metal|brick/)) {
-    return "Construction & Building";
-  }
-  if (text.match(/electronic|tech|solar|battery|cable|electrical|computer|phone/)) {
-    return "Electronics & Technology";
-  }
-  if (text.match(/package|packaging|box|jute|carton|bag|container|label|bottle/)) {
-    return "Packaging & Printing";
-  }
-  if (text.match(/energy|power|fuel|biofuel|diesel/)) {
-    return "Energy & Power";
-  }
-  if (text.match(/auto|vehicle|truck|car|tire|transport/)) {
-    return "Automotive & Transport";
-  }
-  if (text.match(/medical|health|pharma|herb|medicine|glove|mask/)) {
-    return "Health & Medical Supplies";
-  }
+    if (target.includes("agriculture") || target.includes("food")) {
+      return cat.includes("agriculture") || cat.includes("food") || cat.includes("coffee") || cat.includes("produce") || cat.includes("pulse") || cat.includes("spice");
+    }
+    if (target.includes("coffee")) {
+      return cat.includes("coffee") || itemTitle.toLowerCase().includes("coffee");
+    }
+    if (target.includes("produce") || target.includes("avocado")) {
+      return cat.includes("produce") || itemTitle.toLowerCase().includes("avocado");
+    }
+    if (target.includes("pulse") || target.includes("bean")) {
+      return cat.includes("pulse") || cat.includes("bean") || itemTitle.toLowerCase().includes("bean") || itemTitle.toLowerCase().includes("pulse");
+    }
+    if (target.includes("spice")) {
+      return cat.includes("spice") || itemTitle.toLowerCase().includes("spice");
+    }
+    if (target.includes("machin") || target.includes("equipment")) {
+      return cat.includes("machin") || cat.includes("equipment");
+    }
+    if (target.includes("textile") || target.includes("apparel") || target.includes("garment")) {
+      return cat.includes("textile") || cat.includes("apparel") || cat.includes("garment");
+    }
+    if (target.includes("chemical") || target.includes("resin")) {
+      return cat.includes("chemical") || cat.includes("resin") || cat.includes("material");
+    }
+    if (target.includes("construction") || target.includes("building")) {
+      return cat.includes("construction") || cat.includes("building");
+    }
+    if (target.includes("electronic") || target.includes("tech")) {
+      return cat.includes("electronic") || cat.includes("tech");
+    }
+    if (target.includes("package") || target.includes("packaging")) {
+      return cat.includes("package") || cat.includes("packaging");
+    }
 
-  return "Agriculture & Food";
-}
-
-function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selectedCategory: string): boolean {
-  if (selectedCategory === "All" || !selectedCategory) return true;
-  const target = selectedCategory.trim().toLowerCase();
-  const cat = itemCategory.trim().toLowerCase();
-
-  if (target === cat) return true;
-
-  if (target.includes("agriculture") || target.includes("food")) {
-    return cat.includes("agriculture") || cat.includes("food") || cat.includes("coffee") || cat.includes("produce") || cat.includes("pulse") || cat.includes("spice");
+    return cat === target || cat.includes(target) || target.includes(cat);
   }
-  if (target.includes("coffee")) {
-    return cat.includes("coffee") || itemTitle.toLowerCase().includes("coffee");
-  }
-  if (target.includes("produce") || target.includes("avocado")) {
-    return cat.includes("produce") || itemTitle.toLowerCase().includes("avocado");
-  }
-  if (target.includes("pulse") || target.includes("bean")) {
-    return cat.includes("pulse") || cat.includes("bean") || itemTitle.toLowerCase().includes("bean") || itemTitle.toLowerCase().includes("pulse");
-  }
-  if (target.includes("spice")) {
-    return cat.includes("spice") || itemTitle.toLowerCase().includes("spice");
-  }
-  if (target.includes("machin") || target.includes("equipment")) {
-    return cat.includes("machin") || cat.includes("equipment");
-  }
-  if (target.includes("textile") || target.includes("apparel") || target.includes("garment")) {
-    return cat.includes("textile") || cat.includes("apparel") || cat.includes("garment");
-  }
-  if (target.includes("chemical") || target.includes("resin")) {
-    return cat.includes("chemical") || cat.includes("resin") || cat.includes("material");
-  }
-  if (target.includes("construction") || target.includes("building")) {
-    return cat.includes("construction") || cat.includes("building");
-  }
-  if (target.includes("electronic") || target.includes("tech")) {
-    return cat.includes("electronic") || cat.includes("tech");
-  }
-  if (target.includes("package") || target.includes("packaging")) {
-    return cat.includes("package") || cat.includes("packaging");
-  }
-
-  return cat === target || cat.includes(target) || target.includes(cat);
-}
 
   const activeListings = dbB2bProducts.filter(
     (p: any) => !p.status || p.status.toLowerCase() === "approved"
@@ -421,7 +424,7 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
       id: String(item.id),
       companyId: item.companyId ?? null,
       title: item.productName || item.title,
-      subtitle: item.quality || item.subtitle,
+      subtitle: item.quality || item.subtitle || "",
       category: resolveB2BCategoryName(item),
       price: item.price || "Inquire Bulk Price",
       moq: item.quantity || item.moq || "1 container",
@@ -448,12 +451,13 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
       matchesRegion = item.location.includes("China") || item.country === "China";
     }
 
+    const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
-      !searchQuery.trim() ||
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.location.toLowerCase().includes(searchQuery.toLowerCase());
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      (item.subtitle ?? "").toLowerCase().includes(q) ||
+      item.supplier.toLowerCase().includes(q) ||
+      item.location.toLowerCase().includes(q);
 
     return matchesCategory && matchesRegion && matchesSearch;
   });
@@ -1315,19 +1319,28 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setAiModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5 active:scale-95"
-                  >
-                    <UserCheck className="w-4 h-4" />
-                    <span>Request Supplier Match</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href="/marketplace/b2b/suppliers"
+                      className="hidden sm:flex px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition items-center gap-1 active:scale-95"
+                    >
+                      <span>View All Suppliers</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#0d9488]" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setAiModalOpen(true)}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-md transition flex items-center gap-1.5 active:scale-95"
+                    >
+                      <UserCheck className="w-4 h-4" />
+                      <span>Request Supplier Match</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* Verified Suppliers Directory Grid */}
+                {/* Verified Suppliers Directory Grid (Showcase 8 Suppliers Max) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                  {directorySuppliers.map((sup, index) => (
+                  {directorySuppliers.slice(0, 8).map((sup, index) => (
                     <div
                       key={sup.id}
                       className="group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 p-4 border border-slate-200/90 dark:border-slate-800 shadow-2xs hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 space-y-3"
@@ -1339,9 +1352,8 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
                               if (sup.profileVisible) router.push(`/company/${sup.id}`);
                               else setProfileGatingModalOpen(true);
                             }}
-                            className={`h-11 w-11 rounded-full ${
-                              ["bg-emerald-800", "bg-blue-800", "bg-amber-700", "bg-teal-800"][index % 4]
-                            } flex items-center justify-center font-extrabold text-xs text-white shadow-sm ring-2 ring-emerald-500/20 shrink-0 cursor-pointer hover:scale-105 transition-transform tracking-wider`}
+                            className={`h-11 w-11 rounded-full ${["bg-emerald-800", "bg-blue-800", "bg-amber-700", "bg-teal-800"][index % 4]
+                              } flex items-center justify-center font-extrabold text-xs text-white shadow-sm ring-2 ring-emerald-500/20 shrink-0 cursor-pointer hover:scale-105 transition-transform tracking-wider`}
                           >
                             {sup.profileVisible
                               ? (sup.displayName ?? "SUP").slice(0, 3).toUpperCase()
@@ -1360,18 +1372,16 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
                           }}
                         >
                           <div className="flex items-center gap-1.5">
-                            <h4 className={`text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 transition ${
-                              sup.profileVisible ? "" : "blur-[3.5px] select-none"
-                            }`}>
+                            <h4 className={`text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 transition ${sup.profileVisible ? "" : "blur-[3.5px] select-none"
+                              }`}>
                               {sup.displayName ?? "Protected supplier"}
                             </h4>
                             {!sup.profileVisible && <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
                           </div>
-                          <p className={`text-[9.5px] font-extrabold flex items-center gap-1 ${
-                            sup.profileVisible
+                          <p className={`text-[9.5px] font-extrabold flex items-center gap-1 ${sup.profileVisible
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-amber-600 dark:text-amber-400"
-                          }`}>
+                            }`}>
                             <span>{sup.profileVisible ? "Profile access included" : "Profile package required"}</span>
                           </p>
                           <p className="text-[10.5px] text-slate-500 font-medium line-clamp-1">
@@ -1409,6 +1419,19 @@ function checkB2BCategoryMatch(itemCategory: string, itemTitle: string, selected
                     </div>
                   ))}
                 </div>
+
+                {directorySuppliers.length > 0 && (
+                  <div className="flex justify-center pt-2">
+                    <Link
+                      href="/marketplace/b2b/suppliers"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0d9488] text-xs font-extrabold transition-all shadow-2xs hover:shadow-md active:scale-95"
+                    >
+                      <span>Explore Full Suppliers Directory ({directorySuppliers.length} Exporters)</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+                )}
+
                 {directorySuppliers.length === 0 && (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
                     <p className="text-sm font-bold text-slate-700">No eligible supplier profiles are available yet.</p>

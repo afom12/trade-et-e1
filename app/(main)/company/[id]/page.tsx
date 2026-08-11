@@ -56,6 +56,7 @@ interface CompanyProfileData {
   displayName: string;
   tagline: string | null;
   description: string | null;
+  profileGenerated: boolean;
   logoUrl: string | null;
   bannerUrl: string | null;
   aboutImageUrl: string | null;
@@ -688,6 +689,11 @@ export default function PublicCompanyProfilePage({
                         <div className={company.aboutImageUrl ? "sm:col-span-8" : "sm:col-span-12"}>
                           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium whitespace-pre-line">
                             {company.description}
+                            {company.profileGenerated && (
+                              <span className="mt-3 block text-[11px] font-semibold text-slate-400">
+                                Platform-generated summary based on verified company and listing data.
+                              </span>
+                            )}
                           </p>
                         </div>
 
@@ -1461,16 +1467,24 @@ export default function PublicCompanyProfilePage({
                   <Lock className="w-3.5 h-3.5" /> Premium Gated Feature
                 </div>
                 <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                  Supplier Contact Details Require a Package
+                  {company.viewerAccess.hasActiveSubscription
+                    ? "Upgrade Your Supplier Contact Access"
+                    : "Supplier Contact Details Require a Buyer Package"}
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Direct phone numbers, email addresses, and full registration documents for{" "}
-                  <strong>{company.displayName}</strong> are available to TradeEthiopia B2B Membership subscribers.
+                  {company.viewerAccess.hasActiveSubscription
+                    ? company.viewerAccess.deskCurated
+                      ? `${company.viewerAccess.packageName} uses sourcing-desk assisted unlocks. Contact the desk for ${company.displayName}, or choose a compatible self-service upgrade below.`
+                      : `Your current package has no supplier unlocks remaining. Choose a compatible buyer upgrade to access ${company.displayName}'s contact details.`
+                    : `Your current access may include supplier profiles, but direct phone numbers and email addresses for ${company.displayName} require a buyer package with supplier contact unlocks.`}
                 </p>
               </div>
 
               <MarketplacePackageGrid
-                track="INTERNATIONAL_B2B"
+                track={company.businessTrack === "local_ecommerce" ? "LOCAL_B2B" : "INTERNATIONAL_B2B"}
+                audience="BUYER"
+                feature="buyerCanUnlockSupplierContacts"
+                forceUpgrade={company.viewerAccess.hasActiveSubscription}
                 onContactSales={() => {
                   setProfileGatingModalOpen(false);
                   setLeadModalOpen(true);

@@ -27,7 +27,7 @@ async function signUpFreshUser(page: import("@playwright/test").Page) {
     await termsCheckbox.check();
   }
 
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
   
   // Wait for the URL to become root / and the home page heading to appear
   // This confirms successful sign up and redirect

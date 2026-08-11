@@ -42,6 +42,7 @@ interface PackageItem {
   sellerCanPostProducts: boolean;
   sellerCanMessage: boolean;
   sellerCanViewProfiles: boolean;
+  sellerCanAccessSupplierContacts: boolean;
   sellerCanReceiveInquiries: boolean;
   sellerCanRespondDemands: boolean;
   companyProfileVisibility: boolean;
@@ -82,6 +83,7 @@ interface PackageForm {
   sellerCanPostProducts: boolean;
   sellerCanMessage: boolean;
   sellerCanViewProfiles: boolean;
+  sellerCanAccessSupplierContacts: boolean;
   sellerCanReceiveInquiries: boolean;
   sellerCanRespondDemands: boolean;
   companyProfileVisibility: boolean;
@@ -123,6 +125,7 @@ const emptyForm: PackageForm = {
   sellerCanPostProducts: false,
   sellerCanMessage: false,
   sellerCanViewProfiles: false,
+  sellerCanAccessSupplierContacts: false,
   sellerCanReceiveInquiries: false,
   sellerCanRespondDemands: false,
   companyProfileVisibility: false,
@@ -149,6 +152,7 @@ const SELLER_TOGGLES: { key: BooleanFormKey; label: string; hint: string }[] = [
   { key: "marketplaceVisibility", label: "Show products", hint: "Approved products appear in marketplace results." },
   { key: "companyProfileVisibility", label: "Show company profile", hint: "The seller profile appears publicly on the platform." },
   { key: "sellerCanViewProfiles", label: "View company profiles", hint: "Open other companies' full business profiles." },
+  { key: "sellerCanAccessSupplierContacts", label: "Access supplier contacts", hint: "Reveal verified suppliers' protected phone and email details while this seller package is active." },
   { key: "sellerCanReceiveInquiries", label: "Receive inquiries", hint: "Buyers can send inquiries to this seller." },
   { key: "leadAccess", label: "Lead inbox", hint: "Open incoming buyer leads and RFQs." },
   { key: "sellerCanMessage", label: "Message buyers", hint: "Read and reply in buyer conversations." },
@@ -310,6 +314,7 @@ export default function AdminServicePackagesPage() {
       sellerCanPostProducts: Boolean(pkg.sellerCanPostProducts),
       sellerCanMessage: Boolean(pkg.sellerCanMessage),
       sellerCanViewProfiles: Boolean(pkg.sellerCanViewProfiles),
+      sellerCanAccessSupplierContacts: Boolean(pkg.sellerCanAccessSupplierContacts),
       sellerCanReceiveInquiries: Boolean(pkg.sellerCanReceiveInquiries),
       sellerCanRespondDemands: Boolean(pkg.sellerCanRespondDemands),
       companyProfileVisibility: Boolean(pkg.companyProfileVisibility),
@@ -370,6 +375,7 @@ export default function AdminServicePackagesPage() {
             sellerCanPostProducts: form.sellerCanPostProducts,
             sellerCanMessage: form.sellerCanMessage,
             sellerCanViewProfiles: form.sellerCanViewProfiles,
+            sellerCanAccessSupplierContacts: form.sellerCanAccessSupplierContacts,
             sellerCanReceiveInquiries: form.sellerCanReceiveInquiries,
             sellerCanRespondDemands: form.sellerCanRespondDemands,
             companyProfileVisibility: form.companyProfileVisibility,
@@ -853,6 +859,7 @@ export default function AdminServicePackagesPage() {
                                 pkg.marketplaceVisibility && "Show products",
                                 pkg.companyProfileVisibility && "Show profile",
                                 pkg.sellerCanViewProfiles && "View profiles",
+                                pkg.sellerCanAccessSupplierContacts && "Supplier contacts",
                                 pkg.sellerCanReceiveInquiries && "Receive inquiries",
                                 pkg.leadAccess && "Lead inbox",
                                 pkg.sellerCanMessage && "Messaging",

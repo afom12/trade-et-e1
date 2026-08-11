@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
+import Link from "next/link";
 
 type Phase = "idle" | "activating" | "active" | "slow" | "cancelled";
 
@@ -12,6 +13,8 @@ const MAX_POLL_MS = 30000;
 type PackagePaymentStatusProps = {
   /** Called once the purchased package is confirmed ACTIVE, so the host page can refetch. */
   onActivated?: () => void;
+  /** Safe in-app destination for returning to the feature that prompted purchase. */
+  continueHref?: string | null;
 };
 
 /**
@@ -22,7 +25,7 @@ type PackagePaymentStatusProps = {
  * grid makes a successful payment look like it failed. This polls until the
  * subscription actually flips to ACTIVE and reports honestly if it doesn't.
  */
-export function PackagePaymentStatus({ onActivated }: PackagePaymentStatusProps) {
+export function PackagePaymentStatus({ onActivated, continueHref }: PackagePaymentStatusProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [checkoutReturn, setCheckoutReturn] = useState<{
     payment: string | null;
@@ -162,6 +165,14 @@ export function PackagePaymentStatus({ onActivated }: PackagePaymentStatusProps)
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-slate-900 dark:text-white">{heading}</p>
         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{body}</p>
+        {phase === "active" && continueHref && (
+          <Link
+            href={continueHref}
+            className="mt-2 inline-flex rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
+          >
+            Continue to supplier directory
+          </Link>
+        )}
       </div>
       {(phase === "active" || phase === "cancelled" || phase === "slow") && (
         <button

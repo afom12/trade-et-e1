@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { z } from "zod";
+import { isAdminUser } from "@/lib/require-admin";
 
 const optionalText = z.string().max(5000).optional();
 
@@ -137,8 +138,9 @@ export async function PATCH(request: Request) {
     }
 
     const { companyId, ...fields } = parsed.data;
+    const adminAccess = isAdminUser(session.user);
 
-    const membership = await prisma.companyMember.findFirst({
+    const membership = adminAccess ? null : await prisma.companyMember.findFirst({
       where: {
         userId: session.user.id,
         companyId,
@@ -147,7 +149,7 @@ export async function PATCH(request: Request) {
       },
     });
 
-    if (!membership) {
+    if (!adminAccess && !membership) {
       return NextResponse.json(
         { error: "Forbidden. Only company owners and managers can update profile details." },
         { status: 403 }
@@ -170,7 +172,7 @@ export async function PATCH(request: Request) {
 
     // Verified identity is what buyers trust the badge for. Once an admin has
     // approved it, reject silent edits rather than dropping them unnoticed.
-    if (existing.verification?.status === "APPROVED") {
+    if (!adminAccess && existing.verification?.status === "APPROVED") {
       const attempted = IDENTITY_FIELDS.filter((key) => {
         const next = fields[key];
         return next !== undefined && next !== (existing[key] ?? "");

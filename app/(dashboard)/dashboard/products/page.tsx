@@ -48,9 +48,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { B2B_CATEGORIES as SHARED_B2B_CATEGORIES, LOCAL_CATEGORIES } from "@/lib/listing-options";
 
 interface ProductItem {
   id: number | string;
+  companyId?: string | null;
   productName: string;
   description?: string | null;
   quality?: string | null;
@@ -80,6 +82,13 @@ interface ProductItem {
   countryCode?: string | null;
   flag?: string | null;
   seller?: string | null;
+}
+
+interface CompanyOption {
+  id: string;
+  displayName: string;
+  businessTrack: "international_b2b" | "local_ecommerce";
+  status: string;
 }
 
 type AfricaProductApiItem = {
@@ -141,16 +150,9 @@ function getSubscriptionStars(p: ProductItem): number {
   return 0;
 }
 
-const B2B_CATEGORIES: Record<number, string> = {
-  1: "Coffee & Tea",
-  2: "Fruits & Veggies",
-  3: "Pulses & Oilseeds",
-  5: "Spices & Herbs",
-  6: "Machinery & Equipment",
-  7: "Textiles & Apparel",
-  8: "Construction & Building Materials",
-  99: "Other Categories",
-};
+const B2B_CATEGORIES: Record<number, string> = Object.fromEntries(
+  SHARED_B2B_CATEGORIES.map((category) => [category.id, category.name]),
+) as Record<number, string>;
 
 const AFRICA_CATEGORIES = ["Agriculture", "Textile", "Building"];
 
@@ -197,9 +199,11 @@ export default function AdminB2BProductsPage() {
   const [imageInputMode, setImageInputMode] = useState<"file" | "url">("file");
   const [viewingProduct, setViewingProduct] = useState<ProductItem | null>(null);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
+  const [companyOptions, setCompanyOptions] = useState<CompanyOption[]>([]);
 
   // Form states
   const [formData, setFormData] = useState({
+    companyId: "",
     transaction: "Seller",
     productName: "",
     description: "",
@@ -530,6 +534,51 @@ export default function AdminB2BProductsPage() {
     fetchCounts();
   }, [fetchCounts]);
 
+  useEffect(() => {
+    async function fetchCompanyOptions() {
+      try {
+        const response = await fetch("/api/admin/companies");
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && Array.isArray(data.companies)) {
+          setCompanyOptions(data.companies);
+        }
+      } catch (error) {
+        console.error("Failed to load company assignment options:", error);
+      }
+    }
+    void fetchCompanyOptions();
+  }, []);
+
+  const openProductEditor = (product: ProductItem) => {
+    setEditingProduct(product);
+    setSelectedMarketplace(product.marketplace || "b2b");
+    setFormData({
+      companyId: product.companyId || "",
+      transaction: product.transaction || "Seller",
+      productName: product.productName,
+      description: product.description || "",
+      quality: product.quality || "",
+      categoryId: String(product.categoryId ?? product.category ?? "1"),
+      quantity: product.quantity || product.moq || "",
+      destination: product.destination || product.country || product.district || "",
+      price: product.price || "",
+      paymentTerm: product.paymentTerm || "Negotiable",
+      contact: product.contact || product.seller || "",
+      email: product.email || "",
+      image: product.image || "",
+      isFeatured: Boolean(product.isFeatured),
+      isLatest: Boolean(product.isLatest),
+      status: product.status,
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const closeProductForm = () => {
+    setIsAddModalOpen(false);
+    setIsEditModalOpen(false);
+    setEditingProduct(null);
+  };
+
   // Keep Add-Product form defaults sensible when switching marketplace tabs
   useEffect(() => {
     if (selectedMarketplace === "africa") {
@@ -537,6 +586,13 @@ export default function AdminB2BProductsPage() {
         ...prev,
         categoryId: AFRICA_CATEGORIES.includes(prev.categoryId) ? prev.categoryId : "Agriculture",
         destination: AFRICA_COUNTRIES.some((c) => c.name === prev.destination) ? prev.destination : "Nigeria",
+      }));
+    } else if (selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c") {
+      setFormData((prev) => ({
+        ...prev,
+        categoryId: LOCAL_CATEGORIES.includes(prev.categoryId as (typeof LOCAL_CATEGORIES)[number])
+          ? prev.categoryId
+          : LOCAL_CATEGORIES[0],
       }));
     } else {
       setFormData((prev) => ({
@@ -821,19 +877,24 @@ export default function AdminB2BProductsPage() {
 
       const payload = isLocalTrack
         ? {
+          id: editingProduct?.id,
+          companyId: formData.companyId || null,
           title: formData.productName,
+          description: formData.description,
           subtitle: formData.description,
           track: selectedMarketplace === "local-b2b" ? "B2B_WHOLESALE" : "B2C_RETAIL",
-          category: "General",
+          category: formData.categoryId || "General",
           price: formData.price,
           contact: formData.contact || "+251911000000",
           district: formData.destination || "Bole",
           sellerCompany: "Verified Supplier",
-          imageUrl: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+          image: formData.image || "",
+          email: formData.email || null,
           status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
         }
         : isAfricaTrack
           ? {
+            id: editingProduct?.id,
             title: formData.productName,
             description: formData.description,
             category: AFRICA_CATEGORIES.includes(formData.categoryId) ? formData.categoryId : "Agriculture",
@@ -845,6 +906,8 @@ export default function AdminB2BProductsPage() {
             status: formData.status === "Approved" ? "APPROVED" : formData.status === "Pending" ? "PENDING" : "REJECTED",
           }
           : {
+            id: editingProduct?.id,
+            companyId: formData.companyId || null,
             productName: formData.productName,
             description: formData.description,
             quality: formData.quality,
@@ -855,7 +918,7 @@ export default function AdminB2BProductsPage() {
             destination: formData.destination,
             paymentTerm: formData.paymentTerm,
             contact: formData.contact,
-            email: formData.email,
+            email: formData.email || undefined,
             image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
             isFeatured: formData.isFeatured,
             isLatest: formData.isLatest,
@@ -863,7 +926,7 @@ export default function AdminB2BProductsPage() {
           };
 
       const res = await fetch(endpoint, {
-        method: "POST",
+        method: editingProduct ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -871,10 +934,11 @@ export default function AdminB2BProductsPage() {
       const data = await res.json();
 
       if (res.ok) {
-        setIsAddModalOpen(false);
+        closeProductForm();
         setFormData(
           isAfricaTrack
             ? {
+              companyId: "",
               productName: "",
               description: "",
               quality: "",
@@ -892,6 +956,7 @@ export default function AdminB2BProductsPage() {
               status: "Approved",
             }
             : {
+              companyId: "",
               productName: "",
               description: "",
               quality: "Grade 1 Specialty",
@@ -976,7 +1041,11 @@ export default function AdminB2BProductsPage() {
           )}
 
           <Button
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => {
+              setEditingProduct(null);
+              setIsEditModalOpen(false);
+              setIsAddModalOpen(true);
+            }}
             size="sm"
             className="bg-[#059669] hover:bg-[#047857] text-white font-semibold text-xs rounded-xl shadow-md h-10 px-5 flex items-center gap-2"
           >
@@ -1085,7 +1154,12 @@ export default function AdminB2BProductsPage() {
               return (
                 <button
                   key={m.id}
-                  onClick={() => setSelectedMarketplace(m.id)}
+                  onClick={() => {
+                    setSelectedMarketplace(m.id);
+                    // Numeric International and text-based Local/Africa
+                    // category values must never leak across marketplace tabs.
+                    setSelectedCategory("ALL");
+                  }}
                   className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${selectedMarketplace === m.id
                       ? "bg-emerald-50 text-emerald-700 border-b-2 border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-400 font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -1180,7 +1254,14 @@ export default function AdminB2BProductsPage() {
                     </option>
                   ))}
                 </>
-              ) : (
+              ) : selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c" ? (
+                <>
+                  <option value="ALL">All Local Categories</option>
+                  {LOCAL_CATEGORIES.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </>
+              ) : selectedMarketplace === "b2b" ? (
                 <>
                   <option value="ALL">All B2B Categories</option>
                   {Object.entries(B2B_CATEGORIES).map(([id, name]) => (
@@ -1189,6 +1270,8 @@ export default function AdminB2BProductsPage() {
                     </option>
                   ))}
                 </>
+              ) : (
+                <option value="ALL">Select a marketplace to filter categories</option>
               )}
             </select>
           </div>
@@ -1489,6 +1572,16 @@ export default function AdminB2BProductsPage() {
 
                       {/* Detail View */}
                       <Button
+                        onClick={() => openProductEditor(p)}
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-xl border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 shadow-xs hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+                        title="Edit product and assignment"
+                      >
+                        <Edit className="mr-1 h-3.5 w-3.5 text-emerald-600" /> Edit
+                      </Button>
+
+                      <Button
                         onClick={() => setViewingProduct(p)}
                         size="sm"
                         variant="outline"
@@ -1653,7 +1746,7 @@ export default function AdminB2BProductsPage() {
       )}
 
       {/* Add Product Modal (Matching Image 2 Pixel-Perfect) */}
-      {isAddModalOpen && (
+      {(isAddModalOpen || isEditModalOpen) && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
           <div className="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 max-w-5xl w-full shadow-2xl space-y-6 my-auto text-slate-800 dark:text-slate-100 transition-all">
             {/* Modal Header (Matching Image 2) */}
@@ -1664,7 +1757,9 @@ export default function AdminB2BProductsPage() {
                 </div>
                 <div>
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                    {selectedMarketplace === "local-b2b"
+                    {editingProduct
+                      ? "Edit Product & Assignment"
+                      : selectedMarketplace === "local-b2b"
                       ? "Add Local B2B Wholesale Product"
                       : selectedMarketplace === "local-b2c"
                         ? "Add Local Retail Product"
@@ -1685,7 +1780,7 @@ export default function AdminB2BProductsPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={closeProductForm}
                 className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -1694,6 +1789,36 @@ export default function AdminB2BProductsPage() {
 
             {/* Form Container (Landscape 2-Column Grid Layout matching Image 2) */}
             <form onSubmit={handleAddSubmit} className="space-y-6">
+              {selectedMarketplace !== "africa" && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+                  <label className="mb-1.5 block text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Posted by company
+                  </label>
+                  <select
+                    value={formData.companyId}
+                    onChange={(event) =>
+                      setFormData({ ...formData, companyId: event.target.value })
+                    }
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+                  >
+                    <option value="">Unassigned / original account</option>
+                    {companyOptions
+                      .filter((company) =>
+                        selectedMarketplace === "b2b" || selectedMarketplace === "all"
+                          ? company.businessTrack === "international_b2b"
+                          : company.businessTrack === "local_ecommerce",
+                      )
+                      .map((company) => (
+                        <option key={company.id} value={company.id}>
+                          {company.displayName} ({company.status})
+                        </option>
+                      ))}
+                  </select>
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    This changes the public product owner. The original creator remains preserved for audit history.
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column: Specs & Logistics */}
                 <div className="lg:col-span-7 space-y-4">
@@ -1727,6 +1852,10 @@ export default function AdminB2BProductsPage() {
                             ? AFRICA_CATEGORIES.map((name) => (
                               <option key={name} value={name}>{name}</option>
                             ))
+                            : selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c"
+                              ? LOCAL_CATEGORIES.map((name) => (
+                                <option key={name} value={name}>{name}</option>
+                              ))
                             : Object.entries(B2B_CATEGORIES).map(([id, name]) => (
                               <option key={id} value={id}>{name}</option>
                             ))}
@@ -2097,7 +2226,7 @@ export default function AdminB2BProductsPage() {
               <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-4">
                 <Button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={closeProductForm}
                   variant="outline"
                   className="border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl px-5 h-11 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs flex items-center gap-1.5"
                 >
@@ -2108,7 +2237,7 @@ export default function AdminB2BProductsPage() {
                   type="submit"
                   className="bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs rounded-xl px-6 h-11 shadow-md shadow-emerald-600/20 flex items-center gap-2"
                 >
-                  <Check className="w-4 h-4" /> Save Product
+                  <Check className="w-4 h-4" /> {editingProduct ? "Save Changes" : "Save Product"}
                 </Button>
               </div>
             </form>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PackageCard, PackageData } from "@/components/package-card";
 import { PackageDetailModal } from "@/components/package-detail-modal";
 import { PackagePaymentStatus } from "@/components/package-payment-status";
@@ -18,6 +18,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  PackageRecommendationFeature,
+  BUYER_PACKAGE_FEATURES,
+  SELLER_SUPPLIER_FEATURES,
+  isValidBuyerPackageUpgrade,
+  recommendBuyerPackage,
+  recommendPackageForFeature,
+} from "@/lib/buyer-package-upgrade";
 
 type CheckoutCompany = {
   id: string;
@@ -42,8 +50,10 @@ export default function ServicePackagesPage() {
     packageId: string;
     endDate?: string;
     status?: "ACTIVE" | "PENDING";
-    package?: { name?: string };
+    package?: PackageData;
   } | null>(null);
+  const [requestedFeature, setRequestedFeature] = useState<PackageRecommendationFeature | null>(null);
+  const [continueTo, setContinueTo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [leadModalOpen, setLeadModalOpen] = useState(false);
@@ -71,13 +81,48 @@ export default function ServicePackagesPage() {
     if (audience === "BUYER" || audience === "SELLER") {
       setSelectedAudience(audience);
     }
+    const feature = params.get("feature");
+    if (BUYER_PACKAGE_FEATURES.includes(feature as (typeof BUYER_PACKAGE_FEATURES)[number])) {
+      setRequestedFeature(feature as (typeof BUYER_PACKAGE_FEATURES)[number]);
+      setSelectedAudience("BUYER");
+    } else if (SELLER_SUPPLIER_FEATURES.includes(feature as (typeof SELLER_SUPPLIER_FEATURES)[number])) {
+      setRequestedFeature(feature as (typeof SELLER_SUPPLIER_FEATURES)[number]);
+      setSelectedAudience("SELLER");
+    }
+    const next = params.get("continue");
+    if (next?.startsWith("/") && !next.startsWith("//")) setContinueTo(next);
   }, []);
+
+  const recommendedPackage = useMemo(
+    () =>
+      requestedFeature
+        ? selectedAudience === "BUYER"
+          ? recommendBuyerPackage(
+              packages,
+              requestedFeature as (typeof BUYER_PACKAGE_FEATURES)[number],
+              currentSubscription?.status === "ACTIVE" ? currentSubscription.package : null
+            )
+          : recommendPackageForFeature(packages, requestedFeature)
+        : null,
+    [packages, requestedFeature, currentSubscription, selectedAudience]
+  );
+
+  const requestedFeatureLabel = requestedFeature
+    ? {
+        buyerCanViewSupplierProfiles: "view supplier profiles",
+        buyerCanUnlockSupplierContacts: "unlock supplier contacts",
+        buyerCanMessageSuppliers: "message suppliers",
+        sellerCanViewProfiles: "view supplier profiles as a seller",
+        sellerCanAccessSupplierContacts: "access supplier contacts as a seller",
+      }[requestedFeature]
+    : null;
 
   const fetchPackages = useCallback(async () => {
     setLoading(true);
     try {
       const query = new URLSearchParams({ audience: selectedAudience });
       if (selectedTrack !== "ALL") query.set("track", selectedTrack);
+      if (requestedFeature) query.set("feature", requestedFeature);
       const res = await fetch(`/api/packages?${query.toString()}`, { cache: "no-store" });
       const data = await res.json();
       if (res.ok) {
@@ -95,7 +140,7 @@ export default function ServicePackagesPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedAudience, selectedTrack]);
+  }, [selectedAudience, selectedTrack, requestedFeature]);
 
   useEffect(() => {
     fetchPackages();
@@ -352,7 +397,24 @@ export default function ServicePackagesPage() {
         </p>
       </div>
 
-      <PackagePaymentStatus onActivated={fetchPackages} />
+      <PackagePaymentStatus onActivated={fetchPackages} continueHref={continueTo} />
+
+      {requestedFeatureLabel && (
+        <div className="mx-auto max-w-3xl rounded-3xl border border-blue-200 bg-blue-50 p-5 text-center dark:border-blue-800 dark:bg-blue-950/40">
+          <h2 className="text-base font-extrabold text-blue-950 dark:text-blue-100">
+            Choose a package that lets you {requestedFeatureLabel}
+          </h2>
+          <p className="mt-1 text-sm text-blue-700 dark:text-blue-300">
+            {currentSubscription?.status === "ACTIVE"
+              ? recommendedPackage
+                ? `${recommendedPackage.name} is the lowest-priced valid upgrade that keeps your current benefits.`
+                : "No available package currently adds this feature without reducing your existing benefits. Please contact our sourcing desk."
+              : recommendedPackage
+                ? `${recommendedPackage.name} is the lowest-priced package that includes this feature.`
+                : "No active package currently includes this feature. Please contact our sourcing desk."}
+          </p>
+        </div>
+      )}
 
       {isExpiringSoon && (
         <div className="max-w-3xl mx-auto rounded-3xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 sm:p-5 flex items-center gap-3 shadow-xs animate-in fade-in">
@@ -450,8 +512,31 @@ export default function ServicePackagesPage() {
                   isPendingPlan={
                     currentSubscription?.status === "PENDING" && currentSubscription.packageId === pkg.id
                   }
-                  hasActivePlan={currentSubscription?.status === "ACTIVE"}
+                  hasActivePlan={
+                    currentSubscription?.status === "ACTIVE" &&
+                    (selectedAudience === "SELLER" || currentSubscription.packageId === pkg.id)
+                  }
                   activePlanName={currentSubscription?.package?.name}
+                  isRecommended={recommendedPackage?.id === pkg.id}
+                  isUpgrade={
+                    currentSubscription?.status === "ACTIVE" &&
+                    pkg.audience === "BUYER" &&
+                    Boolean(currentSubscription.package) &&
+                    isValidBuyerPackageUpgrade(currentSubscription.package!, pkg)
+                  }
+                  upgradeBlocked={
+                    currentSubscription?.status === "ACTIVE" &&
+                    pkg.audience === "BUYER" &&
+                    currentSubscription.packageId !== pkg.id &&
+                    Boolean(currentSubscription.package) &&
+                    !isValidBuyerPackageUpgrade(currentSubscription.package!, pkg)
+                  }
+                  purchaseBlockedReason={
+                    currentSubscription?.status === "PENDING" &&
+                    currentSubscription.packageId !== pkg.id
+                      ? `Waiting for ${currentSubscription.package?.name || "your selected package"} to activate`
+                      : undefined
+                  }
                   onPayWithCard={handlePayWithCard}
                   purchasing={purchasingId === pkg.id}
                   onRequestLeadCallback={(pkg) => void handleRequestApproval(pkg)}

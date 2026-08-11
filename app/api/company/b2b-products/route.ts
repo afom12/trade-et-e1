@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
+import { isAdminUser } from "@/lib/require-admin";
 import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membership";
 import { FREE_TIER_LISTING_CAP, getCompanyAccessLevel } from "@/lib/company-access";
 import { ACTIVE_LISTING_STATUSES, isListingStatus } from "@/lib/listing-options";
+import { parsePriceAmount } from "@/lib/parse-price-amount";
 
 /** `legacyId` is a BigInt, which JSON.stringify cannot serialize. */
 function serialize<T extends { legacyId?: bigint | null }>(product: T) {
@@ -110,8 +112,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Product name and contact phone are required." }, { status: 400 });
   }
 
-  const membership = await requireCompanyManager(session.user.id, companyId);
-  if (!membership) {
+  const isAdmin = isAdminUser(session.user as { id: string; role?: string | null });
+  const membership = isAdmin ? null : await requireCompanyManager(session.user.id, companyId);
+  if (!isAdmin && !membership) {
     return NextResponse.json(
       { error: "Only a company owner or admin can create listings." },
       { status: 403 }
@@ -160,6 +163,7 @@ export async function POST(request: Request) {
       transaction: "SELLER_LISTING",
       categoryId: body.categoryId ? Number(body.categoryId) : 1,
       price: body.price || "",
+      priceAmount: parsePriceAmount(body.price),
       quantity: body.quantity || "1 container",
       destination: body.destination || "Djibouti Port",
       location: body.location || "Addis Ababa, Ethiopia",
@@ -282,7 +286,7 @@ export async function PATCH(request: Request) {
       ...(productName && { productName: String(productName).trim() }),
       ...(description !== undefined && { description }),
       ...(quality !== undefined && { quality }),
-      ...(price !== undefined && { price }),
+      ...(price !== undefined && { price, priceAmount: parsePriceAmount(price) }),
       ...(currency !== undefined && { currency }),
       ...(quantity !== undefined && { quantity }),
       ...(contact && { contact: String(contact).trim() }),

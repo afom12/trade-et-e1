@@ -186,7 +186,7 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await page.getByRole("button", { name: /Contact Sales \/ Request Callback/i }).click();
 
     await expect.poll(() => requestBody).toEqual({ packageId: "buyer-callback-package" });
-    await expect(page.getByText("Request sent for approval")).toBeVisible();
+    await expect(page.getByText("Request sent for approval", { exact: true })).toBeVisible();
   });
 
   test("opens smart lead modal and allows submitting buyer request", async ({ page }) => {
@@ -269,6 +269,7 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await expect.poll(() => checkoutBody).toEqual({
       packageId: "international-live-package",
       companyId: "company-international",
+      currency: "ETB",
       returnTo: "/packages",
     });
   });
@@ -354,5 +355,124 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await expect(page.getByText(/Approval pending.*pay securely by card/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Pay Online with Card/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /Contact Sales \/ Request Callback/i })).toHaveCount(0);
+  });
+
+  test("recommends a safe upgrade when the current buyer package lacks supplier profile access", async ({ page }) => {
+    let requestedFeature: string | null = null;
+    const starter = {
+      id: "buyer-starter",
+      slug: "buyer-starter",
+      name: "Buyer Starter",
+      description: "Buying requests only",
+      price: "1000.00",
+      currency: "ETB",
+      durationDays: 365,
+      maxRequests: 5,
+      buyerMaxRfqs: 5,
+      buyerMaxSavedProducts: 0,
+      buyerCanPostRequests: true,
+      buyerCanViewSupplierProfiles: false,
+      buyerCanUnlockSupplierContacts: false,
+      buyerCanMessageSuppliers: false,
+      buyerCanSaveProducts: false,
+      track: "INTERNATIONAL_B2B",
+      audience: "BUYER",
+      features: { summary: [] },
+    };
+    const growth = {
+      ...starter,
+      id: "buyer-growth",
+      slug: "buyer-growth",
+      name: "Buyer Growth",
+      price: "3000.00",
+      maxRequests: 15,
+      buyerCanViewSupplierProfiles: true,
+    };
+
+    await page.route("**/api/packages?**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== "/api/packages") return route.fallback();
+      requestedFeature = url.searchParams.get("feature");
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          packages: [starter, growth],
+          catalogContext: { audience: "BUYER" },
+          currentSubscription: {
+            id: "active-buyer-starter",
+            packageId: starter.id,
+            status: "ACTIVE",
+            package: starter,
+          },
+        }),
+      });
+    });
+
+    await page.goto(
+      "/packages?audience=BUYER&track=INTERNATIONAL_B2B&feature=buyerCanViewSupplierProfiles&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
+    );
+
+    await expect(page.getByText("Choose a package that lets you view supplier profiles")).toBeVisible();
+    await expect(page.getByText(/Buyer Growth is the lowest-priced valid upgrade/)).toBeVisible();
+    await expect(page.getByText("Recommended for your request")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Upgrade Online with Card/i })).toHaveCount(1);
+    await expect(page.getByText("Current Membership Package")).toBeVisible();
+    await expect.poll(() => requestedFeature).toBe("buyerCanViewSupplierProfiles");
+  });
+
+  test("recommends a seller package that includes supplier contact access", async ({ page }) => {
+    await page.route("**/api/packages?**", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname !== "/api/packages") return route.fallback();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          packages: [
+            {
+              id: "seller-basic",
+              slug: "seller-basic",
+              name: "Seller Basic",
+              description: "Listings only",
+              price: "1000.00",
+              currency: "ETB",
+              durationDays: 365,
+              maxRequests: 5,
+              track: "INTERNATIONAL_B2B",
+              audience: "SELLER",
+              sellerCanAccessSupplierContacts: false,
+              features: { summary: [] },
+            },
+            {
+              id: "seller-network",
+              slug: "seller-network",
+              name: "Seller Network",
+              description: "Includes supplier contacts",
+              price: "3000.00",
+              currency: "ETB",
+              durationDays: 365,
+              maxRequests: 5,
+              track: "INTERNATIONAL_B2B",
+              audience: "SELLER",
+              sellerCanViewProfiles: true,
+              sellerCanAccessSupplierContacts: true,
+              features: { summary: [] },
+            },
+          ],
+          catalogContext: { audience: "SELLER" },
+          currentSubscription: null,
+        }),
+      });
+    });
+
+    await page.goto(
+      "/packages?audience=SELLER&track=INTERNATIONAL_B2B&feature=sellerCanAccessSupplierContacts&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
+    );
+
+    await expect(page.getByText("Choose a package that lets you access supplier contacts as a seller")).toBeVisible();
+    await expect(page.getByText(/Seller Network is the lowest-priced package/)).toBeVisible();
+    await expect(page.getByText("Recommended for your request")).toBeVisible();
+    await expect(page.getByText("Access supplier contacts", { exact: true })).toBeVisible();
   });
 });

@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { CheckCircle2, Clock, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { PackageData } from "@/components/package-card";
+import {
+  isValidBuyerPackageUpgrade,
+  shouldPresentCurrentPackageInsteadOfUpgrade,
+  type PackageRecommendationFeature,
+} from "@/lib/buyer-package-upgrade";
 
 type PackageTrack = "INTERNATIONAL_B2B" | "LOCAL_B2B";
 
@@ -13,12 +18,15 @@ type CatalogSubscription = {
   id: string;
   status: "ACTIVE" | "PENDING";
   packageId: string;
-  package: { id: string; name: string };
+  package: PackageData;
 };
 
 type MarketplacePackageGridProps = {
   track: PackageTrack;
   onContactSales: (pkg: PackageData) => void;
+  audience?: "BUYER" | "SELLER";
+  feature?: PackageRecommendationFeature;
+  forceUpgrade?: boolean;
 };
 
 function getPackageHighlights(features: PackageData["features"]): string[] {
@@ -41,11 +49,12 @@ function getPackageHighlights(features: PackageData["features"]): string[] {
 
 export function MarketplacePackageGrid({
   track,
+  audience: requestedAudience = "BUYER",
+  feature,
+  forceUpgrade = false,
 }: MarketplacePackageGridProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const requestedAudience = searchParams.get("audience") === "SELLER" ? "SELLER" : "BUYER";
   const { toast } = useToast();
   const [packages, setPackages] = useState<PackageData[]>([]);
   const [subscription, setSubscription] = useState<CatalogSubscription | null>(null);
@@ -59,7 +68,9 @@ export function MarketplacePackageGrid({
     async function loadPackages() {
       setLoading(true);
       try {
-        const response = await fetch(`/api/packages?audience=${requestedAudience}&track=${track}`);
+        const params = new URLSearchParams({ audience: requestedAudience, track });
+        if (feature) params.set("feature", feature);
+        const response = await fetch(`/api/packages?${params.toString()}`);
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
           throw new Error(data.error || "Failed to load packages.");
@@ -88,7 +99,15 @@ export function MarketplacePackageGrid({
     return () => {
       cancelled = true;
     };
-  }, [requestedAudience, toast, track]);
+  }, [feature, requestedAudience, toast, track]);
+
+  const eligiblePackages = packages.filter((pkg) => !feature || Boolean(pkg[feature]));
+  const upgradePackages =
+    audience === "BUYER" && subscription?.status === "ACTIVE"
+      ? eligiblePackages.filter((pkg) => isValidBuyerPackageUpgrade(subscription.package, pkg))
+      : eligiblePackages;
+  const currentPackageIncludesFeature =
+    !feature || Boolean(subscription?.package?.[feature]);
 
   const purchasePackage = async (packageId: string) => {
     setPurchasingId(packageId);
@@ -167,7 +186,14 @@ export function MarketplacePackageGrid({
     );
   }
 
-  if (subscription) {
+  if (
+    subscription &&
+    shouldPresentCurrentPackageInsteadOfUpgrade({
+      status: subscription.status,
+      currentPackageIncludesFeature,
+      forceUpgrade,
+    })
+  ) {
     const isPending = subscription.status === "PENDING";
     return (
       <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
@@ -203,17 +229,19 @@ export function MarketplacePackageGrid({
     );
   }
 
-  if (packages.length === 0) {
+  if (upgradePackages.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed py-12 text-center text-sm text-slate-500">
-        No active packages are currently available for this marketplace.
+        {subscription?.status === "ACTIVE"
+          ? "No compatible self-service upgrade is currently available. Please contact our sourcing desk."
+          : "No active packages are currently available for this marketplace."}
       </div>
     );
   }
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {packages.map((pkg) => {
+      {upgradePackages.map((pkg) => {
         const price = Number(pkg.price);
         const highlights = getPackageHighlights(pkg.features);
         return (

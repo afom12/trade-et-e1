@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
+import { isAdminUser } from "@/lib/require-admin";
 import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membership";
 import { FREE_TIER_LISTING_CAP, getCompanyAccessLevel } from "@/lib/company-access";
 import { ACTIVE_LISTING_STATUSES, isListingStatus } from "@/lib/listing-options";
+import { parsePriceAmount } from "@/lib/parse-price-amount";
 
 /** `legacyId` is a BigInt, which JSON.stringify cannot serialize. */
 function serialize<T extends { legacyId?: bigint | null }>(product: T) {
@@ -115,8 +117,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Title, category, and contact phone are required." }, { status: 400 });
   }
 
-  const membership = await requireCompanyManager(session.user.id, companyId);
-  if (!membership) {
+  const isAdmin = isAdminUser(session.user as { id: string; role?: string | null });
+  const membership = isAdmin ? null : await requireCompanyManager(session.user.id, companyId);
+  if (!isAdmin && !membership) {
     return NextResponse.json(
       { error: "Only a company owner or admin can create listings." },
       { status: 403 }
@@ -170,6 +173,7 @@ export async function POST(request: Request) {
       region: body.region || "Addis Ababa",
       condition: body.condition || "Brand New",
       price: body.price || "Inquire Bulk Quote",
+      priceAmount: parsePriceAmount(body.price),
       moq: body.moq || null,
       unit: body.unit || null,
       image: body.image || "",
@@ -295,7 +299,7 @@ export async function PATCH(request: Request) {
       ...(district !== undefined && { district }),
       ...(city !== undefined && { city }),
       ...(region !== undefined && { region }),
-      ...(price !== undefined && { price }),
+      ...(price !== undefined && { price, priceAmount: parsePriceAmount(price) }),
       ...(currency !== undefined && { currency }),
       ...(moq !== undefined && { moq }),
       ...(unit !== undefined && { unit }),

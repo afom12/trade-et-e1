@@ -15,6 +15,9 @@ TradeEthiopia is an ecommerce platform with B2C and B2B workflows, supplier veri
 - Runtime DB uses pooled URL in `DATABASE_URL`.
 - Prisma migrations/CLI use direct DB URL in `DIRECT_URL`.
 - Never run Prisma migration commands against pooled-only connections.
+- Never execute or author destructive database operations for this project. This includes `DROP`, `TRUNCATE`, destructive `DELETE`, Prisma `migrate reset`, forced schema resets, or migrations that remove tables, columns, or stored records.
+- Database and schema changes must be additive and data-preserving. Deprecate old structures in place and migrate data safely instead of deleting them.
+- Before applying any database migration, inspect its SQL for destructive statements and record the expected data impact.
 - Schema changes must include Prisma migration files and data-impact notes.
 - Use transactions for payment/escrow/dispute critical state changes.
 

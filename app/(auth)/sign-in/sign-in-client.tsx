@@ -274,7 +274,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
           {/* ── Stacked images for crossfade using Tailwind CSS ── */}
           <div className="absolute inset-0 z-0">
             <Image
-              src="/images/auth-signin.png"
+              src="/images/auth-signin.webp"
               alt="Sign in — Welcome back to TradeEthiopia"
               fill
               className={`object-cover object-center transition-all duration-1000 ease-in-out ${tab === "signin"
@@ -284,7 +284,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
               priority
             />
             <Image
-              src="/images/auth-signup.png"
+              src="/images/auth-signup.webp"
               alt="Sign up — Start your journey on TradeEthiopia"
               fill
               className={`object-cover object-center transition-all duration-1000 ease-in-out ${tab === "signup"

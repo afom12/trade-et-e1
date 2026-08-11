@@ -5,10 +5,9 @@ export async function GET() {
   try {
     const companies = await prisma.company.findMany({
       where: {
-        OR: [
-          { isTrustBadge: true },
-          { status: "VERIFIED" },
-        ],
+        // A trust badge affects ordering only; it must never publish an
+        // unverified company in a customer-facing supplier list.
+        status: "VERIFIED",
       },
       select: {
         id: true,
