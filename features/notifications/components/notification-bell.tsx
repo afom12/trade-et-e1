@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { forwardRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,33 +9,36 @@ import { useNotifications, type NotificationItem } from "@/features/notification
 
 const subscribeToHydration = () => () => undefined;
 
-function BellButton({
-  className,
-  unreadCount,
-}: {
-  className?: string;
+interface BellButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   unreadCount: number;
-}) {
-  const badgeText = unreadCount > 99 ? "99+" : String(unreadCount);
-
-  return (
-    <button
-      type="button"
-      className={cn(
-        "relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10",
-        className,
-      )}
-      aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-    >
-      <Bell className="h-5 w-5" />
-      {unreadCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white">
-          {badgeText}
-        </span>
-      )}
-    </button>
-  );
 }
+
+const BellButton = forwardRef<HTMLButtonElement, BellButtonProps>(
+  ({ className, unreadCount, ...props }, ref) => {
+    const badgeText = unreadCount > 99 ? "99+" : String(unreadCount);
+
+    return (
+      <button
+        ref={ref}
+        type="button"
+        className={cn(
+          "relative flex h-9 w-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10",
+          className,
+        )}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        {...props}
+      >
+        <Bell className="h-5 w-5" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white">
+            {badgeText}
+          </span>
+        )}
+      </button>
+    );
+  }
+);
+BellButton.displayName = "BellButton";
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
