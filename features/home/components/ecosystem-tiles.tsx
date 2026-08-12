@@ -78,14 +78,14 @@ export function EcosystemTiles() {
 
               {/* Text Area */}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-extrabold text-gray-900 leading-snug group-hover:text-[#1a6b3c] transition-colors">
+                <p className="text-sm font-semibold text-gray-900 leading-snug group-hover:text-[#1a6b3c] transition-colors">
                   {service.title}
                 </p>
                 <p className="mt-0.5 text-xs text-gray-500 leading-normal truncate">
                   {service.subtitle}
                 </p>
                 <p
-                  className="mt-1 text-xs font-bold flex items-center gap-0.5 group-hover:underline"
+                  className="mt-1 text-xs font-medium flex items-center gap-0.5 group-hover:underline"
                   style={{ color: service.color }}
                 >
                   {service.cta} →

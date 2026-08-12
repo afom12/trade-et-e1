@@ -61,10 +61,16 @@ const tradeLinks = [
 
 export function HeroSection() {
   const { data: session } = authClient.useSession();
+  const [mounted, setMounted] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const slide = heroSlides[currentSlide];
 
-  const joinSellerHref = session?.user
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isLoggedIn = mounted && Boolean(session?.user);
+  const joinSellerHref = isLoggedIn
     ? "/mydashboard"
     : "/sign-in?callbackUrl=%2Fonboarding%2Finternational-b2b";
 
@@ -120,7 +126,7 @@ export function HeroSection() {
             {/* Left content */}
             <div className="flex-1 max-w-2xl">
               <div className="transition-all duration-700 ease-out transform translate-y-0 opacity-100">
-                <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+                <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
                   {slide.title}
                   <br />
                   <span className="bg-gradient-to-r from-green-400 via-emerald-400 to-teal-300 bg-clip-text text-transparent drop-shadow-md">
@@ -144,7 +150,7 @@ export function HeroSection() {
                       <badge.icon className="h-4 w-4 text-green-400" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold text-white leading-tight whitespace-pre-line drop-shadow-xs">
+                      <p className="text-[10px] font-semibold text-white leading-tight whitespace-pre-line drop-shadow-xs">
                         {badge.label}
                       </p>
                     </div>
@@ -156,15 +162,15 @@ export function HeroSection() {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Link
                   href="/marketplace/b2b"
-                  className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#f37920] to-[#e06a10] px-6 py-3 text-xs font-bold text-white shadow-[0_4px_14px_rgba(243,121,32,0.4)] transition duration-300 hover:shadow-[0_6px_20px_rgba(243,121,32,0.6)] hover:scale-[1.03] active:scale-95 animate-shimmer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#f37920] to-[#e06a10] px-6 py-3 text-xs font-semibold text-white shadow-[0_4px_14px_rgba(243,121,32,0.4)] transition duration-300 hover:shadow-[0_6px_20px_rgba(243,121,32,0.6)] hover:scale-[1.03] active:scale-95 animate-shimmer"
                 >
                   Explore Marketplace
                 </Link>
                 <Link
                   href={joinSellerHref}
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/15 px-6 py-3 text-xs font-bold text-white shadow-lg backdrop-blur-md transition duration-300 hover:bg-white hover:text-[#0c244b] hover:border-white hover:scale-[1.03] active:scale-95"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/15 px-6 py-3 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition duration-300 hover:bg-white hover:text-[#0c244b] hover:border-white hover:scale-[1.03] active:scale-95"
                 >
-                  {session?.user ? "Seller Dashboard" : "Join to Sell"}
+                  {isLoggedIn ? "Seller Dashboard" : "Join to Sell"}
                 </Link>
               </div>
             </div>
@@ -173,7 +179,7 @@ export function HeroSection() {
             <div className="mt-6 w-full max-w-xs lg:mt-0 lg:w-[310px] lg:flex-shrink-0 hidden lg:block">
               <div className="rounded-xl overflow-hidden shadow-2xl border border-white/20 glassmorphism-dark">
                 <div className="bg-[#1a6b3c]/85 backdrop-blur-md px-5 py-3 border-b border-white/10">
-                  <h3 className="text-xs font-extrabold text-white text-center tracking-widest uppercase">
+                  <h3 className="text-xs font-semibold text-white text-center tracking-widest uppercase">
                     Trade Across Borders
                   </h3>
                 </div>
@@ -188,7 +194,7 @@ export function HeroSection() {
                         <link.icon className="h-3.5 w-3.5 text-green-400" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-white leading-tight">
+                        <p className="text-xs font-semibold text-white leading-tight">
                           {link.title}
                         </p>
                         <p className="text-[10px] text-white/50 mt-0.5">{link.subtitle}</p>
@@ -198,7 +204,7 @@ export function HeroSection() {
                 </div>
                 <Link
                   href="/how-it-works"
-                  className="flex items-center justify-center gap-2 border-t border-white/5 px-5 py-3 text-xs font-bold text-white transition-colors duration-300 hover:bg-[#1a6b3c]/55 bg-white/5 hover:text-green-400"
+                  className="flex items-center justify-center gap-2 border-t border-white/5 px-5 py-3 text-xs font-medium text-white transition-colors duration-300 hover:bg-[#1a6b3c]/55 bg-white/5 hover:text-green-400"
                 >
                   <Play className="h-3.5 w-3.5 fill-current text-green-400" />
                   How It Works
@@ -283,12 +289,12 @@ export function HeroSection() {
           {/* Content Block */}
           <div className="relative z-20 space-y-2.5 max-w-full sm:max-w-[75%]">
             <div className="space-y-0.5">
-              <h2 className="text-lg sm:text-xl font-extrabold leading-tight tracking-tight text-white">
+              <h2 className="text-lg sm:text-xl font-bold leading-tight tracking-tight text-white">
                 {slide.title}
                 <br />
                 {slide.highlight}
               </h2>
-              <p className="text-xs sm:text-sm font-bold text-[#16a34a] leading-tight">
+              <p className="text-xs sm:text-sm font-semibold text-[#16a34a] leading-tight">
                 {slide.subtitle}
               </p>
             </div>
@@ -300,15 +306,15 @@ export function HeroSection() {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Link
                 href="/marketplace/b2b"
-                className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-[11px] font-bold whitespace-nowrap shadow-md active:scale-95 transition-all"
+                className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-[11px] font-semibold whitespace-nowrap shadow-md active:scale-95 transition-all"
               >
                 Explore Marketplace
               </Link>
               <Link
                 href={joinSellerHref}
-                className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/35 text-white text-[11px] font-bold whitespace-nowrap backdrop-blur-xs active:scale-95 transition-all"
+                className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/35 text-white text-[11px] font-semibold whitespace-nowrap backdrop-blur-xs active:scale-95 transition-all"
               >
-                {session?.user ? "Seller Dashboard" : "Join to Sell"}
+                {isLoggedIn ? "Seller Dashboard" : "Join to Sell"}
               </Link>
             </div>
           </div>

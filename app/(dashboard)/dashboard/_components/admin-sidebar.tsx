@@ -23,6 +23,7 @@ import {
   Megaphone,
   Headphones,
   Home,
+  Film,
 } from "lucide-react";
 
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
@@ -144,6 +145,16 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             onClick={onClose}
           />
           <SideItem
+            href="/dashboard/promotions"
+            icon={<Film className="h-4 w-4 text-[#0d7a45] dark:text-emerald-400" />}
+            label="Promotions & Ads Manager"
+            active={
+              pathname === "/dashboard/promotions" ||
+              pathname.startsWith("/dashboard/promotions")
+            }
+            onClick={onClose}
+          />
+          <SideItem
             href="/marketplace/b2b"
             icon={<Globe2 className="h-4 w-4" />}
             label="International B2B Marketplace"
@@ -181,9 +192,8 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             label="Users"
             trailing={
               <ChevronDown
-                className={`h-4 w-4 transition-transform ${
-                  usersMenuOpen ? "rotate-180" : ""
-                }`}
+                className={`h-4 w-4 transition-transform ${usersMenuOpen ? "rotate-180" : ""
+                  }`}
               />
             }
             active={
@@ -409,13 +419,11 @@ function SideItem({
   compact?: boolean;
   onClick?: () => void;
 }) {
-  const className = `flex w-full items-center justify-between rounded-xl ${
-    compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 text-sm"
-  } transition-all duration-150 ${
-    active
+  const className = `flex w-full items-center justify-between rounded-xl ${compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2.5 text-sm"
+    } transition-all duration-150 ${active
       ? "bg-[#0b4627] text-white font-semibold shadow-xs dark:bg-[#0b4627] dark:text-white"
       : "text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-slate-800/80 dark:hover:text-white"
-  }`;
+    }`;
 
   const content = (
     <>

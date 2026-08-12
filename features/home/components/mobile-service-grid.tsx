@@ -46,7 +46,7 @@ export function MobileServiceGrid() {
               />
             </div>
             {/* Centered multi-line label */}
-            <p className="text-[9px] font-semibold text-gray-700 text-center leading-tight whitespace-pre-line">
+            <p className="text-[9px] font-medium text-gray-700 text-center leading-tight whitespace-pre-line">
               {service.label}
             </p>
           </Link>

@@ -35,10 +35,10 @@ export function PartnersRow() {
             className={`flex-shrink-0 text-center lg:text-left transition-all duration-700 hidden lg:block ${inView ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4"
               }`}
           >
-            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
               Our Partners &
             </p>
-            <p className="text-sm font-extrabold text-[#0c244b] leading-tight">
+            <p className="text-sm font-semibold text-[#0c244b] leading-tight">
               Collaborators
             </p>
           </div>

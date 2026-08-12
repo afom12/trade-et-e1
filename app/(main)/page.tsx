@@ -8,6 +8,7 @@ import { StatsBar } from "@/features/home/components/stats-bar";
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MobileServiceGrid } from "@/features/home/components/mobile-service-grid";
 import { MobileTradexBanner } from "@/features/home/components/mobile-tradex-banner";
+import { PromotionsShowcaseSection } from "@/features/home/components/promotions-showcase-section";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 
 export default function LandingPage() {
@@ -48,6 +49,9 @@ export default function LandingPage() {
       {/* ── B2B Wholesale Showcase (Gateway to B2B Marketplace) ── */}
       <B2BShowcaseSection />
 
+      {/* ── Featured Promotions Showcase ── */}
+      <PromotionsShowcaseSection />
+
       {/* ── Statistics Bar ── */}
       <div className="hidden lg:block">
         <StatsBar />
@@ -68,3 +72,4 @@ export default function LandingPage() {
     </main>
   );
 }
+

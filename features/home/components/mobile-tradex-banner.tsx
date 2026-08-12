@@ -24,7 +24,7 @@ export function MobileTradexBanner() {
         <div className="relative z-10 flex items-center justify-between gap-4">
           {/* Left Column */}
           <div className="flex-1">
-            <h3 className="text-base font-extrabold text-white tracking-tight">
+            <h3 className="text-base font-bold text-white tracking-tight">
               TradEx TV
             </h3>
             <p className="text-[10px] text-white/80 font-medium">
@@ -34,7 +34,7 @@ export function MobileTradexBanner() {
               href="https://www.tradextv.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2.5 inline-flex items-center gap-1 rounded bg-white px-3 py-1 text-[10px] font-bold text-[#720e18] shadow transition hover:bg-gray-100"
+              className="mt-2.5 inline-flex items-center gap-1 rounded bg-white px-3 py-1 text-[10px] font-semibold text-[#720e18] shadow transition hover:bg-gray-100"
             >
               Watch Now
               <Play className="h-2.5 w-2.5 fill-current text-[#720e18]" />
@@ -44,10 +44,10 @@ export function MobileTradexBanner() {
           {/* Right Column */}
           <div className="flex-shrink-0 flex items-center gap-2 text-right">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold text-white leading-tight">
+              <p className="text-[10px] font-medium text-white leading-tight">
                 Ethiopia&apos;s Leading
               </p>
-              <p className="text-[10px] font-extrabold text-white leading-tight">
+              <p className="text-[10px] font-semibold text-white leading-tight">
                 Business & Trade Channel
               </p>
               <p className="text-[8px] text-white/70 font-medium mt-0.5">
