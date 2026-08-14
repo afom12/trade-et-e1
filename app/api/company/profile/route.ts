@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
 import { z } from "zod";
@@ -211,6 +213,8 @@ export async function PATCH(request: Request) {
       where: { id: companyId },
       data,
     });
+
+    revalidateTag(HOMEPAGE_CACHE_TAGS.suppliers, "max");
 
     return NextResponse.json({ success: true, company: updatedCompany });
   } catch (error: any) {

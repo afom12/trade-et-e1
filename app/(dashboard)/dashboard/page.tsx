@@ -13,6 +13,8 @@ import {
   ArrowRight,
   Clock,
   BarChart2,
+  Film,
+  Sparkles,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
@@ -115,6 +117,35 @@ export default function AdminDashboardPage() {
               </p>
             </article>
           ))}
+        </div>
+
+        {/* ── Quick Action: Promotions & Video Ads Manager Banner ── */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#030d1e] via-[#091e3d] to-[#030d1e] border border-slate-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+          <div className="flex items-start gap-3.5">
+            <span className="p-3 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
+              <Film className="h-6 w-6" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-extrabold text-sm sm:text-base text-white tracking-tight">
+                  Homepage Video & Advertisements Manager
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  New
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 mt-1 max-w-xl font-normal leading-relaxed opacity-90">
+                Post and manage high-quality promotional video showcases and hero banners displayed directly on the TradeEthiopia homepage.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/dashboard/promotions"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d7a45] hover:bg-[#0a6237] text-white text-xs font-bold shadow-md transition-all shrink-0 hover:scale-105 active:scale-95 border border-emerald-400/30"
+          >
+            Manage Video Ads <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
 
         {/* Package Sales Overview Card */}

@@ -13,7 +13,7 @@ export function StatsBar() {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
           {stats.map((stat) => (
             <div key={stat.label} className="text-center lg:text-left">
-              <p className="text-xl font-extrabold text-[#0c244b] lg:text-2xl">
+              <p className="text-xl font-bold text-[#0c244b] lg:text-2xl">
                 {stat.value}
               </p>
               <p className="mt-0.5 text-xs font-medium text-gray-500">

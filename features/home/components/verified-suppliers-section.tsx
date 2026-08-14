@@ -1,8 +1,5 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Star, Building2, RefreshCw } from "lucide-react";
+import { ShieldCheck, Star, Building2 } from "lucide-react";
 
 interface FeaturedCompany {
   id: string;
@@ -16,49 +13,28 @@ interface FeaturedCompany {
   isTrustBadge?: boolean;
 }
 
-export function VerifiedSuppliersSection() {
-  const [companies, setCompanies] = useState<FeaturedCompany[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadFeaturedSuppliers() {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/suppliers/featured");
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted && data.companies?.length > 0) {
-            setCompanies(data.companies);
-          }
-        }
-      } catch (err) {
-        console.warn("Error fetching featured suppliers:", err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-
-    loadFeaturedSuppliers();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+export function VerifiedSuppliersSection({
+  initialCompanies = [],
+}: {
+  initialCompanies?: FeaturedCompany[];
+}) {
+  const companies = initialCompanies;
+  const loading = false;
 
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden h-full flex flex-col shadow-2xs">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 bg-white sticky top-0 z-10">
         <div className="flex items-center gap-1.5">
-          <h3 className="text-xs font-bold text-slate-900">Verified Suppliers</h3>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-700 border border-amber-200">
+          <h3 className="text-xs font-semibold text-slate-900">Verified Suppliers</h3>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[9.5px] font-semibold text-amber-700 border border-amber-200">
             <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
             Featured
           </span>
         </div>
         <Link
           href="/marketplace/b2b/suppliers"
-          className="text-xs font-bold text-[#15803d] hover:underline"
+          className="text-xs font-medium text-[#15803d] hover:underline"
         >
           View All &rarr;
         </Link>
@@ -103,7 +79,7 @@ export function VerifiedSuppliersSection() {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {/* Initials Avatar */}
-                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f4ea] text-[#15803d] text-xs font-extrabold border border-[#15803d]/20 group-hover:scale-105 transition-transform">
+                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e6f4ea] text-[#15803d] text-xs font-semibold border border-[#15803d]/20 group-hover:scale-105 transition-transform">
                     {initials || "CO"}
                     {c.isTrustBadge && (
                       <span
@@ -118,7 +94,7 @@ export function VerifiedSuppliersSection() {
                   {/* Information */}
                   <div className="min-w-0">
                     <div className="flex items-center gap-1">
-                      <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-[#15803d] transition-colors">
+                      <h4 className="text-xs font-semibold text-slate-900 truncate group-hover:text-[#15803d] transition-colors">
                         {name}
                       </h4>
                     </div>
@@ -133,12 +109,12 @@ export function VerifiedSuppliersSection() {
 
                 {/* Verified Badge */}
                 {isVerified ? (
-                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] border border-[#15803d]/20 px-2 py-0.5 text-[9px] font-extrabold text-[#15803d]">
+                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] border border-[#15803d]/20 px-2 py-0.5 text-[9px] font-semibold text-[#15803d]">
                     <ShieldCheck className="h-3 w-3 text-[#15803d]" />
                     Verified
                   </span>
                 ) : (
-                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[9px] font-bold text-slate-600">
+                  <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[9px] font-medium text-slate-600">
                     Registered
                   </span>
                 )}

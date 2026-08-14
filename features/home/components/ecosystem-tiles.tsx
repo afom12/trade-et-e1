@@ -1,8 +1,5 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { useInView } from "@/hooks/use-animations";
 
 const ecosystemServices = [
   {
@@ -48,21 +45,15 @@ const ecosystemServices = [
 ];
 
 export function EcosystemTiles() {
-  const [containerRef, inView] = useInView();
-
   return (
-    <section ref={containerRef} className="border-b border-gray-200 bg-white">
+    <section className="border-b border-gray-200 bg-white">
       <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
           {ecosystemServices.map((service, idx) => (
             <Link
               key={service.title}
               href={service.href}
-              className={`group flex items-center gap-3.5 rounded-none border border-gray-150 bg-white p-3.5 shadow-sm transition-all duration-500 hover:-translate-y-1 hover:border-green-200 hover:shadow-md ${
-                inView
-                  ? "opacity-100 translate-y-0"
-                  : "opacity-0 translate-y-4"
-              }`}
+              className="group flex items-center gap-3.5 rounded-none border border-gray-150 bg-white p-3.5 shadow-sm transition-all duration-500 hover:-translate-y-1 hover:border-green-200 hover:shadow-md"
               style={{ transitionDelay: `${idx * 100}ms` }}
             >
               {/* Logo Area in Circle Box */}
@@ -78,14 +69,14 @@ export function EcosystemTiles() {
 
               {/* Text Area */}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-extrabold text-gray-900 leading-snug group-hover:text-[#1a6b3c] transition-colors">
+                <p className="text-sm font-semibold text-gray-900 leading-snug group-hover:text-[#1a6b3c] transition-colors">
                   {service.title}
                 </p>
                 <p className="mt-0.5 text-xs text-gray-500 leading-normal truncate">
                   {service.subtitle}
                 </p>
                 <p
-                  className="mt-1 text-xs font-bold flex items-center gap-0.5 group-hover:underline"
+                  className="mt-1 text-xs font-medium flex items-center gap-0.5 group-hover:underline"
                   style={{ color: service.color }}
                 >
                   {service.cta} →

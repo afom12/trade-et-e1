@@ -1,9 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { ShieldCheck, Globe, Building2, ArrowRight, Package } from "lucide-react";
+import { ShieldCheck, Building2, ArrowRight, Package, Play, Film, Sparkles } from "lucide-react";
+import { isAppwriteImage } from "@/lib/image-delivery";
+
+const HomepageVideoDialog = dynamic(() =>
+  import("@/features/home/components/homepage-video-dialog").then(
+    (module) => module.HomepageVideoDialog,
+  ),
+);
 
 interface RawB2BProduct {
   id: number | string;
@@ -74,16 +82,24 @@ interface LatestProductItem {
   isLatest?: boolean;
 }
 
+interface ManagedPromotion {
+  id: string;
+  badge: string | null;
+  title: string;
+  highlightText: string | null;
+  subtitle: string | null;
+  image: string;
+  videoUrl: string;
+  ctaText: string | null;
+  ctaHref: string | null;
+}
+
 function ProductCardImage({ src, alt }: { src: string; alt: string }) {
   const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
-    setHasError(false);
-  }, [src]);
-
   return (
     <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center rounded-t-2xl">
-      <span className="absolute top-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0d7a45] text-white text-[8px] font-bold uppercase tracking-wider shadow-xs">
+      <span className="absolute top-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0d7a45] text-white text-[8px] font-semibold uppercase tracking-wider shadow-xs">
         <ShieldCheck className="w-2.5 h-2.5 text-white" /> VERIFIED
       </span>
 
@@ -99,93 +115,64 @@ function ProductCardImage({ src, alt }: { src: string; alt: string }) {
           className="object-cover group-hover:scale-105 transition-all duration-300"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
           onError={() => setHasError(true)}
-          unoptimized
+          unoptimized={isAppwriteImage(src)}
         />
       )}
     </div>
   );
 }
 
-export function LatestProductsSection() {
-  const [products, setProducts] = useState<LatestProductItem[]>([]);
+export function LatestProductsSection({
+  initialProducts = [],
+  initialPromotion,
+}: {
+  initialProducts?: RawB2BProduct[];
+  initialPromotion?: ManagedPromotion;
+}) {
+  const products: LatestProductItem[] = (() => {
+    const approvedOnly = initialProducts.filter(
+      (product) => !product.status || product.status.toLowerCase() === "approved",
+    );
+    const latestMarked = approvedOnly.filter((product) => Boolean(product.isLatest));
+    const otherApproved = approvedOnly.filter((product) => !product.isLatest);
+    const nonFeatured = otherApproved.filter((product) => !product.isFeatured);
+    const featured = otherApproved.filter((product) => Boolean(product.isFeatured));
 
-  useEffect(() => {
-    let isMounted = true;
-    async function fetchApprovedLatest() {
-      try {
-        const res = await fetch("/api/admin/products?status=Approved");
-        if (res.ok) {
-          const data = await res.json();
-          const items: RawB2BProduct[] = data.products || [];
+    return deduplicateProducts([...latestMarked, ...nonFeatured, ...featured])
+      .slice(0, 6)
+      .map((raw) => {
+        const cleanName = raw.productName?.trim() || "Export Commodity";
+        const rawPrice = raw.price?.trim();
+        let rawQty = raw.quantity?.trim() || "1 container";
+        if (rawQty.toLowerCase().startsWith("moq:")) rawQty = rawQty.substring(4).trim();
 
-          // 1. STRICT FILTER: ONLY APPROVED PRODUCTS
-          const approvedOnly = items.filter(
-            (p) => !p.status || p.status.toLowerCase() === "approved"
-          );
-
-          // 2. PRIORITIZE ADMIN-MARKED LATEST PRODUCTS AND NEWEST ADDED ITEMS
-          const latestMarked = approvedOnly.filter((p) => Boolean(p.isLatest));
-          const otherApproved = approvedOnly.filter((p) => !p.isLatest);
-
-          const sortedOther = [...otherApproved].sort((a, b) => {
-            const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
-            const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
-            return numB - numA;
-          });
-
-          // 3. PREFER NON-FEATURED PRODUCTS
-          const isFeaturedItem = (p: RawB2BProduct) => Boolean(p.isFeatured);
-          const nonFeatured = sortedOther.filter((p) => !isFeaturedItem(p));
-          const featured = sortedOther.filter(isFeaturedItem);
-
-          const uniqueItems = deduplicateProducts([...latestMarked, ...nonFeatured, ...featured]);
-
-          const formatted = uniqueItems.slice(0, 6).map((raw) => {
-            const cleanName = raw.productName?.trim() || "Export Commodity";
-            const rawPrice = raw.price?.trim();
-            let rawQty = raw.quantity?.trim() || "1 container";
-            if (rawQty.toLowerCase().startsWith("moq:")) {
-              rawQty = rawQty.substring(4).trim();
-            }
-
-            return {
-              id: String(raw.id),
-              name: cleanName,
-              categoryTag: getCategoryForProduct(cleanName),
-              supplier: getSupplierName(raw),
-              price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
-              quantity: rawQty,
-              image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-              href: `/marketplace/b2b/product/${raw.id}`,
-              isLatest: Boolean(raw.isLatest),
-            };
-          });
-
-          if (isMounted && formatted.length > 0) {
-            setProducts(formatted);
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn("Latest Products fetch error:", err);
-      }
-    }
-
-    fetchApprovedLatest();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+        return {
+          id: String(raw.id),
+          name: cleanName,
+          categoryTag: getCategoryForProduct(cleanName),
+          supplier: getSupplierName(raw),
+          price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
+          quantity: rawQty,
+          image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+          href: `/marketplace/b2b/product/${raw.id}`,
+          isLatest: Boolean(raw.isLatest),
+        };
+      });
+  })();
+  const [isVideoOpen, setIsVideoOpen] = useState(false);
+  const promotionTitle = initialPromotion
+    ? [initialPromotion.title, initialPromotion.highlightText].filter(Boolean).join(" ")
+    : "";
 
   return (
     <section className="mx-auto w-full max-w-[1600px] px-3 sm:px-6 lg:px-8 py-5">
       {/* Section Header */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm sm:text-base font-black text-[#0c244b] tracking-tight">
+          <h3 className="text-sm sm:text-base font-bold text-[#0c244b] tracking-tight">
             Latest B2B Products
           </h3>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700 border border-emerald-200">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-700 border border-emerald-200">
             <ShieldCheck className="h-3 w-3 text-emerald-600" />
             Live Listings
           </span>
@@ -193,7 +180,7 @@ export function LatestProductsSection() {
 
         <Link
           href="/marketplace/b2b/products"
-          className="text-xs font-bold text-[#0d7a45] hover:underline inline-flex items-center gap-1"
+          className="text-xs font-medium text-[#0d7a45] hover:underline inline-flex items-center gap-1"
         >
           <span>View All Products</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -270,24 +257,101 @@ export function LatestProductsSection() {
           ))}
       </div>
 
-      {/* Business Growth Banner */}
-      <div className="mt-2 rounded-2xl bg-gradient-to-r from-[#0d542b] via-[#15803d] to-[#0f172a] p-4 sm:p-5 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 text-white border border-emerald-500/20">
-        <div className="space-y-0.5 text-center sm:text-left">
-          <h4 className="text-sm sm:text-base font-bold text-white tracking-tight">
-            Grow Your Business with TradeEthiopia
-          </h4>
-          <p className="text-[11px] sm:text-xs text-emerald-100/90 font-medium">
-            Promote Your Export Commodities & Reach Verified Wholesale Buyers Globally
-          </p>
+      {/* Business Growth Banner with Video Advert Feature */}
+      {initialPromotion ? (
+      <div
+        data-testid="managed-homepage-ad"
+        data-promotion-id={initialPromotion.id}
+        className="mt-4 rounded-2xl bg-gradient-to-r from-[#0d542b] via-[#15803d] to-[#051329] p-3 sm:px-4 sm:py-3 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-3 text-white border border-emerald-500/30 relative overflow-hidden"
+      >
+        {/* Subtle Ambient Particle Overlay */}
+        <div className="absolute -top-10 -left-10 w-40 h-40 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-10 -right-10 w-48 h-48 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
+
+        {/* Left Side: Video Preview Thumbnail & Text Content */}
+        <div className="flex flex-col sm:flex-row items-center gap-3.5 text-center sm:text-left z-10 w-full lg:w-auto">
+          {/* Interactive Video Poster Thumbnail Card */}
+          <button
+            type="button"
+            onClick={() => setIsVideoOpen(true)}
+            disabled={!initialPromotion.videoUrl}
+            className="group relative w-full sm:w-32 h-20 rounded-xl overflow-hidden border border-white/25 shadow-md shrink-0 focus:outline-hidden focus:ring-2 focus:ring-amber-400 transition-all hover:border-amber-400 hover:scale-[1.03] active:scale-95"
+            aria-label="Play promotional video"
+          >
+            <Image
+              src={initialPromotion.image}
+              alt={promotionTitle}
+              fill
+              className="object-cover group-hover:scale-110 transition-transform duration-500"
+              sizes="128px"
+              unoptimized={isAppwriteImage(initialPromotion.image)}
+            />
+            {/* Dark overlay for contrast */}
+            <div className="absolute inset-0 bg-slate-950/40 group-hover:bg-slate-950/20 transition-colors" />
+
+            {/* Pulsing Play Button */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="absolute h-9 w-9 rounded-full bg-orange-500/60 animate-ping" />
+              <div className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg border border-white/40 group-hover:scale-110 transition-transform">
+                <Play className="h-4 w-4 fill-current ml-0.5 text-white" />
+              </div>
+            </div>
+
+            {/* Video Duration Badge */}
+            <span className="absolute bottom-1.5 left-1.5 z-10 inline-flex items-center gap-1 rounded-md bg-slate-950/80 backdrop-blur-xs px-1.5 py-0.5 text-[9px] font-semibold text-amber-300 border border-white/10">
+              <Film className="h-2.5 w-2.5 text-amber-400" />
+              PROMO VIDEO
+            </span>
+          </button>
+
+          {/* Text Information */}
+          <div className="space-y-1 max-w-xl">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-[10px] font-semibold text-emerald-300 uppercase tracking-wider">
+              <Sparkles className="h-3 w-3 text-amber-400 animate-pulse" />
+              {initialPromotion.badge || "Featured Promotional Showcase"}
+            </div>
+            <h4 className="text-sm sm:text-base font-bold text-white tracking-tight leading-snug">
+              {promotionTitle}
+            </h4>
+          </div>
         </div>
 
-        <Link
-          href="/add-listing"
-          className="shrink-0 inline-flex items-center gap-1 px-5 py-2 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white font-bold text-xs shadow-md transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap"
-        >
-          Advertise Now &rarr;
-        </Link>
+        {/* Right Side: Responsive Call to Action Buttons */}
+        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0 z-10 w-full lg:w-auto">
+          {/* Watch Video Button */}
+          {initialPromotion.videoUrl ? (
+            <button
+              type="button"
+              onClick={() => setIsVideoOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold text-xs shadow-sm transition-all hover:scale-105 active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <Play className="h-3.5 w-3.5 fill-current text-amber-400" />
+              Watch Video
+            </button>
+          ) : null}
+
+          {/* Advertise Now Button */}
+          <Link
+            href={initialPromotion.ctaHref || "/marketplace/b2b"}
+            className="inline-flex items-center gap-1 px-5 py-2 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold text-xs shadow-md transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap"
+          >
+            {initialPromotion.ctaText || "Explore Promotion"} &rarr;
+          </Link>
+        </div>
       </div>
+      ) : null}
+
+      {isVideoOpen && initialPromotion?.videoUrl ? (
+        <HomepageVideoDialog
+          title={promotionTitle}
+          subtitle={initialPromotion.subtitle || "Featured TradeEthiopia promotion"}
+          videoUrl={initialPromotion.videoUrl}
+          poster={initialPromotion.image}
+          ctaText={initialPromotion.ctaText || "Explore Promotion"}
+          ctaHref={initialPromotion.ctaHref || "/marketplace/b2b"}
+          onClose={() => setIsVideoOpen(false)}
+        />
+      ) : null}
     </section>
   );
 }

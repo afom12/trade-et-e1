@@ -8,9 +8,13 @@ import { StatsBar } from "@/features/home/components/stats-bar";
 import { PartnersRow } from "@/features/home/components/partners-row";
 import { MobileServiceGrid } from "@/features/home/components/mobile-service-grid";
 import { MobileTradexBanner } from "@/features/home/components/mobile-tradex-banner";
+import { PromotionsShowcaseSection } from "@/features/home/components/promotions-showcase-section";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { getHomepageData } from "@/lib/homepage-data";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const { products, suppliers, promotions } = await getHomepageData();
+
   return (
     <main className="min-h-screen bg-[#f5f6f8]">
       {/* ── Hero Section ── */}
@@ -36,17 +40,23 @@ export default function LandingPage() {
           </div>
 
           {/* Column 2: Latest B2C Products */}
-          <LatestProductsSection />
+          <LatestProductsSection
+            initialProducts={products.latest}
+            initialPromotion={promotions[0]}
+          />
 
           {/* Column 3: Verified Suppliers (Desktop only) */}
           <div className="hidden lg:block h-full">
-            <VerifiedSuppliersSection />
+            <VerifiedSuppliersSection initialCompanies={suppliers} />
           </div>
         </div>
       </section>
 
       {/* ── B2B Wholesale Showcase (Gateway to B2B Marketplace) ── */}
-      <B2BShowcaseSection />
+      <B2BShowcaseSection initialProducts={products.featured} />
+
+      {/* ── Featured Promotions Showcase ── */}
+      <PromotionsShowcaseSection initialPromotions={promotions} />
 
       {/* ── Statistics Bar ── */}
       <div className="hidden lg:block">

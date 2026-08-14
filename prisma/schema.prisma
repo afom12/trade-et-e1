@@ -981,3 +981,30 @@ model Notification {
   @@index([userId, createdAt])
   @@map("notifications")
 }
+
+// -------------------- Promotional Showcases / Ads --------------------
+
+model PromotionalShowcase {
+  id            String   @id @default(cuid())
+  badge         String   @default("FEATURED PROMOTION")
+  badgeBg       String   @default("bg-emerald-500/20 text-emerald-400 border-emerald-500/30")
+  title         String
+  highlightText String   @default("")
+  subtitle      String   @default("")
+  image         String
+  videoUrl      String
+  shortNavTitle String   @default("")
+  priceTag      String?
+  priceSub      String?
+  ctaText       String   @default("Explore Catalog")
+  ctaHref       String   @default("/marketplace/b2b")
+  featuresJson  Json     @default("[]")
+  specsJson     Json     @default("[]")
+  isFeatured    Boolean  @default(true)
+  displayOrder  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isFeatured, displayOrder])
+  @@map("promotional_showcases")
+}

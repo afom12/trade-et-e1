@@ -19,3 +19,11 @@ The homepage ecosystem cards direct users to TradeEthiopia marketplaces and part
 The matching TESBINN Training, Enisra Jobs, and Import/Export Deals shortcuts in the mobile homepage service grid use the same destinations as the desktop ecosystem cards.
 
 External partner links navigate to their partner domains. Marketplace links remain internal Next.js routes.
+## Homepage performance requirements
+
+- Homepage product queries must use bounded result sets sized for the rendered sections; the page must not download the full public catalog.
+- Products, verified suppliers, and promotions must be included in the server-rendered response without requiring browser-side API requests.
+- Product and promotion imagery must use the Next.js image pipeline so responsive AVIF/WebP variants and the configured image cache are used.
+- Static homepage sections must remain Server Components unless browser state or event handling is required.
+- Public promotional content may be cached at the edge for five minutes and served stale while it is revalidated. Admin changes can therefore take up to five minutes to appear on the public homepage.
+- The active promotion with the lowest `displayOrder` controls the compact advertisement below Latest B2B Products, including its badge, optional title/highlight, poster, video, CTA label, and CTA destination. The compact card intentionally omits the promotion description to preserve its reduced height; the full promotional showcase can still display that description. When no promotion is featured, the compact advertisement is hidden.

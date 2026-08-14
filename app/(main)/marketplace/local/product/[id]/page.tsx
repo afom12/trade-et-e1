@@ -143,20 +143,32 @@ export default function LocalProductDetailPage() {
   const id = params.id as string;
   const { data: session, isPending } = authClient.useSession();
   const [showNumber, setShowNumber] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [listings, setListings] = useState<RawProduct[]>([]);
+  const [listingState, setListingState] = useState<{
+    loadedId: string | null;
+    listings: RawProduct[];
+  }>({ loadedId: null, listings: [] });
+  const isLoading = listingState.loadedId !== id;
+  const listings = isLoading ? [] : listingState.listings;
 
   useEffect(() => {
-    setIsLoading(true);
+    let cancelled = false;
     fetch(`/api/marketplace/local/sync?id=${encodeURIComponent(id)}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && data.listings) {
-          setListings(data.listings);
-        }
+        if (cancelled) return;
+        setListingState({
+          loadedId: id,
+          listings: data.success && data.listings ? data.listings : [],
+        });
       })
-      .catch((err) => console.error("Error loading Jiji items:", err))
-      .finally(() => setIsLoading(false));
+      .catch((err) => {
+        console.error("Error loading Jiji items:", err);
+        if (!cancelled) setListingState({ loadedId: id, listings: [] });
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   // Auth Redirect Guard

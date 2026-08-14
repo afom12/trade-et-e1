@@ -1,9 +1,7 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
+import { isAppwriteImage } from "@/lib/image-delivery";
 
 interface RawB2BProduct {
   id: number | string;
@@ -11,7 +9,7 @@ interface RawB2BProduct {
   quality?: string | null;
   price?: string | null;
   quantity?: string | null;
-  image: string;
+  image?: string | null;
   email?: string | null;
   contact?: string | null;
   postedBy?: string | null;
@@ -82,50 +80,20 @@ function formatB2BDeal(prod: RawB2BProduct) {
   };
 }
 
-export function B2BShowcaseSection() {
-  const [b2bDeals, setB2bDeals] = useState<ReturnType<typeof formatB2BDeal>[]>([]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function fetchApprovedDeals() {
-      try {
-        const res = await fetch("/api/admin/products?status=Approved&featured=true");
-        if (res.ok) {
-          const data = await res.json();
-          const items: RawB2BProduct[] = data.products || [];
-
-          // STRICT FILTER: ONLY APPROVED & ADMIN-FEATURED PRODUCTS
-          const approvedOnly = items.filter(
-            (p) => (!p.status || p.status.toLowerCase() === "approved") && Boolean(p.isFeatured)
-          );
-
-          const sortedApproved = [...approvedOnly].sort((a, b) => {
-            const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
-            const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
-            return numB - numA;
-          });
-
-          const uniqueApproved = deduplicateProducts(sortedApproved);
-          const formatted = uniqueApproved.slice(0, 10).map(formatB2BDeal);
-
-          if (isMounted && formatted.length > 0) {
-            setB2bDeals(formatted);
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn("Featured B2B Deals fetch error:", err);
-      }
-
-      if (isMounted) setB2bDeals([]);
-    }
-
-    fetchApprovedDeals();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+export function B2BShowcaseSection({
+  initialProducts = [],
+}: {
+  initialProducts?: RawB2BProduct[];
+}) {
+  const b2bDeals = deduplicateProducts(
+    initialProducts.filter(
+      (product) =>
+        (!product.status || product.status.toLowerCase() === "approved") &&
+        Boolean(product.isFeatured),
+    ),
+  )
+    .slice(0, 10)
+    .map(formatB2BDeal);
 
   return (
     <section className="mx-auto max-w-[1500px] px-0 sm:px-6 lg:px-10 py-4 sm:py-6">
@@ -135,11 +103,11 @@ export function B2BShowcaseSection() {
         {/* Header */}
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0d9488] text-[9.5px] font-extrabold uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-[#0d9488] text-[9.5px] font-semibold uppercase tracking-widest">
               <Globe className="h-3 w-3" />
               Global B2B Wholesale Trade
             </div>
-            <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight">
               Featured B2B Wholesale Deals
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 max-w-xl font-medium leading-relaxed">
@@ -149,7 +117,7 @@ export function B2BShowcaseSection() {
 
           <Link
             href="/marketplace/b2b/products"
-            className="inline-flex items-center gap-2 self-start sm:self-center px-4 py-2 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap active:scale-95"
+            className="inline-flex items-center gap-2 self-start sm:self-center px-4 py-2 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-semibold shadow-sm transition-all whitespace-nowrap active:scale-95"
           >
             Explore B2B Catalog <ArrowRight className="h-4 w-4" />
           </Link>
@@ -174,14 +142,14 @@ export function B2BShowcaseSection() {
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                     sizes="225px"
-                    unoptimized
+                    unoptimized={isAppwriteImage(prod.image)}
                   />
                   {prod.badge && (
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#0d9488] text-white text-[8.5px] font-extrabold uppercase tracking-wider shadow-2xs">
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#0d9488] text-white text-[8.5px] font-semibold uppercase tracking-wider shadow-2xs">
                       {prod.badge}
                     </span>
                   )}
-                  <span className="absolute bottom-2.5 right-2.5 px-1.5 py-0.5 rounded-md bg-slate-900/80 text-white text-[8px] font-bold backdrop-blur-xs flex items-center gap-1">
+                  <span className="absolute bottom-2.5 right-2.5 px-1.5 py-0.5 rounded-md bg-slate-900/80 text-white text-[8px] font-medium backdrop-blur-xs flex items-center gap-1">
                     <CheckCircle2 className="w-2.5 h-2.5 text-teal-400" /> Verified
                   </span>
                 </div>
@@ -189,11 +157,11 @@ export function B2BShowcaseSection() {
                 {/* Card Information Body */}
                 <div className="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
                   <div>
-                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#0d9488] block truncate">
+                    <span className="text-[9px] font-semibold uppercase tracking-wider text-[#0d9488] block truncate">
                       {prod.category}
                     </span>
 
-                    <h3 className="text-xs font-bold text-slate-900 line-clamp-2 leading-snug mt-0.5 group-hover:text-[#0d9488] transition-colors">
+                    <h3 className="text-xs font-semibold text-slate-900 line-clamp-2 leading-snug mt-0.5 group-hover:text-[#0d9488] transition-colors">
                       {prod.title}
                     </h3>
 
@@ -204,10 +172,10 @@ export function B2BShowcaseSection() {
 
                   {/* Price and MOQ */}
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1.5 mt-2">
-                    <span className="text-xs font-extrabold text-slate-900 truncate">
+                    <span className="text-xs font-semibold text-slate-900 truncate">
                       {prod.price}
                     </span>
-                    <span className="text-[8.5px] font-extrabold text-[#0d9488] bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded-md truncate max-w-[85px]">
+                    <span className="text-[8.5px] font-semibold text-[#0d9488] bg-teal-50 border border-teal-200/80 px-1.5 py-0.5 rounded-md truncate max-w-[85px]">
                       {prod.moq}
                     </span>
                   </div>
@@ -218,7 +186,7 @@ export function B2BShowcaseSection() {
               <div className="p-2.5 pt-0">
                 <Link
                   href={`/marketplace/b2b/product/${prod.id}`}
-                  className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white py-1.5 text-[10.5px] font-bold border border-teal-200 transition-colors shadow-2xs"
+                  className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white py-1.5 text-[10.5px] font-semibold border border-teal-200 transition-colors shadow-2xs"
                 >
                   <Send className="h-3 w-3" />
                   Get Quote
@@ -229,7 +197,7 @@ export function B2BShowcaseSection() {
         </div>
 
         {/* Trust Indicators Footer */}
-        <div className="relative z-10 mt-4 pt-3.5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-600 font-bold">
+        <div className="relative z-10 mt-4 pt-3.5 border-t border-slate-200/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slate-600 font-medium">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-[#0d9488]" /> Verified Exporters Only
           </span>
