@@ -22,6 +22,7 @@ import {
   TrendingUp,
   BookOpen,
 } from "lucide-react";
+import { isAppwriteImage } from "@/lib/image-delivery";
 
 interface PromotionSlide {
   id: string;
@@ -41,6 +42,24 @@ interface PromotionSlide {
   ctaHref: string;
 }
 
+interface RawPromotion {
+  id: string;
+  badge: string | null;
+  badgeBg: string | null;
+  title: string;
+  highlightText: string | null;
+  subtitle: string | null;
+  image: string;
+  videoUrl: string;
+  shortNavTitle: string | null;
+  featuresJson: unknown;
+  specsJson: unknown;
+  priceTag: string | null;
+  priceSub: string | null;
+  ctaText: string | null;
+  ctaHref: string | null;
+}
+
 const ICON_MAP: Record<string, React.ElementType> = {
   ShieldCheck,
   SlidersHorizontal,
@@ -57,16 +76,52 @@ const ICON_MAP: Record<string, React.ElementType> = {
   PowerIcon,
 };
 
-function resolveIcon(iconName: any): React.ElementType {
+function resolveIcon(iconName: unknown): React.ElementType {
   if (typeof iconName === "string" && ICON_MAP[iconName]) {
     return ICON_MAP[iconName];
   }
   return ShieldCheck;
 }
 
-export function PromotionsShowcaseSection() {
-  const [promoSlides, setPromoSlides] = useState<PromotionSlide[]>([]);
-  const [loading, setLoading] = useState(true);
+function formatPromotions(items: RawPromotion[]): PromotionSlide[] {
+  return items.map((item) => {
+    const rawFeatures = Array.isArray(item.featuresJson) ? item.featuresJson : [];
+    const rawSpecs = Array.isArray(item.specsJson) ? item.specsJson : [];
+
+    return {
+      id: item.id,
+      badge: item.badge || "FEATURED PROMOTION",
+      badgeBg: item.badgeBg || "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+      title: item.title,
+      highlightText: item.highlightText || "",
+      subtitle: item.subtitle || "",
+      image: item.image,
+      videoUrl: item.videoUrl,
+      shortNavTitle: item.shortNavTitle || item.title.slice(0, 20),
+      features: rawFeatures.map((feature: { icon?: unknown; label?: string }) => ({
+        icon: resolveIcon(feature.icon),
+        label: feature.label || "Feature",
+      })),
+      specs: rawSpecs.map((spec: { icon?: unknown; label?: string; sub?: string }) => ({
+        icon: resolveIcon(spec.icon),
+        label: spec.label || "Spec",
+        sub: spec.sub || "",
+      })),
+      priceTag: item.priceTag || "",
+      priceSub: item.priceSub || "",
+      ctaText: item.ctaText || "Explore Catalog",
+      ctaHref: item.ctaHref || "/marketplace/b2b",
+    };
+  });
+}
+
+export function PromotionsShowcaseSection({
+  initialPromotions = [],
+}: {
+  initialPromotions?: RawPromotion[];
+}) {
+  const promoSlides = formatPromotions(initialPromotions);
+  const loading = false;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
@@ -75,56 +130,6 @@ export function PromotionsShowcaseSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-
-  useEffect(() => {
-    async function loadPromotions() {
-      try {
-        const res = await fetch("/api/promotions");
-        if (res.ok) {
-          const data = await res.json();
-          const items = data.promotions || [];
-
-          const formatted = items.map((item: any) => {
-            const rawFeatures = Array.isArray(item.featuresJson) ? item.featuresJson : [];
-            const rawSpecs = Array.isArray(item.specsJson) ? item.specsJson : [];
-
-            return {
-              id: item.id,
-              badge: item.badge || "FEATURED PROMOTION",
-              badgeBg: item.badgeBg || "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-              title: item.title,
-              highlightText: item.highlightText || "",
-              subtitle: item.subtitle || "",
-              image: item.image,
-              videoUrl: item.videoUrl,
-              shortNavTitle: item.shortNavTitle || item.title?.slice(0, 20),
-              features: rawFeatures.map((f: any) => ({
-                icon: resolveIcon(f.icon),
-                label: f.label || "Feature",
-              })),
-              specs: rawSpecs.map((s: any) => ({
-                icon: resolveIcon(s.icon),
-                label: s.label || "Spec",
-                sub: s.sub || "",
-              })),
-              priceTag: item.priceTag || "",
-              priceSub: item.priceSub || "",
-              ctaText: item.ctaText || "Explore Catalog",
-              ctaHref: item.ctaHref || "/marketplace/b2b",
-            };
-          });
-
-          setPromoSlides(formatted);
-        }
-      } catch (err) {
-        console.error("Failed to load homepage promotions:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadPromotions();
-  }, []);
 
   // Handle Autoplay & Unmute Fallback for HTML5 Video
   useEffect(() => {
@@ -177,35 +182,20 @@ export function PromotionsShowcaseSection() {
         <div className="absolute inset-0 z-0">
           {promoSlides.map((s, idx) => {
             const isActive = idx === currentSlide;
-            const hasVideo = Boolean(s.videoUrl && s.videoUrl.trim().length > 0);
-
             return (
               <div
                 key={s.id}
                 className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${isActive ? "opacity-100" : "opacity-0 pointer-events-none"
                   }`}
               >
-                {isActive && hasVideo ? (
-                  <video
-                    key={s.videoUrl}
-                    src={s.videoUrl}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="w-full h-full object-cover object-center sm:object-right opacity-80"
-                    poster={s.image}
-                  />
-                ) : (
-                  <Image
-                    src={s.image}
-                    alt={s.title}
-                    fill
-                    className="object-cover object-center sm:object-right"
-                    priority={idx === 0}
-                    unoptimized
-                  />
-                )}
+                <Image
+                  src={s.image}
+                  alt={s.title}
+                  fill
+                  className="object-cover object-center sm:object-right"
+                  sizes="(max-width: 1500px) 100vw, 1500px"
+                  unoptimized={isAppwriteImage(s.image)}
+                />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#030d1e] via-[#030d1e]/85 via-40% to-transparent z-10" />
               </div>
             );
@@ -357,14 +347,13 @@ export function PromotionsShowcaseSection() {
                 src={activeVideoUrl}
                 controls
                 playsInline
-                preload="auto"
+                preload="metadata"
                 className="w-full h-full object-contain"
                 poster={slide?.image || "/images/promotions/coffee-roaster-hero.png"}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onEnded={() => setIsPlaying(false)}
               >
-                <source src={activeVideoUrl} />
                 Your browser does not support playing HTML5 videos.
               </video>
 

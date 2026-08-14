@@ -5,7 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ImpersonationStopButton } from "@/components/impersonation-stop-button";
 import { ImpersonationToastHydrator } from "@/components/impersonation-toast-hydrator";
 import { Toaster } from "@/components/ui/toaster";
-import { WhatsAppFloatingButton } from "@/components/whatsapp-floating-button";
+import { DeferredWhatsAppButton } from "@/components/deferred-whatsapp-button";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,7 +42,7 @@ export default function RootLayout({
           <ImpersonationToastHydrator />
           <ImpersonationStopButton />
           {children}
-          <WhatsAppFloatingButton />
+          <DeferredWhatsAppButton />
           <Toaster />
         </ThemeProvider>
       </body>

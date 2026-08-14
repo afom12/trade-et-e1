@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { authClient } from "@/lib/auth-client";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { PublicMobileBottomNav } from "@/components/public-mobile-bottom-nav";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -55,6 +55,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getCartItemCount, parseStoredCart } from "@/lib/cart-storage";
+
+const PublicMobileBottomNav = dynamic(() =>
+  import("@/components/public-mobile-bottom-nav").then((module) => module.PublicMobileBottomNav),
+);
 
 /* ─── Secondary nav items (ecosystem links) ─── */
 const ecosystemLinks = [
@@ -2151,7 +2155,6 @@ export function Navigation() {
           </div>
         </div>
       </div>
-      <PublicMobileBottomNav />
     </>
   );
 }

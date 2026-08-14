@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
 export const dynamic = "force-dynamic";
 
@@ -172,6 +174,8 @@ export async function POST(req: Request) {
         displayOrder: typeof displayOrder === "number" ? displayOrder : 0,
       },
     });
+
+    revalidateTag(HOMEPAGE_CACHE_TAGS.promotions, "max");
 
     return NextResponse.json({ success: true, promotion: created }, { status: 201 });
   } catch (error) {

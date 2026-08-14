@@ -1,9 +1,7 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
+import { isAppwriteImage } from "@/lib/image-delivery";
 
 interface RawB2BProduct {
   id: number | string;
@@ -11,7 +9,7 @@ interface RawB2BProduct {
   quality?: string | null;
   price?: string | null;
   quantity?: string | null;
-  image: string;
+  image?: string | null;
   email?: string | null;
   contact?: string | null;
   postedBy?: string | null;
@@ -82,50 +80,20 @@ function formatB2BDeal(prod: RawB2BProduct) {
   };
 }
 
-export function B2BShowcaseSection() {
-  const [b2bDeals, setB2bDeals] = useState<ReturnType<typeof formatB2BDeal>[]>([]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function fetchApprovedDeals() {
-      try {
-        const res = await fetch("/api/admin/products?status=Approved&featured=true");
-        if (res.ok) {
-          const data = await res.json();
-          const items: RawB2BProduct[] = data.products || [];
-
-          // STRICT FILTER: ONLY APPROVED & ADMIN-FEATURED PRODUCTS
-          const approvedOnly = items.filter(
-            (p) => (!p.status || p.status.toLowerCase() === "approved") && Boolean(p.isFeatured)
-          );
-
-          const sortedApproved = [...approvedOnly].sort((a, b) => {
-            const numA = typeof a.id === "number" ? a.id : parseInt(String(a.id), 10) || 0;
-            const numB = typeof b.id === "number" ? b.id : parseInt(String(b.id), 10) || 0;
-            return numB - numA;
-          });
-
-          const uniqueApproved = deduplicateProducts(sortedApproved);
-          const formatted = uniqueApproved.slice(0, 10).map(formatB2BDeal);
-
-          if (isMounted && formatted.length > 0) {
-            setB2bDeals(formatted);
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn("Featured B2B Deals fetch error:", err);
-      }
-
-      if (isMounted) setB2bDeals([]);
-    }
-
-    fetchApprovedDeals();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+export function B2BShowcaseSection({
+  initialProducts = [],
+}: {
+  initialProducts?: RawB2BProduct[];
+}) {
+  const b2bDeals = deduplicateProducts(
+    initialProducts.filter(
+      (product) =>
+        (!product.status || product.status.toLowerCase() === "approved") &&
+        Boolean(product.isFeatured),
+    ),
+  )
+    .slice(0, 10)
+    .map(formatB2BDeal);
 
   return (
     <section className="mx-auto max-w-[1500px] px-0 sm:px-6 lg:px-10 py-4 sm:py-6">
@@ -174,7 +142,7 @@ export function B2BShowcaseSection() {
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                     sizes="225px"
-                    unoptimized
+                    unoptimized={isAppwriteImage(prod.image)}
                   />
                   {prod.badge && (
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#0d9488] text-white text-[8.5px] font-semibold uppercase tracking-wider shadow-2xs">

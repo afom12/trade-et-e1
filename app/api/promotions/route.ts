@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const defaultSeedShowcases = [
   {
@@ -108,7 +108,15 @@ export async function GET() {
       });
     }
 
-    return NextResponse.json({ success: true, promotions: showcases }, { status: 200 });
+    return NextResponse.json(
+      { success: true, promotions: showcases },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=900",
+        },
+      },
+    );
   } catch (error) {
     console.error("Error fetching public promotional showcases:", error);
     return NextResponse.json({ success: true, promotions: [] }, { status: 200 });

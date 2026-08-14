@@ -1,8 +1,5 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Star, Building2, RefreshCw } from "lucide-react";
+import { ShieldCheck, Star, Building2 } from "lucide-react";
 
 interface FeaturedCompany {
   id: string;
@@ -16,34 +13,13 @@ interface FeaturedCompany {
   isTrustBadge?: boolean;
 }
 
-export function VerifiedSuppliersSection() {
-  const [companies, setCompanies] = useState<FeaturedCompany[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function loadFeaturedSuppliers() {
-      try {
-        setLoading(true);
-        const res = await fetch("/api/suppliers/featured");
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted && data.companies?.length > 0) {
-            setCompanies(data.companies);
-          }
-        }
-      } catch (err) {
-        console.warn("Error fetching featured suppliers:", err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-
-    loadFeaturedSuppliers();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+export function VerifiedSuppliersSection({
+  initialCompanies = [],
+}: {
+  initialCompanies?: FeaturedCompany[];
+}) {
+  const companies = initialCompanies;
+  const loading = false;
 
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden h-full flex flex-col shadow-2xs">

@@ -7,6 +7,8 @@ import { resolveCompanyNotifyEmail } from "@/lib/company-notify";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { companyVerificationDecisionEmail } from "@/lib/email/templates";
 import { notifyCompanyMembers } from "@/lib/notifications";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
 type RouteContext = {
   params: Promise<{
@@ -154,6 +156,8 @@ export async function PATCH(request: Request, context: RouteContext) {
         });
       }
     });
+
+    revalidateTag(HOMEPAGE_CACHE_TAGS.suppliers, "max");
 
     // Only tell the company about outcomes that actually mean something to
     // them — internal moves back to IN_REVIEW/NOT_SUBMITTED aren't worth an email.

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +43,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       data: updateData,
     });
 
+    revalidateTag(HOMEPAGE_CACHE_TAGS.promotions, "max");
+
     return NextResponse.json({ success: true, promotion: updated }, { status: 200 });
   } catch (error) {
     console.error("Error updating promotional showcase:", error);
@@ -60,6 +64,8 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     await prisma.promotionalShowcase.delete({
       where: { id },
     });
+
+    revalidateTag(HOMEPAGE_CACHE_TAGS.promotions, "max");
 
     return NextResponse.json({ success: true, message: "Promotion deleted" }, { status: 200 });
   } catch (error) {

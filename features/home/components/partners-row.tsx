@@ -1,7 +1,4 @@
-"use client";
-
 import Image from "next/image";
-import { useInView } from "@/hooks/use-animations";
 
 const partnerLogos = [
   "/Partners/p1.png",
@@ -21,20 +18,15 @@ const partnerLogos = [
 ];
 
 export function PartnersRow() {
-  const [containerRef, inView] = useInView();
-
   // Duplicate the logos for a continuous seamless marquee scroll
   const marqueeLogos = [...partnerLogos, ...partnerLogos, ...partnerLogos];
 
   return (
-    <section ref={containerRef} className="border-t border-gray-200 bg-gray-50/50 py-3 lg:py-6 overflow-hidden">
+    <section className="border-t border-gray-200 bg-gray-50/50 py-3 lg:py-6 overflow-hidden">
       <div className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
           {/* Section Label (hidden on mobile) */}
-          <div
-            className={`flex-shrink-0 text-center lg:text-left transition-all duration-700 hidden lg:block ${inView ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4"
-              }`}
-          >
+          <div className="hidden flex-shrink-0 text-center lg:block lg:text-left">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">
               Our Partners &
             </p>
@@ -45,8 +37,7 @@ export function PartnersRow() {
 
           {/* Infinite Scrolling LogMarquee */}
           <div
-            className={`relative flex-1 overflow-hidden transition-all duration-1000 ${inView ? "opacity-100 scale-100" : "opacity-0 scale-95"
-              }`}
+            className="relative flex-1 overflow-hidden"
             style={{
               WebkitMaskImage: "linear-gradient(to right, transparent, white 15%, white 85%, transparent)",
               maskImage: "linear-gradient(to right, transparent, white 15%, white 85%, transparent)",

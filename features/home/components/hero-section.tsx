@@ -61,15 +61,10 @@ const tradeLinks = [
 
 export function HeroSection() {
   const { data: session } = authClient.useSession();
-  const [mounted, setMounted] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const slide = heroSlides[currentSlide];
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isLoggedIn = mounted && Boolean(session?.user);
+  const isLoggedIn = Boolean(session?.user);
   const joinSellerHref = isLoggedIn
     ? "/mydashboard"
     : "/sign-in?callbackUrl=%2Fonboarding%2Finternational-b2b";

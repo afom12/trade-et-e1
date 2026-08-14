@@ -15,6 +15,8 @@ import {
 } from "@/lib/marketplace-product-categories";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { listingDecisionEmail } from "@/lib/email/templates";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
 export interface B2BProductItem {
   id: number | string;
@@ -425,6 +427,8 @@ export async function PATCH(request: Request) {
         where: { id: companyId, businessTrack: "international_b2b" },
         select: { id: true },
       });
+
+      revalidateTag(HOMEPAGE_CACHE_TAGS.products, "max");
       if (!company) {
         return NextResponse.json(
           { error: "The selected International B2B company was not found." },
@@ -465,6 +469,7 @@ export async function PATCH(request: Request) {
           }),
         },
       });
+      revalidateTag(HOMEPAGE_CACHE_TAGS.products, "max");
       // Tell the supplier when a moderation decision lands, so a listing sitting
       // in PENDING doesn't leave them guessing whether the platform is broken.
       if (status === "APPROVED" || status === "REJECTED") {
@@ -522,6 +527,7 @@ export async function DELETE(request: Request) {
       await prisma.b2bProduct.delete({
         where: { id: String(id) },
       });
+      revalidateTag(HOMEPAGE_CACHE_TAGS.products, "max");
       return NextResponse.json({ message: "Product deleted from Database" }, { status: 200 });
     } catch (dbErr) {
       console.error("Database B2B product delete failed:", dbErr);

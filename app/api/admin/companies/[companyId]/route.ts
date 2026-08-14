@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { adminUpdateCompanySchema } from "@/lib/validation/admin-company";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
 type RouteContext = {
   params: Promise<{
@@ -47,6 +49,8 @@ export async function PUT(request: Request, context: RouteContext) {
         ...(parsed.data.isTrustBadge !== undefined ? { isTrustBadge: parsed.data.isTrustBadge } : {}),
       },
     });
+
+    revalidateTag(HOMEPAGE_CACHE_TAGS.suppliers, "max");
 
     return NextResponse.json({ success: true, company: updated });
   } catch (error: any) {
