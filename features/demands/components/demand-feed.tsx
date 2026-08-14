@@ -26,15 +26,16 @@ interface DemandFeedProps {
   track?: "international_b2b" | "local_ecommerce";
   limit?: number;
   onPostDemand: () => void;
+  initialDemands?: PublicDemand[];
 }
 
 /**
  * Live buyer demands. Contact details are never in this payload — the API
  * strips them, and a supplier gets them only after the buyer accepts.
  */
-export function DemandFeed({ track = "international_b2b", limit = 6, onPostDemand }: DemandFeedProps) {
-  const [demands, setDemands] = useState<PublicDemand[]>([]);
-  const [loading, setLoading] = useState(true);
+export function DemandFeed({ track = "international_b2b", limit = 6, onPostDemand, initialDemands }: DemandFeedProps) {
+  const [demands, setDemands] = useState<PublicDemand[]>(initialDemands ?? []);
+  const [loading, setLoading] = useState(initialDemands === undefined);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [requestedIds, setRequestedIds] = useState<Set<string>>(new Set());
 
@@ -52,8 +53,9 @@ export function DemandFeed({ track = "international_b2b", limit = 6, onPostDeman
   }, [track, limit]);
 
   useEffect(() => {
+    if (initialDemands !== undefined) return;
     fetchDemands();
-  }, [fetchDemands]);
+  }, [fetchDemands, initialDemands]);
 
   const handleRespond = async (demand: PublicDemand) => {
     setRespondingId(demand.id);

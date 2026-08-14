@@ -1,5 +1,16 @@
 # Feature: B2B Product Posting & B2B Product Management
 
+## International B2B marketplace delivery
+
+- The International B2B marketplace includes its initial approved-product catalog and masked public supplier directory in server-rendered HTML.
+- Signed-out visits do not require browser requests to the admin-products or supplier-directory APIs for initial content.
+- Supplier identity and contact visibility remains enforced server-side. Authenticated visitors may refresh the supplier directory after session resolution to apply package and grant entitlements.
+- Public marketplace product and supplier data may be cached briefly and shares invalidation tags with the corresponding admin mutation flows.
+- The initial approved RFQ feed is server-rendered; it must not wait for a browser API request. RFQ mutations invalidate the public feed cache.
+- The dedicated International B2B product catalog server-renders its first 30 products for URL search/category filters and supplies cursor metadata for additional pages.
+- The signed-out supplier directory must render a server-provided masked projection; authenticated supplier identity and contact access remains entitlement-aware and server-authorized.
+- Approved database product-detail pages must render product facts and images in the initial server response without an initial browser product request.
+
 ## Overview
 
 High-performance product posting and admin B2B product moderation workflow. Engineered for sub-50ms canvas image compression, zero-latency optimistic status updates, 1-click preset listing generation, and multi-select bulk actions.
@@ -51,4 +62,3 @@ High-performance product posting and admin B2B product moderation workflow. Engi
 - `GET /api/admin/products`: Admin retrieval with category, status, and search filters.
 - `PATCH /api/admin/products`: Admin status updates (`APPROVED`, `PENDING`, `REJECTED`).
 - `DELETE /api/admin/products?id=<id>`: Admin product deletion.
-

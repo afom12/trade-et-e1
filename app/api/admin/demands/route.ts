@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/require-admin";
 import { adminDemandActionSchema } from "@/lib/validation/demand";
 import { sendTransactionalEmail } from "@/lib/email/send";
+import { revalidateTag } from "next/cache";
+import { B2B_MARKETPLACE_CACHE_TAGS } from "@/lib/b2b-marketplace-data";
 
 /** Moderation queue. Defaults to what needs a decision. */
 export async function GET(request: Request) {
@@ -67,6 +69,7 @@ export async function PATCH(request: Request) {
       reviewedAt: new Date(),
     },
   });
+  revalidateTag(B2B_MARKETPLACE_CACHE_TAGS.demands, "max");
 
   if (demand.user?.email && (action === "APPROVE" || action === "REJECT")) {
     const approved = action === "APPROVE";
