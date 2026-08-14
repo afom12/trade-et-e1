@@ -2,7 +2,7 @@
 
 TradeEthiopia is a Next.js + TypeScript ecommerce platform with Better Auth, Prisma, and PostgreSQL.
 
-## Prerequisites
+## Pre-requisites
 
 - Node.js 20+
 - npm 10+
