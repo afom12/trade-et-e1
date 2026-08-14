@@ -14,6 +14,8 @@ import {
   toPublicDemand,
 } from "@/lib/demand-access";
 import { demandCreateSchema } from "@/lib/validation/demand";
+import { revalidateTag } from "next/cache";
+import { B2B_MARKETPLACE_CACHE_TAGS } from "@/lib/b2b-marketplace-data";
 
 /**
  * Public demand board. Contact details are stripped server-side by
@@ -108,6 +110,7 @@ export async function POST(request: Request) {
       maxResponders: DEMAND_DEFAULT_MAX_RESPONDERS,
     },
   });
+  revalidateTag(B2B_MARKETPLACE_CACHE_TAGS.demands, "max");
 
   return NextResponse.json(
     {

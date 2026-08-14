@@ -8,6 +8,8 @@ import { sendTransactionalEmail } from "@/lib/email/send";
 import { escapeEmailHtml, safeEmailSubject } from "@/lib/email/templates";
 import { getBuyerTrackRfqAccess } from "@/lib/buyer-access";
 import { createNotification } from "@/lib/notifications";
+import { revalidateTag } from "next/cache";
+import { B2B_MARKETPLACE_CACHE_TAGS } from "@/lib/b2b-marketplace-data";
 
 const FAILURE_STATUS: Record<string, number> = {
   OWN_DEMAND: 400,
@@ -110,6 +112,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       link: "/mydashboard/buyer",
     });
 
+    revalidateTag(B2B_MARKETPLACE_CACHE_TAGS.demands, "max");
     return NextResponse.json({ request: created }, { status: 201 });
   } catch (error) {
     if (error instanceof ResponderCapError) {

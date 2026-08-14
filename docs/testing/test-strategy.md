@@ -1,5 +1,14 @@
 # Test Strategy
 
+## International B2B marketplace performance
+
+- Verify `/marketplace/b2b` does not request `/api/admin/products`, `/api/suppliers`, or `/api/demands` during a signed-out initial render.
+- Verify the marketplace hero and featured-products structure are available when browser JavaScript is disabled.
+- Keep authenticated supplier-entitlement tests separate because signed-in visitors intentionally refresh the masked directory with their server-authorized visibility.
+- Verify the B2B product catalog initializes URL search/category state without an initial `/api/admin/products` browser request.
+- Verify the signed-out B2B supplier directory makes no initial `/api/suppliers` browser request.
+- Verify a database-backed B2B product detail makes no initial `/api/admin/products` browser request.
+
 ## E2E Coverage Matrix
 
 | Flow                                                              | Tool                                                                                                                                            | Coverage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

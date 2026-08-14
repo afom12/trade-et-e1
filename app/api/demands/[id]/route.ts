@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { getAuthSession, requireAuthApi } from "@/lib/require-auth";
 import { publicDemandWhere, toPublicDemand } from "@/lib/demand-access";
 import { demandUpdateSchema } from "@/lib/validation/demand";
+import { revalidateTag } from "next/cache";
+import { B2B_MARKETPLACE_CACHE_TAGS } from "@/lib/b2b-marketplace-data";
 
 /** Public detail view of a single approved demand (contact still masked). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -56,5 +58,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   const updated = await prisma.buyerDemand.update({ where: { id }, data: { status: "CLOSED" } });
+  revalidateTag(B2B_MARKETPLACE_CACHE_TAGS.demands, "max");
   return NextResponse.json({ demand: updated });
 }
