@@ -16,7 +16,7 @@ export interface AfricaCatalogFilters {
 }
 
 export const getAfricaProductCatalogData = async (filters: AfricaCatalogFilters) => {
-  const { q, category, country, page = 1, limit = 20 } = filters;
+  const { q, category, country, page = 1, limit = 24 } = filters;
   const skip = (page - 1) * limit;
 
   // Since we might have many combinations, we use a custom cache key

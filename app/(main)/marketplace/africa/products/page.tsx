@@ -22,7 +22,7 @@ export default async function AfricaProductsPage({
     category,
     country,
     page,
-    limit: 20,
+    limit: 24,
   });
 
   return (

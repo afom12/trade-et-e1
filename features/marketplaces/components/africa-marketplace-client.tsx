@@ -50,6 +50,7 @@ import { authClient } from "@/lib/auth-client";
 import { MarketplaceSwitcher } from "@/features/marketplaces/components/marketplace-switcher";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
+import { getMarketplaceProductUrl } from "@/lib/marketplace-product-url";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
 /* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
@@ -98,13 +99,13 @@ const categories = [
 ];
 
 const countries = [
-  { name: "Egypt", code: "eg", flag: "≡ƒç¬≡ƒç¼" },
-  { name: "Nigeria", code: "ng", flag: "≡ƒç│≡ƒç¼" },
-  { name: "South Africa", code: "za", flag: "≡ƒç┐≡ƒçª" },
-  { name: "Kenya", code: "ke", flag: "≡ƒç░≡ƒç¬" },
-  { name: "Ethiopia", code: "et", flag: "≡ƒç¬≡ƒç╣" },
-  { name: "Ghana", code: "gh", flag: "≡ƒç¼≡ƒç¡" },
-  { name: "All 54 Countries", code: "all", flag: "≡ƒîì" },
+  { name: "Egypt", code: "eg", flag: "🇪🇬" },
+  { name: "Nigeria", code: "ng", flag: "🇳🇬" },
+  { name: "South Africa", code: "za", flag: "🇿🇦" },
+  { name: "Kenya", code: "ke", flag: "🇰🇪" },
+  { name: "Ethiopia", code: "et", flag: "🇪🇹" },
+  { name: "Ghana", code: "gh", flag: "🇬🇭" },
+  { name: "All 54 Countries", code: "all", flag: "🌍" },
 ];
 
 const staticTopDeals: ProductItem[] = [];
@@ -208,7 +209,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
       }
       return [...prev, { product, quantity: qty }];
     });
-    showToast(`≡ƒ¢Æ Added ${qty}x ${product.title} to Cart!`);
+    showToast(`🛒 Added ${qty}x ${product.title} to Cart!`);
   };
 
   const updateCartQty = (id: string, delta: number) => {
@@ -305,7 +306,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
     setTimeout(() => {
       setRfqSubmitted(false);
       setRfqModalProduct(null);
-      showToast("≡ƒôï RFQ Sent! Supplier will contact you within 2 hours.");
+      showToast("📋 RFQ Sent! Supplier will contact you within 2 hours.");
     }, 1800);
   };
 
@@ -371,7 +372,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
             </div>
           </div>
 
-          {/* 2. Mobile Hero Banner ΓÇö Exact Match for Home Page / Global Marketplace Hero */}
+          {/* 2. Mobile Hero Banner — Exact Match for Home Page / Global Marketplace Hero */}
           <div className="p-3">
             <div className="relative rounded-2xl overflow-hidden bg-[#042110] text-white p-5 shadow-lg border border-emerald-950/80 min-h-[195px]">
               <div className="absolute inset-0 z-0 select-none">
@@ -540,7 +541,11 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                   key={deal.id}
                   className="flex w-[165px] flex-shrink-0 flex-col rounded-2xl bg-white border border-slate-100 shadow-2xs overflow-hidden"
                 >
-                  <div className="relative h-32 w-full bg-slate-50 flex items-center justify-center p-2">
+                  <Link
+                    href={getMarketplaceProductUrl("africa", deal.id)}
+                    aria-label={`View ${deal.title}`}
+                    className="relative block h-32 w-full bg-slate-50"
+                  >
                     {deal.discount && (
                       <span className="absolute top-2 left-2 z-10 rounded-md bg-[#15803d] px-2 py-0.5 text-[9px] font-black text-white shadow-2xs">
                         {deal.discount}
@@ -553,7 +558,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                       className="object-contain p-2"
                       unoptimized
                     />
-                  </div>
+                  </Link>
                   <div className="p-3 flex-1 flex flex-col justify-between">
                     <div className="space-y-0.5">
                       <h4 className="text-[11px] font-bold text-slate-900 line-clamp-1 leading-tight">{deal.title}</h4>
@@ -644,7 +649,11 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                     africaProductId={prod.id}
                     className="absolute top-2 right-2 z-10 h-8 w-8"
                   />
-                  <div className="relative h-32 w-full bg-slate-50 flex items-center justify-center p-2">
+                  <Link
+                    href={getMarketplaceProductUrl("africa", prod.id)}
+                    aria-label={`View ${prod.title}`}
+                    className="relative block h-32 w-full bg-slate-50"
+                  >
                     <Image
                       src={prod.image}
                       alt={prod.title}
@@ -652,7 +661,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                       className="object-contain p-2"
                       unoptimized
                     />
-                  </div>
+                  </Link>
                   <div className="p-3 flex-1 flex flex-col justify-between">
                     <div className="space-y-0.5">
                       <h4 className="text-[11px] font-bold text-slate-900 line-clamp-1 leading-tight">{prod.title}</h4>
@@ -1023,7 +1032,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
           </div>
           {filteredDeals.length === 0 && (
             <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white py-8 text-center">
-              <p className="text-xs font-bold text-slate-500">No deals in this category yet ΓÇö check back soon.</p>
+              <p className="text-xs font-bold text-slate-500">No deals in this category yet — check back soon.</p>
             </div>
           )}
         </section>
@@ -1040,7 +1049,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
           </div>
           {filteredFeatured.length === 0 && (
             <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white py-8 text-center">
-              <p className="text-xs font-bold text-slate-500">No products in this category yet ΓÇö check back soon.</p>
+              <p className="text-xs font-bold text-slate-500">No products in this category yet — check back soon.</p>
             </div>
           )}
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1058,81 +1067,81 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
         </section>
 
         {/* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
-            DESKTOP: 3-Column Layout
-            Left: Top Deals | Center: Featured Products | Right: Popular Services
+            DESKTOP: Full-Width Stacked Layout
+            Row 1: Top Deals | Row 2: Featured Products | Row 3: Popular Services
            ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ */}
-        <section className="hidden px-8 pt-8 lg:block" id="explore">
-          <div className="grid grid-cols-[1fr_1.4fr_0.8fr] gap-6 xl:gap-8">
+        <section className="hidden px-8 pt-10 lg:flex flex-col gap-10 xl:gap-12" id="explore">
 
-            {/* ΓöÇΓöÇΓöÇ LEFT: Top Deals in Africa ΓöÇΓöÇΓöÇ */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[15px] font-bold text-slate-900">Top Deals in Africa</h2>
-                <span className="text-[11px] font-semibold text-[#1a6b3c]">
-                  {filteredDeals.length} Active Deals
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {filteredDeals.map((deal) => (
-                  <DealCard
-                    key={deal.id}
-                    deal={deal}
-                    onClick={() => {
-                      setActiveProduct(deal);
-                      setOrderQuantity(1);
-                    }}
-                  />
-                ))}
-              </div>
+          {/* ΓöÇΓöÇΓöÇ ROW 1: Top Deals in Africa ΓöÇΓöÇΓöÇ */}
+          <div className="w-full">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight">Top Deals in Africa</h2>
+              <span className="text-xs lg:text-sm font-bold text-[#1a6b3c] bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-100/50">
+                {filteredDeals.length} Active Deals
+              </span>
             </div>
-
-            {/* ΓöÇΓöÇΓöÇ CENTER: Featured Products (2 rows of 4 cards) ΓöÇΓöÇΓöÇ */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[15px] font-bold text-slate-900">Featured Products</h2>
-                <span className="text-[11px] font-semibold text-[#1a6b3c]">
-                  {filteredFeatured.length} Products Available
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-3">
-                {filteredFeatured.map((product) => (
-                  <FeaturedCard
-                    key={product.id}
-                    product={product}
-                    onClick={() => {
-                      setActiveProduct(product);
-                      setOrderQuantity(1);
-                    }}
-                  />
-                ))}
-              </div>
+            <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-hide">
+              {filteredDeals.map((deal) => (
+                <DealCard
+                  key={deal.id}
+                  deal={deal}
+                  onClick={() => {
+                    setActiveProduct(deal);
+                    setOrderQuantity(1);
+                  }}
+                />
+              ))}
             </div>
-
-            {/* ΓöÇΓöÇΓöÇ RIGHT: Popular Services ΓöÇΓöÇΓöÇ */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[15px] font-bold text-slate-900">Popular Services</h2>
-                <Link href="/services" className="flex items-center gap-1 text-[11px] font-semibold text-[#1a6b3c]">
-                  All Services <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {popularServices.map((svc) => (
-                  <div
-                    key={svc.title}
-                    className="rounded-xl border border-gray-100 bg-white p-3.5 shadow-sm hover:shadow-md transition cursor-pointer"
-                  >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1a6b3c]/8 mb-2.5">
-                      <svc.icon className="h-4 w-4 text-[#1a6b3c]" />
-                    </div>
-                    <p className="text-[12px] font-bold text-slate-900 leading-tight">{svc.title}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-500 leading-snug">{svc.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
           </div>
+
+          {/* ΓöÇΓöÇΓöÇ ROW 2: Featured Products ΓöÇΓöÇΓöÇ */}
+          <div className="w-full">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight">Featured Products</h2>
+              <span className="text-xs lg:text-sm font-bold text-[#1a6b3c] bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-100/50">
+                {filteredFeatured.length} Products Available
+              </span>
+            </div>
+            <div className="flex gap-5 overflow-x-auto pb-4 scrollbar-hide">
+              {filteredFeatured.map((product) => (
+                <FeaturedCard
+                  key={product.id}
+                  product={product}
+                  onClick={() => {
+                    setActiveProduct(product);
+                    setOrderQuantity(1);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* ΓöÇΓöÇΓöÇ ROW 3: Popular Services ΓöÇΓöÇΓöÇ */}
+          <div className="w-full pb-6">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight">Popular Services</h2>
+              <Link href="/services" className="flex items-center gap-1.5 text-xs lg:text-sm font-bold text-[#1a6b3c] hover:underline hover:text-[#15803d]">
+                Explore All Services <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-5">
+              {popularServices.map((svc) => (
+                <div
+                  key={svc.title}
+                  className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer flex items-center gap-4"
+                >
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-[#1a6b3c]">
+                     <svc.icon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900 leading-tight">{svc.title}</p>
+                    <p className="mt-1 text-xs text-slate-500 font-medium leading-snug">{svc.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
         </section>
 
         {/* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
@@ -1145,7 +1154,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
               <p className="text-xs text-slate-500">Bureau Veritas & AfCFTA Certified Exporting Enterprises</p>
             </div>
             <Link href="/onboarding/international-b2b" className="text-xs font-bold text-[#15803d] hover:underline">
-              Register as Verified Supplier ΓåÆ
+              Register as Verified Supplier →
             </Link>
           </div>
 
@@ -1158,7 +1167,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 category: "Machinery & Equipment",
                 products: "48 Products Listed",
                 years: "8 Yrs Verified",
-                logo: "≡ƒææ",
+                logo: "🚜",
               },
               {
                 name: "BunaTale Specialty Coffee PLC",
@@ -1167,7 +1176,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 category: "Agriculture & Agro",
                 products: "24 Products Listed",
                 years: "9 Yrs Verified",
-                logo: "Γÿò",
+                logo: "☕",
               },
               {
                 name: "Ashanti Cocoa & Spice Co-op",
@@ -1176,7 +1185,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 category: "Raw Agricultural Commodities",
                 products: "36 Products Listed",
                 years: "12 Yrs Verified",
-                logo: "≡ƒî▒",
+                logo: "🌱",
               },
               {
                 name: "Marrakech Leather Guild",
@@ -1185,7 +1194,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 category: "Textiles & Leather Crafts",
                 products: "52 Products Listed",
                 years: "7 Yrs Verified",
-                logo: "≡ƒÅ║",
+                logo: "👜",
               },
             ].map((supplier, idx) => (
               <div
@@ -1207,7 +1216,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                       alt={supplier.country}
                       className="h-3 w-4 rounded-[2px]"
                     />
-                    {supplier.country} ΓÇó {supplier.category}
+                    {supplier.country} • {supplier.category}
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-2 text-[10px] text-slate-500">
@@ -1255,7 +1264,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 href="/onboarding/international-b2b"
                 className="rounded-lg bg-[#f97316] px-6 py-3 text-sm font-bold text-white shadow transition hover:bg-[#ea580c]"
               >
-                Join TradeEthiopia ΓåÆ
+                Join TradeEthiopia →
               </Link>
             </div>
           </div>
@@ -1300,7 +1309,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                     <span className="text-xs font-bold text-[#15803d] flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5" /> {activeProduct.country}
                     </span>
-                    <span className="text-slate-300">ΓÇó</span>
+                    <span className="text-slate-300">•</span>
                     <span className="text-xs text-slate-500">MOQ: {activeProduct.moq}</span>
                   </div>
 
@@ -1317,7 +1326,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                         {activeProduct.supplier.name}
                       </p>
                       <p className="text-[10px] text-slate-600">
-                        Gold Verified Supplier ΓÇó {activeProduct.supplier.years} Yrs ΓÇó Replies {activeProduct.supplier.responseTime}
+                        Gold Verified Supplier • {activeProduct.supplier.years} Yrs • Replies {activeProduct.supplier.responseTime}
                       </p>
                     </div>
                   </div>
@@ -1449,7 +1458,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 disabled={rfqSubmitted}
                 className="w-full rounded-lg bg-[#15803d] py-3 text-xs font-bold text-white shadow hover:bg-[#166534] disabled:opacity-50 transition-all"
               >
-                {rfqSubmitted ? "Submitting Request..." : "Send RFQ Inquiry ΓåÆ"}
+                {rfqSubmitted ? "Submitting Request..." : "Send RFQ Inquiry →"}
               </button>
             </form>
           </div>
@@ -1471,7 +1480,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 <p className="text-xs font-bold leading-tight">{chatProduct.supplier.name}</p>
                 <p className="text-[10px] text-emerald-300 flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Online ΓÇó Replies in {chatProduct.supplier.responseTime}
+                  Online • Replies in {chatProduct.supplier.responseTime}
                 </p>
               </div>
             </div>
@@ -1653,34 +1662,41 @@ function DealCard({
   return (
     <Link
       href={`/marketplace/africa/product/${deal.id}`}
-      className="group relative flex-shrink-0 w-[155px] cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md lg:w-auto"
+      className="group relative flex-shrink-0 flex flex-col justify-between w-[155px] lg:w-[220px] xl:w-[240px] cursor-pointer overflow-hidden rounded-3xl border border-slate-200/60 bg-white p-3 shadow-sm transition-all duration-500 hover:shadow-2xl hover:-translate-y-1 hover:border-emerald-500/50 h-full"
     >
-      <span className="absolute left-2 top-2 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+      <span className="absolute left-3 top-3 z-10 rounded-md bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
         {deal.discount}
       </span>
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-gray-50">
+      <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100/50 mb-3 border border-slate-100">
         <Image
           src={deal.image}
           alt={deal.title}
           fill
-          className="object-contain p-3 transition-transform group-hover:scale-105"
+          className="object-contain p-3 transition-transform duration-700 group-hover:scale-110"
           unoptimized
         />
       </div>
-      <div className="p-2.5">
-        <p className="text-[11px] font-bold text-slate-900 leading-tight lg:text-xs group-hover:text-[#15803d]">
-          {deal.title}
-        </p>
-        <p className="text-[10px] text-slate-500 truncate">{deal.subtitle}</p>
-        <p className="mt-0.5 text-[9px] text-slate-400">{deal.country}</p>
-        <p className="mt-1.5 text-[11px] font-extrabold text-[#15803d] lg:text-xs">
-          {deal.price}
-        </p>
-        {deal.originalPrice && (
-          <p className="text-[10px] text-slate-400 line-through">
-            {deal.originalPrice}
+      <div className="flex-1 flex flex-col justify-between">
+        <div>
+          <p className="text-[11px] font-bold text-slate-900 leading-tight lg:text-xs group-hover:text-[#15803d] transition-colors duration-300">
+            {deal.title}
           </p>
-        )}
+          <p className="text-[10px] text-slate-500 truncate mt-1 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-emerald-400 transition-colors duration-300"></span>
+            {deal.subtitle}
+          </p>
+          <p className="mt-0.5 text-[9px] text-slate-400 font-medium">{deal.country}</p>
+        </div>
+        <div className="mt-3 pt-2 border-t border-slate-100/80">
+          <p className="text-[11px] font-extrabold text-[#15803d] lg:text-xs tracking-tight">
+            {deal.price}
+          </p>
+          {deal.originalPrice && (
+            <p className="text-[10px] text-slate-400 line-through mt-0.5">
+              {deal.originalPrice}
+            </p>
+          )}
+        </div>
       </div>
     </Link>
   );
@@ -1696,38 +1712,52 @@ function FeaturedCard({
   return (
     <Link
       href={`/marketplace/africa/product/${product.id}`}
-      className="group relative cursor-pointer overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md"
+      className="group relative flex-shrink-0 flex flex-col justify-between w-[160px] lg:w-[220px] xl:w-[240px] cursor-pointer overflow-hidden rounded-3xl border border-slate-200/60 bg-white p-3 shadow-sm transition-all duration-500 hover:shadow-2xl hover:-translate-y-1 hover:border-emerald-500/50 h-full"
     >
       <SaveProductButton
         africaProductId={product.id}
-        className="absolute right-2 top-2 z-10 h-7 w-7"
+        className="absolute right-3 top-3 z-10 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-md bg-white/90 backdrop-blur-sm"
       />
 
-      <div className="relative aspect-square w-full overflow-hidden bg-gray-50">
+      <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100/50 mb-3 border border-slate-100">
         <Image
           src={product.image}
           alt={product.title}
           fill
-          className="object-contain p-4 transition-transform group-hover:scale-105"
+          className="object-contain p-4 transition-transform duration-700 group-hover:scale-110"
           unoptimized
         />
+        <div className="absolute top-2 left-2">
+            <span className="px-2 py-1 rounded-md bg-white/90 backdrop-blur-md text-emerald-700 shadow-sm border border-emerald-100 text-[9px] font-black uppercase flex items-center gap-1 transition-transform group-hover:scale-105 origin-left">
+              <span>{product.country}</span>
+            </span>
+        </div>
       </div>
-      <div className="p-2.5">
-        <p className="text-[11px] font-bold text-slate-900 leading-tight lg:text-xs group-hover:text-[#15803d]">
-          {product.title}
-        </p>
-        <p className="text-[10px] text-slate-500 truncate">{product.subtitle}</p>
-        <p className="mt-1.5 text-[11px] font-extrabold text-[#15803d] lg:text-xs">
-          {product.price}
-        </p>
-        <div className="mt-1 flex items-center gap-1">
-          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-          <span className="text-[10px] font-semibold text-slate-700">
-            {product.rating}
-          </span>
-          <span className="text-[10px] text-slate-400">
-            ({product.reviews})
-          </span>
+      <div className="flex-1 flex flex-col justify-between">
+        <div>
+          <p className="text-[11px] font-bold text-slate-900 leading-tight lg:text-xs group-hover:text-[#15803d] transition-colors duration-300">
+            {product.title}
+          </p>
+          <p className="text-[10px] text-slate-500 truncate mt-1 flex items-center gap-1.5">
+             <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-emerald-400 transition-colors duration-300"></span>
+             {product.subtitle}
+          </p>
+        </div>
+        <div className="mt-3 pt-2 border-t border-slate-100/80 flex flex-col gap-1">
+          <p className="text-[11px] font-extrabold text-[#15803d] lg:text-xs tracking-tight">
+            {product.price}
+          </p>
+          <div className="flex items-center justify-between mt-0.5">
+            <div className="flex items-center gap-1 text-[10px]">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+              <span className="font-semibold text-slate-700">
+                {product.rating}
+              </span>
+              <span className="text-[10px] text-slate-400 font-medium">
+                ({product.reviews})
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </Link>
