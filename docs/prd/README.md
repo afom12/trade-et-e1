@@ -2,6 +2,11 @@
 
 Store product requirements and feature-level behavior here.
 
+The African product catalog preserves server-rendered product data while its
+URL-driven search, filtering, and pagination controls hydrate within a React
+Suspense boundary. This allows the route to prerender while the client reads
+query parameters with Next.js navigation hooks.
+
 Implemented feature documents:
 - [Local Marketplace Landing Page](./feature-local-marketplace-landing.md)
 
