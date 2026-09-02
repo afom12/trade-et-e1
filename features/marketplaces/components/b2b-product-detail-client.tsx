@@ -1322,7 +1322,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
         {/* ═══════════════════════════════════════════════════════════
             RELATED WHOLESALE PRODUCTS & SIMILAR SUPPLIER DEALS
             ═══════════════════════════════════════════════════════════ */}
-        <section className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
+        <section className="hidden space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800">

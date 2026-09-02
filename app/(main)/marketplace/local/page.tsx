@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
+import { getMarketplaceProductUrl } from "@/lib/marketplace-product-url";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { LOCAL_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 
@@ -1146,7 +1147,11 @@ export default function LocalMarketplacePage() {
                     >
                       <div>
                         {/* Image Thumbnail */}
-                        <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-slate-50 mb-1.5 border border-slate-100">
+                        <Link
+                          href={getMarketplaceProductUrl("local", item.id)}
+                          aria-label={`View ${item.title}`}
+                          className="relative block aspect-square w-full rounded-lg overflow-hidden bg-slate-50 mb-1.5 border border-slate-100"
+                        >
                           <Image
                             src={item.image}
                             alt={item.title}
@@ -1157,7 +1162,7 @@ export default function LocalMarketplacePage() {
                           <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[7.5px] font-extrabold uppercase shadow-2xs">
                             <ShieldCheck className="w-2 h-2" /> Verified
                           </span>
-                        </div>
+                        </Link>
 
                         {/* Info Body */}
                         <div className="space-y-0.5 min-w-0">

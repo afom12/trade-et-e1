@@ -60,6 +60,15 @@ Search, category, city/district, and country filters execute in PostgreSQL.
 Listing queries select only the columns required by product cards. Detail pages
 use `id` and return exactly one product.
 
+African marketplace product detail galleries contain only images stored for the
+product. Because the current `africa_products` model stores one primary image,
+the detail page shows one gallery thumbnail and does not append simulated or
+shared fallback thumbnails.
+
+Across African, International B2B, Local, and Global marketplace lists, the
+product image is a direct navigation target for the corresponding product
+detail route. This applies to compact mobile carousels as well as catalog grids.
+
 ## Marketplace imports
 
 - `GET /api/marketplace/local/sync` reads approved local products from

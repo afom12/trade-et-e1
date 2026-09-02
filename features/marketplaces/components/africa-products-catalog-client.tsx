@@ -103,7 +103,7 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
   const [sortBy, setSortBy] = useState("default");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const ITEMS_PER_PAGE = 20;
+  const ITEMS_PER_PAGE = 24;
 
   // Scraper dynamic items
   const [listingsList, setListingsList] = useState<DisplayProduct[]>([]);
@@ -160,7 +160,7 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
     return result;
   }, [masterProducts, selectedCategory, selectedCountry, searchQuery, sortBy]);
 
-  
+
 
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
@@ -206,11 +206,11 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
     router.push(`/marketplace/africa/product/${prod.id}`);
   };
 
-    return (
+  return (
     <div className="min-h-screen bg-slate-50 pb-20">
       {/* Dynamic Header Toolbar */}
       <div className="bg-white border-b border-slate-200 sticky top-[64px] z-30 shadow-3xs">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+        <div className="max-w-[1600px] mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/marketplace/africa"
@@ -258,17 +258,15 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
             <div className="border-l border-slate-200 pl-2 flex items-center gap-1">
               <button
                 onClick={() => setViewMode("grid")}
-                className={`p-1.5 rounded-lg transition ${
-                  viewMode === "grid" ? "bg-emerald-50 text-[#15803d]" : "text-slate-400 hover:bg-slate-100"
-                }`}
+                className={`p-1.5 rounded-lg transition ${viewMode === "grid" ? "bg-emerald-50 text-[#15803d]" : "text-slate-400 hover:bg-slate-100"
+                  }`}
               >
                 <Grid className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setViewMode("list")}
-                className={`p-1.5 rounded-lg transition ${
-                  viewMode === "list" ? "bg-emerald-50 text-[#15803d]" : "text-slate-400 hover:bg-slate-100"
-                }`}
+                className={`p-1.5 rounded-lg transition ${viewMode === "list" ? "bg-emerald-50 text-[#15803d]" : "text-slate-400 hover:bg-slate-100"
+                  }`}
               >
                 <List className="w-4 h-4" />
               </button>
@@ -278,8 +276,8 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
       </div>
 
       {/* Main Body Grid */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="max-w-[1600px] mx-auto px-4 py-6">
+        <div className="grid gap-6 lg:grid-cols-[240px_1fr] xl:grid-cols-[280px_1fr]">
           {/* Desktop Sticky Filters Sidebar */}
           <aside className="hidden lg:block space-y-6 sticky top-[116px] self-start max-h-[calc(100vh-140px)] overflow-y-auto pr-1 pb-4 no-scrollbar">
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
@@ -310,11 +308,10 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
                     <button
                       key={country}
                       onClick={() => setSelectedCountry(country)}
-                      className={`w-full py-1.5 px-2.5 rounded-lg text-xs font-bold transition text-left ${
-                        selectedCountry === country
+                      className={`w-full py-1.5 px-2.5 rounded-lg text-xs font-bold transition text-left ${selectedCountry === country
                           ? "bg-emerald-50 text-[#15803d] border border-emerald-100"
                           : "text-slate-600 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       {country}
                     </button>
@@ -332,11 +329,10 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
                     <button
                       key={cat.id}
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`w-full py-1.5 px-2.5 rounded-lg text-xs font-bold transition text-left flex items-center gap-2 ${
-                        selectedCategory === cat.id
+                      className={`w-full py-1.5 px-2.5 rounded-lg text-xs font-bold transition text-left flex items-center gap-2 ${selectedCategory === cat.id
                           ? "bg-emerald-50 text-[#15803d] border border-emerald-100"
                           : "text-slate-600 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <cat.icon className="w-3.5 h-3.5" />
                       {cat.label}
@@ -373,7 +369,7 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
 
             {/* Empty State */}
             {isSyncing && filteredProducts.length === 0 ? (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {Array.from({ length: 12 }).map((_, i) => (
                   <ProductCardSkeleton key={i} />
                 ))}
@@ -391,57 +387,65 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
               </div>
             ) : viewMode === "grid" ? (
               /* GRID VIEW */
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {paginatedProducts.map((prod) => {
                   return (
                     <div
                       key={prod.id}
                       onClick={() => handleProductClick(prod)}
-                      className="group relative flex flex-col justify-between rounded-2xl bg-white border border-slate-200/80 p-3 shadow-2xs hover:shadow-xl hover:border-emerald-500/40 transition-all duration-300 overflow-hidden cursor-pointer h-full"
+                      className="group relative flex flex-col justify-between rounded-3xl bg-white border border-slate-200/60 p-4 shadow-sm hover:shadow-2xl hover:border-emerald-500/50 transition-all duration-500 overflow-hidden cursor-pointer h-full transform hover:-translate-y-1"
                     >
                       <SaveProductButton
                         africaProductId={prod.id}
-                        className="absolute top-2.5 right-2.5 z-10 h-9 w-9"
+                        className="absolute top-4 right-4 z-10 h-10 w-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-md bg-white/90 backdrop-blur-sm"
                       />
 
-                      <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 mb-2.5 flex items-center justify-center p-2">
+                      <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100/50 mb-4 border border-slate-100 group-hover:border-emerald-100 transition-colors duration-300">
                         <Image
                           src={prod.image}
                           alt={prod.title}
                           fill
-                          className="object-contain p-2 transition duration-500 group-hover:scale-105"
+                          className="object-cover transition duration-700 group-hover:scale-110"
                           unoptimized
                         />
-                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-black tracking-wider uppercase flex items-center gap-1">
-                          <span>{prod.flag}</span>
-                          <span>{prod.country}</span>
-                        </span>
+                        <div className="absolute inset-0 bg-black/5 group-hover:bg-transparent transition-colors duration-300"></div>
+                        <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+                          <span className="px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur-md text-emerald-700 shadow-sm border border-emerald-100 text-[9px] font-black tracking-widest uppercase flex items-center gap-1.5 transition-transform group-hover:scale-105 origin-left">
+                            <span className="text-xs">{prod.flag}</span>
+                            <span>{prod.country}</span>
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="px-1 flex-1 flex flex-col justify-between">
+                      <div className="flex-1 flex flex-col justify-between">
                         <div>
-                          <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                            {prod.category}
-                          </p>
-                          <h4 className="text-xs font-black text-slate-800 line-clamp-2 mt-0.5 group-hover:text-[#15803d] transition">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <p className="text-[9px] font-black text-emerald-600/80 uppercase tracking-widest bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100/50">
+                              {prod.category}
+                            </p>
+                          </div>
+                          <h4 className="text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors duration-300">
                             {prod.title}
                           </h4>
-                          <p className="text-[10px] font-bold text-slate-500 mt-1 truncate">
+                          <p className="text-[11px] font-bold text-slate-500 mt-1.5 truncate flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-emerald-400 transition-colors duration-300"></span>
                             {prod.brand}
                           </p>
                         </div>
 
-                        <div className="mt-3.5 pt-2 border-t border-slate-100">
-                          <p className="text-xs font-black text-[#15803d]">
+                        <div className="mt-4 pt-3 border-t border-slate-100/80 flex flex-col gap-1">
+                          <p className="text-base font-black text-emerald-700 tracking-tight">
                             {prod.price}
                           </p>
-                          <div className="flex items-center gap-2 mt-1.5 text-[9px] text-slate-400 font-bold">
-                            <span className="flex items-center gap-0.5">
-                              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                              <strong className="text-slate-700">{prod.rating.toFixed(1)}</strong>
+                          <div className="flex items-center justify-between mt-1">
+                            <div className="flex items-center gap-2 text-[10px] text-slate-500 font-bold bg-slate-50 px-2 py-1 rounded-md">
+                              <span className="text-slate-600">MOQ</span>
+                              <span className="text-slate-900">{prod.moq}</span>
+                            </div>
+                            <span className="flex items-center gap-1 px-1.5">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              <strong className="text-slate-700 text-xs">{prod.rating.toFixed(1)}</strong>
                             </span>
-                            <span>•</span>
-                            <span>MOQ: {prod.moq}</span>
                           </div>
                         </div>
                       </div>
@@ -549,11 +553,10 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
                       key={`page-${page}`}
                       type="button"
                       onClick={() => setCurrentPage(page as number)}
-                      className={`h-9 w-9 rounded-xl text-xs font-black transition ${
-                        currentPage === page
+                      className={`h-9 w-9 rounded-xl text-xs font-black transition ${currentPage === page
                           ? "bg-[#15803d] text-white"
                           : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       {page}
                     </button>
@@ -605,11 +608,10 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
                       setSelectedCountry(country);
                       setMobileFilterOpen(false);
                     }}
-                    className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition text-left ${
-                      selectedCountry === country
+                    className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition text-left ${selectedCountry === country
                         ? "bg-emerald-50 text-[#15803d] border border-emerald-100"
                         : "text-slate-600 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     {country}
                   </button>
@@ -630,11 +632,10 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
                       setSelectedCategory(cat.id);
                       setMobileFilterOpen(false);
                     }}
-                    className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition text-left flex items-center gap-2 ${
-                      selectedCategory === cat.id
+                    className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition text-left flex items-center gap-2 ${selectedCategory === cat.id
                         ? "bg-emerald-50 text-[#15803d] border border-emerald-100"
                         : "text-slate-600 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <cat.icon className="w-4 h-4" />
                     {cat.label}
@@ -653,7 +654,7 @@ export function AfricaProductsCatalogClient({ initialProducts, totalCount, curre
         </div>
       )}
 
-      
+
     </div>
   );
 }

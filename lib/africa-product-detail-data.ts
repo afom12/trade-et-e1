@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import prisma from "@/lib/prisma";
 import { getAppwritePreviewUrl } from "@/lib/image-delivery";
+import { buildProductGallery } from "@/lib/product-gallery";
 
 export const getAfricaProductDetail = unstable_cache(
   async (id: string) => {
@@ -9,6 +10,10 @@ export const getAfricaProductDetail = unstable_cache(
     });
 
     if (!product) return null;
+
+    const images = buildProductGallery(product.image).map((image) =>
+      getAppwritePreviewUrl(image, 1024),
+    );
 
     return {
       id: product.id,
@@ -21,12 +26,8 @@ export const getAfricaProductDetail = unstable_cache(
       countryCode: product.countryCode,
       flag: product.flag,
       seller: product.seller,
-      image: getAppwritePreviewUrl(product.image, 1024),
-      images: [
-        getAppwritePreviewUrl(product.image, 1024),
-        // Adding dummy images for gallery simulation since db only has one image column
-        "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-      ],
+      image: images[0],
+      images,
       numericPrice: product.priceAmount ? Number(product.priceAmount) : 1200,
     };
   },
