@@ -25,10 +25,10 @@ BETTER_AUTH_URL=http://localhost:3000
 
 # Database
 # Runtime connection string (usually pooled in shared environments)
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME?sslmode=verify-full
 
 # Direct DB connection for Prisma CLI/migrations
-DIRECT_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
+DIRECT_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME?sslmode=verify-full
 
 # Optional Google OAuth (required only if using Google sign-in)
 GOOGLE_CLIENT_ID=

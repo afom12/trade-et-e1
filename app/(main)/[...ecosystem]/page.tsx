@@ -44,7 +44,7 @@ const moduleDetails: Record<
     badge: "Regional Trade Active",
     features: [
       "AfCFTA Tariff & Rules Compliance Check",
-      "Regional Escrow Payment Options",
+      "Regional Multi-Currency Settlement Options",
       "Cross-border Carrier Integrations",
       "Verified Continental Buyer Directory",
     ],
@@ -60,7 +60,7 @@ const moduleDetails: Record<
     features: [
       "Direct Supplier RFQ Negotiation",
       "Custom Quantity Pricing Schedules",
-      "Escrow & Letter of Credit Workflows",
+      "Letter of Credit & Direct Bank Workflows",
       "Factory & Facility Audit Reports",
     ],
   },
@@ -140,7 +140,7 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
     badge: "Ecosystem Service",
     features: [
       "Verified Trade Operations Integration",
-      "Direct Escrow & Multi-Currency Payments",
+      "Direct Bank & Multi-Currency Settlements",
       "Supplier & Buyer Guarantee Workflows",
       "Seamless Dashboard Synchronization",
     ],

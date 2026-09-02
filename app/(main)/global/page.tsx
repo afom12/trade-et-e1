@@ -1052,9 +1052,9 @@ export default function GlobalMarketplaceLandingPage() {
                 <ul className="space-y-2.5 text-xs text-slate-400 font-medium">
                   <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">All Wholesale Products</Link></li>
                   <li><Link href="/global/products?deals=1" className="hover:text-emerald-400 transition-colors">Global Hot Deals (-30%+)</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Verified Factory Directory</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">B2B Wholesale RFQ Hub</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Escrow Trade Assurance</Link></li>
+                  <li><Link href="/suppliers" className="hover:text-emerald-400 transition-colors">Verified Factory Directory</Link></li>
+                  <li><Link href="/demands/new" className="hover:text-emerald-400 transition-colors">B2B Wholesale RFQ Hub</Link></li>
+                  <li><Link href="/commercial-policy" className="hover:text-emerald-400 transition-colors">Trade Assurance & Commercial Policy</Link></li>
                   <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Customs Duty Calculator</Link></li>
                 </ul>
               </div>
@@ -1080,12 +1080,11 @@ export default function GlobalMarketplaceLandingPage() {
                   Support & Compliance
                 </h4>
                 <ul className="space-y-2.5 text-xs text-slate-400 font-medium">
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">24/7 Buyer Support Desk</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Buyer Protection Policy</Link></li>
-                  <li><Link href="/sign-up" className="hover:text-emerald-400 transition-colors">Seller Onboarding Guide</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Terms of International Trade</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Privacy & Data Governance</Link></li>
-                  <li><Link href="/global/products" className="hover:text-emerald-400 transition-colors">Import/Export Regulations</Link></li>
+                  <li><a href="https://wa.me/251904944444" target="_blank" rel="noopener noreferrer" className="hover:text-emerald-400 transition-colors">24/7 Buyer Support Desk</a></li>
+                  <li><Link href="/commercial-policy" className="hover:text-emerald-400 transition-colors">Buyer Protection Policy</Link></li>
+                  <li><Link href="/terms" className="hover:text-emerald-400 transition-colors">Terms of International Trade</Link></li>
+                  <li><Link href="/privacy" className="hover:text-emerald-400 transition-colors">Privacy & Data Governance</Link></li>
+                  <li><Link href="/commercial-policy" className="hover:text-emerald-400 transition-colors">Import/Export Regulations</Link></li>
                 </ul>
               </div>
 

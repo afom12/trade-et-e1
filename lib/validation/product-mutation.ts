@@ -56,6 +56,8 @@ export const africaProductPatchSchema = z.object({
   countryCode: z.string().trim().max(10).optional(),
   flag: z.string().trim().max(20).nullable().optional(),
   seller: z.string().trim().max(200).optional(),
+  contact: z.string().trim().max(100).optional(),
+  email: z.string().trim().email().max(320).nullable().optional().or(z.literal("")),
   moq: z.string().trim().max(100).nullable().optional(),
   image: z.string().trim().max(2000).optional(),
   description: z.string().trim().max(2000).nullable().optional(),

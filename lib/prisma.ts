@@ -1,5 +1,6 @@
 import { PrismaClient } from "../app/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { normalizePostgresSslMode } from "./database-url";
 
 const globalForPrisma = global as unknown as {
   prisma?: PrismaClient;
@@ -11,7 +12,7 @@ const globalForPrisma = global as unknown as {
 const PRISMA_SCHEMA_VERSION = "2026-08-07-add-b2b-is-latest";
 
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: normalizePostgresSslMode(process.env.DATABASE_URL),
 });
 
 const canReuseClient =

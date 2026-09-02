@@ -145,6 +145,6 @@ export const MARKETPLACE_META: Record<
   local: { label: "Local Marketplace", rootHref: "/marketplace/local", allHref: "/marketplace/local/products", accent: "#0e622e" },
   local_b2b: { label: "Local B2B Wholesale", rootHref: "/marketplace/local/wholesale", allHref: "/marketplace/local/wholesale", accent: "#0d9488" },
   b2b: { label: "Intl B2B Trade", rootHref: "/marketplace/b2b", allHref: "/marketplace/b2b/products", accent: "#7c3aed" },
-  africa: { label: "Africa Marketplace", rootHref: "/marketplace/africa", allHref: "/marketplace/africa", accent: "#15803d" },
+  africa: { label: "Africa Marketplace", rootHref: "/marketplace/africa", allHref: "/marketplace/africa/products", accent: "#15803d" },
   global: { label: "Global Marketplace", rootHref: "/global", allHref: "/global/products", accent: "#ea580c" },
 };
