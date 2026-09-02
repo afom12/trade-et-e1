@@ -213,6 +213,8 @@ export default function AdminB2BProductsPage() {
     destination: "",
     price: "",
     paymentTerm: "Negotiable",
+    sellerCompany: "",
+    postedBy: "",
     contact: "",
     email: "",
     image: "",
@@ -563,7 +565,9 @@ export default function AdminB2BProductsPage() {
       destination: product.destination || product.country || product.district || "",
       price: product.price || "",
       paymentTerm: product.paymentTerm || "Negotiable",
-      contact: product.contact || product.seller || "",
+      sellerCompany: product.sellerCompany || product.postedBy || product.seller || "",
+      postedBy: product.sellerCompany || product.postedBy || product.seller || "",
+      contact: product.contact || (product as any).productUrl || "0904944444",
       email: product.email || "",
       image: product.image || "",
       isFeatured: Boolean(product.isFeatured),
@@ -899,7 +903,9 @@ export default function AdminB2BProductsPage() {
             description: formData.description,
             category: AFRICA_CATEGORIES.includes(formData.categoryId) ? formData.categoryId : "Agriculture",
             country: formData.destination || "Nigeria",
-            seller: formData.contact || "African Artisan",
+            seller: formData.sellerCompany || formData.postedBy || "African Supplier",
+            contact: formData.contact || "0904944444",
+            email: formData.email || undefined,
             price: formData.price,
             moq: formData.quantity,
             image: formData.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
@@ -948,6 +954,8 @@ export default function AdminB2BProductsPage() {
               quantity: "10 units",
               destination: "Nigeria",
               paymentTerm: "Negotiable",
+              sellerCompany: "",
+              postedBy: "",
               contact: "",
               email: "",
               image: "",
@@ -966,6 +974,8 @@ export default function AdminB2BProductsPage() {
               quantity: "1 Unit",
               destination: "Addis Ababa",
               paymentTerm: "Negotiable",
+              sellerCompany: "",
+              postedBy: "",
               contact: "+251911000000",
               email: "",
               image: "",
@@ -1900,16 +1910,47 @@ export default function AdminB2BProductsPage() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        {/* Seller / Brand */}
+                        {/* Supplier / Brand */}
                         <div className="space-y-1.5">
-                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Seller / Brand Name <span className="text-red-500">*</span></label>
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier / Company Name <span className="text-red-500">*</span></label>
                           <div className="relative">
-                            <UserCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <Input
                               required
-                              placeholder="e.g. African Artisan Co."
+                              placeholder="e.g. Dangote Agri Equipment / Ghana Exporters"
+                              value={formData.sellerCompany || formData.postedBy}
+                              onChange={(e) => setFormData({ ...formData, sellerCompany: e.target.value, postedBy: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Supplier Phone / WhatsApp */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier Phone / WhatsApp Number</label>
+                          <div className="relative">
+                            <Phone className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              placeholder="e.g. 0904944444 or +254 700 000000"
                               value={formData.contact}
                               onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                              className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {/* Supplier Email */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Supplier / Contact Email</label>
+                          <div className="relative">
+                            <Mail className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Input
+                              type="email"
+                              placeholder="e.g. supplier@exportafrica.com"
+                              value={formData.email}
+                              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                               className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
                             />
                           </div>
@@ -1921,7 +1962,7 @@ export default function AdminB2BProductsPage() {
                           <div className="relative">
                             <Package className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
                             <Input
-                              placeholder="e.g. 10 units"
+                              placeholder="e.g. 10 units / 500 kg"
                               value={formData.quantity}
                               onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
                               className="pl-9 bg-[#f8fafc] dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-11 font-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"

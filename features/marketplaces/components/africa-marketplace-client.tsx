@@ -433,23 +433,24 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
             <div className="mb-3 flex items-center justify-between px-3.5">
               <h3 className="text-sm font-extrabold text-slate-900">Shop by Category</h3>
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  
-                  onClick={() => { showToast('Sync complete'); }}
-                  className="text-xs font-bold text-[#15803d] flex items-center gap-1 hover:underline"
+                <Link
+                  href="/marketplace/africa/products"
+                  className="text-xs font-bold text-[#15803d] hover:underline"
                 >
-                  <RefreshCw className="w-3 h-3" />
-                  "Sync"
-                </button>
-                <span className="text-slate-300 text-xs">|</span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory(null)}
-                  className="text-xs font-bold text-slate-500 hover:underline"
-                >
-                  Reset
-                </button>
+                  Browse Catalog
+                </Link>
+                {selectedCategory && (
+                  <>
+                    <span className="text-slate-300 text-xs">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory(null)}
+                      className="text-xs font-bold text-slate-500 hover:underline"
+                    >
+                      Reset
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -458,26 +459,20 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                 const count =
                   topDeals.filter((d) => d.category === cat.id).length +
                   featuredProducts.filter((p) => p.category === cat.id).length;
-                const isSelected = selectedCategory === cat.id;
                 return (
-                  <button
+                  <Link
                     key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategory(isSelected ? null : cat.id)}
-                    className={`flex w-[86px] flex-shrink-0 flex-col items-center gap-2 rounded-2xl border p-3 text-center transition active:scale-95 ${
-                      isSelected
-                        ? "bg-[#15803d] border-[#15803d] shadow-md"
-                        : "bg-white border-slate-200/80 shadow-2xs hover:border-emerald-300"
-                    }`}
+                    href={`/marketplace/africa/products?category=${encodeURIComponent(cat.id)}`}
+                    className="flex w-[86px] flex-shrink-0 flex-col items-center gap-2 rounded-2xl border p-3 text-center transition active:scale-95 bg-white border-slate-200/80 shadow-2xs hover:border-emerald-300"
                   >
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${isSelected ? "bg-white/20 text-white" : "bg-emerald-50 text-[#15803d]"}`}>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#15803d]">
                       <cat.icon className="h-4.5 w-4.5" />
                     </div>
                     <div>
-                      <p className={`text-[10px] font-extrabold leading-tight ${isSelected ? "text-white" : "text-slate-800"}`}>{cat.label}</p>
-                      <p className={`text-[8.5px] font-bold mt-0.5 ${isSelected ? "text-white/70" : "text-slate-400"}`}>{count} listing{count === 1 ? "" : "s"}</p>
+                      <p className="text-[10px] font-extrabold leading-tight text-slate-800">{cat.label}</p>
+                      <p className="text-[8.5px] font-bold mt-0.5 text-slate-400">{count} listing{count === 1 ? "" : "s"}</p>
                     </div>
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -769,52 +764,40 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                   <h3 className="text-xs font-black text-white uppercase tracking-wider">
                     Top Categories in Africa
                   </h3>
-                  <button
-                    type="button"
-                    
-                    onClick={() => { showToast('Sync complete'); }}
-                    className="text-[10px] font-black text-[#22c55e] flex items-center gap-1 bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded transition"
+                  <Link
+                    href="/marketplace/africa/products"
+                    className="text-[10px] font-black text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded transition"
                   >
-                    <RefreshCw className="w-3 h-3" />
-                    "Sync"
-                  </button>
+                    <span>All</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
                 </div>
 
                 <ul className="space-y-0.5 max-h-[340px] overflow-y-auto pr-0.5 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
                   {AFRICA_MARKETPLACE_CATEGORIES.map((cat) => (
                     <li key={cat.id}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedCategory(
-                            selectedCategory === cat.id ? null : cat.id
-                          )
-                        }
-                        className={`flex items-center justify-between w-full py-1.5 px-2 rounded-lg text-xs font-bold transition-all duration-200 group text-left ${
-                          selectedCategory === cat.id
-                            ? "bg-[#15803d]/40 text-[#22c55e] border border-[#22c55e]/30"
-                            : "text-slate-100 hover:text-[#22c55e] hover:bg-white/15"
-                        }`}
+                      <Link
+                        href={`/marketplace/africa/products?category=${encodeURIComponent(cat.id)}`}
+                        className="flex items-center justify-between w-full py-1.5 px-2 rounded-lg text-xs font-bold transition-all duration-200 group text-left text-slate-100 hover:text-[#22c55e] hover:bg-white/15"
                       >
                         <div className="flex items-center gap-2.5">
                           <cat.icon className="h-4 w-4 text-[#22c55e] flex-shrink-0 group-hover:scale-110 transition-transform" />
                           <span className="group-hover:translate-x-0.5 transition-transform">{cat.label}</span>
                         </div>
                         <ArrowRight className="h-3.5 w-3.5 text-[#22c55e] opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
-                      </button>
+                      </Link>
                     </li>
                   ))}
                 </ul>
 
                 <div className="pt-1 border-t border-white/15">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory(null)}
+                  <Link
+                    href="/marketplace/africa/products"
                     className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline pt-0.5 group"
                   >
-                    <span>{selectedCategory ? "Show All Categories" : "View All Categories"}</span>
+                    <span>Show All Categories</span>
                     <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -889,35 +872,28 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
         <section className="pt-6 lg:hidden">
           <div className="flex items-center justify-between px-4">
             <h2 className="text-sm font-bold text-slate-900">Shop by Category</h2>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory(null)}
+            <Link
+              href="/marketplace/africa/products"
               className="text-xs font-semibold text-[#1a6b3c]"
             >
-              Reset
-            </button>
+              View All
+            </Link>
           </div>
           <div className="mt-4 flex gap-2.5 overflow-x-auto px-4 pb-1 no-scrollbar" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {AFRICA_MARKETPLACE_CATEGORIES.map((cat) => {
-              const isSelected = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(isSelected ? null : cat.id)}
-                  className={`flex w-[78px] flex-shrink-0 flex-col items-center gap-2 text-center group rounded-2xl p-2 transition ${
-                    isSelected ? "ring-2 ring-[#15803d] bg-emerald-50/60" : ""
-                  }`}
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 transition-transform group-hover:scale-105">
-                    <cat.icon className="h-5 w-5 text-[#15803d]" />
-                  </div>
-                  <span className="text-[10px] font-semibold leading-tight text-slate-700">
-                    {cat.label}
-                  </span>
-                </button>
-              );
-            })}
+            {AFRICA_MARKETPLACE_CATEGORIES.map((cat) => (
+              <Link
+                key={cat.id}
+                href={`/marketplace/africa/products?category=${encodeURIComponent(cat.id)}`}
+                className="flex w-[78px] flex-shrink-0 flex-col items-center gap-2 text-center group rounded-2xl p-2 transition hover:bg-emerald-50/60"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 transition-transform group-hover:scale-105">
+                  <cat.icon className="h-5 w-5 text-[#15803d]" />
+                </div>
+                <span className="text-[10px] font-semibold leading-tight text-slate-700">
+                  {cat.label}
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
 

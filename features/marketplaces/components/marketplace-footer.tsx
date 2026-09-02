@@ -11,6 +11,7 @@ import {
   Truck,
   Building2,
   CheckCircle2,
+  ExternalLink,
 } from "lucide-react";
 
 export function MarketplaceFooter() {
@@ -90,7 +91,7 @@ export function MarketplaceFooter() {
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Connecting Ethiopian exporters and global buyers with 5,000+ verified suppliers, integrated logistics, and 100% Escrow Protection.
+              Connecting Ethiopian exporters and global buyers with verified suppliers, integrated logistics, and Trade Assurance Protection.
             </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -98,36 +99,106 @@ export function MarketplaceFooter() {
                 <ShieldCheck className="w-3 h-3 text-teal-400" /> SSL Encrypted
               </span>
               <span className="px-2.5 py-1 rounded-full bg-emerald-950 text-teal-300 text-[10px] font-extrabold border border-teal-800/40 flex items-center gap-1">
-                <Lock className="w-3 h-3 text-teal-400" /> Escrow Protected
+                <Lock className="w-3 h-3 text-teal-400" /> Buyer Protected
               </span>
             </div>
           </div>
 
-          {/* Column 2: B2B Sourcing */}
+          {/* Column 2: B2B Sourcing Hub */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-white uppercase tracking-widest border-b border-emerald-900/50 pb-2">
               B2B Sourcing Hub
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">B2B Wholesale Directory</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Verified Exporters</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Post Request for Quotation (RFQ)</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Trade Assurance Escrow</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Bulk Order MOQ Stepper</Link></li>
+              <li>
+                <Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">
+                  B2B Wholesale Directory
+                </Link>
+              </li>
+              <li>
+                <Link href="/marketplace/africa/products" className="hover:text-teal-300 transition-colors">
+                  Pan-African Product Catalog
+                </Link>
+              </li>
+              <li>
+                <Link href="/demands/new" className="hover:text-teal-300 transition-colors">
+                  Post Request for Quotation (RFQ)
+                </Link>
+              </li>
+              <li>
+                <Link href="/suppliers" className="hover:text-teal-300 transition-colors">
+                  Verified Exporters & Suppliers
+                </Link>
+              </li>
+              <li>
+                <Link href="/commercial-policy" className="hover:text-teal-300 transition-colors">
+                  Trade Assurance & Protection
+                </Link>
+              </li>
             </ul>
           </div>
 
-          {/* Column 3: Logistics & Freight */}
+          {/* Column 3: Logistics & Sister Platforms */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-white uppercase tracking-widest border-b border-emerald-900/50 pb-2">
-              Logistics & Freight
+              Logistics & Sister Hubs
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Tesbinn Freight Network</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Port of Djibouti Corridor</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Air Freight & Sea Express</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Addis Customs Clearing</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Container Load Logistics</Link></li>
+              <li>
+                <a
+                  href="https://tesbinn.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Tesbinn Logistics & Training</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.tradextv.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>TradEx TV & Media</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://ethiointernationalexpo.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Ethio International Expo 2026</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.shebalandtour.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>ShebaLand Business Travel</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.bunatalecoffee.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>BunaTale Specialty Coffee</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -137,11 +208,37 @@ export function MarketplaceFooter() {
               Group Ecosystem
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Tradex Commodities</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Addis International Summit 2026</Link></li>
-              <li><Link href="/marketplace/africa" className="hover:text-teal-300 transition-colors">Africa AfCFTA Hub</Link></li>
-              <li><Link href="/global" className="hover:text-teal-300 transition-colors">Global Import Portal</Link></li>
-              <li><Link href="/marketplace/local" className="hover:text-teal-300 transition-colors">Local Ethiopian Directory</Link></li>
+              <li>
+                <Link href="/marketplace/africa" className="hover:text-teal-300 transition-colors">
+                  Africa AfCFTA Hub
+                </Link>
+              </li>
+              <li>
+                <Link href="/global" className="hover:text-teal-300 transition-colors">
+                  Global Trade Marketplace
+                </Link>
+              </li>
+              <li>
+                <Link href="/marketplace/local" className="hover:text-teal-300 transition-colors">
+                  Local Ethiopian Directory
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="https://enisra.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Enisra Jobs & Labor Network</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <Link href="/packages" className="hover:text-teal-300 transition-colors">
+                  Supplier Packages & Plans
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -151,11 +248,32 @@ export function MarketplaceFooter() {
               Support & Compliance
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">24/7 Buyer Support Desk</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Supplier Verification Audit</Link></li>
-              <li><Link href="/sign-up" className="hover:text-teal-300 transition-colors">Supplier Onboarding</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Terms of Cross-Border Trade</Link></li>
-              <li><Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">Privacy & Data Governance</Link></li>
+              <li>
+                <a
+                  href="https://wa.me/251904944444"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-300 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>24/7 Buyer Support (WhatsApp)</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <Link href="/commercial-policy" className="hover:text-teal-300 transition-colors">
+                  Commercial Policy & Rules
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-teal-300 transition-colors">
+                  Terms of Cross-Border Trade
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-teal-300 transition-colors">
+                  Privacy & Data Governance
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -169,7 +287,7 @@ export function MarketplaceFooter() {
           
           {/* Payment & Settlement Badges */}
           <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px] font-bold">
-            <span>Supported Payments & Escrow:</span>
+            <span>Supported Settlement & Payments:</span>
             <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Telebirr</span>
             <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">CBE Birr</span>
             <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Chapa</span>

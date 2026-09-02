@@ -90,7 +90,12 @@ export async function GET(request: Request) {
         },
       });
 
-      const { page, pagination } = getPageInfo(products, idParam ? 1 : limit);
+      const mappedProducts = products.map((p) => ({
+        ...p,
+        contact: p.productUrl || "0904944444",
+      }));
+
+      const { page, pagination } = getPageInfo(mappedProducts, idParam ? 1 : limit);
       return NextResponse.json(
         {
           products: page,
@@ -125,6 +130,7 @@ export async function POST(request: Request) {
 
     const country = body.country || body.destination || "Nigeria";
     const countryMeta = countryCodeMap[country] || { code: "ng", flag: "🌍" };
+    const contact = (body.contact || body.phone || body.productUrl || "").trim();
 
     const created = await prisma.africaProduct.create({
       data: {
@@ -137,7 +143,7 @@ export async function POST(request: Request) {
         flag: body.flag || countryMeta.flag,
         image: body.image || body.imageUrl || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
         seller: body.seller || body.sellerCompany || "African Artisan",
-        productUrl: body.productUrl || null,
+        productUrl: contact || body.productUrl || null,
         moq: body.moq || null,
         description: body.description || null,
         status:
@@ -146,7 +152,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      { product: created, message: "Africa Product created successfully" },
+      { product: { ...created, contact: created.productUrl || "0904944444" }, message: "Africa Product created successfully" },
       { status: 201 },
     );
   } catch (err: unknown) {
@@ -163,7 +169,8 @@ export async function PATCH(request: Request) {
     const authResult = await requireAdminApi();
     if ("error" in authResult) return authResult.error;
 
-    const parsedBody = africaProductPatchSchema.safeParse(await request.json());
+    const rawBody = await request.json();
+    const parsedBody = africaProductPatchSchema.safeParse(rawBody);
     if (!parsedBody.success) {
       return NextResponse.json(
         { error: "Invalid Africa product update", details: parsedBody.error.flatten() },
@@ -172,6 +179,8 @@ export async function PATCH(request: Request) {
     }
     const { id, status, title, price, category, country, countryCode, flag, seller, moq, image, description, productUrl } =
       parsedBody.data;
+
+    const contact = (rawBody.contact || rawBody.phone || productUrl || "").trim();
 
     const updated = await prisma.africaProduct.update({
       where: { id },
@@ -187,11 +196,11 @@ export async function PATCH(request: Request) {
         ...(moq !== undefined && { moq }),
         ...(image && { image }),
         ...(description !== undefined && { description }),
-        ...(productUrl !== undefined && { productUrl }),
+        ...(contact ? { productUrl: contact } : productUrl !== undefined ? { productUrl } : {}),
       },
     });
 
-    return NextResponse.json({ product: updated, message: "Africa product updated" }, { status: 200 });
+    return NextResponse.json({ product: { ...updated, contact: updated.productUrl || "0904944444" }, message: "Africa product updated" }, { status: 200 });
   } catch (err) {
     console.error("Error in PATCH /api/admin/africa-products:", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

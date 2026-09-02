@@ -189,14 +189,13 @@ const globalMarketplaceLinks = [
   { label: "Industries", href: "/global/products" },
 ];
 
-/* ─── Africa Marketplace secondary nav (in-marketplace section links) ─── */
+/* ─── Africa Marketplace secondary nav (in-marketplace trade links) ─── */
 const africaMarketplaceLinks = [
   { label: "Products", href: "/marketplace/africa/products" },
-  { label: "Companies", href: "/marketplace/africa" },
-  { label: "Deals", href: "/marketplace/africa" },
-  { label: "B2B Trade", href: "/b2b" },
-
-  { label: "Countries", href: "/marketplace/africa" },
+  { label: "B2B Trade", href: "/marketplace/b2b" },
+  { label: "Global Trade", href: "/global" },
+  { label: "Trade Leads", href: "/global/products" },
+  { label: "Sell on TradeEthiopia", href: "/onboarding/international-b2b" },
 ];
 
 export function Navigation() {
