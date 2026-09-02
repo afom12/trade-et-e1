@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import { getAfricaProductCatalogData } from "@/lib/africa-product-catalog-data";
 import { AfricaProductsCatalogClient } from "@/features/marketplaces/components/africa-products-catalog-client";
 
@@ -10,12 +11,13 @@ export const metadata: Metadata = {
 export default async function AfricaProductsPage({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | string[] | undefined };
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const q = typeof searchParams.q === "string" ? searchParams.q : undefined;
-  const category = typeof searchParams.category === "string" ? searchParams.category : undefined;
-  const country = typeof searchParams.country === "string" ? searchParams.country : undefined;
-  const page = typeof searchParams.page === "string" ? parseInt(searchParams.page) : 1;
+  const resolvedSearchParams = await searchParams;
+  const q = typeof resolvedSearchParams.q === "string" ? resolvedSearchParams.q : undefined;
+  const category = typeof resolvedSearchParams.category === "string" ? resolvedSearchParams.category : undefined;
+  const country = typeof resolvedSearchParams.country === "string" ? resolvedSearchParams.country : undefined;
+  const page = typeof resolvedSearchParams.page === "string" ? parseInt(resolvedSearchParams.page) : 1;
 
   const data = await getAfricaProductCatalogData({
     q,
@@ -26,11 +28,13 @@ export default async function AfricaProductsPage({
   });
 
   return (
-    <AfricaProductsCatalogClient
-      initialProducts={data.products}
-      totalCount={data.totalCount}
-      currentPage={data.currentPage}
-      totalPages={data.totalPages}
-    />
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" aria-busy="true" />}>
+      <AfricaProductsCatalogClient
+        initialProducts={data.products}
+        totalCount={data.totalCount}
+        currentPage={data.currentPage}
+        totalPages={data.totalPages}
+      />
+    </Suspense>
   );
 }
