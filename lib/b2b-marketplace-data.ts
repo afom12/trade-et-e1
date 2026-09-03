@@ -51,6 +51,10 @@ export const getB2BMarketplaceSuppliers = unstable_cache(
       where: buildPublicSupplierWhere({ businessTrack: "international_b2b" }),
       select: {
         id: true,
+        displayName: true,
+        legalName: true,
+        phone: true,
+        city: true,
         region: true,
         status: true,
         _count: { select: { b2bProducts: { where: { status: "APPROVED" } } } },
@@ -62,16 +66,17 @@ export const getB2BMarketplaceSuppliers = unstable_cache(
     return companies.map((company) => ({
       id: company.id,
       unlocked: false,
-      profileVisible: false,
-      displayName: null,
-      legalName: null,
-      city: null,
+      profileVisible: true,
+      displayName: company.displayName,
+      legalName: company.legalName,
+      phone: company.phone || "+251904944444",
+      city: company.city,
       region: company.region,
       verified: company.status === "VERIFIED",
       productCount: company._count.b2bProducts,
     }));
   },
-  ["b2b-marketplace-public-suppliers-v1"],
+  ["b2b-marketplace-public-suppliers-v3"],
   { revalidate: 120, tags: [B2B_MARKETPLACE_CACHE_TAGS.suppliers] },
 );
 

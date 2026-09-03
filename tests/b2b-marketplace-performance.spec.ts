@@ -70,6 +70,13 @@ test("database product detail avoids its initial product API request", async ({ 
   await page.goto(href!);
   await expect(page.locator("h1").first()).toBeVisible();
   await expect(page.getByLabel(/Supplier phone:/i).first()).toBeVisible();
+  const productTitle = (await page.locator("h1").first().textContent())?.trim() || "";
+  await page.waitForLoadState("networkidle");
+  const contactSupplierButton = page.getByRole("button", { name: "Contact Supplier" });
+  await contactSupplierButton.click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(page.getByLabel(/Item \/ Product Wanted/i)).toHaveValue(productTitle);
+  await expect(page.getByLabel(/Desired Quantity \/ Amount/i)).not.toHaveValue("");
   await page.waitForTimeout(300);
 
   expect(productRequests).toEqual([]);

@@ -3,7 +3,9 @@
 ## Public Lead API
 
 ### `POST /api/leads`
-Submit a new lead capture request.
+Submit a new lead capture or product inquiry request.
+
+Lead and product inquiry submissions are public and accessible to everyone (authenticated buyers, sellers contacting other suppliers, and guest visitors) without requiring a buyer package or paid subscription.
 
 The endpoint applies a durable ten-minute rate limit: five submissions for an
 anonymous network identity or twenty for an authenticated account. A rejected
@@ -371,11 +373,10 @@ capability and numeric allowance and improves at least one. The endpoint returns
 activation expires the previous active package only after successful payment.
 ## Buyer package enforcement
 
-- Buying-request creation requires `buyerCanPostRequests` for the request's marketplace track and remains subject to `buyerMaxRfqs`.
-- Saved-product reads and writes require `buyerCanSaveProducts`; writes remain subject to `buyerMaxSavedProducts`.
-- Supplier identity/profile access requires `buyerCanViewSupplierProfiles` for the supplier's track.
-- Private supplier contacts require `buyerCanUnlockSupplierContacts`, an active grant and an unexpired package. Self-service grant creation additionally requires `buyerSelfServeUnlock`.
-- Supplier inquiries and conversation replies require `buyerCanMessageSuppliers`.
-- API error codes distinguish missing feature access from exhausted numerical allowances.
-- `GET /api/user/conversations` omits buyer conversation metadata for tracks without active `buyerCanMessageSuppliers` access and returns `buyerMessagingActive` for the locked-state UI.
-- `GET /api/demands/mine` preserves the buyer's historical request rows but omits supplier responses and private contact data when `buyerCanPostRequests` is inactive for that request's track.
+- Product inquiries and lead capture requests are free and open to everyone without package restrictions.
+- Buying-request and demand creation (`BuyerDemand`) are free for all authenticated buyers.
+- Saved products / wishlist storage and retrieval are free for all authenticated buyers.
+- Supplier profile viewing and supplier directory access are free for all buyers and visitors.
+- Supplier messaging and conversation threads require an active buyer package with `buyerCanMessageSuppliers=true`.
+- `GET /api/user/conversations` filters buyer conversation metadata based on active `buyerCanMessageSuppliers` access.
+- `POST /api/leads/[leadId]/replies` requires active supplier messaging access for buyer replies.

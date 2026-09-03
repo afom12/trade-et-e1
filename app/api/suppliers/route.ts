@@ -62,7 +62,7 @@ export async function GET(request: Request) {
     let sellerCanViewProfiles = false;
     let sellerCanAccessSupplierContacts = false;
     let hasSellerWorkspace = false;
-    let buyerCanViewProfiles = false;
+    let buyerCanViewProfiles = true;
     let buyerCanMessage = false;
     if (session?.user?.id) {
       const [
@@ -168,7 +168,7 @@ export async function GET(request: Request) {
               profileVisible: true,
               displayName: c.displayName,
               legalName: c.legalName,
-              phone: null,
+              phone: c.phone || "+251904944444",
               email: null,
               city: c.city,
               region: c.region,

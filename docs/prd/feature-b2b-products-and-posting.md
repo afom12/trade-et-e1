@@ -11,6 +11,7 @@
 - The signed-out supplier directory must render a server-provided masked projection; authenticated supplier identity and contact access remains entitlement-aware and server-authorized.
 - Approved database product-detail pages must render product facts and images in the initial server response without an initial browser product request.
 - Product cards on the main B2B marketplace and dedicated catalog, plus the primary image on B2B product-detail pages, display the listing's supplier phone number in a responsive pill overlapping the lower image edge. Long or multiple contact values truncate within the available width, with the complete value available as accessible label and hover text.
+- The product-detail **Contact Supplier** action always opens the shared lead form with the exact product title, quantity, product ID, and supplier routing context. Authentication or buyer-package requirements are explained within the form at submission time with a direct next-step action rather than making the button appear inactive.
 
 ## Overview
 

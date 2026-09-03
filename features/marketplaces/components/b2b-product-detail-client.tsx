@@ -4,8 +4,6 @@ import React, { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
 import {
   Star,
   ShieldCheck,
@@ -36,12 +34,10 @@ import {
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
+import { SmartLeadModal } from "@/components/smart-lead-modal";
 import type { PackageData } from "@/components/package-card";
 import { isAppwriteImage } from "@/lib/image-delivery";
 
-const SmartLeadModal = dynamic(() =>
-  import("@/components/smart-lead-modal").then((module) => module.SmartLeadModal),
-);
 const MarketplacePackageGrid = dynamic(() =>
   import("@/components/marketplace-package-grid").then((module) => module.MarketplacePackageGrid),
 );
@@ -1066,9 +1062,6 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const currentImage = selectedImage || product.mainImage;
-  const router = useRouter();
-  const pathname = usePathname();
-  const { data: session } = authClient.useSession();
 
   // Supplier RFQ and package callbacks both run through SmartLeadModal, so
   // there is a single lead-capture code path rather than a bespoke form per
@@ -1078,18 +1071,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedPkgForLead, setSelectedPkgForLead] = useState<PackageData | null>(null);
 
-  const requireAuth = () => {
-    if (!session?.user) {
-      router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`);
-      return false;
-    }
-    return true;
-  };
-
-  const openRfqModal = () => {
-    if (!requireAuth()) return;
-    setRfqModalOpen(true);
-  };
+  const openRfqModal = () => setRfqModalOpen(true);
 
   if (!liveProduct) {
     return (
@@ -1275,6 +1257,8 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
               <button
                 type="button"
                 onClick={openRfqModal}
+                aria-haspopup="dialog"
+                aria-expanded={rfqModalOpen}
                 className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/30 transition-all active:scale-95"
               >
                 <PhoneCall className="h-4 w-4" /> Contact Supplier
@@ -1504,7 +1488,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
 
       {/* Direct supplier RFQ — same lead-capture component used everywhere,
           targeted at this listing so it lands in the supplier's leads inbox. */}
-      {rfqModalOpen ? <SmartLeadModal
+      <SmartLeadModal
         isOpen={rfqModalOpen}
         onClose={() => setRfqModalOpen(false)}
         defaultItemRequested={product.title}
@@ -1513,7 +1497,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
         track="international_b2b"
         targetCompanyId={liveProduct?.companyId || undefined}
         b2bProductId={liveProduct?.id || undefined}
-      /> : null}
+      />
 
     </div>
   );

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Phone, Package, DollarSign, User, FileText, CheckCircle2, Loader2, Sparkles, MessageCircle, Globe2, Store } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,7 @@ export function SmartLeadModal({
   onSuccess,
 }: SmartLeadModalProps) {
   const { data: session } = authClient.useSession();
+  const pathname = usePathname();
 
   // If the modal was opened against a specific product/company, the track is
   // already implied by that target and shouldn't be user-editable. Only a
@@ -66,7 +69,6 @@ export function SmartLeadModal({
       setName((prev) => prev || session.user.name || "");
       setEmail((prev) => prev || session.user.email || "");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, session?.user]);
 
   useEffect(() => {
@@ -90,11 +92,13 @@ export function SmartLeadModal({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setErrorCode(null);
     setLoading(true);
 
     try {
@@ -120,6 +124,7 @@ export function SmartLeadModal({
       const data = await res.json();
 
       if (!res.ok) {
+        setErrorCode(typeof data.code === "string" ? data.code : null);
         throw new Error(data.error || "Failed to submit lead inquiry.");
       }
 
@@ -145,20 +150,21 @@ export function SmartLeadModal({
     setBudget("");
     setNotes("");
     setError(null);
+    setErrorCode(null);
     setSuccessMessage(null);
     onClose();
   };
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && handleReset()}>
-      <AlertDialogContent className="max-w-lg bg-background/95 backdrop-blur-lg border border-primary/20 shadow-2xl rounded-2xl p-6 sm:p-8">
-        <AlertDialogHeader className="space-y-2">
+      <AlertDialogContent className="max-h-[calc(100dvh-1rem)] max-w-lg overflow-y-auto overscroll-contain bg-background/95 p-4 shadow-2xl backdrop-blur-lg border border-primary/20 rounded-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-8">
+        <AlertDialogHeader className="space-y-2 text-left">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="px-3 py-1 bg-primary/10 text-primary border-primary/20 gap-1">
+            <Badge variant="secondary" className="max-w-full px-2.5 py-1 bg-primary/10 text-primary border-primary/20 gap-1 whitespace-normal text-left leading-tight sm:px-3">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Instant Sourcing & Lead Request
             </Badge>
           </div>
-          <AlertDialogTitle className="text-2xl font-bold tracking-tight text-foreground">
+          <AlertDialogTitle className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             {source === "PACKAGE_UPGRADE" ? "Request Package Callback" : "What Item or Service Do You Need?"}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-sm text-muted-foreground">
@@ -178,10 +184,26 @@ export function SmartLeadModal({
             </Button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 my-4">
+          <form onSubmit={handleSubmit} className="my-2 space-y-4 sm:my-4">
             {error && (
-              <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-medium">
-                {error}
+              <div role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm font-medium text-destructive">
+                <p>{error}</p>
+                {errorCode === "AUTH_REQUIRED" && (
+                  <Link
+                    href={`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`}
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground sm:w-auto"
+                  >
+                    Sign in to continue
+                  </Link>
+                )}
+                {(errorCode === "BUYER_POST_REQUESTS_REQUIRED" || errorCode === "BUYER_MESSAGE_ACCESS_REQUIRED" || errorCode === "RFQ_LIMIT_REACHED") && (
+                  <Link
+                    href="/packages?audience=buyer&track=INTERNATIONAL_B2B"
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground sm:w-auto"
+                  >
+                    View buyer packages
+                  </Link>
+                )}
               </div>
             )}
 
@@ -228,7 +250,8 @@ export function SmartLeadModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="rounded-lg"
+                  autoComplete="name"
+                  className="min-h-11 rounded-lg text-base sm:text-sm"
                 />
               </div>
 
@@ -242,7 +265,10 @@ export function SmartLeadModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
-                  className="rounded-lg"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className="min-h-11 rounded-lg text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -258,7 +284,7 @@ export function SmartLeadModal({
                   value={itemRequested}
                   onChange={(e) => setItemRequested(e.target.value)}
                   required
-                  className="rounded-lg"
+                  className="min-h-11 rounded-lg text-base sm:text-sm"
                 />
               </div>
 
@@ -272,7 +298,7 @@ export function SmartLeadModal({
                   value={requestedAmount}
                   onChange={(e) => setRequestedAmount(e.target.value)}
                   required
-                  className="rounded-lg"
+                  className="min-h-11 rounded-lg text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -287,7 +313,9 @@ export function SmartLeadModal({
                 placeholder="name@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="rounded-lg"
+                autoComplete="email"
+                inputMode="email"
+                className="min-h-11 rounded-lg text-base sm:text-sm"
               />
             </div>
 
@@ -300,11 +328,11 @@ export function SmartLeadModal({
                 placeholder="e.g. Urgent delivery required in Addis Ababa by next week"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="rounded-lg"
+                className="min-h-11 rounded-lg text-base sm:text-sm"
               />
             </div>
 
-            <AlertDialogFooter className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 border-t mt-4">
+            <AlertDialogFooter className="mt-4 flex flex-col items-stretch gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
               <a
                 href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20have%20an%20inquiry."
                 target="_blank"
@@ -314,11 +342,11 @@ export function SmartLeadModal({
                 <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
               </a>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Button type="button" variant="outline" onClick={handleReset} disabled={loading} className="w-full sm:w-auto">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                <Button type="button" variant="outline" onClick={handleReset} disabled={loading} className="min-h-11 w-full sm:w-auto">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={loading} className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6">
+                <Button type="submit" disabled={loading} className="min-h-11 w-full bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto sm:px-6">
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...

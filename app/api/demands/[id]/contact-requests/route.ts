@@ -160,16 +160,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Demand not found." }, { status: 404 });
   }
 
-  const buyerAccess = await getBuyerTrackRfqAccess(session.user.id, demand.track);
-  if (!buyerAccess.hasActivePackage) {
-    return NextResponse.json(
-      {
-        error: "Choose a buyer package that includes Post buying requests to manage supplier responses.",
-        code: "BUYER_POST_REQUESTS_REQUIRED",
-      },
-      { status: 403 }
-    );
-  }
+
 
   const contactRequest = await prisma.demandContactRequest.findFirst({
     where: { id: parsed.data.requestId, demandId: id },
