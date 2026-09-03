@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { ShieldCheck, Building2, ArrowRight, Package, Play, Film, Sparkles } from "lucide-react";
+import { ShieldCheck, Building2, ArrowRight, Package, Play, Film, Sparkles, PhoneCall } from "lucide-react";
 import { isAppwriteImage } from "@/lib/image-delivery";
 
 const HomepageVideoDialog = dynamic(() =>
@@ -20,6 +20,7 @@ interface RawB2BProduct {
   price?: string | null;
   quantity?: string | null;
   image?: string | null;
+  contact?: string | null;
   email?: string | null;
   postedBy?: string | null;
   sellerCompany?: string | null;
@@ -39,17 +40,17 @@ function getCategoryForProduct(name: string): string {
   return "AGRICULTURE & COMMODITIES";
 }
 
-function getSupplierName(raw: RawB2BProduct): string {
-  if (raw.postedBy) return raw.postedBy;
-  if (raw.sellerCompany) return raw.sellerCompany;
-  const email = raw.email;
-  if (!email) return "Verified Exporter";
+function getSupplierName(prod: RawB2BProduct): string {
+  if (prod.postedBy) return prod.postedBy;
+  if (prod.sellerCompany) return prod.sellerCompany;
+  const email = prod.email;
+  if (!email) return "Verified Ethiopian Exporter";
   if (email.includes("sajoet")) return "Sajoet Trading LLC";
-  if (email.includes("eferata")) return "Eferata Import & Exp";
+  if (email.includes("eferata")) return "Eferata Import & Export PLC";
   if (email.includes("kaliabu")) return "Kali Coffee Exporters";
   if (email.includes("muhaba")) return "Muhaba Coffee Trade";
-  if (email.includes("abinetyemariam")) return "Abinet Spice Exporte";
-  return email.split("@")[0] || "TradeEthiopia Seller";
+  if (email.includes("abinetyemariam")) return "Abinet Spice Exporters";
+  return email.split("@")[0] || "TradeEthiopia Verified Exporter";
 }
 
 /**
@@ -77,6 +78,7 @@ interface LatestProductItem {
   supplier: string;
   price: string;
   quantity: string;
+  contact: string;
   image: string;
   href: string;
   isLatest?: boolean;
@@ -94,7 +96,7 @@ interface ManagedPromotion {
   ctaHref: string | null;
 }
 
-function ProductCardImage({ src, alt }: { src: string; alt: string }) {
+function ProductCardImage({ src, alt, contact }: { src: string; alt: string; contact?: string }) {
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -102,6 +104,17 @@ function ProductCardImage({ src, alt }: { src: string; alt: string }) {
       <span className="absolute top-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0d7a45] text-white text-[8px] font-semibold uppercase tracking-wider shadow-xs">
         <ShieldCheck className="w-2.5 h-2.5 text-white" /> VERIFIED
       </span>
+
+      {contact && (
+        <span
+          className="absolute bottom-1 right-1.5 z-20 flex max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2 py-0.5 text-[8.5px] font-extrabold leading-none text-[#075bbb] shadow-md backdrop-blur-xs"
+          title={`Supplier phone: ${contact}`}
+          aria-label={`Supplier phone: ${contact}`}
+        >
+          <PhoneCall className="h-2.5 w-2.5 shrink-0 text-[#0d9488]" aria-hidden="true" />
+          <span className="truncate">{contact}</span>
+        </span>
+      )}
 
       {hasError || !src ? (
         <div className="flex flex-col items-center justify-center gap-1 text-slate-400">
@@ -153,6 +166,7 @@ export function LatestProductsSection({
           supplier: getSupplierName(raw),
           price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
           quantity: rawQty,
+          contact: raw.contact || "+251904944444",
           image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
           href: `/marketplace/b2b/product/${raw.id}`,
           isLatest: Boolean(raw.isLatest),
@@ -198,7 +212,7 @@ export function LatestProductsSection({
             >
               <div>
                 {/* Image Box */}
-                <ProductCardImage src={product.image} alt={product.name} />
+                <ProductCardImage src={product.image} alt={product.name} contact={product.contact} />
 
                 {/* Text Body */}
                 <div className="p-2.5 space-y-1">

@@ -15,6 +15,7 @@ const productSelect = {
   price: true,
   quantity: true,
   image: true,
+  contact: true,
   email: true,
   isFeatured: true,
   isLatest: true,
@@ -38,6 +39,7 @@ function serializeProduct(product: Awaited<ReturnType<typeof queryLatestProducts
     price: product.price,
     quantity: product.quantity,
     image: getAppwritePreviewUrl(product.image, 640),
+    contact: product.contact || "+251904944444",
     email: product.email,
     postedBy,
     sellerCompany: postedBy,
@@ -73,7 +75,7 @@ export const getHomepageProducts = unstable_cache(
       featured: featured.map(serializeProduct),
     };
   },
-  ["homepage-products-v1"],
+  ["homepage-products-v2"],
   { revalidate: 60, tags: [HOMEPAGE_CACHE_TAGS.products] },
 );
 

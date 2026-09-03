@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
@@ -127,9 +128,14 @@ export function BuyerDashboardHeader() {
             </button>
 
             <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1a6b3c] text-white shadow-xs group-hover:bg-[#15572f] transition-colors">
-                <Globe className="h-5.5 w-5.5" />
-              </div>
+              <Image
+                src="/icons/trade-ethiopia-logo.png"
+                alt="TradeEthiopia Logo"
+                width={36}
+                height={36}
+                className="h-9 w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                priority
+              />
               <div className="block leading-none">
                 <span className="text-xl font-black text-[#0c244b] dark:text-white tracking-tight">
                   Trade<span className="text-[#1a6b3c] dark:text-emerald-400">Ethiopia</span>
@@ -396,9 +402,13 @@ export function BuyerDashboardHeader() {
         >
           <div className="flex items-center justify-between mb-5 border-b border-slate-100 dark:border-slate-800 pb-4">
             <Link href="/" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
-                <Globe className="h-4.5 w-4.5" />
-              </div>
+              <Image
+                src="/icons/trade-ethiopia-logo.png"
+                alt="TradeEthiopia Logo"
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain shrink-0"
+              />
               <span className="text-lg font-black text-[#0c244b] dark:text-white">
                 Trade<span className="text-[#1a6b3c] dark:text-emerald-400">Ethiopia</span>
               </span>

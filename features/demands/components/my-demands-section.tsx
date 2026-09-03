@@ -74,14 +74,6 @@ export function MyDemandsSection({ canPostRequests }: { canPostRequests: boolean
   const [actingId, setActingId] = useState<string | null>(null);
 
   const openPostRequest = () => {
-    if (!canPostRequests) {
-      toast({
-        title: "Buying request access is not active",
-        description: "Choose a buyer package that includes Post buying requests.",
-      });
-      window.location.assign("/packages?audience=BUYER&track=INTERNATIONAL_B2B");
-      return;
-    }
     setModalOpen(true);
   };
 

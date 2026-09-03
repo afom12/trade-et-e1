@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import dynamic from "next/dynamic";
 import { authClient } from "@/lib/auth-client";
 import { useRouter, usePathname } from "next/navigation";
@@ -281,10 +282,15 @@ export function Navigation() {
                   <Menu className="h-6 w-6" />
                 </button>
 
-                <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="hidden h-9 w-9 items-center justify-center rounded-xl bg-emerald-800 text-white font-black shadow-2xs md:flex">
-                    <Globe className="h-5 w-5" />
-                  </div>
+                <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 group">
+                  <Image
+                    src="/icons/trade-ethiopia-logo.png"
+                    alt="TradeEthiopia Logo"
+                    width={36}
+                    height={36}
+                    className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                    priority
+                  />
                   <div className="block">
                     <span className="text-base sm:text-lg font-extrabold text-[#0c244b] tracking-tight leading-none">
                       Trade<span className="text-emerald-700">Ethiopia</span>
@@ -633,10 +639,15 @@ export function Navigation() {
                 </button>
 
                 {/* Logo */}
-                <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
-                    <Globe className="h-5 w-5" />
-                  </div>
+                <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 group">
+                  <Image
+                    src="/icons/trade-ethiopia-logo.png"
+                    alt="TradeEthiopia Logo"
+                    width={36}
+                    height={36}
+                    className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                    priority
+                  />
                   <div className="block">
                     <span className="text-lg sm:text-xl font-extrabold text-[#0c244b] tracking-tight">
                       Trade<span className="text-[#1a6b3c]">Ethiopia</span>
@@ -890,9 +901,13 @@ export function Navigation() {
           >
             <div className="flex items-center justify-between mb-6">
               <Link href="/" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
-                  <Globe className="h-4 w-4" />
-                </div>
+                <Image
+                  src="/icons/trade-ethiopia-logo.png"
+                  alt="TradeEthiopia Logo"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 object-contain shrink-0"
+                />
                 <span className="text-lg font-extrabold text-[#0c244b]">
                   Trade<span className="text-[#1a6b3c]">Ethiopia</span>
                 </span>
@@ -980,10 +995,15 @@ export function Navigation() {
                   {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
                 </button>
 
-                <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
-                    <Earth className="h-5 w-5" />
-                  </div>
+                <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 group">
+                  <Image
+                    src="/icons/trade-ethiopia-logo.png"
+                    alt="TradeEthiopia Logo"
+                    width={36}
+                    height={36}
+                    className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                    priority
+                  />
                   <div className="block">
                     <span className="text-lg sm:text-xl font-extrabold text-[#0c244b] tracking-tight">
                       Trade<span className="text-[#1a6b3c]">Ethiopia</span>
@@ -1151,9 +1171,13 @@ export function Navigation() {
           >
             <div className="flex items-center justify-between mb-6">
               <Link href="/" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
-                  <Earth className="h-4 w-4" />
-                </div>
+                <Image
+                  src="/icons/trade-ethiopia-logo.png"
+                  alt="TradeEthiopia Logo"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 object-contain shrink-0"
+                />
                 <span className="text-lg font-extrabold text-[#0c244b]">
                   Trade<span className="text-[#1a6b3c]">Ethiopia</span>
                 </span>
@@ -1239,10 +1263,15 @@ export function Navigation() {
                   {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
                 </button>
 
-                <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-                  <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
-                    <Globe className="h-5 w-5" />
-                  </div>
+                <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 group">
+                  <Image
+                    src="/icons/trade-ethiopia-logo.png"
+                    alt="TradeEthiopia Logo"
+                    width={36}
+                    height={36}
+                    className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                    priority
+                  />
                   <div className="block">
                     <span className="text-lg sm:text-xl font-extrabold text-[#0c244b] tracking-tight">
                       Trade<span className="text-[#1a6b3c]">Ethiopia</span>
@@ -1478,9 +1507,13 @@ export function Navigation() {
           >
             <div className="flex items-center justify-between mb-6">
               <Link href="/" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
-                  <Globe className="h-4 w-4" />
-                </div>
+                <Image
+                  src="/icons/trade-ethiopia-logo.png"
+                  alt="TradeEthiopia Logo"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 object-contain shrink-0"
+                />
                 <span className="text-lg font-extrabold text-[#0c244b]">
                   Trade<span className="text-[#1a6b3c]">Ethiopia</span>
                 </span>
@@ -1647,10 +1680,15 @@ export function Navigation() {
             </button>
 
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-              <div className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#1a6b3c] text-white lg:flex">
-                <Globe className="h-5 w-5" />
-              </div>
+            <Link href="/" className="flex items-center gap-2.5 flex-shrink-0 group">
+              <Image
+                src="/icons/trade-ethiopia-logo.png"
+                alt="TradeEthiopia Logo"
+                width={36}
+                height={36}
+                className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                priority
+              />
               <div className="block">
                 <span className="text-lg sm:text-xl font-extrabold text-[#0c244b] tracking-tight">
                   Trade<span className="text-[#1a6b3c]">Ethiopia</span>
@@ -1994,9 +2032,13 @@ export function Navigation() {
         >
           <div className="flex items-center justify-between mb-6">
             <Link href="/" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a6b3c] text-white">
-                <Globe className="h-4 w-4" />
-              </div>
+              <Image
+                src="/icons/trade-ethiopia-logo.png"
+                alt="TradeEthiopia Logo"
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain shrink-0"
+              />
               <span className="text-lg font-extrabold text-[#0c244b]">
                 Trade<span className="text-[#1a6b3c]">Ethiopia</span>
               </span>

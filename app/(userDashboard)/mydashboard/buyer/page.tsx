@@ -220,16 +220,6 @@ function BuyerDashboardContent() {
   }, []);
 
   const openInternationalRfq = () => {
-    if (!canPostInternationalRequests) {
-      toast({
-        title: "Buying request access required",
-        description:
-          "Choose an International B2B buyer package that includes Post buying requests.",
-        variant: "destructive",
-      });
-      router.push("/packages?audience=BUYER&track=INTERNATIONAL_B2B");
-      return;
-    }
     setRequestModalOpen(true);
   };
 

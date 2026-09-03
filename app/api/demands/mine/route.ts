@@ -40,18 +40,9 @@ export async function GET() {
     },
   }), getBuyerAccessLevel(session.user.id)]);
 
-  const activeRequestTracks = new Set(
-    buyerAccess.tracks
-      .filter((track) => track.status === "ACTIVE" && track.canPostRequests)
-      .map((track) => track.track)
-  );
-
   const now = new Date();
-  const shaped = demands.map((demand) => {
-    const packageTrack =
-      demand.track === "international_b2b" ? "INTERNATIONAL_B2B" : "LOCAL_B2B";
-    const accessActive = activeRequestTracks.has(packageTrack);
-    return {
+  const accessActive = true;
+  const shaped = demands.map((demand) => ({
     id: demand.id,
     title: demand.title,
     description: demand.description,
@@ -89,8 +80,7 @@ export async function GET() {
         email: request.status === "ACCEPTED" ? request.company.email : null,
       },
     })) : [],
-  };
-  });
+  }));
 
   return NextResponse.json({ demands: shaped });
 }

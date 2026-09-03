@@ -16,6 +16,7 @@ import {
   Building2,
   MapPin,
   Package,
+  PhoneCall,
 } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
@@ -249,8 +250,7 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
             Audited Ethiopian Exporters & Global Manufacturers
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-            Discover verified suppliers, view company profiles, and unlock
-            private contact details when your buyer package includes them.
+            Discover verified Ethiopian exporters, view complete company profiles, and connect directly for product sourcing and inquiries.
           </p>
 
           <div className="p-2 rounded-2xl bg-white shadow-xl max-w-2xl flex items-center gap-2 text-slate-900">
@@ -325,15 +325,26 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
                       {sup.profileVisible && sup.displayName ? (
                         sup.displayName.slice(0, 3).toUpperCase()
                       ) : (
-                        <Lock className="w-4 h-4" />
+                        <Building2 className="w-5 h-5 text-emerald-400" />
                       )}
                     </div>
-                    {sup.verified && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9.5px] font-extrabold flex items-center gap-1 shrink-0 whitespace-nowrap">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />{" "}
-                        Verified
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {sup.phone && (
+                        <a
+                          href={`tel:${sup.phone}`}
+                          className="px-2 py-0.5 rounded-full bg-blue-50 text-[#075bbb] border border-blue-200 text-[9.5px] font-extrabold flex items-center gap-1 shrink-0 whitespace-nowrap hover:bg-blue-100 transition shadow-2xs"
+                          title={`Call supplier: ${sup.phone}`}
+                        >
+                          <PhoneCall className="w-2.5 h-2.5 text-[#0d9488]" /> {sup.phone}
+                        </a>
+                      )}
+                      {sup.verified && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9.5px] font-extrabold flex items-center gap-1 shrink-0 whitespace-nowrap">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />{" "}
+                          Verified
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {sup.profileVisible ? (
@@ -368,7 +379,7 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
                     </button>
                   )}
 
-                  <div className="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                  <div className="space-y-1.5 text-xs text-slate-600 pt-2 border-t border-slate-100">
                     <div className="flex justify-between">
                       <span className="text-slate-400 flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> Region
@@ -385,52 +396,37 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
                         {sup.productCount} products
                       </span>
                     </div>
+                    {sup.phone && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-400 flex items-center gap-1">
+                          <PhoneCall className="w-3 h-3 text-[#0d9488]" /> Contact
+                        </span>
+                        <a
+                          href={`tel:${sup.phone}`}
+                          className="font-extrabold text-[#075bbb] hover:underline"
+                        >
+                          {sup.phone}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                   <Link
-                    href={
-                      sup.profileVisible
-                        ? `/company/${sup.id}`
-                        : profilePackageHref
-                    }
+                    href={`/company/${sup.id}`}
                     className="w-full py-2.5 rounded-xl bg-[#0c244b] hover:bg-emerald-700 text-white font-extrabold text-[11px] transition text-center flex items-center justify-center gap-1 shadow-2xs"
                   >
-                    {sup.profileVisible ? "View Profile" : "Unlock Profile"}
+                    View Profile
                   </Link>
 
-                  {sup.unlocked && canMessageSuppliers ? (
-                    <button
-                      type="button"
-                      onClick={() => handleContactSupplier(sup)}
-                      className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] transition flex items-center justify-center gap-1.5 shadow-md active:scale-95"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" /> Contact
-                    </button>
-                  ) : sup.unlocked && sellerCanAccessSupplierContacts ? (
-                    <Link
-                      href={`/company/${sup.id}`}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-emerald-500"
-                    >
-                      View Contacts
-                    </Link>
-                  ) : sup.unlocked ? (
-                    <Link
-                      href="/packages?audience=BUYER&track=INTERNATIONAL_B2B&feature=buyerCanMessageSuppliers&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-[11px] font-extrabold text-white transition hover:bg-blue-700"
-                    >
-                      <Lock className="h-3.5 w-3.5" /> Unlock Messages
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openUnlockDialog(sup)}
-                      className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-[11px] transition flex items-center justify-center gap-1.5 shadow-md active:scale-95"
-                    >
-                      <Lock className="w-3.5 h-3.5" /> Unlock
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleContactSupplier(sup)}
+                    className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] transition flex items-center justify-center gap-1.5 shadow-md active:scale-95"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" /> Contact
+                  </button>
                 </div>
               </div>
             ))}

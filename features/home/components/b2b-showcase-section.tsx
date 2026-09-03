@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send } from "lucide-react";
+import { Building2, Globe, ShieldCheck, Sparkles, ArrowRight, CheckCircle2, Send, PhoneCall } from "lucide-react";
 import { isAppwriteImage } from "@/lib/image-delivery";
 
 interface RawB2BProduct {
@@ -75,6 +75,7 @@ function formatB2BDeal(prod: RawB2BProduct) {
     price: priceDisplay,
     moq: moqDisplay,
     badge: qualityTag,
+    contact: prod.contact || "+251904944444",
     image: prod.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
     supplier: getSupplierName(prod),
   };
@@ -149,8 +150,13 @@ export function B2BShowcaseSection({
                       {prod.badge}
                     </span>
                   )}
-                  <span className="absolute bottom-2.5 right-2.5 px-1.5 py-0.5 rounded-md bg-slate-900/80 text-white text-[8px] font-medium backdrop-blur-xs flex items-center gap-1">
-                    <CheckCircle2 className="w-2.5 h-2.5 text-teal-400" /> Verified
+                  <span
+                    className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                    title={`Supplier phone: ${prod.contact}`}
+                    aria-label={`Supplier phone: ${prod.contact}`}
+                  >
+                    <PhoneCall className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                    <span className="truncate">{prod.contact}</span>
                   </span>
                 </div>
 

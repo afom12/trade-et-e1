@@ -12,15 +12,7 @@ import {
 } from "@/lib/email/templates";
 import { leadCaptureSchema } from "@/lib/validation/lead";
 import { resolveTargetCompanyId } from "@/lib/lead-routing";
-import {
-  BUYER_RFQ_WINDOW_DAYS,
-  METERED_RFQ_SOURCES,
-  UNLIMITED_THRESHOLD,
-  canBuyerMessageSuppliers,
-  getBuyerTrackRfqAccess,
-} from "@/lib/buyer-access";
 import { consumeApiRateLimit, getRequestIdentity } from "@/lib/api-rate-limit";
-import { getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 
 export async function POST(request: Request) {
   try {
@@ -53,44 +45,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // RFQ volume is metered per buyer package (lib/buyer-access.ts). Anonymous
-    // submissions stay uncapped — there is no account to meter them against,
-    // and gating them would close the top of the funnel.
-    if (METERED_RFQ_SOURCES.includes(parsed.data.source)) {
-      if (!session?.user?.id) {
-        return NextResponse.json(
-          {
-            error: "Sign in with an active buyer package for this marketplace to submit a sourcing request.",
-            code: "AUTH_REQUIRED",
-          },
-          { status: 401 }
-        );
-      }
-      const trackAccess = await getBuyerTrackRfqAccess(
-        session.user.id,
-        parsed.data.track
-      );
-      if (!trackAccess.hasActivePackage) {
-        return NextResponse.json(
-          {
-            error: "Choose a buyer package that includes Post buying requests for this marketplace.",
-            code: "BUYER_POST_REQUESTS_REQUIRED",
-          },
-          { status: 403 }
-        );
-      }
-      const { maxRfqs, rfqsUsed } = trackAccess;
-      if (maxRfqs < UNLIMITED_THRESHOLD && rfqsUsed >= maxRfqs) {
-        return NextResponse.json(
-          {
-            error: `You've used all ${maxRfqs} sourcing requests available in the last ${BUYER_RFQ_WINDOW_DAYS} days. Upgrade your sourcing package for a higher allowance.`,
-            code: "RFQ_LIMIT_REACHED",
-          },
-          { status: 429 }
-        );
-      }
-    }
-
     // Route from the listing rather than trusting the form to send the right
     // company. Several buyer entry points never sent `targetCompanyId`, which
     // produced leads no supplier could ever see. The listing's owner is the
@@ -100,50 +54,6 @@ export async function POST(request: Request) {
       localProductId: parsed.data.localProductId,
     });
     const targetCompanyId = derivedTargetCompanyId ?? parsed.data.targetCompanyId ?? null;
-
-    if (targetCompanyId) {
-      const targetCompany = await prisma.company.findUnique({
-        where: { id: targetCompanyId },
-        select: { businessTrack: true },
-      });
-      const sellerTrack = targetCompany
-        ? mapBusinessTrackToPackageTrack(targetCompany.businessTrack)
-        : null;
-      const sellerAccess = sellerTrack
-        ? await getCompanyAccessLevel(targetCompanyId, sellerTrack)
-        : null;
-      if (!sellerAccess?.canReceiveInquiries) {
-        return NextResponse.json(
-          {
-            error: "This supplier is not currently accepting marketplace inquiries.",
-            code: "SUPPLIER_INQUIRIES_UNAVAILABLE",
-          },
-          { status: 403 }
-        );
-      }
-      if (!session?.user?.id) {
-        return NextResponse.json(
-          {
-            error: "Sign in with a buyer sourcing package to message this supplier.",
-            code: "AUTH_REQUIRED",
-          },
-          { status: 401 }
-        );
-      }
-      const canMessage = await canBuyerMessageSuppliers(
-        session.user.id,
-        parsed.data.track
-      );
-      if (!canMessage) {
-        return NextResponse.json(
-          {
-            error: "Your buyer sourcing package does not include supplier messaging.",
-            code: "BUYER_MESSAGE_ACCESS_REQUIRED",
-          },
-          { status: 403 }
-        );
-      }
-    }
 
     const lead = await prisma.lead.create({
       data: {

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+  <!-- Magnifying Glass Red Handle -->
+  <line x1="42" y1="78" x2="14" y2="106" stroke="#d32f2f" stroke-width="14" stroke-linecap="round"/>
+  
+  <!-- Red Magnifying Glass Outer Ring -->
+  <circle cx="70" cy="50" r="42" fill="#ffffff" stroke="#d32f2f" stroke-width="11"/>
+  
+  <!-- Stylized Ge'ez 'እ' in Vibrant Teal -->
+  <path d="M 52,38 
+           C 57,35 63,35 67,37 
+           C 65,41 60,43 55,44 
+           C 65,44 77,41 81,38 
+           C 81,42 75,47 67,49 
+           C 77,49 85,52 87,58 
+           C 88,63 83,67 76,67 
+           C 69,67 64,63 62,59 
+           C 60,57 57,58 55,64 
+           C 54,67 53,70 53,72 
+           L 47,72 
+           C 47,67 49,61 53,56 
+           C 57,51 61,51 63,51 
+           C 58,49 54,44 52,38 Z" 
+        fill="#00a896"/>
+        
+  <!-- Red Accent Dot (Letter Mark) -->
+  <circle cx="86" cy="64" r="4.5" fill="#d32f2f"/>
+</svg>
