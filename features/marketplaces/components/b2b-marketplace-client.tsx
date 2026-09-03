@@ -439,6 +439,7 @@ export default function B2BMarketplaceClient({
       price: item.price || "Inquire Bulk Price",
       moq: item.quantity || "1 container",
       image: item.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
+      contact: item.contact,
       supplier: (item.email ? item.email.split("@")[0] : "Ethiopian Supplier"),
       location: item.location || "Ethiopia",
       country: "Ethiopia",
@@ -721,15 +722,17 @@ export default function B2BMarketplaceClient({
                 href={item.detailUrl}
                 className="group relative flex flex-col justify-between rounded-2xl bg-white p-2.5 border border-slate-200/80 shadow-2xs active:scale-95 transition space-y-2"
               >
-                <div className="relative w-full h-32 rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
-                  <Image
-                    src={item.image}
-                    alt={item.title}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 240px"
-                    unoptimized={isAppwriteImage(item.image)}
-                    className="object-cover group-hover:scale-105 transition"
-                  />
+                <div className="relative w-full h-32 mb-3">
+                  <div className="absolute inset-0 overflow-hidden rounded-xl bg-slate-100 border border-slate-100">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      sizes="(max-width: 768px) 50vw, 240px"
+                      unoptimized={isAppwriteImage(item.image)}
+                      className="object-cover group-hover:scale-105 transition"
+                    />
+                  </div>
                   <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-emerald-700 text-white text-[8.5px] font-black">
                     Hot
                   </span>
@@ -737,6 +740,14 @@ export default function B2BMarketplaceClient({
                     b2bProductId={item.id}
                     className="absolute top-2 right-2 h-6 w-6"
                   />
+                  <span
+                    className="absolute bottom-0 right-1.5 z-10 flex max-w-[calc(100%-0.75rem)] translate-y-1/2 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[8.5px] font-extrabold leading-none text-[#075bbb] shadow-md"
+                    title={`Supplier phone: ${item.contact}`}
+                    aria-label={`Supplier phone: ${item.contact}`}
+                  >
+                    <PhoneCall className="h-2.5 w-2.5 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                    <span className="truncate">{item.contact}</span>
+                  </span>
                 </div>
 
                 <div className="space-y-0.5">
@@ -1188,18 +1199,20 @@ export default function B2BMarketplaceClient({
                       className="group relative flex flex-col justify-between rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-2xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                     >
                       <Link href={item.detailUrl} className="block space-y-2">
-                        <div className="relative w-full h-38 sm:h-42 rounded-xl overflow-hidden bg-slate-50 border border-slate-100">
-                          <Image
-                            src={item.image}
-                            alt={item.title}
-                            fill
-                            sizes={rfqSidebarCollapsed ? "(min-width: 1280px) 20vw, (min-width: 640px) 45vw, 100vw" : "(min-width: 1280px) 25vw, (min-width: 640px) 45vw, 100vw"}
-                            unoptimized={isAppwriteImage(item.image)}
-                            className="object-cover group-hover:scale-105 transition duration-500"
-                            onError={(e) => {
-                              e.currentTarget.src = "/images/spices-bundle.png";
-                            }}
-                          />
+                        <div className="relative w-full h-38 sm:h-42 mb-3">
+                          <div className="absolute inset-0 overflow-hidden rounded-xl bg-slate-50 border border-slate-100">
+                            <Image
+                              src={item.image}
+                              alt={item.title}
+                              fill
+                              sizes={rfqSidebarCollapsed ? "(min-width: 1280px) 20vw, (min-width: 640px) 45vw, 100vw" : "(min-width: 1280px) 25vw, (min-width: 640px) 45vw, 100vw"}
+                              unoptimized={isAppwriteImage(item.image)}
+                              className="object-cover group-hover:scale-105 transition duration-500"
+                              onError={(e) => {
+                                e.currentTarget.src = "/images/spices-bundle.png";
+                              }}
+                            />
+                          </div>
                           <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[9px] font-black flex items-center gap-1 shadow-sm ${item.badgeColor}`}>
                             <ShieldCheck className="h-2.5 w-2.5" /> {item.badge}
                           </span>
@@ -1207,6 +1220,14 @@ export default function B2BMarketplaceClient({
                             b2bProductId={item.id}
                             className="absolute top-2 right-2 h-6.5 w-6.5"
                           />
+                          <span
+                            className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                            title={`Supplier phone: ${item.contact}`}
+                            aria-label={`Supplier phone: ${item.contact}`}
+                          >
+                            <PhoneCall className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                            <span className="truncate">{item.contact}</span>
+                          </span>
                         </div>
 
                         <div className="space-y-1">
@@ -1720,20 +1741,22 @@ export default function B2BMarketplaceClient({
                 >
                   <Link href={`/marketplace/b2b/product/${item.id}`} className="block">
                     {/* Top Image & Badge */}
-                    <div className="relative h-44 w-full rounded-2xl bg-slate-50 overflow-hidden border border-slate-100">
-                      <Image
-                        src={item.image || "/images/b2b-trade-assurance.png"}
-                        alt={item.productName}
-                        fill
-                        sizes="320px"
-                        unoptimized={isAppwriteImage(item.image || "")}
-                        className="object-cover group-hover:scale-105 transition duration-500"
-                        onError={(e) => {
-                          e.currentTarget.src = item.productName.toLowerCase().includes("coffee")
-                            ? "/images/spices-bundle.png"
-                            : "/images/b2b-trade-assurance.png";
-                        }}
-                      />
+                    <div className="relative h-44 w-full mb-3">
+                      <div className="absolute inset-0 overflow-hidden rounded-2xl bg-slate-50 border border-slate-100">
+                        <Image
+                          src={item.image || "/images/b2b-trade-assurance.png"}
+                          alt={item.productName}
+                          fill
+                          sizes="320px"
+                          unoptimized={isAppwriteImage(item.image || "")}
+                          className="object-cover group-hover:scale-105 transition duration-500"
+                          onError={(e) => {
+                            e.currentTarget.src = item.productName.toLowerCase().includes("coffee")
+                              ? "/images/spices-bundle.png"
+                              : "/images/b2b-trade-assurance.png";
+                          }}
+                        />
+                      </div>
 
                       {/* Status & Approval Tag */}
                       <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-950/80 backdrop-blur-md text-emerald-300 text-[10px] font-black border border-emerald-700/50 flex items-center gap-1 shadow-sm">
@@ -1744,6 +1767,14 @@ export default function B2BMarketplaceClient({
                       <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-950/70 backdrop-blur-md text-slate-300 text-[9px] font-extrabold border border-slate-800">
                         ID #{item.id}
                       </div>
+                      <span
+                        className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                        title={`Supplier phone: ${item.contact}`}
+                        aria-label={`Supplier phone: ${item.contact}`}
+                      >
+                        <PhoneCall className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                        <span className="truncate">{item.contact}</span>
+                      </span>
                     </div>
 
                     {/* Details Section */}
@@ -1777,10 +1808,6 @@ export default function B2BMarketplaceClient({
                       <div className="flex items-center gap-1.5 text-slate-700 font-medium truncate">
                         <Mail className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span className="truncate">{item.email}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-slate-700 font-bold">
-                        <PhoneCall className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>{item.contact}</span>
                       </div>
                     </div>
 

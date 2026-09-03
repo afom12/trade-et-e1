@@ -11,6 +11,7 @@ test("B2B marketplace avoids initial product and public supplier API waterfalls"
 
   await page.goto("/marketplace/b2b");
   await expect(page.getByRole("heading", { name: /Trade Globally/i }).last()).toBeVisible();
+  await expect(page.locator('[aria-label^="Supplier phone:"]:visible').first()).toBeVisible();
   await page.waitForTimeout(750);
 
   expect(initialDataRequests).toEqual([]);
@@ -37,6 +38,7 @@ test("B2B product catalog server-renders URL filters without an initial product 
 
   await expect(page.getByPlaceholder(/Search products by title/i)).toHaveValue("coffee");
   await expect(page.getByText("Product Categories")).toBeVisible();
+  await expect(page.getByLabel(/Supplier phone:/i).first()).toBeVisible();
   await page.waitForTimeout(200);
   expect(productRequests).toEqual([]);
 });
@@ -67,6 +69,7 @@ test("database product detail avoids its initial product API request", async ({ 
   });
   await page.goto(href!);
   await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page.getByLabel(/Supplier phone:/i).first()).toBeVisible();
   await page.waitForTimeout(300);
 
   expect(productRequests).toEqual([]);
