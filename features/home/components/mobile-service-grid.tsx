@@ -2,25 +2,27 @@ import Link from "next/link";
 import {
   Globe,
   Handshake,
-  GraduationCap,
-  Users,
   Ship,
   MoreHorizontal,
-  Tv,
-  Coffee,
   Package,
 } from "lucide-react";
+import {
+  TesbinnIcon,
+  BunaTaleIcon,
+  TradexTvIcon,
+  EnisraIcon,
+} from "@/components/icons/custom-brand-icons";
 
 const services = [
   { icon: Package, label: "Local\nProducts", href: "/marketplace/local/products", color: "#16a34a" },
   { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa", color: "#2563eb" },
   { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
   { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
-  { icon: GraduationCap, label: "TESBINN\nTraining", href: "https://tesbinn.com", color: "#16a34a" },
-  { icon: Tv, label: "TradeEx TV\nMedia", href: "https://www.tradextv.com", color: "#ef4444" },
-  { icon: Users, label: "Enisra\nJobs", href: "https://enisra.com", color: "#16a34a" },
+  { icon: TesbinnIcon, label: "TESBINN\nTraining", href: "https://tesbinn.com", isBrand: true },
+  { icon: TradexTvIcon, label: "TradeEx TV\nMedia", href: "https://www.tradextv.com", isBrand: true },
+  { icon: EnisraIcon, label: "Enisra\nJobs", href: "https://enisra.com", isBrand: true },
   { icon: Ship, label: "Import/Export\nDeals", href: "/marketplace/b2b", color: "#2563eb" },
-  { icon: Coffee, label: "BunaTale\nCoffee", href: "https://www.bunatalecoffee.com", color: "#854d0e" },
+  { icon: BunaTaleIcon, label: "BunaTale\nCoffee", href: "https://www.bunatalecoffee.com", isBrand: true },
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];
 
@@ -37,14 +39,14 @@ export function MobileServiceGrid() {
             className="flex flex-col items-center gap-1.5 transition active:scale-95 group"
           >
             {/* Circular container with subtle border and shadow */}
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-100 bg-white shadow-sm transition-transform duration-300 group-hover:scale-105">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-100 bg-white shadow-xs transition-transform duration-300 group-hover:scale-105 p-1.5 overflow-hidden">
               <service.icon
-                className="h-5 w-5"
-                style={{ color: service.color }}
+                className={service.isBrand ? "h-6 w-6 shrink-0" : "h-5 w-5"}
+                style={!service.isBrand && service.color ? { color: service.color } : undefined}
               />
             </div>
             {/* Centered multi-line label */}
-            <p className="text-[9px] font-medium text-gray-700 text-center leading-tight whitespace-pre-line">
+            <p className="text-[9px] font-semibold text-gray-700 text-center leading-tight whitespace-pre-line">
               {service.label}
             </p>
           </Link>
