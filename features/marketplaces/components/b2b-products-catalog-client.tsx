@@ -16,6 +16,7 @@ import {
   Send,
   MessageSquare,
   Eye,
+  Phone,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
@@ -509,18 +510,20 @@ export default function B2BProductsCatalogClient({
                     >
                       <Link href={item.detailUrl} className="block space-y-2.5">
                         {/* Image Container */}
-                        <div className="relative w-full h-44 rounded-2xl overflow-hidden bg-slate-50 border border-slate-100">
-                          <Image
-                            src={item.image}
-                            alt={item.title}
-                            fill
-                            sizes="(min-width: 1024px) 18vw, (min-width: 640px) 45vw, 100vw"
-                            unoptimized={isAppwriteImage(item.image)}
-                            className="object-cover group-hover:scale-105 transition duration-500"
-                            onError={(e) => {
-                              e.currentTarget.src = "/images/spices-bundle.png";
-                            }}
-                          />
+                        <div className="relative w-full h-44 mb-3">
+                          <div className="absolute inset-0 overflow-hidden rounded-2xl bg-slate-50 border border-slate-100">
+                            <Image
+                              src={item.image}
+                              alt={item.title}
+                              fill
+                              sizes="(min-width: 1024px) 18vw, (min-width: 640px) 45vw, 100vw"
+                              unoptimized={isAppwriteImage(item.image)}
+                              className="object-cover group-hover:scale-105 transition duration-500"
+                              onError={(e) => {
+                                e.currentTarget.src = "/images/spices-bundle.png";
+                              }}
+                            />
+                          </div>
                           <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[9.5px] font-black flex items-center gap-1 shadow-xs">
                             <ShieldCheck className="w-3 h-3" /> {item.badge}
                           </span>
@@ -528,6 +531,14 @@ export default function B2BProductsCatalogClient({
                             b2bProductId={item.id}
                             className="absolute top-2.5 right-2.5 h-7 w-7"
                           />
+                          <span
+                            className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                            title={`Supplier phone: ${item.contact}`}
+                            aria-label={`Supplier phone: ${item.contact}`}
+                          >
+                            <Phone className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                            <span className="truncate">{item.contact}</span>
+                          </span>
                         </div>
 
                         {/* Title & Info */}
@@ -581,20 +592,30 @@ export default function B2BProductsCatalogClient({
                     className="group relative flex flex-col sm:flex-row items-center justify-between rounded-3xl bg-white p-4 border border-slate-200/80 shadow-2xs hover:shadow-lg transition-all duration-300 gap-5"
                   >
                     <Link href={item.detailUrl} className="flex flex-col sm:flex-row items-center gap-4 flex-1">
-                      <div className="relative w-full sm:w-44 h-36 rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 shrink-0">
-                        <Image
-                          src={item.image}
-                          alt={item.title}
-                          fill
-                          sizes="176px"
-                          unoptimized={isAppwriteImage(item.image)}
-                          className="object-cover group-hover:scale-105 transition duration-500"
-                          onError={(e) => {
-                            e.currentTarget.src = "/images/spices-bundle.png";
-                          }}
-                        />
+                      <div className="relative w-full sm:w-44 h-36 mb-3 sm:mb-0 shrink-0">
+                        <div className="absolute inset-0 overflow-hidden rounded-2xl bg-slate-50 border border-slate-100">
+                          <Image
+                            src={item.image}
+                            alt={item.title}
+                            fill
+                            sizes="176px"
+                            unoptimized={isAppwriteImage(item.image)}
+                            className="object-cover group-hover:scale-105 transition duration-500"
+                            onError={(e) => {
+                              e.currentTarget.src = "/images/spices-bundle.png";
+                            }}
+                          />
+                        </div>
                         <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[9px] font-black">
                           {item.badge}
+                        </span>
+                        <span
+                          className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md"
+                          title={`Supplier phone: ${item.contact}`}
+                          aria-label={`Supplier phone: ${item.contact}`}
+                        >
+                          <Phone className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                          <span className="truncate">{item.contact}</span>
                         </span>
                       </div>
 

@@ -1062,6 +1062,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
   }, [productId]);
 
   const product = liveProduct || fallbackProduct;
+  const supplierPhone = product.specs["Contact Phone"] || "+251904944444";
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const currentImage = selectedImage || product.mainImage;
@@ -1130,21 +1131,31 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
 
           {/* Left: Product Images */}
           <div className="lg:col-span-6 space-y-4">
-            <div className="relative w-full aspect-4/3 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md overflow-hidden">
-              <Image
-                src={currentImage}
-                alt={product.title}
-                fill
-                priority
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                unoptimized={isAppwriteImage(currentImage)}
-                className="object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = "/images/spices-bundle.png";
-                }}
-              />
+            <div className="relative w-full aspect-4/3 mb-3">
+              <div className="absolute inset-0 overflow-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md">
+                <Image
+                  src={currentImage}
+                  alt={product.title}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  unoptimized={isAppwriteImage(currentImage)}
+                  className="object-cover"
+                  onError={(e) => {
+                    e.currentTarget.src = "/images/spices-bundle.png";
+                  }}
+                />
+              </div>
               <span className={`absolute top-4 left-4 px-3 py-1 rounded-lg text-xs font-extrabold ${product.badgeColor}`}>
                 {product.badge}
+              </span>
+              <span
+                className="absolute bottom-0 right-3 z-10 flex max-w-[calc(100%-1.5rem)] translate-y-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold leading-none text-[#075bbb] shadow-lg sm:right-5 sm:px-4 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-blue-400"
+                title={`Supplier phone: ${supplierPhone}`}
+                aria-label={`Supplier phone: ${supplierPhone}`}
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-[#0d9488] sm:h-4 sm:w-4" aria-hidden="true" />
+                <span className="truncate">{supplierPhone}</span>
               </span>
             </div>
 
