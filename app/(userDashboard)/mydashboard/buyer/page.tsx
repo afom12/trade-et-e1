@@ -7,7 +7,6 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
-  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,34 +15,31 @@ import {
   Store,
   Loader2,
   Package,
-  ArrowRight,
   Clock,
   MessagesSquare,
   CheckCircle2,
   Search,
   FileText,
-  Users,
-  Eye,
   Heart,
-  ShoppingBag,
   Box,
   MessageSquare,
   Trash2,
   Sparkles,
   ShieldCheck,
   Earth,
-  LockKeyhole,
-  X,
+  TrendingUp,
+  Calculator,
+  FileCheck2,
+  Ship,
+  ArrowUpDown,
+  ArrowUpRight,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatRelativeTime } from "@/lib/format-relative-time";
-import { toast } from "@/hooks/use-toast";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
 import { LeadThread } from "@/features/leads/components/lead-thread";
 import { SuppliersSection } from "@/features/buyer-dashboard/components/suppliers-section";
-import { BuyerBillingSection } from "@/features/buyer-dashboard/components/buyer-billing-section";
-import { MyDemandsSection } from "@/features/demands/components/my-demands-section";
 
 interface LeadItem {
   id: string;
@@ -62,11 +58,33 @@ interface LeadItem {
 interface SavedProductItem {
   id: string;
   createdAt: string;
-  b2bProduct: { id: string; productName: string; slug: string | null; price: string | null; image: string | null; companyId: string | null; status: string } | null;
-  localProduct: { id: string; title: string; slug: string | null; price: string | null; image: string | null; companyId: string | null; status: string } | null;
-  // /api/saved-products also returns Africa marketplace saves. Without this the
-  // card rendered as null while still counting toward the "N saved" total.
-  africaProduct: { id: string; title: string; price: string | null; image: string | null; category: string | null; country: string | null; status: string } | null;
+  b2bProduct: {
+    id: string;
+    productName: string;
+    slug: string | null;
+    price: string | null;
+    image: string | null;
+    companyId: string | null;
+    status: string;
+  } | null;
+  localProduct: {
+    id: string;
+    title: string;
+    slug: string | null;
+    price: string | null;
+    image: string | null;
+    companyId: string | null;
+    status: string;
+  } | null;
+  africaProduct: {
+    id: string;
+    title: string;
+    price: string | null;
+    image: string | null;
+    category: string | null;
+    country: string | null;
+    status: string;
+  } | null;
 }
 
 interface QuoteTarget {
@@ -78,22 +96,22 @@ interface QuoteTarget {
 }
 
 const TRACKS = [
-  { value: "ALL", label: "All" },
-  { value: "international_b2b", label: "International B2B" },
-  { value: "local_ecommerce", label: "Local B2B" },
+  { value: "ALL", label: "All Marketplaces" },
+  { value: "international_b2b", label: "Intl B2B Export" },
+  { value: "local_ecommerce", label: "Local B2B Wholesale" },
 ];
 
 const SAVED_ORIGIN_BADGE = {
-  GLOBAL: { label: "Global", className: "bg-emerald-600", icon: Globe2 },
-  LOCAL: { label: "Local", className: "bg-blue-600", icon: Store },
-  AFRICA: { label: "Africa", className: "bg-amber-600", icon: Earth },
+  GLOBAL: { label: "Global B2B", className: "bg-teal-600", icon: Globe2 },
+  LOCAL: { label: "Local Wholesale", className: "bg-blue-600", icon: Store },
+  AFRICA: { label: "Africa Trade", className: "bg-amber-600", icon: Earth },
 } as const;
 
 function getGreeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return "GOOD MORNING";
-  if (hour < 18) return "GOOD AFTERNOON";
-  return "GOOD EVENING";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
 
 function useHydrated() {
@@ -111,31 +129,43 @@ function BuyerDashboardContent() {
   const { data: session } = authClient.useSession();
   const hydrated = useHydrated();
 
+  // Active view tab
+  const [activeTab, setActiveTab] = useState<"requests" | "saved" | "suppliers" | "tools">("requests");
+
+  // Filter & Search states
+  const [inquirySearch, setInquirySearch] = useState("");
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState<string>("ALL");
+  const [savedSearch, setSavedSearch] = useState("");
+
+  // Leads & Sourcing Requests
   const [leads, setLeads] = useState<LeadItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [sellModalOpen, setSellModalOpen] = useState(false);
+  const [quoteTarget, setQuoteTarget] = useState<QuoteTarget | null>(null);
 
+  // Saved Products (Wishlist)
   const [savedProducts, setSavedProducts] = useState<SavedProductItem[]>([]);
   const [savedLoading, setSavedLoading] = useState(true);
   const [removingSavedId, setRemovingSavedId] = useState<string | null>(null);
-  const [quoteTarget, setQuoteTarget] = useState<QuoteTarget | null>(null);
-  const [hasActivePackage, setHasActivePackage] = useState(false);
-  const [canPostInternationalRequests, setCanPostInternationalRequests] = useState(false);
-  const [canSaveProducts, setCanSaveProducts] = useState(false);
-  const [canMessageSuppliers, setCanMessageSuppliers] = useState(false);
-  const [canViewInternationalSuppliers, setCanViewInternationalSuppliers] = useState(false);
-  const [canUnlockInternationalContacts, setCanUnlockInternationalContacts] = useState(false);
-  const [accessLoaded, setAccessLoaded] = useState(false);
+
+  // Conversation Slide-over
   const [conversationLead, setConversationLead] = useState<LeadItem | null>(null);
+
+  // Live Unit & Currency Converter states
+  const [calcUsdAmount, setCalcUsdAmount] = useState<string>("2500");
+  const [calcExchangeRate] = useState<number>(128.5); // Indicative ETB per USD
+  const [calcMetricTons, setCalcMetricTons] = useState<string>("15");
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     try {
       const url = activeTrack === "ALL" ? "/api/leads/mine" : `/api/leads/mine?track=${activeTrack}`;
       const res = await fetch(url);
-      const data = await res.json();
-      if (res.ok) setLeads(data.leads || []);
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setLeads(data.leads || []);
+      }
     } catch (err) {
       console.error("Failed to load requests:", err);
     } finally {
@@ -147,8 +177,10 @@ function BuyerDashboardContent() {
     setSavedLoading(true);
     try {
       const res = await fetch("/api/saved-products");
-      const data = await res.json();
-      if (res.ok) setSavedProducts(data.saved || []);
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setSavedProducts(data.saved || []);
+      }
     } catch (err) {
       console.error("Failed to load saved products:", err);
     } finally {
@@ -158,16 +190,8 @@ function BuyerDashboardContent() {
 
   useEffect(() => {
     fetchLeads();
-  }, [fetchLeads]);
-
-  useEffect(() => {
-    if (!accessLoaded) return;
-    if (canSaveProducts) void fetchSaved();
-    else {
-      setSavedProducts([]);
-      setSavedLoading(false);
-    }
-  }, [accessLoaded, canSaveProducts, fetchSaved]);
+    fetchSaved();
+  }, [fetchLeads, fetchSaved]);
 
   useEffect(() => {
     if (!conversationLead) return;
@@ -182,69 +206,6 @@ function BuyerDashboardContent() {
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [conversationLead]);
-
-  useEffect(() => {
-    fetch("/api/buyer/access", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        const activeTracks: Array<{
-          track: string;
-          status: string;
-          canPostRequests: boolean;
-          canViewSupplierProfiles: boolean;
-          canUnlockSupplierContacts: boolean;
-        }> = data.access?.tracks ?? [];
-        const internationalAccess = activeTracks.find(
-          (item) => item.track === "INTERNATIONAL_B2B" && item.status === "ACTIVE"
-        );
-        setHasActivePackage(Boolean(data.access?.hasActivePackage));
-        setCanPostInternationalRequests(
-          activeTracks.some(
-            (item) =>
-              item.track === "INTERNATIONAL_B2B" &&
-              item.status === "ACTIVE" &&
-              item.canPostRequests
-          )
-        );
-        setCanSaveProducts(Boolean(data.access?.canSaveProducts));
-        setCanMessageSuppliers(Boolean(data.access?.canMessageSuppliers));
-        setCanViewInternationalSuppliers(
-          Boolean(internationalAccess?.canViewSupplierProfiles)
-        );
-        setCanUnlockInternationalContacts(
-          Boolean(internationalAccess?.canUnlockSupplierContacts)
-        );
-      })
-      .catch((err) => console.error("Failed to load package status:", err))
-      .finally(() => setAccessLoaded(true));
-  }, []);
-
-  const openInternationalRfq = () => {
-    setRequestModalOpen(true);
-  };
-
-  const openSupplierConversation = (lead: LeadItem) => {
-    if (!canMessageSuppliers) {
-      toast({
-        title: "Supplier messaging is not active",
-        description: "Choose a buyer package that includes Message suppliers.",
-      });
-      router.push("/packages?audience=BUYER");
-      return;
-    }
-    setConversationLead(lead);
-  };
-
-  useEffect(() => {
-    if (searchParams.get("upgrade") !== "1") return;
-    toast({
-      title: "This is a buyer account",
-      description: "Please contact our agents to list products or add listings as a verified seller.",
-    });
-    setSellModalOpen(true);
-    router.replace("/mydashboard/buyer");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const handleRemoveSaved = async (item: SavedProductItem) => {
     setRemovingSavedId(item.id);
@@ -280,12 +241,38 @@ function BuyerDashboardContent() {
     const total = leads.length;
     const pending = leads.filter((l) => l.status === "NEW").length;
     const inDiscussion = leads.filter((l) => l.status === "CONTACTED" || l.status === "IN_PROGRESS").length;
-    const fulfilled = leads.filter((l) => l.status === "CONVERTED").length;
-    return { total, pending, inDiscussion, fulfilled };
-  }, [leads]);
+    const completed = leads.filter((l) => l.status === "CONVERTED").length;
+    const savedCount = savedProducts.length;
+    return { total, pending, inDiscussion, completed, savedCount };
+  }, [leads, savedProducts]);
+
+  const filteredLeads = useMemo(() => {
+    return leads.filter((lead) => {
+      if (inquiryStatusFilter !== "ALL" && lead.status !== inquiryStatusFilter) {
+        return false;
+      }
+      if (!inquirySearch.trim()) return true;
+      const q = inquirySearch.toLowerCase();
+      return (
+        lead.itemRequested.toLowerCase().includes(q) ||
+        lead.id.toLowerCase().includes(q) ||
+        (lead.targetCompany?.displayName && lead.targetCompany.displayName.toLowerCase().includes(q))
+      );
+    });
+  }, [leads, inquiryStatusFilter, inquirySearch]);
+
+  const filteredSaved = useMemo(() => {
+    if (!savedSearch.trim()) return savedProducts;
+    const q = savedSearch.toLowerCase();
+    return savedProducts.filter((item) => {
+      const title =
+        item.b2bProduct?.productName || item.localProduct?.title || item.africaProduct?.title || "";
+      return title.toLowerCase().includes(q);
+    });
+  }, [savedProducts, savedSearch]);
 
   const hydratedUser = hydrated ? session?.user : null;
-  const userDisplayName = hydratedUser?.name || "Trader Buyer";
+  const userDisplayName = hydratedUser?.name || "Verified Trader";
   const initials =
     hydratedUser?.name
       ?.split(" ")
@@ -295,319 +282,386 @@ function BuyerDashboardContent() {
       .join("") || "TB";
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-5">
       
-      {/* ── 1. Hero Dark Banner ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-[#0b1a36] p-6 text-white shadow-xl sm:p-8">
-        {/* World Map Background Grid Overlay */}
-        <div 
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: `radial-gradient(#3b82f6 1px, transparent 1px)`,
-            backgroundSize: "20px 20px",
-          }}
-        />
-
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-4">
-            {/* Avatar Circle */}
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#162a4a] text-lg font-bold text-white ring-2 ring-blue-500/40 shadow-inner sm:h-16 sm:w-16 sm:text-xl">
-              {initials}
-            </div>
-
-            <div className="min-w-0">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#60a5fa]">
-                {hydrated ? getGreeting() : "WELCOME"}
-              </p>
-              <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl text-white">
-                Welcome back, {userDisplayName} 👋
-              </h1>
-              <p className="mt-1.5 max-w-xl text-xs text-slate-300 sm:text-sm">
-                Manage your sourcing, connect with verified suppliers, and grow your business with trusted partners worldwide.
-              </p>
-
-              {/* Action Buttons */}
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                <Link
-                  data-tour="buyer-browse"
-                  href="/marketplace/b2b"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
-                >
-                  <Search className="h-3.5 w-3.5 text-slate-700" />
-                  Browse Products
-                </Link>
-
-                <button
-                  data-tour="buyer-post-rfq"
-                  onClick={openInternationalRfq}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
-                >
-                  <FileText className="h-3.5 w-3.5 text-slate-700" />
-                  Post Buying Request
-                </button>
-
-                <button
-                  data-tour="buyer-sell"
-                  onClick={() => setSellModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-95"
-                >
-                  <Store className="h-3.5 w-3.5 text-white" />
-                  Sell on TradeEthiopia
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Vector Illustration (Globe + Pins + Shipping Boxes) */}
-          <div className="relative hidden shrink-0 lg:block">
-            <div className="relative h-36 w-44">
-              <svg viewBox="0 0 200 160" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full">
-                {/* Globe */}
-                <circle cx="135" cy="75" r="48" fill="#1e3a8a" fillOpacity="0.4" stroke="#3b82f6" strokeWidth="1.5" />
-                <ellipse cx="135" cy="75" rx="48" ry="18" stroke="#60a5fa" strokeWidth="1" opacity="0.6" />
-                <ellipse cx="135" cy="75" rx="18" ry="48" stroke="#60a5fa" strokeWidth="1" opacity="0.6" />
-                {/* Location Pins */}
-                <circle cx="115" cy="60" r="4" fill="#38bdf8" />
-                <circle cx="145" cy="85" r="4" fill="#38bdf8" />
-                {/* Stacked Cargo Boxes */}
-                <rect x="35" y="70" width="30" height="30" rx="3" fill="#2563eb" stroke="#3b82f6" strokeWidth="1" />
-                <rect x="55" y="85" width="28" height="28" rx="3" fill="#1d4ed8" stroke="#3b82f6" strokeWidth="1" />
-                <rect x="25" y="95" width="32" height="30" rx="3" fill="#1e40af" stroke="#3b82f6" strokeWidth="1" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 2. Stat KPI Cards ── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5">
-        <StatTile
-          icon={<Box className="h-4 w-4" />}
-          iconBg="bg-[#eff6ff] text-[#2563eb]"
-          value={stats.total}
-          label="Total Requests"
-          sub="All your sourcing activity"
-        />
-        <StatTile
-          icon={<Clock className="h-4 w-4" />}
-          iconBg="bg-[#fff7ed] text-[#ea580c]"
-          value={stats.pending}
-          label="Pending"
-          sub="Awaiting supplier response"
-        />
-        <StatTile
-          icon={<MessagesSquare className="h-4 w-4" />}
-          iconBg="bg-[#faf5ff] text-[#9333ea]"
-          value={stats.inDiscussion}
-          label="In Discussion"
-          sub="Conversations in progress"
-        />
-        <StatTile
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          iconBg="bg-[#f0fdf4] text-[#16a34a]"
-          value={stats.fulfilled}
-          label="Fulfilled"
-          sub="Successfully completed"
-        />
-      </div>
-
-      {/* ── 3. Featured Shortcut Cards (3 Marketplace Cards) ── */}
-      <div className="grid gap-3.5 sm:grid-cols-3">
-        {/* Card 1: International B2B */}
-        <div className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#d1fae5] bg-[#f0fdf4] p-4.5 transition-all hover:shadow-md dark:border-emerald-950 dark:bg-[#081b14]">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e6f4ea] text-[#059669] dark:bg-emerald-950 dark:text-emerald-400">
-              <Globe2 className="h-5.5 w-5.5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#0f172a] dark:text-white">International B2B</h3>
-              <p className="mt-0.5 text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
-                Import from global suppliers.<br />Access verified suppliers worldwide.
-              </p>
-              <Link
-                href="/marketplace/b2b"
-                className="mt-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#059669] text-white shadow-xs transition-transform group-hover:scale-110"
-              >
-                <ArrowRight className="h-3 w-3 stroke-[2.5]" />
-              </Link>
-            </div>
-          </div>
-          {/* Watermark SVG Illustration */}
-          <div className="pointer-events-none absolute -right-2 bottom-0 h-24 w-24 opacity-30">
-            <svg viewBox="0 0 100 100" fill="none" className="h-full w-full">
-              <circle cx="60" cy="50" r="35" fill="#34d399" opacity="0.4" />
-              <circle cx="60" cy="50" r="35" stroke="#059669" strokeWidth="1" strokeDasharray="3 3" />
-            </svg>
-          </div>
-        </div>
-
-        {/* Card 2: Local B2B */}
-        <div className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#e0f2fe] bg-[#f0f9ff] p-4.5 transition-all hover:shadow-md dark:border-sky-950 dark:bg-[#071926]">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0284c7] dark:bg-sky-950 dark:text-sky-400">
-              <Store className="h-5.5 w-5.5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#0f172a] dark:text-white">Local B2B</h3>
-              <p className="mt-0.5 text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
-                Buy from local businesses.<br />Discover trusted Ethiopian suppliers.
-              </p>
-              <Link
-                href="/marketplace/local/wholesale"
-                className="mt-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0284c7] text-white shadow-xs transition-transform group-hover:scale-110"
-              >
-                <ArrowRight className="h-3 w-3 stroke-[2.5]" />
-              </Link>
-            </div>
-          </div>
-          {/* Watermark SVG Illustration */}
-          <div className="pointer-events-none absolute -right-2 bottom-0 h-24 w-24 opacity-30">
-            <svg viewBox="0 0 100 100" fill="none" className="h-full w-full">
-              <rect x="30" y="30" width="50" height="40" rx="4" fill="#38bdf8" opacity="0.4" />
-              <path d="M25 30 L55 10 L85 30 Z" fill="#0284c7" opacity="0.6" />
-            </svg>
-          </div>
-        </div>
-
-        {/* Card 3: Sell on TradeEthiopia */}
-        <div className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-[#ede9fe] bg-[#f5f3ff] p-4.5 transition-all hover:shadow-md dark:border-purple-950 dark:bg-[#160d26]">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ede9fe] text-[#7c3aed] dark:bg-purple-950 dark:text-purple-400">
-              <ShoppingBag className="h-5.5 w-5.5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#0f172a] dark:text-white">Sell on TradeEthiopia</h3>
-              <p className="mt-0.5 text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
-                Reach thousands of buyers.<br />Grow your business globally.
-              </p>
-              <button
-                onClick={() => setSellModalOpen(true)}
-                className="mt-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7c3aed] text-white shadow-xs transition-transform group-hover:scale-110"
-              >
-                <ArrowRight className="h-3 w-3 stroke-[2.5]" />
-              </button>
-            </div>
-          </div>
-          {/* Watermark SVG Illustration */}
-          <div className="pointer-events-none absolute -right-2 bottom-0 h-24 w-24 opacity-30">
-            <svg viewBox="0 0 100 100" fill="none" className="h-full w-full">
-              <rect x="35" y="35" width="45" height="45" rx="6" fill="#c084fc" opacity="0.4" />
-              <path d="M45 35 Q 57 20, 70 35" stroke="#7c3aed" strokeWidth="3" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 4. Main Section: Left Table + Right Quick Tools ── */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-
-        {/* ── Left Column: My Requests Table (lg:col-span-2) ── */}
-        <div data-tour="buyer-requests" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726] lg:col-span-2">
+      {/* ── 1. Compact Sourcing Command Deck ── */}
+      <div className="relative overflow-hidden rounded-2xl bg-[#091e3a] p-4 sm:p-5 text-white shadow-xs border border-slate-800">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           
-          {/* Header Bar with Tabs */}
-          <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800/80 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-base font-extrabold text-[#0f172a] dark:text-white">
-              My Requests
-            </h2>
+          {/* User info & greeting */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/20 text-sm font-black text-teal-300 ring-1 ring-teal-400/40">
+              {initials}
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                <CheckCircle2 className="h-2.5 w-2.5" />
+              </span>
+            </div>
 
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-4 text-xs font-bold">
-              {TRACKS.map((t) => {
-                const active = activeTrack === t.value;
-                return (
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                  {hydrated ? getGreeting() : "Welcome"}, <span className="text-teal-300">{userDisplayName}</span>
+                </h1>
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-teal-500/10 px-2 py-0.5 text-[9.5px] font-bold text-teal-300 border border-teal-500/20">
+                  <ShieldCheck className="h-3 w-3 text-teal-400" /> Verified Buyer
+                </span>
+              </div>
+              <p className="text-[11.5px] text-slate-300 truncate max-w-lg font-normal">
+                Manage your wholesale sourcing, RFQs, and direct exporter communications.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              data-tour="buyer-post-rfq"
+              onClick={() => setRequestModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Post Sourcing Request
+            </button>
+
+            <Link
+              data-tour="buyer-browse"
+              href="/marketplace/b2b/products"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
+            >
+              <Search className="h-3.5 w-3.5 text-teal-300" />
+              Browse Products
+            </Link>
+
+            <button
+              data-tour="buyer-sell"
+              onClick={() => setSellModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-500/30 bg-teal-950/40 hover:bg-teal-900/50 px-3 py-1.5 text-xs font-bold text-teal-300 transition active:scale-95"
+            >
+              <Store className="h-3.5 w-3.5" />
+              Become Seller
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 2. Stat KPI Cards Grid ── */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5">
+        
+        <ExecutiveStatTile
+          icon={<Box className="h-4 w-4" />}
+          iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400"
+          value={stats.total}
+          label="Sourcing Inquiries"
+          sub="All active RFQs"
+          badge="Active"
+          onClick={() => {
+            setActiveTab("requests");
+            setInquiryStatusFilter("ALL");
+          }}
+          active={activeTab === "requests" && inquiryStatusFilter === "ALL"}
+        />
+
+        <ExecutiveStatTile
+          icon={<Clock className="h-4 w-4" />}
+          iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
+          value={stats.pending}
+          label="Pending Quotes"
+          sub="Awaiting quotes"
+          badge="In Queue"
+          onClick={() => {
+            setActiveTab("requests");
+            setInquiryStatusFilter("NEW");
+          }}
+          active={activeTab === "requests" && inquiryStatusFilter === "NEW"}
+        />
+
+        <ExecutiveStatTile
+          icon={<MessagesSquare className="h-4 w-4" />}
+          iconBg="bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400"
+          value={stats.inDiscussion}
+          label="Active Negotiations"
+          sub="Direct chats"
+          badge="In Progress"
+          onClick={() => {
+            setActiveTab("requests");
+            setInquiryStatusFilter("IN_PROGRESS");
+          }}
+          active={activeTab === "requests" && inquiryStatusFilter === "IN_PROGRESS"}
+        />
+
+        <ExecutiveStatTile
+          icon={<Heart className="h-4 w-4" />}
+          iconBg="bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
+          value={stats.savedCount}
+          label="Saved Wishlist"
+          sub="Saved products"
+          badge="Watchlist"
+          onClick={() => setActiveTab("saved")}
+          active={activeTab === "saved"}
+        />
+
+      </div>
+
+      {/* ── 3. Main Workspace Navigation Bar ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200/90 dark:border-slate-800 pb-2.5">
+        
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("requests")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+              activeTab === "requests"
+                ? "bg-[#0c244b] text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Sourcing Inquiries</span>
+            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-black ${activeTab === "requests" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"}`}>
+              {leads.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("saved")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+              activeTab === "saved"
+                ? "bg-[#0c244b] text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
+            }`}
+          >
+            <Heart className="h-3.5 w-3.5 text-rose-500" />
+            <span>Saved Wishlist</span>
+            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-black ${activeTab === "saved" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"}`}>
+              {savedProducts.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("suppliers")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+              activeTab === "suppliers"
+                ? "bg-[#0c244b] text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
+            <span>Verified Exporters</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("tools")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+              activeTab === "tools"
+                ? "bg-[#0c244b] text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
+            }`}
+          >
+            <Calculator className="h-3.5 w-3.5 text-amber-500" />
+            <span>Trade Toolkit</span>
+          </button>
+        </div>
+
+        {/* Global Catalog Button */}
+        <Link
+          href="/marketplace/b2b/products"
+          className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800 dark:text-teal-400"
+        >
+          <span>B2B Catalog</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+
+      </div>
+
+      {/* ── 4. Tab 1: Sourcing Inquiries & RFQs ── */}
+      {activeTab === "requests" && (
+        <div data-tour="buyer-requests" className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-[#0b1424]">
+          
+          {/* Header & Filter Controls */}
+          <div className="flex flex-col gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <FileText className="h-4 w-4 text-teal-600" /> My Sourcing Inquiries
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Track quotations and communicate directly with Ethiopian exporters.
+              </p>
+            </div>
+
+            {/* Filter Group */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[180px]">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={inquirySearch}
+                  onChange={(e) => setInquirySearch(e.target.value)}
+                  placeholder="Filter inquiries..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/80 py-1.5 pl-8 pr-3 text-xs font-medium text-slate-800 outline-hidden transition focus:border-teal-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
+
+              {/* Status pills */}
+              <div className="flex items-center gap-1 text-xs font-bold bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+                {[
+                  { key: "ALL", label: "All" },
+                  { key: "NEW", label: "Pending" },
+                  { key: "IN_PROGRESS", label: "Negotiating" },
+                  { key: "CONVERTED", label: "Quoted" },
+                ].map((s) => (
                   <button
-                    key={t.value}
-                    onClick={() =>
-                      router.push(t.value === "ALL" ? "/mydashboard/buyer" : `/mydashboard/buyer?track=${t.value}`)
-                    }
-                    className={`relative pb-1.5 transition-colors ${
-                      active
-                        ? "text-[#2563eb] dark:text-blue-400"
-                        : "text-slate-400 hover:text-slate-600 dark:text-slate-500"
+                    key={s.key}
+                    type="button"
+                    onClick={() => setInquiryStatusFilter(s.key)}
+                    className={`px-2.5 py-1 rounded-lg transition-all text-[10.5px] font-bold ${
+                      inquiryStatusFilter === s.key
+                        ? "bg-[#0c244b] text-white shadow-2xs dark:bg-teal-600 dark:text-white"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
                     }`}
                   >
-                    {t.label}
-                    {active && (
-                      <span className="absolute bottom-0 left-0 h-0.5 w-full rounded-full bg-[#2563eb] dark:bg-blue-400" />
-                    )}
+                    {s.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+
+              {/* Marketplace switcher */}
+              <div className="flex items-center gap-1 text-xs font-bold bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+                {TRACKS.map((t) => {
+                  const active = activeTrack === t.value;
+                  return (
+                    <button
+                      key={t.value}
+                      type="button"
+                      onClick={() =>
+                        router.push(t.value === "ALL" ? "/mydashboard/buyer" : `/mydashboard/buyer?track=${t.value}`)
+                      }
+                      className={`px-2.5 py-1 rounded-lg transition-all text-[10.5px] font-bold ${
+                        active
+                          ? "bg-white text-[#0c244b] shadow-2xs dark:bg-slate-900 dark:text-white"
+                          : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {/* Table Content */}
+          {/* Inquiries Table List */}
           <div className="mt-3 overflow-x-auto">
             {loading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-teal-600" />
               </div>
-            ) : leads.length === 0 ? (
+            ) : filteredLeads.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                <FileText className="h-8 w-8 text-slate-300 dark:text-slate-600" />
-                <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No requests yet</p>
-                <p className="max-w-xs text-xs text-slate-400">
-                  Post your first sourcing request to start hearing back from suppliers.
-                </p>
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-600 dark:bg-teal-950/40">
+                  <FileText className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {inquirySearch || inquiryStatusFilter !== "ALL"
+                      ? "No inquiries matching your criteria"
+                      : "No active sourcing inquiries"}
+                  </p>
+                  <p className="mt-0.5 max-w-sm text-xs text-slate-400">
+                    Submit your commodity specifications or wholesale product needs.
+                  </p>
+                </div>
                 <button
-                  onClick={openInternationalRfq}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
+                  type="button"
+                  onClick={() => setRequestModalOpen(true)}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-teal-500 shadow-xs"
                 >
-                  <FileText className="h-3.5 w-3.5" /> Post Buying Request
+                  <Sparkles className="h-3.5 w-3.5 text-teal-200" /> Post Sourcing Request
                 </button>
               </div>
             ) : (
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800">
-                    <th className="py-2.5 px-3">Request</th>
-                    <th className="py-2.5 px-3">Marketplace</th>
+                    <th className="py-2.5 px-3">Item Requested</th>
+                    <th className="py-2.5 px-3">Track</th>
                     <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Updated</th>
-                    <th className="py-2.5 px-3">Conversation</th>
+                    <th className="py-2.5 px-3">Date</th>
+                    <th className="py-2.5 px-3 text-right">Supplier Negotiation</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {leads.map((lead) => {
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                  {filteredLeads.map((lead) => {
                     const isIntl = lead.track === "international_b2b";
                     return (
-                      <tr key={lead.id} className="transition-colors hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                      <tr key={lead.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
                         <td className="py-3 px-3">
-                          <p className="font-bold text-[#2563eb] dark:text-blue-400">{lead.itemRequested}</p>
-                          <p className="text-[10px] text-slate-400">REQ-{lead.id.substring(0, 8).toUpperCase()}</p>
-                        </td>
-                        <td className="py-3 px-3 font-semibold text-slate-700 dark:text-slate-300">
-                          <span className="flex items-center gap-1.5">
-                            {isIntl ? (
-                              <Globe2 className="h-3.5 w-3.5 text-[#059669]" />
-                            ) : (
-                              <Store className="h-3.5 w-3.5 text-[#0284c7]" />
+                          <p className="font-bold text-xs text-[#0c244b] dark:text-teal-400">
+                            {lead.itemRequested}
+                          </p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+                            <span className="font-medium text-slate-700 dark:text-slate-300">
+                              {lead.requestedAmount ? `Qty: ${lead.requestedAmount}` : "Custom Quantity"}
+                            </span>
+                            <span>•</span>
+                            <span className="font-mono text-[9.5px] bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded">
+                              REQ-{lead.id.substring(0, 8).toUpperCase()}
+                            </span>
+                            {lead.targetCompany?.displayName && (
+                              <>
+                                <span>•</span>
+                                <span className="font-medium text-teal-700 dark:text-teal-400">
+                                  {lead.targetCompany.displayName}
+                                </span>
+                              </>
                             )}
-                            {isIntl ? "International B2B" : "Local B2B"}
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-3 font-semibold text-slate-700 dark:text-slate-300">
+                          <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                            isIntl
+                              ? "bg-teal-50 text-teal-800 border border-teal-200/70 dark:bg-teal-950/40 dark:text-teal-300"
+                              : "bg-blue-50 text-blue-800 border border-blue-200/70 dark:bg-blue-950/40 dark:text-blue-300"
+                          }`}>
+                            {isIntl ? <Globe2 className="h-3 w-3" /> : <Store className="h-3 w-3" />}
+                            {isIntl ? "Intl B2B" : "Local"}
                           </span>
                         </td>
+
                         <td className="py-3 px-3">
-                          <span className="inline-flex rounded-full bg-purple-100 px-2.5 py-0.5 text-[10px] font-bold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
-                            {lead.status}
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[9.5px] font-bold ${
+                            lead.status === "NEW"
+                              ? "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300"
+                              : lead.status === "CONTACTED" || lead.status === "IN_PROGRESS"
+                                ? "bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/50 dark:text-teal-300"
+                                : "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          }`}>
+                            {lead.status === "NEW"
+                              ? "Pending Quote"
+                              : lead.status === "IN_PROGRESS"
+                              ? "Negotiating"
+                              : lead.status}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-slate-500 dark:text-slate-400">
+
+                        <td className="py-3 px-3 text-slate-500 dark:text-slate-400 text-[11px]">
                           {formatRelativeTime(lead.createdAt)}
                         </td>
-                        <td className="py-3 px-3 align-top">
+
+                        <td className="py-3 px-3 text-right">
                           <button
                             type="button"
-                            onClick={() => openSupplierConversation(lead)}
-                            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 text-[10px] font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
+                            onClick={() => setConversationLead(lead)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-800 transition-all hover:border-teal-400 hover:bg-teal-50 hover:text-teal-800 shadow-2xs dark:bg-slate-900 dark:border-slate-700 dark:text-slate-200"
                           >
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            {!canMessageSuppliers
-                              ? "Messaging requires package"
-                              : lead.replyCount
-                                ? "View messages"
-                                : "Message supplier"}
+                            <MessageSquare className="h-3 w-3 text-teal-600" />
+                            <span>{lead.replyCount ? `Chat (${lead.replyCount})` : "Chat"}</span>
                             {(lead.unreadCount ?? 0) > 0 && (
-                              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
+                              <span className="flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-rose-500 px-1 text-[8.5px] font-extrabold text-white animate-pulse">
                                 {lead.unreadCount}
                               </span>
                             )}
@@ -621,286 +675,314 @@ function BuyerDashboardContent() {
             )}
           </div>
         </div>
+      )}
 
-        {/* ── Right Column: Quick Tools ── */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726]">
-          <h2 className="mb-4 text-base font-extrabold text-[#0f172a] dark:text-white">
-            Quick Tools
-          </h2>
+      {/* ── 5. Tab 2: Saved Products (Wishlist) ── */}
+      {activeTab === "saved" && (
+        <div data-tour="buyer-saved" className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-[#0b1424]">
+          
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                <Heart className="h-4 w-4 text-rose-500" /> Saved Products &amp; Wishlist
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Bookmarked wholesale listings ready for quotation requests.
+              </p>
+            </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            {/* Tool 1: Suppliers (real, linked to Suppliers section) */}
-            <Link
-              href="#suppliers"
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-100 text-cyan-600 dark:bg-cyan-950 dark:text-cyan-400">
-                <ShieldCheck className="h-4 w-4" />
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-[180px]">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={savedSearch}
+                  onChange={(e) => setSavedSearch(e.target.value)}
+                  placeholder="Search wishlist..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/80 py-1.5 pl-8 pr-3 text-xs font-medium text-slate-800 outline-hidden transition focus:border-teal-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Suppliers</p>
-                <p className="truncate text-[10px] text-slate-400">
-                  {hasActivePackage ? "View unlocked suppliers" : "Get a sourcing package"}
-                </p>
-              </div>
-            </Link>
 
-            {/* Tool 2: Messages (live — /messages is shipped and ungated) */}
-            <Link
-              href={canMessageSuppliers ? "/messages" : "/packages?audience=BUYER"}
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
-                <MessageSquare className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Messages</p>
-                <p className="truncate text-[10px] text-slate-400">
-                  {canMessageSuppliers ? "Your supplier conversations" : "Package feature required"}
-                </p>
-              </div>
-            </Link>
-
-            {/* Tool 3: Browse verified suppliers — the place unlocks are spent */}
-            <Link
-              href={
-                canViewInternationalSuppliers
-                  ? "/marketplace/b2b/suppliers"
-                  : "/packages?audience=BUYER&track=INTERNATIONAL_B2B"
-              }
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
-                <Eye className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Browse Suppliers</p>
-                <p className="truncate text-[10px] text-slate-400">
-                  {canUnlockInternationalContacts
-                    ? "Unlock supplier contacts"
-                    : canViewInternationalSuppliers
-                      ? "View verified supplier profiles"
-                      : "Package feature required"}
-                </p>
-              </div>
-            </Link>
-
-            {/* Tool 4: My Wishlist (real, linked to Saved Products section) */}
-            <Link
-              href={canSaveProducts ? "#saved-products" : "/packages?audience=BUYER"}
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-all hover:bg-slate-100/80 dark:border-slate-800 dark:bg-slate-900/50"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fff1f2] text-[#e11d48] dark:bg-rose-950 dark:text-rose-400">
-                <Heart className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Saved Products</p>
-                <p className="truncate text-[10px] text-slate-400">
-                  {!canSaveProducts
-                    ? "Package feature required"
-                    : savedLoading
-                      ? "Loading…"
-                      : `${savedProducts.length} item${savedProducts.length === 1 ? "" : "s"}`}
-                </p>
-              </div>
-            </Link>
-
-            {/* Tool 5: Sell a Product (Spans 2 columns or single) */}
-            <button
-              onClick={() => setSellModalOpen(true)}
-              className="col-span-2 flex items-center justify-between rounded-xl border border-emerald-100 bg-[#f0fdf4] p-3 transition-all hover:bg-emerald-100/60 dark:border-emerald-950 dark:bg-emerald-950/30"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#059669] text-white">
-                  <Store className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-[#0f172a] dark:text-white">Sell a Product</p>
-                  <p className="truncate text-[10px] text-slate-500">List your products</p>
-                </div>
-              </div>
-              <ArrowRight className="h-4 w-4 text-[#059669]" />
-            </button>
+              {savedProducts.length > 0 && (
+                <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600 border border-rose-200 shrink-0">
+                  {savedProducts.length} saved
+                </span>
+              )}
+            </div>
           </div>
-        </div>
 
-      </div>
+          {savedLoading ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex h-24 animate-pulse gap-3 rounded-2xl border border-slate-100 p-3">
+                  <div className="h-18 w-18 shrink-0 rounded-xl bg-slate-200" />
+                  <div className="flex-1 space-y-2 pt-1">
+                    <div className="h-3 w-3/4 rounded bg-slate-200" />
+                    <div className="h-3 w-1/2 rounded bg-slate-200" />
+                    <div className="h-6 w-full rounded bg-slate-200" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredSaved.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 py-12 text-center dark:border-slate-800">
+              <Heart className="h-7 w-7 text-slate-300" />
+              <div>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  {savedSearch ? "No items matching your search" : "Your wishlist is empty"}
+                </p>
+                <p className="mt-0.5 max-w-sm text-xs text-slate-400">
+                  Tap the heart icon on any product to save it here.
+                </p>
+              </div>
+              <Link
+                href="/marketplace/b2b/products"
+                className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#0c244b] px-4 py-2 text-xs font-bold text-white transition hover:bg-teal-700 shadow-xs"
+              >
+                Browse Catalog
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredSaved.map((item) => {
+                const product = item.b2bProduct
+                  ? { title: item.b2bProduct.productName, price: item.b2bProduct.price, image: item.b2bProduct.image, origin: "GLOBAL" as const }
+                  : item.localProduct
+                    ? { title: item.localProduct.title, price: item.localProduct.price, image: item.localProduct.image, origin: "LOCAL" as const }
+                    : item.africaProduct
+                      ? { title: item.africaProduct.title, price: item.africaProduct.price, image: item.africaProduct.image, origin: "AFRICA" as const }
+                      : null;
+                if (!product) return null;
 
-      {/* ── 4b. Saved Products ── */}
-      <div id="saved-products" data-tour="buyer-saved" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726] sm:p-4">
-        <div className="mb-3 flex items-start justify-between gap-3 sm:items-center">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0f172a] dark:text-white">
-              <Heart className="h-4 w-4 text-rose-500" /> Saved Products
-            </h2>
-            <p className="mt-0.5 hidden text-[11px] text-slate-400 sm:block">
-              Products you&apos;ve favorited. Request a quote for one whenever you&apos;re ready.
-            </p>
-          </div>
-          {savedProducts.length > 0 && (
-            <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-              {savedProducts.length} saved
-            </span>
+                const badge = SAVED_ORIGIN_BADGE[product.origin];
+                const BadgeIcon = badge.icon;
+
+                return (
+                  <div
+                    key={item.id}
+                    className="group relative flex overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3 transition-all hover:border-teal-500 hover:bg-white hover:shadow-xs dark:bg-slate-900/60 dark:border-slate-800"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSaved(item)}
+                      disabled={removingSavedId === item.id}
+                      aria-label="Remove from saved"
+                      className="absolute right-2.5 top-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-400 shadow-2xs border border-slate-200 transition hover:text-rose-600 hover:bg-rose-50 dark:bg-slate-800 dark:border-slate-700"
+                    >
+                      {removingSavedId === item.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                    </button>
+                    
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-200 border border-slate-200/80 dark:border-slate-700">
+                      {product.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={product.image} alt={product.title} className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-slate-300">
+                          <Package className="h-6 w-6" />
+                        </div>
+                      )}
+                      <span
+                        className={`absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded px-1 py-0.2 text-[8px] font-bold text-white ${badge.className}`}
+                      >
+                        <BadgeIcon className="h-2 w-2" />
+                        {badge.label}
+                      </span>
+                    </div>
+
+                    <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 pl-3 pr-5">
+                      <div>
+                        <p className="line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-teal-700 dark:text-white transition">
+                          {product.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] font-extrabold text-teal-700 dark:text-teal-400">
+                          {product.price || "Inquire for price"}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRequestQuoteForSaved(item)}
+                        className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl bg-[#0c244b] py-1.5 text-[11px] font-bold text-white transition hover:bg-[#0d9488] shadow-2xs active:scale-95"
+                      >
+                        <Sparkles className="h-3 w-3 text-teal-300" /> Request Quote
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
+      )}
 
-        {!canSaveProducts ? (
-          <div className="relative overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-blue-50 p-6 text-center dark:border-amber-500/20 dark:from-amber-950/20 dark:to-blue-950/20">
-            <LockKeyhole className="mx-auto h-7 w-7 text-amber-600" />
-            <p className="mt-2 text-sm font-extrabold text-slate-900 dark:text-white">
-              Saved Products is not included in your package
-            </p>
-            <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500 dark:text-slate-300">
-              Your existing saved products remain securely stored. Choose a buyer package with Save products to view and manage them again.
-            </p>
-            <Link
-              href="/packages?audience=BUYER"
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700"
-            >
-              View Buyer Packages <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        ) : savedLoading ? (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex h-24 animate-pulse gap-2.5 rounded-xl border border-slate-100 p-2 dark:border-slate-800">
-                <div className="h-20 w-20 shrink-0 rounded-lg bg-slate-200 dark:bg-white/10" />
-                <div className="flex-1 space-y-2 pt-1">
-                  <div className="h-3 w-3/4 rounded bg-slate-200 dark:bg-white/10" />
-                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-white/10" />
-                  <div className="h-6 w-full rounded bg-slate-200 dark:bg-white/10" />
+      {/* ── 6. Tab 3: Verified Suppliers Section ── */}
+      {activeTab === "suppliers" && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-[#0b1424]">
+          <SuppliersSection />
+        </div>
+      )}
+
+      {/* ── 7. Tab 4: Procurement Toolkit & Trade Guides ── */}
+      {activeTab === "tools" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            
+            {/* Currency & Volume Estimator */}
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-[#0b1424]">
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <Calculator className="h-4 w-4 text-teal-600" />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Trade Currency &amp; Volume Calculator
+                  </h3>
+                  <p className="text-[11px] text-slate-500">Live estimates for Ethiopian export budgeting.</p>
                 </div>
               </div>
-            ))}
-          </div>
-        ) : savedProducts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 py-6 text-center dark:border-slate-800">
-            <Heart className="h-6 w-6 text-slate-300 dark:text-slate-600" />
-            <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No saved products yet</p>
-            <p className="max-w-xs text-xs text-slate-400">
-              Tap the heart icon on any product to save it here for later.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {savedProducts.map((item) => {
-              const product = item.b2bProduct
-                ? { title: item.b2bProduct.productName, price: item.b2bProduct.price, image: item.b2bProduct.image, origin: "GLOBAL" as const }
-                : item.localProduct
-                  ? { title: item.localProduct.title, price: item.localProduct.price, image: item.localProduct.image, origin: "LOCAL" as const }
-                  : item.africaProduct
-                    ? { title: item.africaProduct.title, price: item.africaProduct.price, image: item.africaProduct.image, origin: "AFRICA" as const }
-                    : null;
-              if (!product) return null;
 
-              // Africa listings are catalog items with no supplier company to
-              // route an RFQ to, so they link to the listing instead.
-              const badge = SAVED_ORIGIN_BADGE[product.origin];
-              const BadgeIcon = badge.icon;
-
-              return (
-                <div
-                  key={item.id}
-                  className="group relative flex min-h-24 overflow-hidden rounded-xl border border-slate-100 bg-white p-2 transition hover:border-slate-200 hover:shadow-sm dark:border-slate-800 dark:bg-[#101827] dark:hover:border-slate-700"
-                >
-                  <button
-                    onClick={() => handleRemoveSaved(item)}
-                    disabled={removingSavedId === item.id}
-                    aria-label="Remove from saved"
-                    className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-slate-500 shadow-sm ring-1 ring-slate-100 transition hover:text-rose-600 dark:bg-black/70 dark:text-slate-300 dark:ring-white/10"
-                  >
-                    {removingSavedId === item.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
-                  </button>
-                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:h-24 sm:w-24 dark:bg-slate-800">
-                    {product.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.image} alt={product.title} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-slate-300">
-                        <Package className="h-6 w-6" />
+              <div className="mt-3.5 space-y-3.5">
+                {/* USD to ETB */}
+                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                  <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Indicative Foreign Exchange</span>
+                  <div className="mt-2 flex items-center gap-2.5">
+                    <div className="flex-1">
+                      <label className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300">USD Amount ($)</label>
+                      <input
+                        type="number"
+                        value={calcUsdAmount}
+                        onChange={(e) => setCalcUsdAmount(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                      />
+                    </div>
+                    <ArrowUpDown className="h-3.5 w-3.5 text-teal-600 rotate-90 shrink-0 mt-4" />
+                    <div className="flex-1">
+                      <label className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300">ETB (Birr ~ {calcExchangeRate})</label>
+                      <div className="mt-1 flex h-8 items-center rounded-lg bg-teal-50 px-2.5 text-xs font-bold text-teal-800 dark:bg-teal-950/50 dark:text-teal-300">
+                        {((Number(calcUsdAmount) || 0) * calcExchangeRate).toLocaleString(undefined, { maximumFractionDigits: 0 })} ETB
                       </div>
-                    )}
-                    <span
-                      className={`absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold text-white ${badge.className}`}
-                    >
-                      <BadgeIcon className="h-2.5 w-2.5" />
-                      {badge.label}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 pl-2.5 pr-5">
-                    <p className="line-clamp-2 text-[11px] font-bold leading-snug text-[#0f172a] dark:text-white sm:text-xs">
-                      {product.title}
-                    </p>
-                    <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                      {product.price || "Inquire for price"}
-                    </p>
-                    {item.africaProduct ? (
-                      <Link
-                        href={`/marketplace/africa/product/${item.africaProduct.id}`}
-                        className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                      >
-                        <ArrowRight className="h-3 w-3" /> View Listing
-                      </Link>
-                    ) : (
-                      <button
-                        onClick={() => handleRequestQuoteForSaved(item)}
-                        className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-lg bg-slate-900 py-1.5 text-[10px] font-bold text-white transition hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                      >
-                        <Sparkles className="h-3 w-3" /> Request Quote
-                      </button>
-                    )}
+                    </div>
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Metric Tons to Bags / Quintals */}
+                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800">
+                  <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">Commodity Volume Equivalents</span>
+                  <div className="mt-2 flex items-center gap-2.5">
+                    <div className="flex-1">
+                      <label className="text-[10.5px] font-bold text-slate-600 dark:text-slate-300">Metric Tons (MT)</label>
+                      <input
+                        type="number"
+                        value={calcMetricTons}
+                        onChange={(e) => setCalcMetricTons(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                      />
+                    </div>
+                    <div className="flex-1 space-y-1 text-xs">
+                      <div className="flex justify-between text-slate-600 dark:text-slate-400 font-medium text-[11px]">
+                        <span>Quintals (100kg):</span>
+                        <span className="font-bold text-slate-900 dark:text-white">{(Number(calcMetricTons) || 0) * 10} Qtl</span>
+                      </div>
+                      <div className="flex justify-between text-slate-600 dark:text-slate-400 font-medium text-[11px]">
+                        <span>Coffee Bags (60kg):</span>
+                        <span className="font-bold text-slate-900 dark:text-white">{Math.round(((Number(calcMetricTons) || 0) * 1000) / 60)} Bags</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Export Documentation & Compliance Checklist */}
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs dark:border-slate-800 dark:bg-[#0b1424]">
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <FileCheck2 className="h-4 w-4 text-teal-600" />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Ethiopian Export Compliance Guide
+                  </h3>
+                  <p className="text-[11px] text-slate-500">Standard documents issued by certified suppliers.</p>
+                </div>
+              </div>
+
+              <div className="mt-3.5 space-y-2 text-xs">
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/40">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-slate-900 dark:text-white text-[11.5px]">Phytosanitary Certificate</p>
+                    <p className="text-[10.5px] text-slate-500">Ministry of Agriculture certificate verifying pest-free commodities.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/40">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-slate-900 dark:text-white text-[11.5px]">EUR.1 &amp; AfCFTA Origin</p>
+                    <p className="text-[10.5px] text-slate-500">Preferential customs duty exemptions for EU and African Union buyers.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 dark:border-slate-800 dark:bg-slate-900/40">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-slate-900 dark:text-white text-[11.5px]">ECX Quality &amp; Grading</p>
+                    <p className="text-[10.5px] text-slate-500">Certified cup quality and purity for coffee, sesame, and pulses.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
-        )}
-      </div>
 
-      <BuyerBillingSection />
-
-      {/* ── 4c. Suppliers ── */}
-      {/* ── Buyer demand board: post what you need, suppliers come to you ── */}
-      <MyDemandsSection canPostRequests={canPostInternationalRequests} />
-
-      <SuppliersSection />
-
-      {/* ── 5. Bottom Dark Banner: Grow your business on TradeEthiopia ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-[#0b1a36] p-6 text-white shadow-xl sm:flex sm:items-center sm:justify-between sm:p-7">
-        <div className="relative flex items-center gap-4">
-          {/* Cardboard boxes / Lamp vector art */}
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600/30 text-blue-300 sm:flex">
-            <Package className="h-6 w-6" />
-          </div>
-          <div>
-            <h3 className="text-base font-extrabold text-white sm:text-lg">
-              Grow your business on TradeEthiopia
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-300">
-              Join thousands of suppliers and reach verified buyers locally and globally.
-            </p>
+          {/* Incoterms Guide */}
+          <div className="rounded-2xl border border-teal-200/80 bg-teal-50/70 p-4 dark:border-teal-900 dark:bg-[#071d2b]">
+            <div className="flex items-center gap-2">
+              <Ship className="h-4 w-4 text-teal-700 dark:text-teal-300" />
+              <h4 className="text-xs font-bold text-[#0c244b] dark:text-teal-200">
+                Standard Shipping Incoterms for Ethiopian Trade
+              </h4>
+            </div>
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+              <div className="rounded-xl bg-white p-2.5 shadow-2xs border border-teal-100 dark:bg-[#0c1726] dark:border-slate-800">
+                <span className="font-bold text-xs text-teal-900 dark:text-teal-300">FOB Djibouti Port</span>
+                <p className="mt-0.5 text-[10.5px] text-slate-500">Exporter manages customs export clearance and rail to vessel at Djibouti.</p>
+              </div>
+              <div className="rounded-xl bg-white p-2.5 shadow-2xs border border-teal-100 dark:bg-[#0c1726] dark:border-slate-800">
+                <span className="font-bold text-xs text-teal-900 dark:text-teal-300">CIF / CFR Destination</span>
+                <p className="mt-0.5 text-[10.5px] text-slate-500">Exporter covers ocean shipping and marine insurance to discharge port.</p>
+              </div>
+              <div className="rounded-xl bg-white p-2.5 shadow-2xs border border-teal-100 dark:bg-[#0c1726] dark:border-slate-800">
+                <span className="font-bold text-xs text-teal-900 dark:text-teal-300">EXW (Factory)</span>
+                <p className="mt-0.5 text-[10.5px] text-slate-500">Buyer collects directly from exporter warehouse in Ethiopia.</p>
+              </div>
+            </div>
           </div>
         </div>
+      )}
 
-        <div className="mt-4 flex items-center gap-3 sm:mt-0 shrink-0">
-          <button
-            onClick={openInternationalRfq}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-slate-100 active:scale-95"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            Post Buying Request Now
-          </button>
+      {/* Modals & Slide-overs */}
+      <SmartLeadModal
+        isOpen={requestModalOpen || quoteTarget !== null}
+        onClose={() => {
+          setRequestModalOpen(false);
+          setQuoteTarget(null);
+        }}
+        defaultItemRequested={quoteTarget?.itemRequested || ""}
+        targetCompanyId={quoteTarget?.targetCompanyId}
+        b2bProductId={quoteTarget?.b2bProductId}
+        localProductId={quoteTarget?.localProductId}
+        track={quoteTarget?.track}
+        onSuccess={() => {
+          fetchLeads();
+          setRequestModalOpen(false);
+          setQuoteTarget(null);
+        }}
+      />
 
-          <button
-            onClick={() => setSellModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/20 active:scale-95"
-          >
-            <Users className="h-3.5 w-3.5" />
-            Become a Supplier
-          </button>
-        </div>
-      </div>
+      <BecomeSellerModal
+        isOpen={sellModalOpen}
+        onClose={() => setSellModalOpen(false)}
+      />
 
+      {/* Conversation Drawer */}
       {conversationLead && (
         <div
           className="fixed inset-0 z-[80]"
@@ -912,28 +994,28 @@ function BuyerDashboardContent() {
             type="button"
             aria-label="Close conversation"
             onClick={() => setConversationLead(null)}
-            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs"
           />
-          <aside className="absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl dark:bg-[#0f172a] sm:w-[min(92vw,460px)] lg:w-[520px]">
-            <header className="border-b border-slate-200 px-4 py-4 dark:border-white/10 sm:px-5">
+          <aside className="absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl dark:bg-[#0f172a] sm:w-[min(92vw,480px)] lg:w-[520px]">
+            <header className="border-b border-slate-200 px-4 py-3.5 dark:border-white/10 sm:px-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
                       <MessageSquare className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate text-base font-extrabold text-slate-900 dark:text-white">
-                        {conversationLead.targetCompany?.displayName || "Supplier conversation"}
+                      <h3 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                        {conversationLead.targetCompany?.displayName || "Supplier Discussion"}
                       </h3>
-                      <p className="flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Live messages · refreshes automatically
+                      <p className="flex items-center gap-1 text-[10.5px] font-semibold text-teal-600 dark:text-teal-400">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Live Negotiation Thread
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-white/5">
-                    <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-200">
+                  <div className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 dark:bg-white/5 border border-slate-100 dark:border-white/5">
+                    <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
                       {conversationLead.itemRequested}
                     </p>
                     <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
@@ -945,81 +1027,76 @@ function BuyerDashboardContent() {
                 <button
                   type="button"
                   onClick={() => setConversationLead(null)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                   aria-label="Close conversation"
                 >
-                  <X className="h-5 w-5" />
+                  ✕
                 </button>
               </div>
             </header>
-
-            <div className="min-h-0 flex-1 overflow-hidden px-4 py-3 sm:px-5">
-              <LeadThread
-                key={conversationLead.id}
-                leadId={conversationLead.id}
-                replyCount={conversationLead.replyCount}
-                unreadCount={conversationLead.unreadCount}
-                onReplied={fetchLeads}
-                alwaysOpen
-                hideTrigger
-                bare
-              />
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+              <LeadThread leadId={conversationLead.id} />
             </div>
-
-            <footer className="border-t border-slate-200 px-4 py-2 text-center text-[10px] text-slate-400 dark:border-white/10">
-              Messages refresh every 5 seconds while this conversation is open.
-            </footer>
           </aside>
         </div>
       )}
 
-      <SmartLeadModal
-        isOpen={requestModalOpen}
-        onClose={() => setRequestModalOpen(false)}
-        source="SERVICE_REQUEST"
-        track="international_b2b"
-      />
-
-      <SmartLeadModal
-        isOpen={!!quoteTarget}
-        onClose={() => setQuoteTarget(null)}
-        source="PRODUCT_INQUIRY"
-        track={quoteTarget?.track ?? "international_b2b"}
-        defaultItemRequested={quoteTarget?.itemRequested}
-        targetCompanyId={quoteTarget?.targetCompanyId}
-        b2bProductId={quoteTarget?.b2bProductId}
-        localProductId={quoteTarget?.localProductId}
-      />
-
-      <BecomeSellerModal isOpen={sellModalOpen} onClose={() => setSellModalOpen(false)} />
     </div>
   );
 }
 
-/* ── Sub-Components ── */
-
-function StatTile({
+function ExecutiveStatTile({
   icon,
   iconBg,
   value,
   label,
   sub,
+  badge,
+  onClick,
+  active,
 }: {
-  icon: ReactNode;
+  icon: React.ReactNode;
   iconBg: string;
   value: number;
   label: string;
   sub: string;
+  badge?: string;
+  onClick?: () => void;
+  active?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-[#0c1726]">
-      <div className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${iconBg}`}>
-        {icon}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group flex items-center justify-between gap-3 text-left rounded-2xl border p-3 sm:p-3.5 shadow-2xs transition-all duration-150 active:scale-[0.98] ${
+        active
+          ? "border-teal-500 ring-1 ring-teal-500/20 bg-white dark:bg-slate-900 shadow-xs"
+          : "border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-xs dark:bg-[#0c1726] dark:border-slate-800"
+      }`}
+    >
+      {/* Left: Icon + Label & Subtitle beside it */}
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{label}</p>
+          <p className="text-[10.5px] font-medium text-slate-400 truncate">{sub}</p>
+        </div>
       </div>
-      <p className="mt-2 text-2xl font-black text-[#0f172a] dark:text-white">{value}</p>
-      <p className="text-xs font-bold text-[#0f172a] dark:text-slate-200">{label}</p>
-      <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">{sub}</p>
-    </div>
+
+      {/* Right: Number & Badge */}
+      <div className="text-right shrink-0">
+        <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+          {value}
+        </span>
+        {badge && (
+          <span className="block text-[8.5px] font-extrabold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
+            {badge}
+          </span>
+        )}
+      </div>
+    </button>
   );
 }
 
@@ -1027,8 +1104,8 @@ export default function BuyerDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+        <div className="flex justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
         </div>
       }
     >

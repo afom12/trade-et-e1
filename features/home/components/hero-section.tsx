@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -59,12 +59,22 @@ const tradeLinks = [
   },
 ];
 
+const subscribeToHydration = () => () => {};
+
 export function HeroSection() {
   const { data: session } = authClient.useSession();
+  const hasHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
   const [currentSlide, setCurrentSlide] = useState(0);
   const slide = heroSlides[currentSlide];
 
-  const isLoggedIn = Boolean(session?.user);
+  // The auth client may restore a cached session before React hydrates, while
+  // the server-rendered client boundary has no browser session. Keep the first
+  // client render identical to SSR, then reveal the authenticated destination.
+  const isLoggedIn = hasHydrated && Boolean(session?.user);
   const joinSellerHref = isLoggedIn
     ? "/mydashboard"
     : "/sign-in?callbackUrl=%2Fonboarding%2Finternational-b2b";

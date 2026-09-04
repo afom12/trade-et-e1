@@ -26,17 +26,28 @@ export async function GET(request: Request) {
     }
 
     if (parsedCity && parsedCity !== "ALL" && parsedCity !== "All Locations") {
-      whereClause.location = { contains: parsedCity, mode: "insensitive" };
+      whereClause.OR = [
+        { city: { contains: parsedCity, mode: "insensitive" } },
+        { district: { contains: parsedCity, mode: "insensitive" } },
+        { region: { contains: parsedCity, mode: "insensitive" } },
+      ];
     }
 
     if (parsedSearch) {
       const q = parsedSearch.toLowerCase();
-      whereClause.OR = [
+      const searchFilters = [
         { title: { contains: q, mode: "insensitive" } },
-        { seller: { contains: q, mode: "insensitive" } },
+        { sellerCompany: { contains: q, mode: "insensitive" } },
+        { brand: { contains: q, mode: "insensitive" } },
         { description: { contains: q, mode: "insensitive" } },
-        { location: { contains: q, mode: "insensitive" } },
+        { city: { contains: q, mode: "insensitive" } },
+        { district: { contains: q, mode: "insensitive" } },
+        { region: { contains: q, mode: "insensitive" } },
       ];
+      whereClause.AND = whereClause.OR
+        ? [{ OR: whereClause.OR }, { OR: searchFilters }]
+        : [{ OR: searchFilters }];
+      delete whereClause.OR;
     }
 
     const products = await prisma.localProduct.findMany({
@@ -48,10 +59,20 @@ export async function GET(request: Request) {
     });
 
     const { page, pagination } = getPageInfo(products, idParam ? 1 : limit);
+    const listings = page.map((product) => ({
+      ...product,
+      legacyId: product.legacyId?.toString() ?? null,
+      location: [product.district, product.city].filter(Boolean).join(", ") || product.region || "Ethiopia",
+      verifiedSeller: product.isVerified,
+      postedBy: product.sellerCompany,
+      description: product.description || product.subtitle || "",
+    }));
     return NextResponse.json(
       {
-        products: page,
-        total: page.length,
+        success: true,
+        products: listings,
+        listings,
+        total: listings.length,
         pagination: idParam ? { limit: 1, hasMore: false, nextCursor: null } : pagination,
         source: "DATABASE",
       },

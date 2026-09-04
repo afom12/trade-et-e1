@@ -21,6 +21,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Prisma client and assets
+    "app/generated/**",
+    // Build and utility scripts
+    "scripts/*.cjs",
     // Throwaway local debugging scripts, not shipped code.
     "scratch/**",
     "scratch-*.{js,mjs,cjs,ts}",

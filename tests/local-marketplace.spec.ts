@@ -13,6 +13,17 @@ test.describe("Local marketplace", () => {
     expect(typeof body.pagination.hasMore).toBe("boolean");
   });
 
+  test("accepts stored seller and location filters", async ({ request }) => {
+    const response = await request.get(
+      "/api/marketplace/local/sync?search=coffee&city=Addis%20Ababa&limit=30",
+    );
+    expect(response.ok()).toBeTruthy();
+
+    const body = await response.json();
+    expect(body.source).toBe("DATABASE");
+    expect(Array.isArray(body.listings)).toBeTruthy();
+  });
+
   test("renders the reference landing-page sections and product imagery", async ({ page }) => {
     await page.goto("/marketplace/local");
 

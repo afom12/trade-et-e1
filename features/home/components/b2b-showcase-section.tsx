@@ -150,14 +150,16 @@ export function B2BShowcaseSection({
                       {prod.badge}
                     </span>
                   )}
-                  <span
-                    className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
-                    title={`Supplier phone: ${prod.contact}`}
-                    aria-label={`Supplier phone: ${prod.contact}`}
-                  >
-                    <PhoneCall className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
-                    <span className="truncate">{prod.contact}</span>
-                  </span>
+                  {prod.contact && (
+                    <span
+                      className="absolute bottom-2 right-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[9.5px] sm:text-[10px] font-extrabold leading-none text-[#075bbb] shadow-sm hover:bg-white transition-colors"
+                      title={`Supplier phone: ${prod.contact}`}
+                      aria-label={`Supplier phone: ${prod.contact}`}
+                    >
+                      <PhoneCall className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                      <span className="truncate">{prod.contact}</span>
+                    </span>
+                  )}
                 </div>
 
                 {/* Card Information Body */}

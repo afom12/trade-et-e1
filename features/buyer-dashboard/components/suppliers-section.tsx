@@ -2,389 +2,272 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Building2, CheckCircle2, Clock, Loader2, Mail, Phone, Search, ShieldCheck, Tag } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
+import {
+  Building2,
+  CheckCircle2,
+  Globe2,
+  Loader2,
+  MapPin,
+  MessageSquare,
+  Package,
+  PhoneCall,
+  Search,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
-import type { BuyerSupplierQuota } from "@/lib/supplier-access";
 
-type Track = "INTERNATIONAL_B2B" | "LOCAL_B2B";
-
-interface PackageItem {
+interface SupplierItem {
   id: string;
-  name: string;
-  description: string;
-  price: string;
-  currency: string;
-  maxRequests: number;
-  isPopular: boolean;
-  audience: "BUYER" | "SELLER";
-  buyerCanPostRequests: boolean;
-  buyerCanSaveProducts: boolean;
-  buyerCanViewSupplierProfiles: boolean;
-  buyerCanUnlockSupplierContacts: boolean;
-  buyerCanMessageSuppliers: boolean;
+  displayName: string | null;
+  legalName: string | null;
+  phone: string | null;
+  email: string | null;
+  city: string | null;
+  region: string | null;
+  verified: boolean;
+  productCount: number;
 }
 
-interface SubscriptionItem {
-  id: string;
-  status: "ACTIVE" | "PENDING" | "EXPIRED" | "CANCELLED";
-  package: {
-    id: string;
-    name: string;
-    track: Track;
-    maxRequests: number;
-    buyerCanUnlockSupplierContacts: boolean;
-  };
-}
-
-interface GrantItem {
-  id: string;
-  company: { id: string; displayName: string; legalName: string; businessTrack: string; phone: string | null; email: string | null; city: string | null; region: string | null };
-}
-
-const TRACKS: { value: Track; label: string; businessTrack: string; directoryHref: string }[] = [
+const TRACKS = [
   {
-    value: "INTERNATIONAL_B2B",
-    label: "International B2B",
-    businessTrack: "international_b2b",
-    directoryHref: "/marketplace/b2b/suppliers",
+    value: "international_b2b",
+    label: "International B2B Exporters",
+    icon: Globe2,
+    badgeClass: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300",
   },
   {
-    value: "LOCAL_B2B",
-    label: "Local B2B",
-    businessTrack: "local_ecommerce",
-    directoryHref: "/marketplace/local/wholesale",
+    value: "local_ecommerce",
+    label: "Local Wholesale Suppliers",
+    icon: Store,
+    badgeClass: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300",
   },
-];
+] as const;
 
 export function SuppliersSection() {
-  const [activeTrack, setActiveTrack] = useState<Track>("INTERNATIONAL_B2B");
-  const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>([]);
-  const [grants, setGrants] = useState<GrantItem[]>([]);
-  const [quotas, setQuotas] = useState<Record<Track, BuyerSupplierQuota> | null>(null);
+  const [activeTrack, setActiveTrack] = useState<"international_b2b" | "local_ecommerce">("international_b2b");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [packages, setPackages] = useState<PackageItem[]>([]);
-  const [packagesLoading, setPackagesLoading] = useState(false);
-  const [requestingId, setRequestingId] = useState<string | null>(null);
-  const [purchasingId, setPurchasingId] = useState<string | null>(null);
-  const [contactTarget, setContactTarget] = useState<GrantItem | null>(null);
+  const [contactTarget, setContactTarget] = useState<SupplierItem | null>(null);
 
-  const fetchData = useCallback(async () => {
+  const fetchSuppliers = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/buyer/suppliers");
-      const data = await res.json();
-      if (res.ok) {
-        setSubscriptions(data.subscriptions || []);
-        setGrants(data.grants || []);
-        setQuotas(data.quotas ?? null);
+      const res = await fetch(`/api/suppliers?track=${activeTrack}`);
+      if (!res.ok) {
+        setSuppliers([]);
+        return;
+      }
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        setSuppliers([]);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (Array.isArray(data.suppliers)) {
+        setSuppliers(data.suppliers);
+      } else {
+        setSuppliers([]);
       }
     } catch (err) {
-      console.error("Failed to load supplier access:", err);
+      console.error("Failed to load suppliers:", err);
+      setSuppliers([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeTrack]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    fetchSuppliers();
+  }, [fetchSuppliers]);
 
-  const trackMeta = TRACKS.find((t) => t.value === activeTrack)!;
-  const subscription = subscriptions.find((s) => s.package.track === activeTrack);
-  const trackGrants = grants.filter((g) => g.company.businessTrack === trackMeta.businessTrack);
-  const trackQuota = quotas?.[activeTrack] ?? null;
-  const hasUnlocksLeft =
-    !!trackQuota?.hasActiveSubscription &&
-    trackQuota.selfServeUnlock &&
-    (trackQuota.isUnlimited || trackQuota.remaining > 0);
-  /** Package has quota, but only the sourcing desk may spend it. */
-  const isDeskCurated = !!trackQuota?.hasActiveSubscription && !trackQuota.selfServeUnlock;
-
-  useEffect(() => {
-    if (subscription) return;
-    setPackagesLoading(true);
-    fetch(`/api/packages?audience=BUYER&track=${activeTrack}`)
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || "Failed to load buyer packages");
-        }
-        const buyerPackages = Array.isArray(data.packages)
-          ? data.packages.filter((pkg: PackageItem) => pkg.audience === "BUYER")
-          : [];
-        setPackages(buyerPackages);
-        if (data.catalogContext?.audience !== "BUYER") {
-          console.error("Buyer dashboard received a non-buyer package catalog.");
-        }
-      })
-      .catch((err) => console.error("Failed to load buyer packages:", err))
-      .finally(() => setPackagesLoading(false));
-  }, [activeTrack, subscription]);
-
-  const handleRequestPackage = async (packageId: string) => {
-    setRequestingId(packageId);
-    try {
-      const res = await fetch("/api/buyer/packages/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageId }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        toast({ title: "Package requested", description: "Our sales team will review and contact you." });
-        fetchData();
-      } else {
-        toast({ title: "Couldn't submit request", description: data.error, variant: "destructive" });
-      }
-    } catch (err) {
-      console.error("Failed to request buyer package:", err);
-    } finally {
-      setRequestingId(null);
-    }
-  };
-
-  const handlePurchasePackage = async (packageId: string) => {
-    setPurchasingId(packageId);
-    try {
-      const res = await fetch("/api/packages/stripe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          packageId,
-          returnTo: `${window.location.pathname}${window.location.search}`,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) {
-        toast({
-          title: "Couldn't start payment",
-          description: data.error || "Stripe checkout could not be initialized.",
-          variant: "destructive",
-        });
-        return;
-      }
-      window.location.href = data.url;
-    } catch (err) {
-      console.error("Failed to start buyer package payment:", err);
-      toast({
-        title: "Couldn't start payment",
-        description: "Stripe checkout could not be initialized.",
-        variant: "destructive",
-      });
-    } finally {
-      setPurchasingId(null);
-    }
-  };
+  const filteredSuppliers = suppliers.filter((sup) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (sup.displayName && sup.displayName.toLowerCase().includes(q)) ||
+      (sup.legalName && sup.legalName.toLowerCase().includes(q)) ||
+      (sup.region && sup.region.toLowerCase().includes(q)) ||
+      (sup.city && sup.city.toLowerCase().includes(q))
+    );
+  });
 
   return (
-    <div id="suppliers" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-[#0c1726]">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4">
+      {/* Header & Controls */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#0f172a] dark:text-white">
-            <ShieldCheck className="h-4 w-4 text-cyan-500" /> Buyer Sourcing &amp; Supplier Access
+          <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            <ShieldCheck className="h-4 w-4 text-teal-600" /> Verified Ethiopian Exporters &amp; Suppliers
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Buyer sourcing packages let you discover and unlock verified supplier contact details.
+          <p className="text-xs text-slate-500 mt-0.5">
+            Connect directly with verified suppliers and request quotations for your procurement needs.
           </p>
         </div>
-        <div className="inline-flex items-center gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5">
-          {TRACKS.map((t) => (
-            <button
-              key={t.value}
-              onClick={() => setActiveTrack(t.value)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                activeTrack === t.value
-                  ? "bg-white text-cyan-600 shadow-sm dark:bg-[#101827] dark:text-cyan-400"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+
+        {/* Track Pills & Search */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[180px]">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search suppliers..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/80 py-1.5 pl-8 pr-3 text-xs font-medium text-slate-800 outline-hidden transition focus:border-teal-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+            {TRACKS.map((t) => {
+              const active = activeTrack === t.value;
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setActiveTrack(t.value)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    active
+                      ? "bg-[#0c244b] text-white shadow-2xs dark:bg-teal-600 dark:text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{t.value === "international_b2b" ? "International Exporters" : "Local Wholesalers"}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
+      {/* Supplier Cards Grid */}
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-cyan-600" />
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-6 w-6 animate-spin text-teal-600" />
         </div>
-      ) : !subscription ? (
-        // No package for this track: show catalog to request
-        <div className="space-y-3">
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            You don&apos;t have a {trackMeta.label} buyer sourcing package yet.
+      ) : filteredSuppliers.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-200 py-12 text-center dark:border-slate-800">
+          <Building2 className="h-8 w-8 text-slate-300" />
+          <p className="text-sm font-bold text-slate-900 dark:text-white">
+            {searchQuery ? "No suppliers match your search" : "No verified suppliers listed currently"}
           </p>
-          {packagesLoading ? (
-            <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-cyan-600" />
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {packages.map((pkg) => (
-                <Card key={pkg.id} className={`relative flex flex-col gap-2 p-4 ${pkg.isPopular ? "border-cyan-300 dark:border-cyan-700" : ""}`}>
-                  {pkg.isPopular && <Badge className="absolute -top-2.5 right-3 bg-cyan-600 text-white">Popular</Badge>}
-                  <Badge variant="outline" className="w-fit border-cyan-200 text-[10px] font-bold text-cyan-700 dark:border-cyan-800 dark:text-cyan-300">
-                    Buyer Sourcing Package
-                  </Badge>
-                  <p className="text-sm font-bold text-[#0f172a] dark:text-white">{pkg.name}</p>
-                  <p className="text-xs text-[#64748b] dark:text-slate-400">{pkg.description}</p>
-                  <p className="text-xl font-extrabold text-[#0f172a] dark:text-white">
-                    {Number(pkg.price).toLocaleString()} <span className="text-xs font-medium text-[#94a3b8]">{pkg.currency}</span>
-                  </p>
-                  <p className="text-[10px] font-semibold text-[#94a3b8]">
-                    {pkg.buyerCanUnlockSupplierContacts
-                      ? `${pkg.maxRequests >= 999 ? "Unlimited" : pkg.maxRequests} supplier contact unlocks`
-                      : "Supplier contact unlocks not included"}
-                  </p>
-                  <p className="text-[10px] font-semibold text-[#94a3b8]">
-                    {pkg.buyerCanMessageSuppliers
-                      ? "Supplier listing inquiries and replies included"
-                      : "Supplier messaging not included"}
-                  </p>
-                  <p className="text-[10px] font-semibold text-[#94a3b8]">
-                    {[
-                      pkg.buyerCanPostRequests && "Post buying requests",
-                      pkg.buyerCanViewSupplierProfiles && "View supplier profiles",
-                      pkg.buyerCanSaveProducts && "Save products",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "Browsing only"}
-                  </p>
-                  <Button
-                    size="sm"
-                    disabled={purchasingId === pkg.id}
-                    onClick={() => handlePurchasePackage(pkg.id)}
-                    className="mt-1 gap-1.5"
-                  >
-                    {purchasingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Pay with Card
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={requestingId === pkg.id}
-                    onClick={() => handleRequestPackage(pkg.id)}
-                    className="gap-1.5"
-                  >
-                    {requestingId === pkg.id && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Request Sales Approval
-                  </Button>
-                </Card>
-              ))}
-            </div>
-          )}
+          <p className="text-xs text-slate-400 max-w-sm">
+            Check back soon as more verified Ethiopian suppliers complete authentication.
+          </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Quota status */}
-          <Card className="flex flex-col gap-3 border-cyan-200 bg-cyan-50/50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-cyan-900 dark:bg-cyan-950/20">
-            <div className="flex items-center gap-3">
-              {subscription.status === "PENDING" ? (
-                <Clock className="h-5 w-5 shrink-0 text-amber-500" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
-              )}
-              <div>
-                <p className="text-sm font-semibold text-[#0f172a] dark:text-white">{subscription.package.name}</p>
-                <p className="text-xs text-[#64748b] dark:text-slate-400">
-                  {subscription.status === "PENDING"
-                    ? "Pending admin approval — our sales team will contact you."
-                    : !subscription.package.buyerCanUnlockSupplierContacts
-                      ? "Supplier contact unlocks are not included in this package."
-                    : trackQuota?.isUnlimited
-                      ? `${trackQuota.used} unlocked · unlimited remaining`
-                      : `${trackQuota?.used ?? trackGrants.length} of ${trackQuota?.max ?? subscription.package.maxRequests} suppliers unlocked · ${trackQuota?.remaining ?? 0} left`}
-                </p>
-              </div>
-            </div>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredSuppliers.map((sup) => {
+            const initials =
+              sup.displayName
+                ?.split(" ")
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((w) => w[0]?.toUpperCase())
+                .join("") || "EX";
 
-            {subscription.status === "ACTIVE" && !isDeskCurated && (
-              <Button asChild size="sm" variant={hasUnlocksLeft ? "default" : "outline"} className="shrink-0 gap-1.5">
-                <Link href={hasUnlocksLeft ? trackMeta.directoryHref : "/packages?audience=BUYER"}>
-                  {hasUnlocksLeft ? (
-                    <>
-                      <Search className="h-3.5 w-3.5" /> Browse &amp; unlock suppliers
-                    </>
-                  ) : (
-                    "Upgrade for more unlocks"
-                  )}
-                </Link>
-              </Button>
-            )}
-          </Card>
-
-          {/* Unlocked suppliers */}
-          {subscription.status === "ACTIVE" && (
-            <div className="space-y-2">
-              {trackGrants.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-10 text-center dark:border-slate-800">
-                  <Tag className="h-8 w-8 text-slate-300 dark:text-slate-600" />
-                  <p className="text-sm font-semibold text-[#0f172a] dark:text-white">No suppliers unlocked yet</p>
-                  {isDeskCurated ? (
-                    <p className="max-w-xs text-xs text-slate-400">
-                      Your {subscription.package.name} unlocks are arranged by our sourcing desk. Tell us which{" "}
-                      {trackMeta.label} suppliers you want and we&apos;ll open them against your quota.
-                    </p>
-                  ) : (
-                    <>
-                      <p className="max-w-xs text-xs text-slate-400">
-                        Browse the verified {trackMeta.label} directory and unlock any supplier instantly — your
-                        package covers {trackQuota?.isUnlimited ? "unlimited" : trackQuota?.remaining ?? 0} of them.
-                      </p>
-                      <Button asChild size="sm" className="mt-2 gap-1.5">
-                        <Link href={trackMeta.directoryHref}>
-                          <Search className="h-3.5 w-3.5" /> Browse suppliers
-                        </Link>
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ) : (
-                trackGrants.map((g) => (
-                  <Card key={g.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+            return (
+              <div
+                key={sup.id}
+                className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/60 p-4 transition-all hover:border-teal-500 hover:bg-white hover:shadow-xs dark:border-slate-800 dark:bg-slate-900/60"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-100 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400">
-                        <Building2 className="h-5 w-5" />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0c244b] text-xs font-extrabold text-teal-300">
+                        {initials}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-[#0f172a] dark:text-white">{g.company.displayName}</p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[#64748b] dark:text-slate-400">
-                          {g.company.phone && (
-                            <a href={`tel:${g.company.phone}`} className="flex items-center gap-1 hover:underline">
-                              <Phone className="h-3 w-3" /> {g.company.phone}
-                            </a>
-                          )}
-                          {g.company.email && (
-                            <a href={`mailto:${g.company.email}`} className="flex items-center gap-1 hover:underline">
-                              <Mail className="h-3 w-3" /> {g.company.email}
-                            </a>
-                          )}
-                        </div>
+                        <Link
+                          href={`/company/${sup.id}`}
+                          className="truncate text-xs font-bold text-slate-900 group-hover:text-teal-700 dark:text-white transition block"
+                        >
+                          {sup.displayName || "Verified Supplier"}
+                        </Link>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {sup.legalName || "Certified Trader"}
+                        </p>
                       </div>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => setContactTarget(g)} className="shrink-0">
-                      Request Quote
-                    </Button>
-                  </Card>
-                ))
-              )}
-            </div>
-          )}
+
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700 border border-emerald-200/70 shrink-0 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                      Verified
+                    </span>
+                  </div>
+
+                  <div className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="flex items-center gap-1 text-slate-400">
+                        <MapPin className="h-3 w-3" /> Location
+                      </span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {[sup.city, sup.region].filter(Boolean).join(", ") || "Ethiopia"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="flex items-center gap-1 text-slate-400">
+                        <Package className="h-3 w-3" /> Listings
+                      </span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {sup.productCount} active products
+                      </span>
+                    </div>
+
+                    {sup.phone && (
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="flex items-center gap-1 text-slate-400">
+                          <PhoneCall className="h-3 w-3 text-teal-600" /> Phone
+                        </span>
+                        <a
+                          href={`tel:${sup.phone}`}
+                          className="font-bold text-teal-700 hover:underline dark:text-teal-400"
+                        >
+                          {sup.phone}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <Link
+                    href={`/company/${sup.id}`}
+                    className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-1.5 text-center text-xs font-bold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    View Profile
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => setContactTarget(sup)}
+                    className="flex items-center justify-center gap-1 rounded-xl bg-teal-600 py-1.5 text-xs font-bold text-white transition hover:bg-teal-500 shadow-2xs active:scale-95"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" /> Quote
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      <SmartLeadModal
-        isOpen={!!contactTarget}
-        onClose={() => setContactTarget(null)}
-        defaultItemRequested={contactTarget ? `Sourcing Inquiry for ${contactTarget.company.displayName}` : ""}
-        source="DIRECT_CONTACT"
-        track={activeTrack === "INTERNATIONAL_B2B" ? "international_b2b" : "local_ecommerce"}
-        targetCompanyId={contactTarget?.company.id}
-      />
+      {/* Direct Smart Lead Sourcing Modal */}
+      {contactTarget && (
+        <SmartLeadModal
+          isOpen={!!contactTarget}
+          onClose={() => setContactTarget(null)}
+          defaultItemRequested={`Direct quotation request for ${contactTarget.displayName || "Supplier"}`}
+          source="DIRECT_CONTACT"
+          track={activeTrack}
+          targetCompanyId={contactTarget.id}
+          onSuccess={() => setContactTarget(null)}
+        />
+      )}
     </div>
   );
 }

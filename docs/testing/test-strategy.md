@@ -104,6 +104,10 @@ preventing generated `aria-controls` identifiers from differing.
 ## Homepage performance smoke coverage
 
 `tests/homepage-performance.spec.ts` disables JavaScript and verifies that the public homepage still renders its primary catalog sections without product, supplier, or promotion API waterfalls from the browser.
+
+`tests/homepage-hydration.spec.ts` runs with JavaScript enabled and verifies that
+the authentication-aware seller CTA keeps identical server and initial-client
+markup before switching to the authenticated dashboard destination.
 It also rejects initial MP4/WebM requests so below-the-fold promotion videos cannot regress into eager downloads. `unit/image-delivery.test.ts` verifies Appwrite preview URL sizing and format parameters.
 Mobile coverage verifies that only one fixed bottom navigation is rendered, preventing duplicated navigation hydration and overlapping controls.
 When a compact homepage advertisement is present, the smoke test verifies that it carries the identifier of its admin-managed promotion record.

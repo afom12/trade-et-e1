@@ -12,13 +12,11 @@ import {
   Package,
   Settings,
   ShieldCheck,
-  ShoppingCart,
   Users,
   Tag,
   PhoneCall,
   X,
   ExternalLink,
-  Globe2,
   RefreshCw,
   Megaphone,
   Headphones,
@@ -155,28 +153,10 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             onClick={onClose}
           />
           <SideItem
-            href="/marketplace/b2b"
-            icon={<Globe2 className="h-4 w-4" />}
-            label="International B2B Marketplace"
-            active={false}
-            onClick={onClose}
-          />
-          <SideItem
             href="/dashboard/leads"
             icon={<PhoneCall className="h-4 w-4" />}
             label="Leads"
             active={pathname === "/dashboard/leads"}
-            onClick={onClose}
-          />
-          <SideItem
-            href="/dashboard?tab=flash-sales"
-            icon={<Tag className="h-4 w-4" />}
-            label="Flash Sales"
-            active={
-              pathname === "/dashboard" &&
-              typeof window !== "undefined" &&
-              window.location.search.includes("tab=flash-sales")
-            }
             onClick={onClose}
           />
         </div>
@@ -266,13 +246,6 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             onClick={onClose}
           />
           <SideItem
-            href="/dashboard/supplier-access"
-            icon={<ShieldCheck className="h-4 w-4" />}
-            label="Supplier Access"
-            active={pathname === "/dashboard/supplier-access"}
-            onClick={onClose}
-          />
-          <SideItem
             href="/dashboard/demands"
             icon={<Megaphone className="h-4 w-4" />}
             label="Buyer Demands"
@@ -287,17 +260,6 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
               pathname === "/dashboard" &&
               typeof window !== "undefined" &&
               window.location.search.includes("tab=customers")
-            }
-            onClick={onClose}
-          />
-          <SideItem
-            href="/dashboard?tab=orders"
-            icon={<ShoppingCart className="h-4 w-4" />}
-            label="Orders"
-            active={
-              pathname === "/dashboard" &&
-              typeof window !== "undefined" &&
-              window.location.search.includes("tab=orders")
             }
             onClick={onClose}
           />

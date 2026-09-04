@@ -5,7 +5,15 @@
 The `(userDashboard)` route group provides three dashboard experiences:
 
 - `/mydashboard/seller` — one seller workspace covering both Local B2B and International B2B. A company can hold packages for either or both tracks (see `lib/company-access.ts`), so there is no per-track dashboard shell anymore — every page renders both tracks' content via tabs (`WorkspaceTrackTabs`) and which tab is unlocked is decided by which package(s) the active company actually holds, not by which URL you're on.
-- `/mydashboard/buyer` for Individual Buyers (two-row navbar header matching ecosystem design with brand logo, search bar, language/hotline controls, user profile, category selector button, and green-icon ecosystem links).
+- `/mydashboard/buyer` for Individual Buyers — a modern, zero-subscription sourcing and procurement hub featuring:
+  - Compact Hero workspace banner with verified buyer badge, quick search and RFQ dispatch triggers.
+  - High-signal single-row procurement metrics (Sourcing Inquiries, Pending Quotes, Active Negotiations, Saved Wishlist).
+  - Streamlined 4-tab workspace layout:
+    1. **Sourcing Inquiries (RFQs)**: Searchable, status-filtered inquiry manager with live supplier chat drawer (`LeadThread`) and quick quote request action.
+    2. **Saved Wishlist**: Visual grid of bookmarked products across B2B and local marketplaces with one-click quote requests and zero paywalls.
+    3. **Verified Exporters**: Directory search to browse and contact vetted Ethiopian suppliers and manufacturers directly with 100% free access.
+    4. **Trade Toolkit**: Foreign exchange estimator (USD ⇄ ETB), container/bag volume converter, export compliance guide, and shipping Incoterms cheat sheet.
+  - 100% Free Buyer Access: All buyer-side capabilities (posting demands, RFQs, saving products, messaging, and unlocking supplier contacts) are completely free with zero packages or subscription locks.
 - `/mydashboard` for Admin access to `/dashboard`.
 
 The old `/mydashboard/local` and `/mydashboard/international-b2b` prefixes still exist as thin redirect routes (every sub-path forwards to the matching `/mydashboard/seller/...` path, preserving query params) so that already-stored notification links, bookmarks, and old onboarding callback URLs keep working. No new code should link to the old prefixes — link to `/mydashboard/seller/...` directly.
