@@ -4,13 +4,18 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
+import { isTransientDatabaseError, retryOnce } from "@/lib/transient-database-error";
 
 export const getAuthSession = cache(async () => {
   const requestHeaders = await headers();
   try {
-    return await auth.api.getSession({ headers: requestHeaders });
+    return await retryOnce(() => auth.api.getSession({ headers: requestHeaders }));
   } catch (err) {
-    console.warn("Auth getSession failed:", err);
+    if (isTransientDatabaseError(err)) {
+      console.warn("Transient database connection error during auth getSession:", err);
+    } else {
+      console.warn("Auth getSession failed:", err);
+    }
     return null;
   }
 });

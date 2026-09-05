@@ -5,6 +5,10 @@ import { isTransientDatabaseError, retryOnce } from "../lib/transient-database-e
 test("recognizes nested transient Neon connection failures", () => {
   const error = { message: "Failed to get session", cause: { code: "EAI_AGAIN" } };
   assert.equal(isTransientDatabaseError(error), true);
+  assert.equal(
+    isTransientDatabaseError(new Error("Client network socket disconnected before secure TLS connection was established")),
+    true
+  );
   assert.equal(isTransientDatabaseError(new Error("Invalid company data")), false);
 });
 

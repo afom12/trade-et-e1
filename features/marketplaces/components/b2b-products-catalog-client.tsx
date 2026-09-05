@@ -532,7 +532,7 @@ export default function B2BProductsCatalogClient({
                             className="absolute top-2.5 right-2.5 h-7 w-7"
                           />
                           <span
-                            className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                            className="absolute bottom-2 right-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-sm sm:text-[11px]"
                             title={`Supplier phone: ${item.contact}`}
                             aria-label={`Supplier phone: ${item.contact}`}
                           >
@@ -610,7 +610,7 @@ export default function B2BProductsCatalogClient({
                           {item.badge}
                         </span>
                         <span
-                          className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md"
+                          className="absolute bottom-2 right-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-sm"
                           title={`Supplier phone: ${item.contact}`}
                           aria-label={`Supplier phone: ${item.contact}`}
                         >

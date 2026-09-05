@@ -51,6 +51,10 @@ On successful submit, a company profile is created and linked to the signed-in u
 ## Product Category Consistency
 
 International and Local B2B marketplace category navigation and product cards
+
+Homepage seller calls to action render a stable signed-out destination during
+server hydration, then switch authenticated users to their seller dashboard
+after the client session is available.
 use shared marketplace taxonomies. Existing legacy numeric IDs and free-text
 Local categories are normalized from the product name, description, quality,
 stored category, and canonical posting ID. Supplier posting keeps its detailed

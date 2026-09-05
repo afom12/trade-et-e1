@@ -42,12 +42,20 @@ import {
   UserCheck,
   Compass,
   Star,
+  MoreHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { B2B_CATEGORIES as SHARED_B2B_CATEGORIES, LOCAL_CATEGORIES } from "@/lib/listing-options";
 
 interface ProductItem {
@@ -996,22 +1004,19 @@ export default function AdminB2BProductsPage() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f8fafc] p-3 text-slate-800 transition-colors duration-200 dark:bg-[#0b1020] dark:text-slate-100 sm:p-6 lg:p-8">
-      {/* Top Title & Header Actions (Matching Image 1) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-5">
+    <div className="min-h-screen overflow-x-hidden bg-[#f8fafc] p-3 sm:p-4 lg:p-5 text-slate-800 transition-colors duration-200 dark:bg-[#0b1020] dark:text-slate-100 space-y-3">
+      {/* Top Title & Header Actions (Streamlined & Compact) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800/60 text-xs font-semibold mb-2">
-            <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> High-Performance B2B Management
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             B2B Products & Moderation
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Manage global trade offers, local Ethiopian wholesale listings, and supplier product verification.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             onClick={() => {
               fetchProducts();
@@ -1019,9 +1024,9 @@ export default function AdminB2BProductsPage() {
             }}
             variant="outline"
             size="sm"
-            className="border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm"
+            className="border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg h-8.5 px-3 shadow-2xs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 mr-2 ${loading ? "animate-spin text-emerald-600" : ""}`} /> Refresh
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin text-emerald-600" : ""}`} /> Refresh
           </Button>
 
           {selectedMarketplace === "local-b2c" && (
@@ -1030,10 +1035,10 @@ export default function AdminB2BProductsPage() {
               disabled={isSyncing}
               variant="outline"
               size="sm"
-              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm disabled:opacity-50"
+              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-lg h-8.5 px-3 shadow-2xs disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
-              {isSyncing ? "Syncing listings..." : "Sync Classifieds"}
+              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
+              {isSyncing ? "Syncing..." : "Sync Classifieds"}
             </Button>
           )}
 
@@ -1043,10 +1048,10 @@ export default function AdminB2BProductsPage() {
               disabled={isSyncing}
               variant="outline"
               size="sm"
-              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-xl h-10 px-4 shadow-sm disabled:opacity-50"
+              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-lg h-8.5 px-3 shadow-2xs disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
-              {isSyncing ? "Syncing listings..." : "Sync Africa Marketplace"}
+              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
+              {isSyncing ? "Syncing..." : "Sync Africa"}
             </Button>
           )}
 
@@ -1057,13 +1062,13 @@ export default function AdminB2BProductsPage() {
               setIsAddModalOpen(true);
             }}
             size="sm"
-            className="bg-[#059669] hover:bg-[#047857] text-white font-semibold text-xs rounded-xl shadow-md h-10 px-5 flex items-center gap-2"
+            className="bg-[#059669] hover:bg-[#047857] text-white font-semibold text-xs rounded-lg shadow-xs h-8.5 px-3.5 flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             {selectedMarketplace === "local-b2b"
-              ? "Add Local B2B Product"
+              ? "Add Local B2B"
               : selectedMarketplace === "local-b2c"
-                ? "Add Local Retail Product"
+                ? "Add Local Retail"
                 : selectedMarketplace === "africa"
                   ? "Add Africa Product"
                   : "Add B2B Export Product"}
@@ -1078,86 +1083,106 @@ export default function AdminB2BProductsPage() {
         </div>
       )}
 
-      {/* KPI Metric Summary Cards (Matching Image 1) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total B2B Products</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.total : "—"}</h3>
-              <p className="text-[10px] text-slate-400">All submitted products</p>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <Package className="w-6 h-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Active / Approved</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.approved : "—"}</h3>
-              <p className="text-[10px] text-slate-400">Live and visible listings</p>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card
-          onClick={() => stats && stats.pending > 0 && setStatusFilter("Pending")}
-          className={`bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl transition ${stats && stats.pending > 0
-              ? "border-amber-300 dark:border-amber-700/60 ring-1 ring-amber-200/70 dark:ring-amber-800/40 cursor-pointer hover:border-amber-400"
-              : "border-slate-200/80 dark:border-slate-800"
+      {/* KPI Metric Summary Cards (Compact & Interactive) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {/* Total Products */}
+        <div
+          onClick={() => setStatusFilter("ALL")}
+          className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs ${statusFilter === "ALL"
+              ? "bg-slate-50 dark:bg-slate-800/80 border-slate-400 dark:border-slate-600 ring-1 ring-slate-300 dark:ring-slate-700"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
             }`}
+          title="Show All Products"
         >
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Pending Moderation</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.pending : "—"}</h3>
-              <p className="text-[10px] text-slate-400">
-                {stats && stats.pending > 0 ? "Click to review now" : "Awaiting review"}
-              </p>
-            </div>
-            <div className="relative w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <Clock className="w-6 h-6" />
-              {stats && stats.pending > 0 ? (
-                <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500" />
-                </span>
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
+          <div className="min-w-0 pr-2">
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">Total Products</p>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight mt-0.5">
+              {stats ? stats.total : "—"}
+            </h3>
+          </div>
+          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <Package className="w-4 h-4" />
+          </div>
+        </div>
 
-        <Card className="bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 shadow-sm rounded-2xl">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">Rejected / Inactive</p>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stats ? stats.rejected : "—"}</h3>
-              <p className="text-[10px] text-slate-400">Not approved listings</p>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-100 dark:border-red-800/40 text-red-600 dark:text-red-400 flex items-center justify-center">
-              <XCircle className="w-6 h-6" />
-            </div>
-          </CardContent>
-        </Card>
+        {/* Active / Approved */}
+        <div
+          onClick={() => setStatusFilter("Approved")}
+          className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs ${statusFilter === "Approved"
+              ? "bg-emerald-50/60 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 ring-1 ring-emerald-300 dark:ring-emerald-700"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-800"
+            }`}
+          title="Filter Approved Products"
+        >
+          <div className="min-w-0 pr-2">
+            <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate">Active / Approved</p>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight mt-0.5">
+              {stats ? stats.approved : "—"}
+            </h3>
+          </div>
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-4 h-4" />
+          </div>
+        </div>
+
+        {/* Pending Moderation */}
+        <div
+          onClick={() => setStatusFilter("Pending")}
+          className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs ${statusFilter === "Pending"
+              ? "bg-amber-50/60 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 ring-1 ring-amber-300 dark:ring-amber-700"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-amber-300 dark:hover:border-amber-800"
+            }`}
+          title="Filter Pending Moderation"
+        >
+          <div className="min-w-0 pr-2">
+            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 truncate">Pending Review</p>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight mt-0.5">
+              {stats ? stats.pending : "—"}
+            </h3>
+          </div>
+          <div className="relative w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <Clock className="w-4 h-4" />
+            {stats && stats.pending > 0 ? (
+              <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Rejected */}
+        <div
+          onClick={() => setStatusFilter("Rejected")}
+          className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between shadow-2xs ${statusFilter === "Rejected"
+              ? "bg-red-50/60 dark:bg-red-950/40 border-red-400 dark:border-red-600 ring-1 ring-red-300 dark:ring-red-700"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-red-300 dark:hover:border-red-800"
+            }`}
+          title="Filter Rejected Products"
+        >
+          <div className="min-w-0 pr-2">
+            <p className="text-[11px] font-semibold text-red-600 dark:text-red-400 truncate">Rejected</p>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight mt-0.5">
+              {stats ? stats.rejected : "—"}
+            </h3>
+          </div>
+          <div className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-100 dark:border-red-800/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+            <XCircle className="w-4 h-4" />
+          </div>
+        </div>
       </div>
 
-      {/* Filter Toolbar & Marketplace Switcher (Matching Image 1) */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Filter Toolbar & Marketplace Switcher (Compact & Optimized) */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-2.5 sm:p-3 space-y-2.5 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Marketplace Track Tabs */}
-          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none max-w-full">
             {[
-              { id: "all", label: "All Marketplaces", icon: <Globe2 className="w-3.5 h-3.5" /> },
-              { id: "b2b", label: "Global B2B Exports", icon: <Globe2 className="w-3.5 h-3.5" /> },
-              { id: "local-b2b", label: "Local B2B Wholesale", badge: "ET" },
+              { id: "all", label: "All Markets", icon: <Globe2 className="w-3.5 h-3.5" /> },
+              { id: "b2b", label: "Global Export", icon: <Globe2 className="w-3.5 h-3.5" /> },
+              { id: "local-b2b", label: "Ethio Wholesale", badge: "ET" },
+              { id: "africa", label: "Africa Export", icon: <Compass className="w-3.5 h-3.5" /> },
               { id: "local-b2c", label: "Retail B2C", icon: <Store className="w-3.5 h-3.5" /> },
-              { id: "africa", label: "Africa Marketplace", icon: <Compass className="w-3.5 h-3.5" /> },
             ].map((m) => {
               const marketPending = counts?.[m.id as MarketplaceKey]?.pending ?? 0;
 
@@ -1166,28 +1191,25 @@ export default function AdminB2BProductsPage() {
                   key={m.id}
                   onClick={() => {
                     setSelectedMarketplace(m.id);
-                    // Numeric International and text-based Local/Africa
-                    // category values must never leak across marketplace tabs.
                     setSelectedCategory("ALL");
                   }}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${selectedMarketplace === m.id
-                      ? "bg-emerald-50 text-emerald-700 border-b-2 border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-400 font-bold"
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer shrink-0 ${selectedMarketplace === m.id
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-700 font-bold shadow-2xs"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50"
                     }`}
                 >
                   {m.badge ? (
-                    <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                    <span className="px-1 py-0.2 rounded text-[8.5px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                       {m.badge}
                     </span>
                   ) : (
                     m.icon
                   )}
                   {m.label}
-                  {/* Pending-only: nothing renders when this track is clear. */}
                   {marketPending > 0 ? (
                     <span
                       title={`${marketPending} awaiting approval`}
-                      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold tabular-nums text-white"
+                      className="inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold tabular-nums text-white"
                     >
                       {marketPending > 99 ? "99+" : marketPending}
                     </span>
@@ -1198,7 +1220,7 @@ export default function AdminB2BProductsPage() {
           </div>
 
           {/* Status Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs font-medium">
+          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-950 rounded-lg border border-slate-200/80 dark:border-slate-800 text-xs font-medium shrink-0">
             {(["ALL", "Approved", "Pending", "Rejected"] as const).map((status) => {
               const count = stats
                 ? status === "ALL"
@@ -1215,15 +1237,15 @@ export default function AdminB2BProductsPage() {
                 <button
                   key={status}
                   onClick={() => setStatusFilter(status)}
-                  className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer flex items-center gap-1.5 ${statusFilter === status
-                      ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-sm"
+                  className={`px-2.5 py-1 rounded-md transition text-[11px] font-semibold cursor-pointer flex items-center gap-1 ${statusFilter === status
+                      ? "bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-2xs"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                 >
                   {status}
                   {count !== null && (
                     <span
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums ${isPendingAlert
+                      className={`inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-bold tabular-nums ${isPendingAlert
                           ? "bg-amber-500 text-white"
                           : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
                         }`}
@@ -1238,22 +1260,22 @@ export default function AdminB2BProductsPage() {
         </div>
 
         {/* Search & Category Filter Inputs */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-8 relative">
-            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-col sm:flex-row items-center gap-2">
+          <div className="relative flex-1 w-full">
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
-              placeholder="Search by product title, supplier phone, email, or quality..."
+              placeholder="Search product, supplier phone, email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-xl h-10 font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500"
+              className="pl-8.5 bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 text-xs rounded-lg h-8.5 font-medium placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500 shadow-2xs"
             />
           </div>
 
-          <div className="sm:col-span-4">
+          <div className="w-full sm:w-56 shrink-0">
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl h-10 px-3 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg h-8.5 px-2.5 outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-2xs"
             >
               {selectedMarketplace === "africa" ? (
                 <>
@@ -1335,41 +1357,41 @@ export default function AdminB2BProductsPage() {
         </div>
       )}
 
-      {/* Main Data Table (Matching Image 1) */}
+      {/* Main Data Table (Compact & Screen-Responsive) */}
       <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <Table className="w-full min-w-[900px] text-xs">
+        <Table className="w-full text-xs">
           <TableHeader className="bg-slate-50/90 dark:bg-slate-950/90 border-b border-slate-200/80 dark:border-slate-800">
             <TableRow className="border-slate-200/80 dark:border-slate-800 hover:bg-transparent">
-              <TableHead className="w-9 py-2.5 text-center">
+              <TableHead className="w-8 py-2 px-1.5 text-center">
                 <input
                   type="checkbox"
                   checked={selectedIds.size > 0 && selectedIds.size === filteredProducts.length}
                   onChange={toggleSelectAll}
-                  className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                 />
               </TableHead>
-              <TableHead className="py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Product & Specs</TableHead>
-              <TableHead className="py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Market Track</TableHead>
-              <TableHead className="hidden py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 lg:table-cell whitespace-nowrap">Price & Batch</TableHead>
-              <TableHead className="hidden py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 md:table-cell whitespace-nowrap">Posted By (Owner)</TableHead>
-              <TableHead className="hidden py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 xl:table-cell whitespace-nowrap">Supplier Contact</TableHead>
-              <TableHead className="py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Status</TableHead>
-              <TableHead className="py-2.5 text-right text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Moderation Actions</TableHead>
+              <TableHead className="py-2 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Product & Specs</TableHead>
+              <TableHead className="py-2 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Market Track</TableHead>
+              <TableHead className="py-2 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap hidden sm:table-cell">Price & Batch</TableHead>
+              <TableHead className="py-2 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap hidden md:table-cell">Posted By (Owner)</TableHead>
+              <TableHead className="py-2 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap hidden lg:table-cell">Supplier Contact</TableHead>
+              <TableHead className="py-2 px-2 text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap text-center">Status</TableHead>
+              <TableHead className="py-2 px-2 text-right text-[11px] font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap pr-3">Actions</TableHead>
             </TableRow>
           </TableHeader>
 
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-10 text-slate-500">
-                  <Loader2 className="w-7 h-7 animate-spin text-emerald-600 mx-auto mb-2" />
+                <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                  <Loader2 className="w-6 h-6 animate-spin text-emerald-600 mx-auto mb-1.5" />
                   <p className="text-xs font-semibold">Loading products...</p>
                 </TableCell>
               </TableRow>
             ) : filteredProducts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-10 text-slate-500">
-                  <Package className="w-9 h-9 text-slate-400 mx-auto mb-2" />
+                <TableCell colSpan={8} className="text-center py-8 text-slate-500">
+                  <Package className="w-8 h-8 text-slate-400 mx-auto mb-1.5" />
                   <p className="text-xs font-semibold text-slate-500">No product listings match your search filters.</p>
                 </TableCell>
               </TableRow>
@@ -1377,58 +1399,58 @@ export default function AdminB2BProductsPage() {
               filteredProducts.map((p) => (
                 <TableRow
                   key={p.id}
-                  className={`border-b border-slate-100 dark:border-slate-800/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${selectedIds.has(p.id) ? "bg-emerald-50/50 dark:bg-emerald-950/20" : ""
+                  className={`border-b border-slate-150 dark:border-slate-800/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${selectedIds.has(p.id) ? "bg-emerald-50/50 dark:bg-emerald-950/20" : ""
                     }`}
                 >
                   {/* Select Checkbox */}
-                  <TableCell className="text-center">
+                  <TableCell className="text-center px-1.5 py-2">
                     <input
                       type="checkbox"
                       checked={selectedIds.has(p.id)}
                       onChange={() => toggleSelectItem(p.id)}
-                      className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                     />
                   </TableCell>
 
                   {/* Product & Specs */}
-                  <TableCell className="whitespace-normal py-3.5">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="relative w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 overflow-hidden flex-shrink-0">
+                  <TableCell className="whitespace-normal py-2 px-2 max-w-[170px] lg:max-w-[210px]">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="relative w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 overflow-hidden shrink-0 shadow-2xs">
                         {p.image ? (
                           <img src={p.image} alt={p.productName} className="w-full h-full object-cover" />
                         ) : (
-                          <ImageIcon className="w-6 h-6 text-slate-400 dark:text-slate-700 m-auto" />
+                          <ImageIcon className="w-5 h-5 text-slate-400 dark:text-slate-700 m-auto" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="block max-w-full truncate text-xs font-bold text-slate-900 dark:text-white" title={p.productName}>{p.productName}</div>
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] text-slate-500 dark:text-slate-400">
-                          <span className="max-w-[120px] truncate font-medium text-slate-700 dark:text-slate-300">
-                            {p.moq ? (p.moq.toLowerCase().startsWith("moq:") ? p.moq : `MOQ: ${p.moq}`) : p.quality || "Standard"}
-                          </span>
+                        <div className="block truncate text-xs font-bold text-slate-900 dark:text-white leading-tight" title={p.productName}>
+                          {p.productName}
+                        </div>
+                        <div className="mt-0.5 text-[10.5px] text-slate-500 dark:text-slate-400 truncate leading-tight">
+                          {p.moq ? (p.moq.toLowerCase().startsWith("moq:") ? p.moq : `MOQ: ${p.moq}`) : p.quality || "Standard"}
                         </div>
 
-                        {/* Small Non-Disturbing Subscription Package Rating Stars */}
+                        {/* Stars & Subscription Badge */}
                         {(() => {
                           const starsCount = getSubscriptionStars(p);
                           return (
-                            <div className="mt-1 flex items-center gap-1.5" title={starsCount > 0 ? `Subscribed Poster: Package Level ${starsCount}` : "Unsubscribed / Free Account"}>
+                            <div className="mt-0.5 flex items-center gap-1" title={starsCount > 0 ? `Subscribed Poster: Package Level ${starsCount}` : "Unsubscribed / Free Account"}>
                               <div className="flex items-center gap-0.5">
                                 {[1, 2, 3, 4, 5].map((starIdx) => (
                                   <Star
                                     key={starIdx}
-                                    className={`w-3 h-3 ${starIdx <= starsCount
-                                        ? "fill-amber-400 text-amber-400 drop-shadow-2xs"
+                                    className={`w-2.5 h-2.5 ${starIdx <= starsCount
+                                        ? "fill-amber-400 text-amber-400"
                                         : "text-slate-200 dark:text-slate-800 fill-slate-100 dark:fill-slate-900/50"
                                       }`}
                                   />
                                 ))}
                               </div>
-                              <span className={`text-[9.5px] font-bold px-1.5 py-0.2 rounded-md ${starsCount > 0
+                              <span className={`text-[9px] font-bold px-1 py-0 rounded ${starsCount > 0
                                   ? "bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60"
                                   : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                                 }`}>
-                                {starsCount > 0 ? `Pkg ${starsCount}` : "Unsubscribed"}
+                                {starsCount > 0 ? `Pkg ${starsCount}` : "Unsub"}
                               </span>
                             </div>
                           );
@@ -1438,179 +1460,192 @@ export default function AdminB2BProductsPage() {
                   </TableCell>
 
                   {/* Market Track */}
-                  <TableCell className="text-xs font-medium">
+                  <TableCell className="py-2 px-2 whitespace-nowrap">
                     {p.marketplace === "b2b" ? (
-                      <Badge className="bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
-                        <Globe2 className="w-3 h-3 mr-1" /> Global Export
-                      </Badge>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-[10.5px] font-semibold">
+                        <Globe2 className="w-3 h-3 text-blue-500" /> Global Export
+                      </span>
                     ) : p.marketplace === "local-b2b" ? (
-                      <Badge className="bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
-                        <Store className="w-3 h-3 mr-1" /> Ethio Wholesale
-                      </Badge>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 text-[10.5px] font-semibold">
+                        <Store className="w-3 h-3 text-emerald-500" /> Ethio Wholesale
+                      </span>
                     ) : p.marketplace === "africa" ? (
-                      <Badge className="bg-orange-50 dark:bg-orange-950 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
-                        <Compass className="w-3 h-3 mr-1" /> {p.flag ? `${p.flag} ` : ""}Africa
-                      </Badge>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/70 border border-orange-200 dark:border-orange-800 text-orange-600 dark:text-orange-400 text-[10.5px] font-semibold">
+                        <Compass className="w-3 h-3 text-orange-500" /> {p.flag ? `${p.flag} ` : ""}Africa
+                      </span>
                     ) : (
-                      <Badge className="bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/60 text-[10px] font-semibold px-2.5 py-1 rounded-lg">
-                        Retail B2C
-                      </Badge>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/70 border border-purple-200 dark:border-purple-800 text-purple-600 dark:text-purple-400 text-[10.5px] font-semibold">
+                        <Store className="w-3 h-3 text-purple-500" /> Retail B2C
+                      </span>
                     )}
                   </TableCell>
 
                   {/* Price & Batch */}
-                  <TableCell className="hidden whitespace-normal lg:table-cell">
-                    <div className="text-xs font-bold text-[#059669] dark:text-emerald-400">{p.price || "Negotiable"}</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{p.quantity || "1 Batch"}</div>
-                  </TableCell>
-
-                  {/* Posted By Owner (Admin Exclusive Column) */}
-                  <TableCell className="hidden whitespace-normal md:table-cell">
-                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
-                      <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <span className="truncate max-w-[140px]">{p.postedBy || p.sellerCompany || p.seller || "Verified User"}</span>
+                  <TableCell className="py-2 px-2 whitespace-nowrap hidden sm:table-cell">
+                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 leading-tight">
+                      {p.price ? (p.price.startsWith("ETB") || p.price.startsWith("$") ? p.price : `ETB ${p.price}`) : "Negotiable"}
                     </div>
-                    {p.email && (
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px] mt-0.5">{p.email}</div>
-                    )}
-                  </TableCell>
-
-                  {/* Contact */}
-                  <TableCell className="hidden whitespace-normal xl:table-cell">
-                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Phone className="w-3 h-3 text-[#059669] dark:text-emerald-400" /> {p.contact || "N/A"}
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">
+                      {p.quantity || "As Requested"}
                     </div>
-                    {p.email && (
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[150px] mt-0.5">{p.email}</div>
-                    )}
                   </TableCell>
 
-                  {/* Status & Highlights Badges */}
-                  <TableCell>
-                    <div className="flex flex-col gap-1 items-start">
+                  {/* Posted By (Owner) */}
+                  <TableCell className="py-2 px-2 whitespace-nowrap max-w-[130px] hidden md:table-cell">
+                    <div className="flex items-center gap-1 text-xs font-bold text-slate-900 dark:text-slate-100">
+                      <Store className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate max-w-[115px]" title={p.postedBy || p.sellerCompany || p.seller || "Tradethiopia Business"}>
+                        {p.postedBy || p.sellerCompany || p.seller || "Tradethiopia"}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[115px] mt-0.5" title={p.email || ""}>
+                      {p.email || "customerservice@tradethiopia.com"}
+                    </div>
+                  </TableCell>
+
+                  {/* Supplier Contact */}
+                  <TableCell className="py-2 px-2 whitespace-nowrap max-w-[130px] hidden lg:table-cell">
+                    <div className="flex items-center gap-1 text-xs font-medium text-slate-800 dark:text-slate-200">
+                      <Phone className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate max-w-[115px]" title={p.contact || ""}>
+                        {p.contact || "0909636575"}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[115px] mt-0.5" title={p.email || ""}>
+                      {p.email || "customerservice@tradethiopia.com"}
+                    </div>
+                  </TableCell>
+
+                  {/* Status & Highlights Icons */}
+                  <TableCell className="py-2 px-2 whitespace-nowrap">
+                    <div className="flex items-center justify-center gap-1">
                       {p.status === "Approved" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Approved
+                        <span
+                          title="Status: Approved"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 shadow-2xs transition hover:scale-105"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                         </span>
                       ) : p.status === "Pending" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-400 text-[11px] font-semibold">
-                          <Clock className="w-3.5 h-3.5" /> Pending
+                        <span
+                          title="Status: Pending"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-600 dark:text-amber-400 shadow-2xs transition hover:scale-105"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-amber-500" />
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-400 text-[11px] font-semibold">
-                          <XCircle className="w-3.5 h-3.5" /> Rejected
+                        <span
+                          title="Status: Rejected"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 shadow-2xs transition hover:scale-105"
+                        >
+                          <XCircle className="w-3.5 h-3.5 text-red-500" />
                         </span>
                       )}
 
                       {p.isLatest && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-[10px] font-extrabold uppercase">
-                          <Clock className="w-3 h-3 text-blue-500" /> Latest Pick
+                        <span
+                          title="Latest Pick (Featured on Homepage)"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-300 shadow-2xs transition hover:scale-105"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-blue-500" />
                         </span>
                       )}
 
                       {p.isFeatured && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold uppercase">
-                          <Sparkles className="w-3 h-3 text-amber-500" /> Featured
+                        <span
+                          title="Featured in B2B Showcase"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-600 dark:text-amber-300 shadow-2xs transition hover:scale-105"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                         </span>
                       )}
                     </div>
                   </TableCell>
 
-                  {/* Actions */}
-                  <TableCell className="whitespace-normal text-right">
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {/* Quick Approve */}
-                      {p.status !== "Approved" && (
-                        <Button
-                          onClick={() => handleUpdateStatus(p.id, "Approved", p.marketplace)}
-                          disabled={updatingId === p.id}
-                          size="sm"
-                          className="bg-[#059669] hover:bg-[#047857] text-white font-semibold text-[11px] h-8 px-2.5 rounded-xl"
-                          title="Approve Listing"
-                        >
-                          Approve
-                        </Button>
-                      )}
-
-                      {/* Quick Reject */}
-                      {p.status !== "Rejected" && (
-                        <Button
-                          onClick={() => handleUpdateStatus(p.id, "Rejected", p.marketplace)}
-                          disabled={updatingId === p.id}
-                          size="sm"
-                          variant="outline"
-                          className="border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                          title="Reject Listing"
-                        >
-                          <XCircle className="w-3.5 h-3.5 mr-1 text-red-500" /> Reject
-                        </Button>
-                      )}
-
-                      {/* Toggle Featured Showcase Deal */}
-                      <Button
-                        onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
-                        disabled={updatingId === p.id}
-                        size="sm"
-                        variant="outline"
-                        className={
-                          p.isFeatured
-                            ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                        }
-                        title={p.isFeatured ? "Unfeature Showcase Deal" : "Feature in B2B Showcase"}
-                      >
-                        <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
-                        {p.isFeatured ? "Featured" : "Feature"}
-                      </Button>
-
-                      {/* Toggle Latest B2B Listing */}
-                      <Button
-                        onClick={() => handleToggleLatest(p.id, Boolean(p.isLatest))}
-                        disabled={updatingId === p.id}
-                        size="sm"
-                        variant="outline"
-                        className={
-                          p.isLatest
-                            ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/60 dark:border-blue-800 dark:text-blue-300 font-semibold text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-[11px] h-8 px-2.5 rounded-xl shadow-xs"
-                        }
-                        title={p.isLatest ? "Remove from Homepage Latest Products" : "Set as Latest B2B Product"}
-                      >
-                        <Clock className="w-3.5 h-3.5 mr-1 text-blue-500" />
-                        {p.isLatest ? "Latest" : "Set Latest"}
-                      </Button>
-
-                      {/* Detail View */}
-                      <Button
-                        onClick={() => openProductEditor(p)}
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-xl border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 shadow-xs hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
-                        title="Edit product and assignment"
-                      >
-                        <Edit className="mr-1 h-3.5 w-3.5 text-emerald-600" /> Edit
-                      </Button>
-
+                  {/* Moderation Actions */}
+                  <TableCell className="py-2 px-2 whitespace-nowrap text-right pr-3">
+                    <div className="flex items-center justify-end gap-1">
+                      {/* View Details Button */}
                       <Button
                         onClick={() => setViewingProduct(p)}
                         size="sm"
                         variant="outline"
-                        className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white h-8 px-2.5 rounded-xl text-[11px] font-medium shadow-xs"
+                        className="h-7 w-7 p-0 rounded-lg border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-300 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                         title="View Details"
                       >
-                        <Eye className="w-3.5 h-3.5 mr-1 text-blue-500" /> View
+                        <Eye className="h-3.5 w-3.5 text-blue-500" />
                       </Button>
 
-                      {/* Delete */}
+                      {/* Edit Product & Assignment */}
                       <Button
-                        onClick={() => handleDelete(p.id, p.marketplace)}
+                        onClick={() => openProductEditor(p)}
                         size="sm"
-                        variant="ghost"
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50 h-8 w-8 p-0 rounded-xl"
-                        title="Delete Product"
+                        variant="outline"
+                        className="h-7 w-7 p-0 rounded-lg border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        title="Edit Product & Company"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Edit className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
                       </Button>
+
+                      {/* More Actions Dropdown Menu */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 w-7 p-0 rounded-lg border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            title="More Actions"
+                          >
+                            <MoreHorizontal className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-38 rounded-xl p-1 shadow-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                          {p.status !== "Approved" && (
+                            <DropdownMenuItem
+                              onClick={() => handleUpdateStatus(p.id, "Approved", p.marketplace)}
+                              disabled={updatingId === p.id}
+                              className="cursor-pointer text-emerald-600 focus:text-emerald-700 focus:bg-emerald-50 dark:focus:bg-emerald-950/50 font-medium text-xs py-2 rounded-lg"
+                            >
+                              <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-600" />
+                              Approve
+                            </DropdownMenuItem>
+                          )}
+                          {p.status !== "Rejected" && (
+                            <DropdownMenuItem
+                              onClick={() => handleUpdateStatus(p.id, "Rejected", p.marketplace)}
+                              disabled={updatingId === p.id}
+                              className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950/50 font-medium text-xs py-2 rounded-lg"
+                            >
+                              <XCircle className="mr-2 h-4 w-4 text-red-500" />
+                              Reject
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
+                            disabled={updatingId === p.id}
+                            className="cursor-pointer font-medium text-xs py-2 text-amber-700 focus:text-amber-800 focus:bg-amber-50 dark:focus:bg-amber-950/50 rounded-lg"
+                          >
+                            <Sparkles className="mr-2 h-4 w-4 text-amber-500" />
+                            {p.isFeatured ? "Unfeature" : "Feature"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleToggleLatest(p.id, Boolean(p.isLatest))}
+                            disabled={updatingId === p.id}
+                            className="cursor-pointer font-medium text-xs py-2 text-blue-700 focus:text-blue-800 focus:bg-blue-50 dark:focus:bg-blue-950/50 rounded-lg"
+                          >
+                            <Clock className="mr-2 h-4 w-4 text-blue-500" />
+                            {p.isLatest ? "Unmark Latest" : "Latest"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator className="my-1 border-slate-100 dark:border-slate-800" />
+                          <DropdownMenuItem
+                            onClick={() => handleDelete(p.id, p.marketplace)}
+                            className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950/50 font-medium text-xs py-2 rounded-lg"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4 text-red-500" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>

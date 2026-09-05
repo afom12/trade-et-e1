@@ -1,37 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { authClient } from "@/lib/auth-client";
 import {
-  Building2,
   FileText,
   Globe,
-  Home,
-  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
   MoonStar,
-  Package,
   Plus,
   ShieldCheck,
   ShoppingBag,
-  ShoppingCart,
-  Sparkles,
   Store,
   Sun,
-  Tag,
   Users,
   X,
   Heart,
   Earth,
   ArrowLeft,
-  Search,
-  LockKeyhole,
 } from "lucide-react";
 import { PostDemandModal } from "@/features/demands/components/post-demand-modal";
 import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
@@ -45,33 +36,11 @@ export function MobileBottomNav() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [postDemandOpen, setPostDemandOpen] = useState(false);
   const [becomeSellerOpen, setBecomeSellerOpen] = useState(false);
-  const [canPostBuyingRequests, setCanPostBuyingRequests] = useState(false);
-
-  useEffect(() => {
-    if (!session?.user?.id) return;
-    fetch("/api/buyer/access", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data) => {
-        const tracks: Array<{ track: string; status: string; canPostRequests: boolean }> =
-          data.access?.tracks ?? [];
-        setCanPostBuyingRequests(
-          tracks.some(
-            (item) =>
-              item.track === "INTERNATIONAL_B2B" &&
-              item.status === "ACTIVE" &&
-              item.canPostRequests
-          )
-        );
-      })
-      .catch(() => setCanPostBuyingRequests(false));
-  }, [session?.user?.id]);
 
   const currentTheme = theme === "system" ? "light" : theme;
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "Buyer Account";
-  const userEmail = session?.user.email || "";
 
   const isOverviewActive = pathname === "/mydashboard/buyer" || pathname === "/mydashboard/buyer/";
-  const isPackagesActive = pathname.startsWith("/packages");
 
   const handleSignOut = async () => {
     setDrawerOpen(false);
@@ -93,7 +62,7 @@ export function MobileBottomNav() {
           onClick={() => setDrawerOpen(false)}
           className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
             isOverviewActive
-              ? "text-blue-600 dark:text-blue-400 font-extrabold"
+              ? "text-teal-600 dark:text-teal-400 font-extrabold"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
         >
@@ -101,17 +70,17 @@ export function MobileBottomNav() {
           <span className="mt-0.5 text-[10px] font-bold">Overview</span>
         </Link>
 
-        {/* Tab 2: My Demands */}
+        {/* Tab 2: Sourcing Inquiries */}
         <Link
-          href="/mydashboard/buyer#my-requests"
+          href="/mydashboard/buyer"
           onClick={() => setDrawerOpen(false)}
           className="flex flex-1 flex-col items-center justify-center py-1 text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
           <FileText className="h-5 w-5" />
-          <span className="mt-0.5 text-[10px] font-bold">Demands</span>
+          <span className="mt-0.5 text-[10px] font-bold">Inquiries</span>
         </Link>
 
-        {/* Tab 3: Post Demand (Central Highlighted Gradient CTA) */}
+        {/* Tab 3: Post Request (Central Highlighted CTA) */}
         <button
           type="button"
           onClick={() => {
@@ -121,20 +90,20 @@ export function MobileBottomNav() {
           className="group relative flex flex-col items-center justify-center"
         >
           <div
-            className={`-mt-5 flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg transition-transform active:scale-95 dark:border-[#070c18] ${
-              postDemandOpen ? "ring-2 ring-blue-400 ring-offset-2 dark:ring-offset-[#070c18]" : ""
+            className={`-mt-5 flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-gradient-to-r from-teal-600 to-[#0c244b] text-white shadow-lg transition-transform active:scale-95 dark:border-[#070c18] ${
+              postDemandOpen ? "ring-2 ring-teal-400 ring-offset-2 dark:ring-offset-[#070c18]" : ""
             }`}
           >
             <Plus className="h-6 w-6 stroke-[2.5]" />
           </div>
-          <span className="mt-0.5 text-[10px] font-extrabold text-blue-600 dark:text-blue-400">
+          <span className="mt-0.5 text-[10px] font-extrabold text-teal-600 dark:text-teal-400">
             Post
           </span>
         </button>
 
         {/* Tab 4: Messages */}
         <Link
-          href="/mydashboard/buyer#my-requests"
+          href="/mydashboard/buyer"
           onClick={() => setDrawerOpen(false)}
           className="flex flex-1 flex-col items-center justify-center py-1 text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
@@ -148,7 +117,7 @@ export function MobileBottomNav() {
           onClick={() => setDrawerOpen(true)}
           className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
             drawerOpen
-              ? "text-blue-600 dark:text-blue-400 font-extrabold"
+              ? "text-teal-600 dark:text-teal-400 font-extrabold"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
         >
@@ -171,7 +140,7 @@ export function MobileBottomNav() {
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <div className="rounded-lg bg-blue-100 p-2 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                <div className="rounded-lg bg-teal-100 p-2 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
                 <div>
@@ -197,17 +166,11 @@ export function MobileBottomNav() {
                 type="button"
                 onClick={() => {
                   setDrawerOpen(false);
-                  if (canPostBuyingRequests) setPostDemandOpen(true);
-                  else router.push("/packages?audience=BUYER&track=INTERNATIONAL_B2B");
+                  setPostDemandOpen(true);
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-blue-500 active:scale-98"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-teal-500 active:scale-98"
               >
-                {canPostBuyingRequests ? (
-                  <Plus className="h-4 w-4" />
-                ) : (
-                  <LockKeyhole className="h-4 w-4" />
-                )}
-                {canPostBuyingRequests ? "Post Buying Request" : "Unlock Buying Requests"}
+                <Plus className="h-4 w-4" /> Post Sourcing Request
               </button>
 
               <button
@@ -216,7 +179,7 @@ export function MobileBottomNav() {
                   setDrawerOpen(false);
                   setBecomeSellerOpen(true);
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-50 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-500/40 bg-teal-50 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
               >
                 <Users className="h-4 w-4" /> Become a Verified Supplier
               </button>
@@ -232,40 +195,32 @@ export function MobileBottomNav() {
                 <div className="space-y-1">
                   <DrawerLink
                     href="/mydashboard/buyer"
-                    icon={<LayoutDashboard className="h-4 w-4 text-blue-600 dark:text-blue-400" />}
+                    icon={<LayoutDashboard className="h-4 w-4 text-teal-600 dark:text-teal-400" />}
                     active={isOverviewActive}
                     onClick={() => setDrawerOpen(false)}
                   >
                     Dashboard Overview
                   </DrawerLink>
                   <DrawerLink
-                    href="/mydashboard/buyer#my-requests"
-                    icon={<FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+                    href="/mydashboard/buyer"
+                    icon={<FileText className="h-4 w-4 text-teal-600 dark:text-teal-400" />}
                     onClick={() => setDrawerOpen(false)}
                   >
-                    My Buying Requests
+                    My Sourcing Inquiries
                   </DrawerLink>
                   <DrawerLink
-                    href="/mydashboard/buyer#saved-products"
+                    href="/mydashboard/buyer"
                     icon={<Heart className="h-4 w-4 text-rose-500" />}
                     onClick={() => setDrawerOpen(false)}
                   >
-                    Saved Products &amp; Items
+                    Saved Products &amp; Wishlist
                   </DrawerLink>
                   <DrawerLink
-                    href="/mydashboard/buyer#verified-suppliers"
+                    href="/mydashboard/buyer"
                     icon={<ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
                     onClick={() => setDrawerOpen(false)}
                   >
-                    Verified Suppliers Directory
-                  </DrawerLink>
-                  <DrawerLink
-                    href="/packages?audience=BUYER"
-                    icon={<Tag className="h-4 w-4 text-amber-500" />}
-                    active={isPackagesActive}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    Buyer Packages &amp; Membership
+                    Verified Exporters Directory
                   </DrawerLink>
                 </div>
               </div>
@@ -277,15 +232,15 @@ export function MobileBottomNav() {
                 </p>
                 <div className="space-y-1">
                   <DrawerLink
-                    href="/marketplace/b2b?audience=BUYER"
-                    icon={<Globe className="h-4 w-4 text-emerald-600" />}
+                    href="/marketplace/b2b/products"
+                    icon={<Globe className="h-4 w-4 text-teal-600" />}
                     onClick={() => setDrawerOpen(false)}
                   >
                     International B2B Marketplace
                   </DrawerLink>
                   <DrawerLink
-                    href="/global"
-                    icon={<Globe className="h-4 w-4 text-emerald-600" />}
+                    href="/global/products"
+                    icon={<Globe className="h-4 w-4 text-teal-600" />}
                     onClick={() => setDrawerOpen(false)}
                   >
                     Global B2B Marketplace
@@ -379,7 +334,7 @@ function DrawerLink({
       onClick={onClick}
       className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
         active
-          ? "bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400"
+          ? "bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 font-bold"
           : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
       }`}
     >

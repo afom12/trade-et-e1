@@ -20,7 +20,7 @@ export function isTransientDatabaseError(error: unknown): boolean {
     }
     if (
       typeof candidate.message === "string" &&
-      /can't reach database|server has closed the connection|connection terminated|authentication timed out|getaddrinfo EAI_AGAIN/i.test(
+      /can't reach database|server has closed the connection|connection terminated|authentication timed out|getaddrinfo EAI_AGAIN|socket disconnected|before secure TLS connection|network socket/i.test(
         candidate.message,
       )
     ) {

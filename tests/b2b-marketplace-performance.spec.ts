@@ -77,6 +77,14 @@ test("database product detail avoids its initial product API request", async ({ 
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await expect(page.getByLabel(/Item \/ Product Wanted/i)).toHaveValue(productTitle);
   await expect(page.getByLabel(/Desired Quantity \/ Amount/i)).not.toHaveValue("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const modalBox = await page.getByRole("alertdialog").boundingBox();
+  expect(modalBox).not.toBeNull();
+  expect(modalBox!.x).toBeGreaterThanOrEqual(0);
+  expect(modalBox!.width).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Submit Request" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Submit Request" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.waitForTimeout(300);
 
   expect(productRequests).toEqual([]);

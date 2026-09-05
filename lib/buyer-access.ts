@@ -215,31 +215,8 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
   };
 }
 
-export async function canBuyerMessageSuppliers(userId: string, track: BusinessTrack) {
-  const packageTrack =
-    track === "international_b2b"
-      ? "INTERNATIONAL_B2B"
-      : track === "local_ecommerce"
-        ? "LOCAL_B2B"
-        : null;
-  if (!packageTrack) return false;
-
-  const subscription = await prisma.userSubscription.findFirst({
-    where: {
-      userId,
-      companyId: null,
-      status: "ACTIVE",
-      endDate: { gte: new Date() },
-      package: {
-        audience: "BUYER",
-        track: packageTrack,
-        buyerCanMessageSuppliers: true,
-        isActive: true,
-      },
-    },
-    select: { id: true },
-  });
-  return Boolean(subscription);
+export async function canBuyerMessageSuppliers(_userId: string, _track: BusinessTrack) {
+  return true;
 }
 
 export async function canBuyerViewSupplierProfiles(
@@ -250,33 +227,13 @@ export async function canBuyerViewSupplierProfiles(
 }
 
 /**
- * True only when this buyer has live access to the requested marketplace.
- * Call this for track-bound features so a Local package cannot unlock an
- * International feature (or vice versa).
+ * True for all buyers since buyer workspace features are free and unmetered.
  */
 export async function hasActiveBuyerPackageForTrack(
-  userId: string,
-  track: BusinessTrack
+  _userId: string,
+  _track: BusinessTrack
 ) {
-  const packageTrack =
-    track === "international_b2b"
-      ? "INTERNATIONAL_B2B"
-      : track === "local_ecommerce"
-        ? "LOCAL_B2B"
-        : null;
-  if (!packageTrack) return false;
-
-  const subscription = await prisma.userSubscription.findFirst({
-    where: {
-      userId,
-      companyId: null,
-      status: "ACTIVE",
-      endDate: { gte: new Date() },
-      package: { audience: "BUYER", track: packageTrack, isActive: true },
-    },
-    select: { id: true },
-  });
-  return Boolean(subscription);
+  return true;
 }
 
 export async function getBuyerTrackRfqAccess(

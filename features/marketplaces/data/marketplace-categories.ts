@@ -55,19 +55,23 @@ export const LOCAL_MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
 
 /**
  * B2B Wholesale Marketplace.
- * The first five ids match the real filter used on /marketplace/b2b.
+ * Category IDs match the filters supported by /marketplace/b2b/products and the B2B catalog.
  */
 export const B2B_MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
-  { id: "Agriculture & Food", label: "Agriculture & Food", icon: Wheat },
+  { id: "Coffee", label: "Specialty Coffee & Beans", icon: Coffee },
+  { id: "Oilseeds (Sesame, Niger, Linseed)", label: "Oilseeds & Sesame", icon: Sprout },
+  { id: "Pulses & Legumes", label: "Pulses & Beans", icon: Wheat },
+  { id: "Spices (Turmeric, Ginger, Cardamom)", label: "Spices & Herbs", icon: Sparkles },
+  { id: "Cereals & Grains", label: "Cereals & Grains", icon: Wheat },
+  { id: "Flowers & Horticulture", label: "Flowers & Fresh Produce", icon: Sprout },
+  { id: "Leather & Hides", label: "Leather, Hides & Shoes", icon: Briefcase },
+  { id: "Textiles & Garments", label: "Textiles & Garments", icon: Shirt },
+  { id: "Minerals & Mining", label: "Minerals & Mining", icon: Gem },
   { id: "Machinery & Equipment", label: "Machinery & Equipment", icon: Settings },
-  { id: "Chemicals & Materials", label: "Chemicals & Materials", icon: FlaskConical },
-  { id: "Textile & Apparel", label: "Textile & Apparel", icon: Shirt },
-  { id: "Construction & Building", label: "Construction & Building", icon: Building2 },
-  { id: "Electronics & Technology", label: "Electronics & Technology", icon: Cpu },
-  { id: "Packaging & Printing", label: "Packaging & Printing", icon: Package },
+  { id: "Food & Beverages", label: "Food & Beverages", icon: Package },
+  { id: "Chemicals & Plastics", label: "Chemicals & Plastics", icon: FlaskConical },
+  { id: "Construction Materials", label: "Construction & Building", icon: Building2 },
   { id: "Energy & Power", label: "Energy & Power", icon: Zap },
-  { id: "Automotive & Transport", label: "Automotive & Transport", icon: Truck },
-  { id: "Health & Medical Supplies", label: "Health & Medical Supplies", icon: Stethoscope },
 ];
 
 /**
@@ -130,7 +134,7 @@ export function getCategoryHref(key: MarketplaceKey, categoryId: string): string
     case "local_b2b":
       return `/marketplace/local/wholesale?category=${encodeURIComponent(categoryId)}`;
     case "b2b":
-      return `/marketplace/b2b?category=${encodeURIComponent(categoryId)}#featured-products`;
+      return `/marketplace/b2b/products?category=${encodeURIComponent(categoryId)}`;
     case "africa":
       return `/marketplace/africa?category=${encodeURIComponent(categoryId)}`;
     case "global":
@@ -140,11 +144,46 @@ export function getCategoryHref(key: MarketplaceKey, categoryId: string): string
 
 export const MARKETPLACE_META: Record<
   MarketplaceKey,
-  { label: string; rootHref: string; allHref: string; accent: string }
+  { label: string; rootHref: string; allHref: string; accent: string; description: string; badge: string }
 > = {
-  local: { label: "Local Marketplace", rootHref: "/marketplace/local", allHref: "/marketplace/local/products", accent: "#0e622e" },
-  local_b2b: { label: "Local B2B Wholesale", rootHref: "/marketplace/local/wholesale", allHref: "/marketplace/local/wholesale", accent: "#0d9488" },
-  b2b: { label: "Intl B2B Trade", rootHref: "/marketplace/b2b", allHref: "/marketplace/b2b/products", accent: "#7c3aed" },
-  africa: { label: "Africa Marketplace", rootHref: "/marketplace/africa", allHref: "/marketplace/africa/products", accent: "#15803d" },
-  global: { label: "Global Marketplace", rootHref: "/global", allHref: "/global/products", accent: "#ea580c" },
+  b2b: {
+    label: "Intl B2B Marketplace",
+    rootHref: "/marketplace/b2b",
+    allHref: "/marketplace/b2b/products",
+    accent: "#0d9488",
+    description: "Verified Ethiopian Exporters & Wholesale Bulk Commodities",
+    badge: "Export Wholesale",
+  },
+  local_b2b: {
+    label: "Local B2B Wholesale",
+    rootHref: "/marketplace/local/wholesale",
+    allHref: "/marketplace/local/wholesale",
+    accent: "#0284c7",
+    description: "Domestic Factory Direct & Farm Bulk Wholesale",
+    badge: "Domestic Bulk",
+  },
+  local: {
+    label: "Local Marketplace",
+    rootHref: "/marketplace/local",
+    allHref: "/marketplace/local/products",
+    accent: "#0e622e",
+    description: "Classifieds, Electronics, Vehicles & Retail Deals",
+    badge: "Retail & Classifieds",
+  },
+  africa: {
+    label: "Africa Marketplace",
+    rootHref: "/marketplace/africa",
+    allHref: "/marketplace/africa",
+    accent: "#15803d",
+    description: "Cross-Border African Trade & Regional Commerce",
+    badge: "AfCFTA Trade",
+  },
+  global: {
+    label: "Global Marketplace",
+    rootHref: "/global",
+    allHref: "/global",
+    accent: "#ea580c",
+    description: "Worldwide Import & Export Trade Network",
+    badge: "Worldwide",
+  },
 };

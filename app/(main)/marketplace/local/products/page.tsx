@@ -209,9 +209,10 @@ export default function LocalClassifiedProductsPage({ searchParams }: { searchPa
 
       const response = await fetch(url.toString());
       const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.error || "Unable to load products");
+      if (!response.ok) throw new Error(data.error || "Unable to load products");
 
-      setListings((current) => append ? [...current, ...data.listings] : data.listings);
+      const items = Array.isArray(data.listings) ? data.listings : Array.isArray(data.products) ? data.products : [];
+      setListings((current) => append ? [...current, ...items] : items);
       setNextCursor(data.pagination?.nextCursor ?? null);
       setHasMore(Boolean(data.pagination?.hasMore));
       if (!append) setCurrentPage(1);

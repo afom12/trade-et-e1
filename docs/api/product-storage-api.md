@@ -71,8 +71,11 @@ detail route. This applies to compact mobile carousels as well as catalog grids.
 
 ## Marketplace imports
 
-- `GET /api/marketplace/local/sync` reads approved local products from
-  `local_products`.
+- `GET /api/marketplace/local/sync` reads approved products from `local_products`,
+  serializes legacy numeric IDs safely, and exposes normalized `location`,
+  `verifiedSeller`, and `postedBy` compatibility fields. Location filters match
+  city, district, or region; text search matches the stored seller-company and
+  location fields.
 - `POST /api/marketplace/local/sync` requires authentication outside
   development, validates query parameters, imports newly discovered listings,
   and inserts them into `local_products`.

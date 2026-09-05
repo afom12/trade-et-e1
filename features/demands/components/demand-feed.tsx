@@ -53,7 +53,11 @@ export function DemandFeed({ track = "international_b2b", limit = 6, onPostDeman
   }, [track, limit]);
 
   useEffect(() => {
-    if (initialDemands !== undefined) return;
+    if (initialDemands && initialDemands.length > 0) {
+      setDemands(initialDemands);
+      setLoading(false);
+      return;
+    }
     fetchDemands();
   }, [fetchDemands, initialDemands]);
 
@@ -133,39 +137,46 @@ export function DemandFeed({ track = "international_b2b", limit = 6, onPostDeman
 
   return (
     <div className="space-y-3">
-      <div className="space-y-3">
+      {/* Scrollable demands list container (hidden scrollbar, smooth scrolling) */}
+      <div className="scrollbar-none max-h-[340px] sm:max-h-[380px] overflow-y-auto overscroll-contain space-y-2.5 touch-pan-y">
         {demands.map((demand) => {
           const requested = requestedIds.has(demand.id);
           const full = !demand.acceptingResponses;
           return (
             <div
               key={demand.id}
-              className="group relative space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50 p-3 shadow-2xs transition duration-200 hover:border-teal-400 hover:bg-white"
+              className="group relative space-y-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-2.5 sm:p-3 shadow-2xs transition-all duration-200 hover:border-teal-400 hover:bg-white hover:shadow-xs"
             >
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                  <Megaphone className="h-4.5 w-4.5" />
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-amber-100/90 text-amber-700 shadow-2xs">
+                  <Megaphone className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="truncate text-xs font-extrabold text-slate-900 transition group-hover:text-[#0d9488]">
                     {demand.title}
                   </h4>
-                  <div className="text-[10px] font-medium text-slate-500">
-                    Req: <strong className="text-slate-700">{demand.quantity}</strong>
-                    {demand.budget ? ` · ${demand.budget}` : ""}
+                  <div className="text-[10px] font-medium text-slate-500 mt-0.5">
+                    Req: <strong className="font-bold text-slate-800">{demand.quantity}</strong>
+                    {demand.budget ? (
+                      <span className="text-emerald-700 font-semibold">{` · ${demand.budget}`}</span>
+                    ) : null}
                   </div>
-                  <div className="flex items-center justify-between text-[9.5px] font-medium text-slate-400">
-                    <span className="flex items-center gap-0.5 truncate">
-                      <MapPin className="h-2.5 w-2.5" /> {demand.destination || "Destination flexible"}
+                  <div className="mt-1 flex items-center justify-between text-[9.5px] font-medium text-slate-400">
+                    <span className="flex items-center gap-1 truncate max-w-[65%]">
+                      <MapPin className="h-2.5 w-2.5 shrink-0 text-slate-400" />
+                      <span className="truncate">{demand.destination || "Destination flexible"}</span>
                     </span>
-                    <span>{formatRelativeTime(demand.createdAt)}</span>
+                    <span className="whitespace-nowrap">{formatRelativeTime(demand.createdAt)}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-[9.5px] font-semibold text-slate-400">
-                <span className="truncate">{demand.buyerLabel}</span>
-                <span className="flex items-center gap-1">
+              <div className="flex items-center justify-between border-t border-slate-100/90 pt-1.5 text-[9.5px] font-semibold text-slate-500">
+                <span className="truncate flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="truncate text-slate-600">{demand.buyerLabel}</span>
+                </span>
+                <span className="flex items-center gap-1 rounded-md bg-slate-100/90 px-1.5 py-0.5 text-slate-600 font-bold shrink-0">
                   <Users className="h-2.5 w-2.5" />
                   {demand.responderCount}/{demand.maxResponders}
                 </span>
@@ -175,12 +186,12 @@ export function DemandFeed({ track = "international_b2b", limit = 6, onPostDeman
                 type="button"
                 disabled={requested || full || respondingId === demand.id}
                 onClick={() => handleRespond(demand)}
-                className={`flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-bold shadow-2xs transition active:scale-95 ${
+                className={`flex h-8 sm:h-8.5 w-full items-center justify-center gap-1.5 rounded-xl text-[11px] font-bold shadow-2xs transition duration-150 active:scale-[0.98] ${
                   requested
                     ? "bg-emerald-600 text-white"
                     : full
                       ? "cursor-not-allowed bg-slate-200 text-slate-500"
-                      : "bg-[#0c244b] text-white hover:bg-[#0d9488]"
+                      : "bg-[#0c244b] text-white hover:bg-[#0d9488] shadow-2xs hover:shadow-xs"
                 }`}
               >
                 {respondingId === demand.id ? (
@@ -204,7 +215,7 @@ export function DemandFeed({ track = "international_b2b", limit = 6, onPostDeman
       <button
         type="button"
         onClick={onPostDemand}
-        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white shadow-md transition-all hover:bg-[#0f766e] active:scale-95"
+        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white shadow-sm transition-all hover:bg-[#0f766e] hover:shadow-md active:scale-[0.98]"
       >
         Post Your Buying Demand 🚀
       </button>

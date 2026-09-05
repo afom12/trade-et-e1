@@ -741,7 +741,7 @@ export default function B2BMarketplaceClient({
                     className="absolute top-2 right-2 h-6 w-6"
                   />
                   <span
-                    className="absolute bottom-0 right-1.5 z-10 flex max-w-[calc(100%-0.75rem)] translate-y-1/2 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[8.5px] font-extrabold leading-none text-[#075bbb] shadow-md"
+                    className="absolute bottom-1.5 right-1.5 z-20 flex max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2 py-0.5 text-[8.5px] font-extrabold leading-none text-[#075bbb] shadow-sm"
                     title={`Supplier phone: ${item.contact}`}
                     aria-label={`Supplier phone: ${item.contact}`}
                   >
@@ -1221,7 +1221,7 @@ export default function B2BMarketplaceClient({
                             className="absolute top-2 right-2 h-6.5 w-6.5"
                           />
                           <span
-                            className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                            className="absolute bottom-2 right-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-sm sm:text-[11px]"
                             title={`Supplier phone: ${item.contact}`}
                             aria-label={`Supplier phone: ${item.contact}`}
                           >
@@ -1480,7 +1480,7 @@ export default function B2BMarketplaceClient({
 
             {/* COLUMN 3: LATEST RFQS & TRADEX TV LIVE EXPO (Collapsible Sidebar) */}
             {!rfqSidebarCollapsed && (
-              <div id="latest-rfq" className="lg:col-span-3 sticky top-[112px] self-start space-y-3 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs z-30 transition-all duration-300">
+              <div id="latest-rfq" className="lg:col-span-3 lg:sticky lg:top-[112px] self-start space-y-3 bg-white rounded-3xl p-3.5 sm:p-5 border border-slate-200/80 shadow-2xs z-30 transition-all duration-300">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
@@ -1768,7 +1768,7 @@ export default function B2BMarketplaceClient({
                         ID #{item.id}
                       </div>
                       <span
-                        className="absolute bottom-0 right-2 z-10 flex max-w-[calc(100%-1rem)] translate-y-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-md sm:text-[11px]"
+                        className="absolute bottom-2 right-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-sm sm:text-[11px]"
                         title={`Supplier phone: ${item.contact}`}
                         aria-label={`Supplier phone: ${item.contact}`}
                       >
