@@ -23,6 +23,8 @@ export const auth = betterAuth({
     "http://localhost:3001",
     "http://127.0.0.1:3001",
     "http://[::1]:3001",
+    "https://tradethiopia.com",
+    "https://www.tradethiopia.com",
   ],
   plugins: [
     admin({
