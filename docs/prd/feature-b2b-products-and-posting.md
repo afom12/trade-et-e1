@@ -12,6 +12,7 @@
 - Approved database product-detail pages must render product facts and images in the initial server response without an initial browser product request.
 - Product cards on the main B2B marketplace and dedicated catalog, plus the primary image on B2B product-detail pages, display the listing's supplier phone number in a responsive pill overlapping the lower image edge. Long or multiple contact values truncate within the available width, with the complete value available as accessible label and hover text.
 - The product-detail **Contact Supplier** action always opens the shared lead form with the exact product title, quantity, product ID, and supplier routing context. Authentication or buyer-package requirements are explained within the form at submission time with a direct next-step action rather than making the button appear inactive.
+- The International B2B product catalog and B2B product detail pages provide a **Share Product** action that bundles the direct product link together with a rich detail caption (product name, description, price, MOQ, supplier name, origin location, category, and verified badge) for 1-click clipboard copying, WhatsApp, Telegram, or native device sharing.
 
 ## Overview
 
@@ -64,3 +65,13 @@ High-performance product posting and admin B2B product moderation workflow. Engi
 - `GET /api/admin/products`: Admin retrieval with category, status, and search filters.
 - `PATCH /api/admin/products`: Admin status updates (`APPROVED`, `PENDING`, `REJECTED`).
 - `DELETE /api/admin/products?id=<id>`: Admin product deletion.
+
+---
+
+## Mobile Navigation & Sliding Category Rail
+
+- **Export Sectors Rail**: The mobile catalog view at `/marketplace/b2b/products` renders a horizontal category quick-navigation strip (`data-testid="b2b-mobile-categories"`).
+- **Professional Spacing**: Container spacing provides generous edge clearance (`px-4 sm:px-6 pt-3 pb-2.5`) with no negative margin offset (`-mx-3.5` removed), preventing edge clipping on mobile screens.
+- **Centrally Aligned Category Pills**: Category buttons use symmetrical `inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5` styling with centered icons and category labels.
+- **Quick Reset & Return Controls**: When a non-default category is active, both an inline header "Reset" button and an active category return pill allow 1-tap reset to "All Categories".
+

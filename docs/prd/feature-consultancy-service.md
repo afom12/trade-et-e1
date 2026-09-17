@@ -45,3 +45,7 @@ The consultancy offering is directly accessible throughout all platform views:
 5. **Footer**:
    - "Trade & Business Consultancy" link under B2B Solutions.
 
+## Mobile Layout & Global Theme Alignment
+- **Search Bar Suppression (Mobile & Desktop)**: The global navigation header search bar is suppressed on `/consultancy` across both mobile and desktop viewports, creating a clean advisory landing page layout without product/commodity search noise.
+- **Default Theme Policy**: Global application theme defaults to bright `light` mode across all browsers (`defaultTheme="light"`, `enableSystem={false}`), avoiding unintended dark-mode browser overrides while preserving manual theme switching where enabled.
+

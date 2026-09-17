@@ -34,6 +34,7 @@ import {
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
+import { B2BProductShareModal } from "@/features/marketplaces/components/b2b-product-share-modal";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import type { PackageData } from "@/components/package-card";
 import { isAppwriteImage } from "@/lib/image-delivery";
@@ -1101,6 +1102,7 @@ export default function B2BProductDetailClient({
   const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedPkgForLead, setSelectedPkgForLead] = useState<PackageData | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const openRfqModal = () => setRfqModalOpen(true);
 
@@ -1319,6 +1321,19 @@ export default function B2BProductDetailClient({
                   variant="labeled"
                   className="w-full py-3 sm:w-auto"
                 />
+              )}
+
+              {liveProduct && (
+                <button
+                  type="button"
+                  aria-label="Share product with detail caption"
+                  title="Share product with detailed specifications and link"
+                  onClick={() => setShareModalOpen(true)}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm shadow-xs transition-all active:scale-95 cursor-pointer"
+                >
+                  <Share2 className="h-4 w-4 text-[#0d9488]" />
+                  <span>Share</span>
+                </button>
               )}
             </div>
 
@@ -1589,6 +1604,25 @@ export default function B2BProductDetailClient({
         track="international_b2b"
         targetCompanyId={liveProduct?.companyId || undefined}
         b2bProductId={liveProduct?.id || undefined}
+      />
+
+      {/* Product Share Modal with Rich Detail Caption */}
+      <B2BProductShareModal
+        product={liveProduct ? {
+          id: liveProduct.id,
+          title: liveProduct.title,
+          subtitle: liveProduct.subtitle,
+          category: liveProduct.category,
+          price: liveProduct.price,
+          moq: liveProduct.moq,
+          image: currentImage,
+          supplier: liveProduct.supplier?.name,
+          location: liveProduct.specs?.["Origin"] || liveProduct.supplier?.location,
+          contact: supplierPhone,
+          detailUrl: `/marketplace/b2b/product/${liveProduct.id}`,
+        } : null}
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
       />
 
     </div>

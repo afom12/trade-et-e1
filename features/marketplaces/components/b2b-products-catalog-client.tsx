@@ -6,7 +6,6 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import {
   Search,
-  Grid,
   List,
   ShieldCheck,
   Package,
@@ -17,18 +16,17 @@ import {
   MessageSquare,
   Eye,
   Phone,
-  Globe,
-  Building2,
   ChevronRight,
   Check,
-  Loader2,
   LayoutGrid,
   ChevronDown,
   ArrowLeft,
+  Share2,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
+import { B2BProductShareModal } from "@/features/marketplaces/components/b2b-product-share-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isAppwriteImage } from "@/lib/image-delivery";
 import {
@@ -179,6 +177,15 @@ export default function B2BProductsCatalogClient({
   const openLeadModal = (item: B2BProductItem) => {
     setLeadPrefill({ title: item.title, moq: item.moq, id: item.id });
     setLeadModalOpen(true);
+  };
+
+  // Product Share Modal state (Detail Caption + Link)
+  const [shareProduct, setShareProduct] = useState<B2BProductItem | null>(null);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  const openShareModal = (product: B2BProductItem) => {
+    setShareProduct(product);
+    setIsShareModalOpen(true);
   };
 
   const [liveProducts, setLiveProducts] = useState<RawB2BProduct[]>(initialData.products);
@@ -336,22 +343,36 @@ export default function B2BProductsCatalogClient({
       {/* ═══════════════════════════════════════════════════════════
           1. MOBILE CATEGORIES HORIZONTAL STRIP (EXACT LOCAL MARKETPLACE PILL STYLE)
           ═══════════════════════════════════════════════════════════ */}
-      <div data-testid="b2b-mobile-categories" className="md:hidden px-3.5 pt-2.5 pb-2">
-        <div className="mb-2.5 flex items-center justify-between px-0.5">
+      <div data-testid="b2b-mobile-categories" className="md:hidden px-4 sm:px-6 pt-3 pb-2.5 bg-white border-b border-slate-100/80 shadow-2xs">
+        <div className="mb-2 flex items-center justify-between px-0.5">
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">
             Export Sectors
           </h2>
-          <button
-            type="button"
-            onClick={() => setMobileCatModalOpen(true)}
-            className="text-[11px] font-extrabold text-[#0d9488] hover:text-[#0f766e] flex items-center gap-0.5 active:scale-95 transition"
-          >
-            <span>View All</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {selectedCategory !== "All" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory("All");
+                  setSelectedFilterChip("all");
+                }}
+                className="text-[10.5px] font-extrabold text-[#0d9488] hover:underline transition"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileCatModalOpen(true)}
+              className="text-[11px] font-extrabold text-[#0d9488] hover:text-[#0f766e] flex items-center gap-0.5 active:scale-95 transition"
+            >
+              <span>View All</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar -mx-3.5 px-3.5 snap-x snap-mandatory">
+        <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 py-1 no-scrollbar">
           {/* Active Category Return Pill when filtered */}
           {selectedCategory !== "All" && (
             <button
@@ -360,14 +381,14 @@ export default function B2BProductsCatalogClient({
                 setSelectedCategory("All");
                 setSelectedFilterChip("all");
               }}
-              className="group inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-bold bg-[#0d9488] hover:bg-[#0f766e] text-white transition-all shadow-xs shrink-0 active:scale-95 snap-start"
+              className="group inline-flex items-center justify-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-bold bg-[#0d9488] hover:bg-[#0f766e] text-white transition-all shadow-xs shrink-0 active:scale-95 snap-start ring-1.5 ring-[#0d9488]/30"
               title="Return to All Categories"
             >
               <span className="flex items-center justify-center w-4 h-4 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors">
                 <ArrowLeft className="w-2.5 h-2.5 group-hover:-translate-x-0.5 transition-transform" />
               </span>
               <span>{visibleCategoryConfig.find((c) => c.id === selectedCategory)?.icon}</span>
-              <span className="font-extrabold tracking-tight">{selectedCategory}</span>
+              <span className="font-extrabold tracking-tight leading-none">{selectedCategory}</span>
               <span className="w-4 h-4 rounded-full bg-white/20 group-hover:bg-rose-500 group-hover:text-white flex items-center justify-center transition-all ml-0.5">
                 <X className="w-2.5 h-2.5" />
               </span>
@@ -386,20 +407,20 @@ export default function B2BProductsCatalogClient({
                   setSelectedCategory(cat.id);
                   setSelectedFilterChip("all");
                 }}
-                className={`group flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap snap-start active:scale-95 shrink-0 ${
+                className={`group inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap snap-start active:scale-95 shrink-0 ${
                   active
-                    ? "bg-[#0d9488] text-white shadow-xs"
+                    ? "bg-[#0d9488] text-white shadow-xs ring-1.5 ring-[#0d9488]/30"
                     : "bg-white border border-slate-200/90 text-slate-700 hover:border-[#0d9488] hover:bg-teal-50/40 shadow-2xs"
                 }`}
               >
                 <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs transition-colors ${
+                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 transition-colors ${
                     active ? "bg-white/20 text-white" : "bg-teal-50 text-[#0d9488] group-hover:bg-teal-100"
                   }`}
                 >
                   {cat.icon}
                 </span>
-                <span>{cat.label}</span>
+                <span className="font-bold text-center leading-none">{cat.label}</span>
               </button>
             );
           })}
@@ -634,10 +655,25 @@ export default function B2BProductsCatalogClient({
                             <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             <span className="truncate max-w-[65px] sm:max-w-none">{item.badge}</span>
                           </span>
-                          <SaveProductButton
-                            b2bProductId={item.id}
-                            className="absolute top-2 right-2 h-6 w-6 sm:h-7 sm:w-7 z-10"
-                          />
+                          <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-label={`Share ${item.title}`}
+                              title="Share product with details"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                openShareModal(item);
+                              }}
+                              className="h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-[#0d9488] shadow-xs flex items-center justify-center transition-all hover:scale-105 active:scale-95 border border-slate-200/80 cursor-pointer"
+                            >
+                              <Share2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                            </button>
+                            <SaveProductButton
+                              b2bProductId={item.id}
+                              className="h-6 w-6 sm:h-7 sm:w-7"
+                            />
+                          </div>
                           <span
                             className="absolute bottom-1.5 right-1.5 z-10 flex max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold leading-none text-[#075bbb] shadow-xs"
                             title={`Supplier phone: ${item.contact}`}
@@ -671,35 +707,55 @@ export default function B2BProductsCatalogClient({
 
                       {/* B2B Action Buttons */}
                       <div className="p-2.5 pt-0 sm:p-3.5 sm:pt-0">
-                        {/* Mobile Action: Single full-width Get Quote */}
-                        <div className="sm:hidden pt-1.5 border-t border-slate-100">
+                        {/* Mobile Action: Get Quote + Share */}
+                        <div className="sm:hidden pt-1.5 border-t border-slate-100 flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openLeadModal(item)}
-                            className="w-full py-1.5 rounded-xl bg-[#0c244b] active:bg-[#0d9488] text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95"
+                            className="flex-1 py-1.5 rounded-xl bg-[#0c244b] active:bg-[#0d9488] text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer"
                           >
                             <Send className="h-3 w-3" />
                             <span>Get Quote</span>
                           </button>
+                          <button
+                            type="button"
+                            aria-label={`Share ${item.title}`}
+                            title="Share with detail caption"
+                            onClick={() => openShareModal(item)}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-100 active:bg-teal-50 text-slate-700 active:text-[#0d9488] text-[11px] font-bold transition flex items-center justify-center gap-1 border border-slate-200/80 active:scale-95 cursor-pointer"
+                          >
+                            <Share2 className="h-3 w-3 text-[#0d9488]" />
+                            <span className="text-[10px]">Share</span>
+                          </button>
                         </div>
 
-                        {/* Desktop Actions: Get Quote + View Details */}
-                        <div className="hidden sm:grid sm:grid-cols-2 gap-2 pt-2.5 border-t border-slate-100">
+                        {/* Desktop Actions: Get Quote + View Details + Share */}
+                        <div className="hidden sm:grid sm:grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-100">
                           <button
                             type="button"
                             onClick={() => openLeadModal(item)}
-                            className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95"
+                            className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer"
                           >
                             <Send className="h-3 w-3" />
-                            <span>Get Quote</span>
+                            <span>Quote</span>
                           </button>
                           <Link
                             href={item.detailUrl}
                             className="w-full py-2 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-teal-200/80 active:scale-95"
                           >
                             <Eye className="h-3 w-3" />
-                            <span>View Details</span>
+                            <span>Details</span>
                           </Link>
+                          <button
+                            type="button"
+                            aria-label={`Share ${item.title}`}
+                            title="Share with detail caption"
+                            onClick={() => openShareModal(item)}
+                            className="w-full py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-[#0d9488] text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-slate-200 active:scale-95 cursor-pointer"
+                          >
+                            <Share2 className="h-3 w-3 text-[#0d9488]" />
+                            <span>Share</span>
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -768,7 +824,7 @@ export default function B2BProductsCatalogClient({
                       <button
                         type="button"
                         onClick={() => openLeadModal(item)}
-                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
                       >
                         <Send className="h-3 w-3" />
                         <span>Get Quote</span>
@@ -776,10 +832,20 @@ export default function B2BProductsCatalogClient({
                       <button
                         type="button"
                         onClick={() => openLeadModal(item)}
-                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 border border-teal-200/80 active:scale-95"
+                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 border border-teal-200/80 active:scale-95 cursor-pointer"
                       >
                         <MessageSquare className="h-3 w-3" />
-                        <span>Contact Supplier</span>
+                        <span>Contact</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Share ${item.title}`}
+                        title="Share with detail caption"
+                        onClick={() => openShareModal(item)}
+                        className="py-2 sm:py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-[#0d9488] text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 border border-slate-200 active:scale-95 cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5 text-[#0d9488]" />
+                        <span>Share</span>
                       </button>
                     </div>
                   </div>
@@ -889,6 +955,16 @@ export default function B2BProductsCatalogClient({
           </div>
         </div>
       )}
+
+      {/* ── B2B Product Share Modal (Detail Caption + Links) ── */}
+      <B2BProductShareModal
+        product={shareProduct}
+        isOpen={isShareModalOpen}
+        onClose={() => {
+          setIsShareModalOpen(false);
+          setShareProduct(null);
+        }}
+      />
 
     </div>
   );
