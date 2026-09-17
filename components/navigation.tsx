@@ -247,7 +247,13 @@ export function Navigation() {
   const isLocalMarketplace = pathname?.startsWith("/marketplace/local");
   const isAfricaMarketplace = pathname?.startsWith("/marketplace/africa");
   const isB2BMarketplace = pathname?.startsWith("/marketplace/b2b") || pathname?.startsWith("/b2b");
-  const showMobileNavSearch = !(pathname?.startsWith("/marketplace") || pathname?.startsWith("/global") || pathname?.startsWith("/china"));
+  const isConsultancyPage = pathname?.startsWith("/consultancy");
+  const showMobileNavSearch = !(
+    pathname?.startsWith("/marketplace") ||
+    pathname?.startsWith("/global") ||
+    pathname?.startsWith("/china") ||
+    isConsultancyPage
+  );
 
   const userDisplayName = session?.user.name?.trim() || session?.user.email || "User";
   const isAdmin = (session?.user as { role?: string | null } | undefined)?.role?.toLowerCase() === "admin";
@@ -868,14 +874,28 @@ export function Navigation() {
 
             {/* --- Mobile Search Bar & Switcher --- */}
             <div className="flex gap-2.5 px-4 pb-3 lg:hidden items-center">
-              <div className="flex-1 flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const target = e.currentTarget.elements.namedItem("search") as HTMLInputElement | null;
+                  const val = target?.value?.trim();
+                  if (isLocalMarketplace) {
+                    router.push(`/marketplace/local/products${val ? `?q=${encodeURIComponent(val)}` : ""}`);
+                  } else {
+                    router.push(`/marketplace/b2b/products${val ? `?q=${encodeURIComponent(val)}` : ""}`);
+                  }
+                }}
+                className="flex-1 flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm"
+              >
                 <Search className="h-4 w-4 text-gray-400 ml-3.5 flex-shrink-0" />
                 <input
+                  name="search"
                   type="text"
-                  placeholder="Search products, services, companies..."
+                  aria-label={isLocalMarketplace ? "Search local marketplace listings" : "Search products, services, companies..."}
+                  placeholder={isLocalMarketplace ? "Search local marketplace listings..." : "Search products, services, companies..."}
                   className="flex-1 px-3 py-2 text-xs text-gray-700 placeholder:text-gray-400 outline-none"
                 />
-              </div>
+              </form>
               <button
                 type="button"
                 id="open-local-filters-btn"
@@ -1738,43 +1758,45 @@ export function Navigation() {
               </div>
             </Link>
 
-            {/* Search bar (Desktop) */}
-            <div className="hidden flex-1 max-w-2xl lg:flex items-center">
-              <form onSubmit={handleSearchSubmit} className="flex w-full rounded-lg border border-gray-300 overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c]">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      suppressHydrationWarning
-                      className="flex items-center gap-1 border-r border-gray-300 bg-gray-50 px-3 py-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 transition whitespace-nowrap"
-                    >
-                      All
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-48">
-                    <DropdownMenuItem>Categories</DropdownMenuItem>
-                    <DropdownMenuItem>Products</DropdownMenuItem>
-                    <DropdownMenuItem>Companies</DropdownMenuItem>
-                    <DropdownMenuItem>Services</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products, companies, services..."
-                  className="flex-1 px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 outline-none"
-                />
-                <button
-                  type="submit"
-                  className="flex items-center gap-1.5 bg-[#0c244b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#152e5a]"
-                >
-                  <Search className="h-4 w-4" />
-                  Search
-                </button>
-              </form>
-            </div>
+            {/* Search bar (Desktop - hidden on consultancy page) */}
+            {!isConsultancyPage && (
+              <div className="hidden flex-1 max-w-2xl lg:flex items-center">
+                <form onSubmit={handleSearchSubmit} className="flex w-full rounded-lg border border-gray-300 overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c]">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        suppressHydrationWarning
+                        className="flex items-center gap-1 border-r border-gray-300 bg-gray-50 px-3 py-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 transition whitespace-nowrap"
+                      >
+                        All
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-48">
+                      <DropdownMenuItem>Categories</DropdownMenuItem>
+                      <DropdownMenuItem>Products</DropdownMenuItem>
+                      <DropdownMenuItem>Companies</DropdownMenuItem>
+                      <DropdownMenuItem>Services</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search products, companies, services..."
+                    className="flex-1 px-4 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="flex items-center gap-1.5 bg-[#0c244b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#152e5a]"
+                  >
+                    <Search className="h-4 w-4" />
+                    Search
+                  </button>
+                </form>
+              </div>
+            )}
 
             {/* Right actions */}
             <div className="flex items-center gap-1 sm:gap-2">
