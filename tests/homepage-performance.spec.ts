@@ -16,7 +16,7 @@ test("homepage server-renders catalog sections without client API waterfalls", a
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Latest B2B Products" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Latest Products" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Featured B2B Wholesale Deals" })).toBeVisible();
   expect(homepageApiRequests).toEqual([]);
   expect(promotionVideoRequests).toEqual([]);

@@ -8,7 +8,7 @@ import {
 } from "@/lib/marketplace-product-categories";
 import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 36;
 
 const catalogProductSelect = {
   id: true,

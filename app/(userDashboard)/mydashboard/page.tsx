@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Star,
   Store,
+  Tag,
   Users,
   XCircle,
   Zap,
@@ -523,6 +524,35 @@ export default async function MyDashboardIndexPage() {
               </div>
             </Link>
           )}
+
+          {/* Classifieds My Ads Card */}
+          <Link
+            href="/mydashboard/my-ads"
+            className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-amber-50/50 p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg hover:shadow-amber-100/50 dark:border-white/10 dark:from-[#101827] dark:to-[#0d1523]"
+          >
+            <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-amber-500/5 to-orange-500/5 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" />
+            <div className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 opacity-0 transition-all duration-300 group-hover:opacity-100 dark:bg-white/5">
+              <ArrowRight className="h-4 w-4 text-slate-400 transition-transform duration-300 group-hover:translate-x-0.5 dark:text-slate-500" />
+            </div>
+            <div className="relative">
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600 transition-transform duration-300 group-hover:scale-110 dark:bg-amber-500/15 dark:text-amber-400">
+                <Tag className="h-5 w-5" />
+              </div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-amber-600 dark:text-amber-400">
+                Classifieds
+              </p>
+              <p className="mt-1 text-lg font-bold text-[#0f172a] dark:text-white">
+                My Classified Ads
+              </p>
+              <p className="mt-1 text-xs text-[#64748b] dark:text-slate-400">
+                Manage personal marketplace ads, track views, and reply to buyer calls.
+              </p>
+              <div className="mt-5 flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
+                Manage Ads
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+              </div>
+            </div>
+          </Link>
           {hasAdminWorkspace && (
             <Link
               href="/dashboard"

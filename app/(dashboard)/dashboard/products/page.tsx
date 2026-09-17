@@ -164,6 +164,24 @@ const B2B_CATEGORIES: Record<number, string> = Object.fromEntries(
 
 const AFRICA_CATEGORIES = ["Agriculture", "Textile", "Building"];
 
+const RETAIL_B2C_CATEGORIES = [
+  "Vehicles",
+  "Property & Real Estate",
+  "Phones & Tablets",
+  "Electronics & Appliances",
+  "Home, Furniture & Living",
+  "Fashion & Clothing",
+  "Beauty & Personal Care",
+  "Agriculture & Food",
+  "Commercial Equipment & Tools",
+  "Coffee Machines",
+  "Services",
+  "Jobs & CVs",
+  "Babies & Kids",
+  "Sports, Leisure & Outdoors",
+  "Other",
+] as const;
+
 const AFRICA_COUNTRIES: Array<{ name: string; code: string; flag: string }> = [
   { name: "Nigeria", code: "ng", flag: "🇳🇬" },
   { name: "Kenya", code: "ke", flag: "🇰🇪" },
@@ -182,8 +200,6 @@ export default function AdminB2BProductsPage() {
   const [selectedMarketplace, setSelectedMarketplace] = useState<string>("all");
   const [updatingId, setUpdatingId] = useState<string | number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [pageState, setPageState] = useState({
     b2bCursor: null as string | null,
     localCursor: null as string | null,
@@ -373,44 +389,6 @@ export default function AdminB2BProductsPage() {
     }
   }, [search, selectedCategory, statusFilter, selectedMarketplace]);
 
-  const handleSyncLocalListings = async () => {
-    setIsSyncing(true);
-    try {
-      const res = await fetch("/api/marketplace/local/sync", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
-        setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new listings.`);
-        await Promise.all([fetchProducts(), fetchCounts()]);
-        setTimeout(() => setSyncStatus(null), 5000);
-      } else {
-        setSyncStatus(`Sync issue: ${data.error}`);
-      }
-    } catch (err) {
-      setSyncStatus(`Sync error: ${err instanceof Error ? err.message : "Unknown error"}`);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
-  const handleSyncAfricaListings = async () => {
-    setIsSyncing(true);
-    try {
-      const res = await fetch("/api/marketplace/africa/sync", { method: "POST" });
-      const data = await res.json();
-      if (data.success) {
-        setSyncStatus(`Successfully synced! Found ${data.newItemsScraped} new African listings.`);
-        await Promise.all([fetchProducts(), fetchCounts()]);
-        setTimeout(() => setSyncStatus(null), 5000);
-      } else {
-        setSyncStatus(`Sync issue: ${data.error}`);
-      }
-    } catch (err) {
-      setSyncStatus(`Sync error: ${err instanceof Error ? err.message : "Unknown error"}`);
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   const loadMoreProducts = async () => {
     if (loadingMore) return;
     setLoadingMore(true);
@@ -599,7 +577,14 @@ export default function AdminB2BProductsPage() {
         categoryId: AFRICA_CATEGORIES.includes(prev.categoryId) ? prev.categoryId : "Agriculture",
         destination: AFRICA_COUNTRIES.some((c) => c.name === prev.destination) ? prev.destination : "Nigeria",
       }));
-    } else if (selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c") {
+    } else if (selectedMarketplace === "local-b2c") {
+      setFormData((prev) => ({
+        ...prev,
+        categoryId: (RETAIL_B2C_CATEGORIES as readonly string[]).includes(prev.categoryId)
+          ? prev.categoryId
+          : RETAIL_B2C_CATEGORIES[0],
+      }));
+    } else if (selectedMarketplace === "local-b2b") {
       setFormData((prev) => ({
         ...prev,
         categoryId: LOCAL_CATEGORIES.includes(prev.categoryId as (typeof LOCAL_CATEGORIES)[number])
@@ -625,7 +610,7 @@ export default function AdminB2BProductsPage() {
     return products.filter((p) => {
       if (search.trim()) {
         const query = search.toLowerCase();
-        const matchesName = p.productName.toLowerCase().includes(query);
+        const matchesName = (p.productName || "").toLowerCase().includes(query);
         const matchesContact = p.contact?.toLowerCase().includes(query);
         const matchesEmail = p.email?.toLowerCase().includes(query);
         const matchesQuality = p.quality?.toLowerCase().includes(query);
@@ -638,7 +623,15 @@ export default function AdminB2BProductsPage() {
       }
       if (selectedCategory !== "ALL") {
         const matchesCategoryId = p.categoryId != null && String(p.categoryId) === selectedCategory;
-        const matchesCategoryName = Boolean(p.category) && p.category === selectedCategory;
+        const prodCat = (p.category || "").toLowerCase().trim();
+        const selCat = selectedCategory.toLowerCase().trim();
+        const matchesCategoryName = Boolean(prodCat) && (
+          prodCat === selCat ||
+          prodCat.includes(selCat) ||
+          selCat.includes(prodCat) ||
+          selCat.split(/[&,/]+/).some((part) => part.trim().length > 2 && prodCat.includes(part.trim())) ||
+          prodCat.split(/[&,/]+/).some((part) => part.trim().length > 2 && selCat.includes(part.trim()))
+        );
         if (!matchesCategoryId && !matchesCategoryName) {
           return false;
         }
@@ -651,7 +644,7 @@ export default function AdminB2BProductsPage() {
   const handleUpdateStatus = async (
     id: string | number,
     newStatus: "Approved" | "Pending" | "Rejected",
-    marketplace = "b2b"
+    marketplace?: string
   ) => {
     const previousProducts = [...products];
     setProducts((prev) =>
@@ -659,13 +652,22 @@ export default function AdminB2BProductsPage() {
     );
     setUpdatingId(id);
 
+    const item = previousProducts.find((p) => String(p.id) === String(id));
+    const resolvedMarketplace =
+      marketplace && marketplace !== "all"
+        ? marketplace
+        : item?.marketplace && item.marketplace !== "all"
+          ? item.marketplace
+          : selectedMarketplace;
+
+    const endpoint =
+      resolvedMarketplace === "africa"
+        ? "/api/admin/africa-products"
+        : resolvedMarketplace === "local-b2b" || resolvedMarketplace === "local-b2c"
+          ? "/api/admin/local-products"
+          : "/api/admin/products";
+
     try {
-      const endpoint =
-        marketplace === "b2b"
-          ? "/api/admin/products"
-          : marketplace === "africa"
-            ? "/api/admin/africa-products"
-            : "/api/admin/local-products";
       const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -717,7 +719,11 @@ export default function AdminB2BProductsPage() {
   };
 
   // Zero-Latency Optimistic Toggle Latest Action
-  const handleToggleLatest = async (id: string | number, currentLatest: boolean) => {
+  const handleToggleLatest = async (
+    id: string | number,
+    currentLatest: boolean,
+    marketplace?: string
+  ) => {
     const nextLatest = !currentLatest;
     const previousProducts = [...products];
 
@@ -726,8 +732,23 @@ export default function AdminB2BProductsPage() {
     );
     setUpdatingId(id);
 
+    const item = previousProducts.find((p) => String(p.id) === String(id));
+    const resolvedMarketplace =
+      marketplace && marketplace !== "all"
+        ? marketplace
+        : item?.marketplace && item.marketplace !== "all"
+          ? item.marketplace
+          : selectedMarketplace;
+
+    const endpoint =
+      resolvedMarketplace === "africa"
+        ? "/api/admin/africa-products"
+        : resolvedMarketplace === "local-b2b" || resolvedMarketplace === "local-b2c"
+          ? "/api/admin/local-products"
+          : "/api/admin/products";
+
     try {
-      const res = await fetch("/api/admin/products", {
+      const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, isLatest: nextLatest }),
@@ -747,7 +768,7 @@ export default function AdminB2BProductsPage() {
   };
 
   // Zero-Latency Optimistic Single Item Delete
-  const handleDelete = async (id: string | number, marketplace = "b2b") => {
+  const handleDelete = async (id: string | number, marketplace?: string) => {
     if (!confirm("Are you sure you want to delete this product listing?")) return;
 
     const previousProducts = [...products];
@@ -758,13 +779,21 @@ export default function AdminB2BProductsPage() {
       return next;
     });
 
+    const item = previousProducts.find((p) => String(p.id) === String(id));
+    const resolvedMarketplace =
+      marketplace && marketplace !== "all"
+        ? marketplace
+        : item?.marketplace && item.marketplace !== "all"
+          ? item.marketplace
+          : selectedMarketplace;
+
     try {
       const endpoint =
-        marketplace === "b2b"
-          ? `/api/admin/products?id=${id}`
-          : marketplace === "africa"
-            ? `/api/admin/africa-products?id=${id}`
-            : `/api/admin/local-products?id=${id}`;
+        resolvedMarketplace === "africa"
+          ? `/api/admin/africa-products?id=${id}`
+          : resolvedMarketplace === "local-b2b" || resolvedMarketplace === "local-b2c"
+            ? `/api/admin/local-products?id=${id}`
+            : `/api/admin/products?id=${id}`;
 
       const res = await fetch(endpoint, { method: "DELETE" });
       if (!res.ok) {
@@ -814,13 +843,13 @@ export default function AdminB2BProductsPage() {
       const responses = await Promise.all(
         idsToUpdate.map((id) => {
           const item = previousProducts.find((p) => String(p.id) === String(id));
-          const marketplace = item?.marketplace || "b2b";
+          const marketplace = item?.marketplace || selectedMarketplace;
           const endpoint =
-            marketplace === "b2b"
-              ? "/api/admin/products"
-              : marketplace === "africa"
-                ? "/api/admin/africa-products"
-                : "/api/admin/local-products";
+            marketplace === "africa"
+              ? "/api/admin/africa-products"
+              : marketplace === "local-b2b" || marketplace === "local-b2c"
+                ? "/api/admin/local-products"
+                : "/api/admin/products";
           return fetch(endpoint, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -854,13 +883,13 @@ export default function AdminB2BProductsPage() {
       const responses = await Promise.all(
         idsToDelete.map((id) => {
           const item = previousProducts.find((p) => String(p.id) === String(id));
-          const marketplace = item?.marketplace || "b2b";
+          const marketplace = item?.marketplace || selectedMarketplace;
           const endpoint =
-            marketplace === "b2b"
-              ? `/api/admin/products?id=${id}`
-              : marketplace === "africa"
-                ? `/api/admin/africa-products?id=${id}`
-                : `/api/admin/local-products?id=${id}`;
+            marketplace === "africa"
+              ? `/api/admin/africa-products?id=${id}`
+              : marketplace === "local-b2b" || marketplace === "local-b2c"
+                ? `/api/admin/local-products?id=${id}`
+                : `/api/admin/products?id=${id}`;
           return fetch(endpoint, { method: "DELETE" });
         })
       );
@@ -1029,32 +1058,6 @@ export default function AdminB2BProductsPage() {
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin text-emerald-600" : ""}`} /> Refresh
           </Button>
 
-          {selectedMarketplace === "local-b2c" && (
-            <Button
-              onClick={handleSyncLocalListings}
-              disabled={isSyncing}
-              variant="outline"
-              size="sm"
-              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-lg h-8.5 px-3 shadow-2xs disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
-              {isSyncing ? "Syncing..." : "Sync Classifieds"}
-            </Button>
-          )}
-
-          {selectedMarketplace === "africa" && (
-            <Button
-              onClick={handleSyncAfricaListings}
-              disabled={isSyncing}
-              variant="outline"
-              size="sm"
-              className="border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-semibold rounded-lg h-8.5 px-3 shadow-2xs disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
-              {isSyncing ? "Syncing..." : "Sync Africa"}
-            </Button>
-          )}
-
           <Button
             onClick={() => {
               setEditingProduct(null);
@@ -1075,13 +1078,6 @@ export default function AdminB2BProductsPage() {
           </Button>
         </div>
       </div>
-
-      {syncStatus && (
-        <div className="bg-emerald-50/90 dark:bg-emerald-950/40 backdrop-blur-xs border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold px-4 py-3 rounded-2xl flex items-center gap-2.5 shadow-sm">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
-          {syncStatus}
-        </div>
-      )}
 
       {/* KPI Metric Summary Cards (Compact & Interactive) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
@@ -1286,9 +1282,16 @@ export default function AdminB2BProductsPage() {
                     </option>
                   ))}
                 </>
-              ) : selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c" ? (
+              ) : selectedMarketplace === "local-b2c" ? (
                 <>
-                  <option value="ALL">All Local Categories</option>
+                  <option value="ALL">All Retail B2C Categories</option>
+                  {RETAIL_B2C_CATEGORIES.map((name) => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </>
+              ) : selectedMarketplace === "local-b2b" ? (
+                <>
+                  <option value="ALL">All Local Wholesale Categories</option>
                   {LOCAL_CATEGORIES.map((name) => (
                     <option key={name} value={name}>{name}</option>
                   ))}
@@ -1620,16 +1623,18 @@ export default function AdminB2BProductsPage() {
                               Reject
                             </DropdownMenuItem>
                           )}
+                          {(!p.marketplace || p.marketplace === "b2b") && (
+                            <DropdownMenuItem
+                              onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
+                              disabled={updatingId === p.id}
+                              className="cursor-pointer font-medium text-xs py-2 text-amber-700 focus:text-amber-800 focus:bg-amber-50 dark:focus:bg-amber-950/50 rounded-lg"
+                            >
+                              <Sparkles className="mr-2 h-4 w-4 text-amber-500" />
+                              {p.isFeatured ? "Unfeature" : "Feature"}
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem
-                            onClick={() => handleToggleFeatured(p.id, Boolean(p.isFeatured))}
-                            disabled={updatingId === p.id}
-                            className="cursor-pointer font-medium text-xs py-2 text-amber-700 focus:text-amber-800 focus:bg-amber-50 dark:focus:bg-amber-950/50 rounded-lg"
-                          >
-                            <Sparkles className="mr-2 h-4 w-4 text-amber-500" />
-                            {p.isFeatured ? "Unfeature" : "Feature"}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleToggleLatest(p.id, Boolean(p.isLatest))}
+                            onClick={() => handleToggleLatest(p.id, Boolean(p.isLatest), p.marketplace)}
                             disabled={updatingId === p.id}
                             className="cursor-pointer font-medium text-xs py-2 text-blue-700 focus:text-blue-800 focus:bg-blue-50 dark:focus:bg-blue-950/50 rounded-lg"
                           >
@@ -1749,7 +1754,7 @@ export default function AdminB2BProductsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   onClick={() => {
-                    handleToggleLatest(viewingProduct.id, Boolean(viewingProduct.isLatest));
+                    handleToggleLatest(viewingProduct.id, Boolean(viewingProduct.isLatest), viewingProduct.marketplace);
                     setViewingProduct((prev) => prev ? { ...prev, isLatest: !prev.isLatest } : null);
                   }}
                   size="sm"
@@ -1764,22 +1769,24 @@ export default function AdminB2BProductsPage() {
                   {viewingProduct.isLatest ? "Latest Pick Active" : "Set as Latest Product"}
                 </Button>
 
-                <Button
-                  onClick={() => {
-                    handleToggleFeatured(viewingProduct.id, Boolean(viewingProduct.isFeatured));
-                    setViewingProduct((prev) => prev ? { ...prev, isFeatured: !prev.isFeatured } : null);
-                  }}
-                  size="sm"
-                  variant="outline"
-                  className={
-                    viewingProduct.isFeatured
-                      ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/60 text-xs font-bold rounded-xl"
-                      : "border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl"
-                  }
-                >
-                  <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
-                  {viewingProduct.isFeatured ? "Featured Showcase Active" : "Feature in Showcase"}
-                </Button>
+                {(!viewingProduct.marketplace || viewingProduct.marketplace === "b2b") && (
+                  <Button
+                    onClick={() => {
+                      handleToggleFeatured(viewingProduct.id, Boolean(viewingProduct.isFeatured));
+                      setViewingProduct((prev) => prev ? { ...prev, isFeatured: !prev.isFeatured } : null);
+                    }}
+                    size="sm"
+                    variant="outline"
+                    className={
+                      viewingProduct.isFeatured
+                        ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/60 text-xs font-bold rounded-xl"
+                        : "border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl"
+                    }
+                  >
+                    <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
+                    {viewingProduct.isFeatured ? "Featured Showcase Active" : "Feature in Showcase"}
+                  </Button>
+                )}
               </div>
 
               <Button onClick={() => setViewingProduct(null)} className="bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs rounded-xl">
@@ -1897,7 +1904,11 @@ export default function AdminB2BProductsPage() {
                             ? AFRICA_CATEGORIES.map((name) => (
                               <option key={name} value={name}>{name}</option>
                             ))
-                            : selectedMarketplace === "local-b2b" || selectedMarketplace === "local-b2c"
+                            : selectedMarketplace === "local-b2c"
+                              ? RETAIL_B2C_CATEGORIES.map((name) => (
+                                <option key={name} value={name}>{name}</option>
+                              ))
+                            : selectedMarketplace === "local-b2b"
                               ? LOCAL_CATEGORIES.map((name) => (
                                 <option key={name} value={name}>{name}</option>
                               ))

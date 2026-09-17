@@ -33,7 +33,9 @@ Homepage Appwrite file-view URLs are converted to the Appwrite preview endpoint 
 
 Promotion videos never autoplay as below-the-fold backgrounds. Promotion artwork is rendered as the section background, and video metadata is requested only after a visitor opens the video dialog. This prevents large uploaded videos from competing with the hero and product images during initial load.
 
-The first featured promotion returned by `displayOrder` is also supplied to the compact advertisement under Latest B2B Products. Both placements therefore use the same admin-managed record and the `homepage-promotions` invalidation tag; no separate browser request or duplicate advertisement store is required.
+The first featured promotion returned by `displayOrder` is also supplied to the compact advertisement under Latest Products. Both placements therefore use the same admin-managed record and the `homepage-promotions` invalidation tag; no separate browser request or duplicate advertisement store is required.
+
+The Latest Products feed queries approved International B2B, Local B2B/B2C, and African products in parallel, merges them by `createdAt`, and returns the newest twelve records. Each normalized item carries its source marketplace label and canonical detail URL. The merge is server-side and covered by the existing homepage product cache, so it adds no browser-side catalog requests.
 
 Saved-product state is scoped to `app/(main)/marketplace/layout.tsx`; the homepage no longer hydrates that provider or checks saved-product access when it has no save controls.
 

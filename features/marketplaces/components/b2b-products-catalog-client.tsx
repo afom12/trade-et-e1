@@ -17,6 +17,14 @@ import {
   MessageSquare,
   Eye,
   Phone,
+  Globe,
+  Building2,
+  ChevronRight,
+  Check,
+  Loader2,
+  LayoutGrid,
+  ChevronDown,
+  ArrowLeft,
 } from "lucide-react";
 
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
@@ -27,18 +35,20 @@ import {
   INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES,
   resolveInternationalB2BListingCategory,
 } from "@/lib/marketplace-product-categories";
+import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
+import { InfiniteScrollSentinel } from "@/components/ui/infinite-scroll-sentinel";
 
 const SmartLeadModal = dynamic(() =>
   import("@/components/smart-lead-modal").then((module) => module.SmartLeadModal),
 );
 
 const ProductCardSkeleton = () => (
-  <div className="rounded-3xl bg-white p-3.5 border border-slate-200/80 shadow-2xs space-y-3">
-    <Skeleton className="w-full h-44 rounded-2xl" />
-    <div className="space-y-2">
-      <Skeleton className="h-3.5 w-4/5" />
-      <Skeleton className="h-3.5 w-2/5" />
-      <Skeleton className="h-4 w-1/2" />
+  <div className="rounded-2xl sm:rounded-3xl bg-white p-2.5 sm:p-3.5 border border-slate-200/80 shadow-2xs space-y-2 sm:space-y-3">
+    <Skeleton className="w-full aspect-square rounded-xl sm:rounded-2xl" />
+    <div className="space-y-1.5 sm:space-y-2">
+      <Skeleton className="h-3 sm:h-3.5 w-4/5" />
+      <Skeleton className="h-2.5 sm:h-3.5 w-2/5" />
+      <Skeleton className="h-3 sm:h-4 w-1/2" />
     </div>
   </div>
 );
@@ -175,9 +185,10 @@ export default function B2BProductsCatalogClient({
   const [nextCursor, setNextCursor] = useState<string | null>(initialData.pagination.nextCursor);
   const [hasMore, setHasMore] = useState(initialData.pagination.hasMore);
   const [isLoadingPage, setIsLoadingPage] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>(initialData.categoryCounts);
   const [categoryTotal, setCategoryTotal] = useState(initialData.categoryTotal);
-  const lastLoadedFilter = useRef(`${urlQuery}\u0000${resolvedParams.category || "All"}`);
+  const lastLoadedFilter = useRef(`${urlQuery}\0${resolvedParams.category || "All"}`);
 
   useEffect(() => {
     if (urlQuery !== trackedUrlQuery) {
@@ -187,11 +198,15 @@ export default function B2BProductsCatalogClient({
   }, [trackedUrlQuery, urlQuery]);
 
   const loadDatabasePage = useCallback(async (cursor?: string, append = false) => {
-    setIsLoadingPage(true);
+    if (append) {
+      setIsLoadingMore(true);
+    } else {
+      setIsLoadingPage(true);
+    }
     try {
       const url = new URL("/api/admin/products", window.location.origin);
       url.searchParams.set("status", "Approved");
-      url.searchParams.set("limit", "30");
+      url.searchParams.set("limit", "36");
       if (cursor) url.searchParams.set("cursor", cursor);
       if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
       if (selectedCategory !== "All") url.searchParams.set("marketCategory", selectedCategory);
@@ -209,12 +224,31 @@ export default function B2BProductsCatalogClient({
     } catch (error) {
       console.warn("B2B database fetch error:", error);
     } finally {
-      setIsLoadingPage(false);
+      if (append) {
+        setIsLoadingMore(false);
+      } else {
+        setIsLoadingPage(false);
+      }
     }
   }, [searchQuery, selectedCategory]);
 
+  // Standardized high-performance infinite scroll hook with milestone pausing
+  const { sentinelRef, isPaused, resume } = useInfiniteScroll({
+    hasMore: Boolean(hasMore && nextCursor),
+    isLoading: isLoadingPage || isLoadingMore,
+    totalLoadedCount: liveProducts.length,
+    pauseEvery: 108, // Pauses every 3 pages of 36 items (~100 products milestone)
+    onLoadMore: () => {
+      if (nextCursor) {
+        return loadDatabasePage(nextCursor, true);
+      }
+    },
+    rootMargin: "350px",
+    threshold: 0.05,
+  });
+
   useEffect(() => {
-    const filterSignature = `${searchQuery.trim()}\u0000${selectedCategory}`;
+    const filterSignature = `${searchQuery.trim()}\0${selectedCategory}`;
     if (filterSignature === lastLoadedFilter.current) return;
     const timeout = setTimeout(() => void loadDatabasePage(), 300);
     lastLoadedFilter.current = filterSignature;
@@ -297,12 +331,85 @@ export default function B2BProductsCatalogClient({
     : (categoryCounts[selectedCategory] ?? 0);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[118px] md:pt-[104px] pb-0 overflow-x-hidden">
 
       {/* ═══════════════════════════════════════════════════════════
-          COMPACT CLEAN SEARCH HERO BANNER (NO LONG BREADCRUMBS)
+          1. MOBILE CATEGORIES HORIZONTAL STRIP (EXACT LOCAL MARKETPLACE PILL STYLE)
           ═══════════════════════════════════════════════════════════ */}
-      <section className="relative w-full bg-[#0c244b] text-white py-12 px-4 sm:px-6 lg:px-12 border-b border-slate-800 shadow-md overflow-hidden">
+      <div data-testid="b2b-mobile-categories" className="md:hidden px-3.5 pt-2.5 pb-2">
+        <div className="mb-2.5 flex items-center justify-between px-0.5">
+          <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">
+            Export Sectors
+          </h2>
+          <button
+            type="button"
+            onClick={() => setMobileCatModalOpen(true)}
+            className="text-[11px] font-extrabold text-[#0d9488] hover:text-[#0f766e] flex items-center gap-0.5 active:scale-95 transition"
+          >
+            <span>View All</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar -mx-3.5 px-3.5 snap-x snap-mandatory">
+          {/* Active Category Return Pill when filtered */}
+          {selectedCategory !== "All" && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("All");
+                setSelectedFilterChip("all");
+              }}
+              className="group inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-bold bg-[#0d9488] hover:bg-[#0f766e] text-white transition-all shadow-xs shrink-0 active:scale-95 snap-start"
+              title="Return to All Categories"
+            >
+              <span className="flex items-center justify-center w-4 h-4 rounded-full bg-white/20 group-hover:bg-white/30 transition-colors">
+                <ArrowLeft className="w-2.5 h-2.5 group-hover:-translate-x-0.5 transition-transform" />
+              </span>
+              <span>{visibleCategoryConfig.find((c) => c.id === selectedCategory)?.icon}</span>
+              <span className="font-extrabold tracking-tight">{selectedCategory}</span>
+              <span className="w-4 h-4 rounded-full bg-white/20 group-hover:bg-rose-500 group-hover:text-white flex items-center justify-center transition-all ml-0.5">
+                <X className="w-2.5 h-2.5" />
+              </span>
+            </button>
+          )}
+
+          {visibleCategoryConfig.map((cat) => {
+            const active = selectedCategory === cat.id;
+            if (active && selectedCategory !== "All") return null;
+
+            return (
+              <button
+                key={`mobile-strip-${cat.id}`}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  setSelectedFilterChip("all");
+                }}
+                className={`group flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap snap-start active:scale-95 shrink-0 ${
+                  active
+                    ? "bg-[#0d9488] text-white shadow-xs"
+                    : "bg-white border border-slate-200/90 text-slate-700 hover:border-[#0d9488] hover:bg-teal-50/40 shadow-2xs"
+                }`}
+              >
+                <span
+                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs transition-colors ${
+                    active ? "bg-white/20 text-white" : "bg-teal-50 text-[#0d9488] group-hover:bg-teal-100"
+                  }`}
+                >
+                  {cat.icon}
+                </span>
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ═══════════════════════════════════════════════════════════
+          2. DESKTOP HERO BANNER (HIDDEN ON MOBILE)
+          ═══════════════════════════════════════════════════════════ */}
+      <section className="relative hidden md:block w-full bg-[#0c244b] text-white py-12 px-4 sm:px-6 lg:px-12 border-b border-slate-800 shadow-md overflow-hidden">
         <div className="absolute inset-0 opacity-40 pointer-events-none">
           <Image src="/images/b2b-hero-banner.png" alt="" fill priority sizes="100vw" className="object-cover" />
         </div>
@@ -337,23 +444,17 @@ export default function B2BProductsCatalogClient({
       </section>
 
       {/* ═══════════════════════════════════════════════════════════
-          FILTER CHIPS & SORT BAR
+          3. MAIN CONTENT: TOOLBAR, SIDEBAR & PRODUCT FEED
           ═══════════════════════════════════════════════════════════ */}
-      <main className="mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="mx-auto w-full max-w-[1500px] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-4 sm:space-y-6">
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-3xl border border-slate-200/80 shadow-2xs">
-          
-          {/* Filter Chips & Mobile Categories Modal Trigger */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setMobileCatModalOpen(true)}
-              className="lg:hidden px-4 py-2 rounded-2xl text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 bg-slate-900 text-white border border-slate-800 shadow-xs active:scale-95"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-teal-400" />
-              <span>Categories</span>
-            </button>
-
+        {/* ── TOOLBAR: SORT & VIEW MODE (EXACT LOCAL MARKETPLACE HOLDER STYLE) ── */}
+        <div
+          data-testid="b2b-catalog-toolbar"
+          className="flex items-center justify-between sm:justify-end gap-3"
+        >
+          {/* Desktop Filter Chips (Desktop Only) */}
+          <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar">
             {TOP_FILTER_CHIPS.map((chip) => {
               const isActive = selectedFilterChip === chip.id;
               return (
@@ -365,10 +466,10 @@ export default function B2BProductsCatalogClient({
                     if (chip.category) setSelectedCategory(chip.category);
                     else if (chip.id === "all") setSelectedCategory("All");
                   }}
-                  className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 border active:scale-95 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 shrink-0 border active:scale-95 ${
                     isActive
                       ? "bg-[#0d9488] text-white border-[#0d9488] shadow-xs"
-                      : "bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100"
+                      : "bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50 shadow-2xs"
                   }`}
                 >
                   <span>{chip.icon}</span>
@@ -378,51 +479,58 @@ export default function B2BProductsCatalogClient({
             })}
           </div>
 
-          {/* View Mode & Sort Dropdown */}
-          <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
-            
-            {/* Sort Dropdown */}
-            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700">
-              <span className="text-slate-400 font-semibold hidden sm:inline">Sort:</span>
+          {/* Controls: Sort Pill & View Mode Pill (Mobile & Desktop) */}
+          <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+            {/* Sort Option (Pill - exactly like local marketplace) */}
+            <div className="relative inline-flex items-center">
+              <SlidersHorizontal className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#0d9488] shrink-0" />
               <select
+                aria-label="Sort B2B products"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as "featured" | "id-desc" | "id-asc")}
-                className="py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#0d9488]"
+                className="appearance-none cursor-pointer rounded-full border border-slate-200/90 bg-white py-2 pl-9.5 pr-9 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs outline-none transition hover:border-slate-300 focus:border-[#0d9488] focus:ring-1 focus:ring-[#0d9488]"
               >
                 <option value="featured">Featured First</option>
                 <option value="id-desc">Latest Added</option>
                 <option value="id-asc">Oldest First</option>
               </select>
+              <ChevronDown className="pointer-events-none absolute right-3.5 h-4 w-4 text-slate-700 shrink-0" />
             </div>
 
-            {/* Grid / List Switcher */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            {/* View Mode controls (Pill holder - exact same style as mobile view localmarketplace) */}
+            <div className="inline-flex items-center rounded-full border border-slate-200/90 bg-white p-1 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
-                className={`p-1.5 rounded-lg transition ${
-                  viewMode === "grid" ? "bg-white text-[#0d9488] shadow-xs" : "text-slate-400 hover:text-slate-700"
+                aria-label="Show listings as a grid"
+                aria-pressed={viewMode === "grid"}
+                className={`rounded-full p-2 transition-all ${
+                  viewMode === "grid"
+                    ? "bg-[#0d9488] text-white shadow-xs"
+                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
                 }`}
-                title="Grid View"
               >
-                <Grid className="w-4 h-4" />
+                <LayoutGrid className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
-                className={`p-1.5 rounded-lg transition ${
-                  viewMode === "list" ? "bg-white text-[#0d9488] shadow-xs" : "text-slate-400 hover:text-slate-700"
+                aria-label="Show listings as a list"
+                aria-pressed={viewMode === "list"}
+                className={`rounded-full p-2 transition-all ${
+                  viewMode === "list"
+                    ? "bg-[#0d9488] text-white shadow-xs"
+                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-100"
                 }`}
-                title="List View"
               >
-                <List className="w-4 h-4" />
+                <List className="h-4 w-4" />
               </button>
             </div>
           </div>
         </div>
 
         {/* MAIN CATALOG LAYOUT: SIDEBAR (3 COLS DESKTOP ONLY) + GRID (9 COLS) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
 
           {/* LEFT SIDEBAR: PRODUCT CATEGORIES ONLY (DESKTOP ONLY) */}
           <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-[120px] lg:self-start space-y-6">
@@ -466,24 +574,24 @@ export default function B2BProductsCatalogClient({
           {/* RIGHT PRODUCTS GRID AREA (9 COLS) */}
           <section className="lg:col-span-9 space-y-4">
 
-            <div className="text-xs text-slate-500 font-medium">
+            <div className="hidden sm:block text-xs text-slate-500 font-medium">
               Showing <span className="font-extrabold text-slate-900">{filteredProducts.length}</span> of{" "}
               <span className="font-extrabold text-slate-900">{selectedDatabaseTotal}</span> database products
             </div>
 
             {/* PRODUCTS GRID / LIST DISPLAY */}
             {isLoadingPage && filteredProducts.length === 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {Array.from({ length: 12 }).map((_, i) => (
                   <ProductCardSkeleton key={i} />
                 ))}
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
-                <div className="mx-auto h-16 w-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
-                  <Package className="w-8 h-8" />
+              <div className="p-8 sm:p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
+                <div className="mx-auto h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+                  <Package className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
-                <h3 className="text-base font-extrabold text-slate-900">No matching products found</h3>
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">No matching products found</h3>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
                   Try adjusting your search query or select another category filter.
                 </p>
@@ -500,84 +608,99 @@ export default function B2BProductsCatalogClient({
                 </button>
               </div>
             ) : viewMode === "grid" ? (
-              /* GRID VIEW (4 cols on wide screens) */
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              /* GRID VIEW (2 cols on mobile, 4 cols on wide screens) */
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {filteredProducts.map((item) => {
                   return (
                     <div
                       key={item.id}
-                      className="group relative flex flex-col justify-between rounded-3xl bg-white p-3.5 border border-slate-200/80 shadow-2xs hover:shadow-xl transition-all duration-300 space-y-3"
+                      className="group relative flex flex-col justify-between rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-xl transition-all duration-300 overflow-hidden"
                     >
-                      <Link href={item.detailUrl} className="block space-y-2.5">
-                        {/* Image Container */}
-                        <div className="relative w-full h-44 mb-3">
-                          <div className="absolute inset-0 overflow-hidden rounded-2xl bg-slate-50 border border-slate-100">
-                            <Image
-                              src={item.image}
-                              alt={item.title}
-                              fill
-                              sizes="(min-width: 1024px) 18vw, (min-width: 640px) 45vw, 100vw"
-                              unoptimized={isAppwriteImage(item.image)}
-                              className="object-cover group-hover:scale-105 transition duration-500"
-                              onError={(e) => {
-                                e.currentTarget.src = "/images/spices-bundle.png";
-                              }}
-                            />
-                          </div>
-                          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[9.5px] font-black flex items-center gap-1 shadow-xs">
-                            <ShieldCheck className="w-3 h-3" /> {item.badge}
+                      <Link href={item.detailUrl} className="block flex-1">
+                        {/* Image Container with Square Aspect Ratio */}
+                        <div className="relative aspect-square w-full overflow-hidden bg-slate-50 border-b border-slate-100">
+                          <Image
+                            src={item.image}
+                            alt={item.title}
+                            fill
+                            sizes="(min-width: 1024px) 18vw, (min-width: 640px) 45vw, 50vw"
+                            unoptimized={isAppwriteImage(item.image)}
+                            className="object-cover group-hover:scale-105 transition duration-500"
+                            onError={(e) => {
+                              e.currentTarget.src = "/images/spices-bundle.png";
+                            }}
+                          />
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-xs text-white text-[8px] sm:text-[9.5px] font-black flex items-center gap-1 shadow-xs">
+                            <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                            <span className="truncate max-w-[65px] sm:max-w-none">{item.badge}</span>
                           </span>
                           <SaveProductButton
                             b2bProductId={item.id}
-                            className="absolute top-2.5 right-2.5 h-7 w-7"
+                            className="absolute top-2 right-2 h-6 w-6 sm:h-7 sm:w-7 z-10"
                           />
                           <span
-                            className="absolute bottom-2 right-2 z-20 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2.5 py-1 text-[10px] font-extrabold leading-none text-[#075bbb] shadow-sm sm:text-[11px]"
+                            className="absolute bottom-1.5 right-1.5 z-10 flex max-w-[calc(100%-0.75rem)] items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 backdrop-blur-xs px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold leading-none text-[#075bbb] shadow-xs"
                             title={`Supplier phone: ${item.contact}`}
                             aria-label={`Supplier phone: ${item.contact}`}
                           >
-                            <Phone className="h-3 w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
+                            <Phone className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0 text-[#0d9488]" aria-hidden="true" />
                             <span className="truncate">{item.contact}</span>
                           </span>
                         </div>
 
                         {/* Title & Info */}
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                            <span className="text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">{item.category}</span>
-                            <span className="truncate max-w-[100px]">📍 {item.location}</span>
+                        <div className="p-2.5 sm:p-3.5 space-y-1 sm:space-y-1.5">
+                          <div className="flex items-center justify-between text-[8.5px] sm:text-[10px] font-bold text-slate-400 gap-1">
+                            <span className="text-emerald-700 font-extrabold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60 truncate max-w-[85px] sm:max-w-[110px]">
+                              {item.category}
+                            </span>
+                            <span className="truncate max-w-[65px] sm:max-w-[80px]">📍 {item.location}</span>
                           </div>
 
-                          <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-1 leading-snug group-hover:text-emerald-700 transition">
+                          <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 line-clamp-2 leading-snug group-hover:text-emerald-700 transition">
                             {item.title}
                           </h4>
-                          <p className="text-[10.5px] text-slate-500 font-medium line-clamp-1">{item.subtitle}</p>
+                          <p className="text-[10px] sm:text-[10.5px] text-slate-500 font-medium line-clamp-1">{item.subtitle}</p>
 
-                          <div className="flex items-center justify-between pt-1.5 text-xs">
-                            <span className="font-extrabold text-[#0d9488] text-xs sm:text-sm">{item.price}</span>
-                            <span className="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">{item.moq}</span>
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 pt-1">
+                            <span className="font-extrabold text-[#0d9488] text-xs sm:text-sm leading-tight">{item.price}</span>
+                            <span className="text-[8.5px] sm:text-[10px] font-extrabold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80 w-fit">{item.moq}</span>
                           </div>
                         </div>
                       </Link>
 
-                      {/* B2B Action Buttons — Get Quote opens the Instant Sourcing & Lead Request form,
-                          View Details navigates to the product detail page */}
-                      <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => openLeadModal(item)}
-                          className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95"
-                        >
-                          <Send className="h-3 w-3" />
-                          <span>Get Quote</span>
-                        </button>
-                        <Link
-                          href={item.detailUrl}
-                          className="w-full py-2 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-teal-200/80 active:scale-95"
-                        >
-                          <Eye className="h-3 w-3" />
-                          <span>View Details</span>
-                        </Link>
+                      {/* B2B Action Buttons */}
+                      <div className="p-2.5 pt-0 sm:p-3.5 sm:pt-0">
+                        {/* Mobile Action: Single full-width Get Quote */}
+                        <div className="sm:hidden pt-1.5 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => openLeadModal(item)}
+                            className="w-full py-1.5 rounded-xl bg-[#0c244b] active:bg-[#0d9488] text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95"
+                          >
+                            <Send className="h-3 w-3" />
+                            <span>Get Quote</span>
+                          </button>
+                        </div>
+
+                        {/* Desktop Actions: Get Quote + View Details */}
+                        <div className="hidden sm:grid sm:grid-cols-2 gap-2 pt-2.5 border-t border-slate-100">
+                          <button
+                            type="button"
+                            onClick={() => openLeadModal(item)}
+                            className="w-full py-2 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95"
+                          >
+                            <Send className="h-3 w-3" />
+                            <span>Get Quote</span>
+                          </button>
+                          <Link
+                            href={item.detailUrl}
+                            className="w-full py-2 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 border border-teal-200/80 active:scale-95"
+                          >
+                            <Eye className="h-3 w-3" />
+                            <span>View Details</span>
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   );
@@ -585,14 +708,14 @@ export default function B2BProductsCatalogClient({
               </div>
             ) : (
               /* LIST VIEW */
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 {filteredProducts.map((item) => (
                   <div
                     key={item.id}
-                    className="group relative flex flex-col sm:flex-row items-center justify-between rounded-3xl bg-white p-4 border border-slate-200/80 shadow-2xs hover:shadow-lg transition-all duration-300 gap-5"
+                    className="group relative flex flex-col sm:flex-row items-center justify-between rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-4 border border-slate-200/80 shadow-2xs hover:shadow-lg transition-all duration-300 gap-3 sm:gap-5"
                   >
-                    <Link href={item.detailUrl} className="flex flex-col sm:flex-row items-center gap-4 flex-1">
-                      <div className="relative w-full sm:w-44 h-36 mb-3 sm:mb-0 shrink-0">
+                    <Link href={item.detailUrl} className="flex flex-col sm:flex-row items-center sm:items-start gap-3 sm:gap-4 flex-1 w-full">
+                      <div className="relative w-full sm:w-44 h-36 mb-1 sm:mb-0 shrink-0">
                         <div className="absolute inset-0 overflow-hidden rounded-2xl bg-slate-50 border border-slate-100">
                           <Image
                             src={item.image}
@@ -619,33 +742,33 @@ export default function B2BProductsCatalogClient({
                         </span>
                       </div>
 
-                      <div className="space-y-1.5 text-center sm:text-left">
-                        <div className="flex items-center justify-center sm:justify-start gap-2 text-xs text-slate-500 font-medium">
+                      <div className="space-y-1.5 text-left w-full">
+                        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
                           <span className="text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-md">{item.category}</span>
                           <span>•</span>
                           <span>📍 {item.location}</span>
                         </div>
 
-                        <h4 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
+                        <h4 className="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition">
                           {item.title}
                         </h4>
                         <p className="text-xs text-slate-500 font-medium max-w-lg">{item.subtitle}</p>
 
-                        <div className="flex items-center justify-center sm:justify-start gap-3 pt-1 text-xs">
-                          <span className="font-black text-[#0d9488] text-base">{item.price}</span>
-                          <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-                            Available MOQ: {item.moq}
+                        <div className="flex items-center gap-3 pt-1 text-xs">
+                          <span className="font-black text-[#0d9488] text-sm sm:text-base">{item.price}</span>
+                          <span className="text-[10px] sm:text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
+                            MOQ: {item.moq}
                           </span>
                         </div>
                       </div>
                     </Link>
 
-                    {/* List-view action buttons — open the Instant Sourcing & Lead Request form */}
-                    <div className="flex items-center gap-2 shrink-0">
+                    {/* List-view action buttons */}
+                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                       <button
                         type="button"
                         onClick={() => openLeadModal(item)}
-                        className="py-2.5 px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center gap-1.5 shadow-2xs active:scale-95"
+                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
                       >
                         <Send className="h-3 w-3" />
                         <span>Get Quote</span>
@@ -653,7 +776,7 @@ export default function B2BProductsCatalogClient({
                       <button
                         type="button"
                         onClick={() => openLeadModal(item)}
-                        className="py-2.5 px-4 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center gap-1.5 border border-teal-200/80 active:scale-95"
+                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-teal-50 hover:bg-[#0d9488] text-[#0d9488] hover:text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 border border-teal-200/80 active:scale-95"
                       >
                         <MessageSquare className="h-3 w-3" />
                         <span>Contact Supplier</span>
@@ -664,18 +787,27 @@ export default function B2BProductsCatalogClient({
               </div>
             )}
 
-            {hasMore && nextCursor && (
-              <div className="flex justify-center pt-7">
-                <button
-                  type="button"
-                  disabled={isLoadingPage}
-                  onClick={() => void loadDatabasePage(nextCursor, true)}
-                  className="rounded-xl bg-[#0d9488] px-6 py-3 text-sm font-black text-white transition hover:bg-[#0f766e] disabled:cursor-wait disabled:opacity-60"
-                >
-                  {isLoadingPage ? "Loading products…" : "Load 30 more products"}
-                </button>
-              </div>
-            )}
+            {/* ── AUTOMATIC HIGH-PERFORMANCE INFINITE SCROLL SENTINEL & STATUS ── */}
+            <InfiniteScrollSentinel
+              sentinelRef={sentinelRef}
+              hasMore={Boolean(hasMore && nextCursor)}
+              isLoading={isLoadingMore}
+              isPaused={isPaused}
+              onResume={resume}
+              resumeButtonLabel="View More Products (Continue Scrolling)"
+              totalLoaded={filteredProducts.length}
+              itemLabel="export products"
+              loadingContent={
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <ProductCardSkeleton key={`infinite-skeleton-${i}`} />
+                  ))}
+                </div>
+              }
+              onRetry={() => {
+                if (nextCursor) void loadDatabasePage(nextCursor, true);
+              }}
+            />
 
           </section>
 
@@ -709,12 +841,15 @@ export default function B2BProductsCatalogClient({
           ═══════════════════════════════════════════════════════════ */}
       {mobileCatModalOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4">
-          <div className="relative w-full max-w-lg rounded-t-[2.5rem] sm:rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5 animate-in slide-in-from-bottom duration-200">
+          <div className="relative w-full max-w-lg rounded-t-[2.5rem] sm:rounded-3xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in slide-in-from-bottom duration-200">
             
+            {/* Sheet Handle */}
+            <div className="mx-auto -mt-2 mb-1 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-5 h-5 text-[#0d9488]" />
-                <h3 className="text-base font-extrabold text-slate-900">Select Product Category</h3>
+                <h3 className="text-base font-extrabold text-slate-900">Select Export Sector</h3>
               </div>
               <button
                 type="button"
@@ -725,10 +860,9 @@ export default function B2BProductsCatalogClient({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 gap-2 max-h-[60vh] overflow-y-auto pr-1">
               {visibleCategoryConfig.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
-                const countVal = cat.id === "All" ? categoryTotal : (categoryCounts[cat.id] ?? 0);
                 return (
                   <button
                     key={cat.id}
@@ -737,17 +871,17 @@ export default function B2BProductsCatalogClient({
                       setSelectedCategory(cat.id);
                       setMobileCatModalOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between p-3.5 rounded-2xl text-xs font-extrabold transition active:scale-95 ${
+                    className={`w-full flex items-center justify-between p-3 sm:p-3.5 rounded-2xl text-xs font-extrabold transition active:scale-95 ${
                       isSelected
                         ? "bg-[#e6f4f1] text-[#0d9488] border border-teal-300 shadow-2xs"
                         : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/60"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">{cat.icon}</span>
+                      <span className="text-base sm:text-lg">{cat.icon}</span>
                       <span className="text-xs font-extrabold text-slate-900">{cat.label}</span>
                     </div>
-                    <span className="text-xs text-[#0d9488] font-black">{countVal} Offers</span>
+                    {isSelected && <Check className="w-4 h-4 text-[#0d9488]" />}
                   </button>
                 );
               })}

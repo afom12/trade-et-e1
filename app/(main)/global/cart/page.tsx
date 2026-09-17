@@ -153,7 +153,7 @@ export default function CartPage() {
           <p className="text-slate-500 dark:text-slate-400 mb-8 max-w-md mx-auto">
             Looks like you haven&apos;t added anything to your cart yet. Explore our global marketplace for amazing deals!
           </p>
-          <Link href="/global">
+          <Link href="/global/products">
             <Button size="lg" className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-8 h-12 font-bold transition-all">
               Start Shopping
             </Button>
@@ -172,7 +172,7 @@ export default function CartPage() {
     <div className="min-h-screen pt-40 bg-slate-50 dark:bg-slate-950 pb-20 font-sans">
       <div className="container mx-auto px-4 max-w-7xl">
         <div className="flex items-center gap-4 mb-8">
-            <Link href="/global" className="p-2 hover:bg-white dark:hover:bg-slate-900 rounded-full transition-colors">
+            <Link href="/global/products" className="p-2 hover:bg-white dark:hover:bg-slate-900 rounded-full transition-colors">
                 <ArrowLeft className="w-6 h-6" />
             </Link>
           <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-white">Shopping Cart</h1>

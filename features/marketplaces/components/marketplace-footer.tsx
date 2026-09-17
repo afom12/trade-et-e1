@@ -111,7 +111,7 @@ export function MarketplaceFooter() {
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
               <li>
-                <Link href="/marketplace/b2b" className="hover:text-teal-300 transition-colors">
+                <Link href="/marketplace/b2b/products" className="hover:text-teal-300 transition-colors">
                   B2B Wholesale Directory
                 </Link>
               </li>
@@ -133,6 +133,11 @@ export function MarketplaceFooter() {
               <li>
                 <Link href="/commercial-policy" className="hover:text-teal-300 transition-colors">
                   Trade Assurance & Protection
+                </Link>
+              </li>
+              <li>
+                <Link href="/consultancy" className="hover:text-teal-300 transition-colors">
+                  Trade & Business Consultancy
                 </Link>
               </li>
             </ul>
@@ -209,17 +214,17 @@ export function MarketplaceFooter() {
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
               <li>
-                <Link href="/marketplace/africa" className="hover:text-teal-300 transition-colors">
+                <Link href="/marketplace/africa/products" className="hover:text-teal-300 transition-colors">
                   Africa AfCFTA Hub
                 </Link>
               </li>
               <li>
-                <Link href="/global" className="hover:text-teal-300 transition-colors">
+                <Link href="/global/products" className="hover:text-teal-300 transition-colors">
                   Global Trade Marketplace
                 </Link>
               </li>
               <li>
-                <Link href="/marketplace/local" className="hover:text-teal-300 transition-colors">
+                <Link href="/marketplace/local/products" className="hover:text-teal-300 transition-colors">
                   Local Ethiopian Directory
                 </Link>
               </li>

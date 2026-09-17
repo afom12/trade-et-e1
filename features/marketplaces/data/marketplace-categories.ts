@@ -19,7 +19,6 @@ import {
   Package,
   Zap,
   Truck,
-  Stethoscope,
   Gem,
   Coffee,
 } from "lucide-react";
@@ -132,11 +131,11 @@ export function getCategoryHref(key: MarketplaceKey, categoryId: string): string
     case "local":
       return `/marketplace/local/products?category=${encodeURIComponent(categoryId)}`;
     case "local_b2b":
-      return `/marketplace/local/wholesale?category=${encodeURIComponent(categoryId)}`;
+      return `/marketplace/local/wholesale/products?category=${encodeURIComponent(categoryId)}`;
     case "b2b":
       return `/marketplace/b2b/products?category=${encodeURIComponent(categoryId)}`;
     case "africa":
-      return `/marketplace/africa?category=${encodeURIComponent(categoryId)}`;
+      return `/marketplace/africa/products?category=${encodeURIComponent(categoryId)}`;
     case "global":
       return globalCategoryHref(categoryId);
   }
@@ -148,7 +147,7 @@ export const MARKETPLACE_META: Record<
 > = {
   b2b: {
     label: "Intl B2B Marketplace",
-    rootHref: "/marketplace/b2b",
+    rootHref: "/marketplace/b2b/products",
     allHref: "/marketplace/b2b/products",
     accent: "#0d9488",
     description: "Verified Ethiopian Exporters & Wholesale Bulk Commodities",
@@ -156,32 +155,32 @@ export const MARKETPLACE_META: Record<
   },
   local_b2b: {
     label: "Local B2B Wholesale",
-    rootHref: "/marketplace/local/wholesale",
-    allHref: "/marketplace/local/wholesale",
+    rootHref: "/marketplace/local/wholesale/products",
+    allHref: "/marketplace/local/wholesale/products",
     accent: "#0284c7",
     description: "Domestic Factory Direct & Farm Bulk Wholesale",
     badge: "Domestic Bulk",
   },
   local: {
-    label: "Local Marketplace",
-    rootHref: "/marketplace/local",
+    label: "Local Market",
+    rootHref: "/marketplace/local/products",
     allHref: "/marketplace/local/products",
     accent: "#0e622e",
     description: "Classifieds, Electronics, Vehicles & Retail Deals",
     badge: "Retail & Classifieds",
   },
   africa: {
-    label: "Africa Marketplace",
-    rootHref: "/marketplace/africa",
-    allHref: "/marketplace/africa",
+    label: "African Market",
+    rootHref: "/marketplace/africa/products",
+    allHref: "/marketplace/africa/products",
     accent: "#15803d",
     description: "Cross-Border African Trade & Regional Commerce",
     badge: "AfCFTA Trade",
   },
   global: {
-    label: "Global Marketplace",
-    rootHref: "/global",
-    allHref: "/global",
+    label: "Global Market",
+    rootHref: "/global/products",
+    allHref: "/global/products",
     accent: "#ea580c",
     description: "Worldwide Import & Export Trade Network",
     badge: "Worldwide",

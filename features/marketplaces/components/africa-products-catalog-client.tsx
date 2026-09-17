@@ -33,6 +33,7 @@ import { MarketplaceFooter } from "@/features/marketplaces/components/marketplac
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
 import { ALL_AFRICAN_COUNTRIES } from "@/features/marketplaces/data/african-countries";
+import { redirectToInquirySignIn } from "@/lib/inquiry-auth";
 
 const ProductCardSkeleton = () => (
   <div className="rounded-2xl bg-white border border-slate-200/80 overflow-hidden h-full">
@@ -281,6 +282,11 @@ export function AfricaProductsCatalogClient({
         }),
       });
 
+      if (res.status === 401) {
+        redirectToInquirySignIn();
+        return;
+      }
+
       if (res.ok) {
         showToast(`✅ Request sent for ${rfqModalProduct.title}!`);
         setRfqModalProduct(null);
@@ -336,7 +342,7 @@ export function AfricaProductsCatalogClient({
           <div className="max-w-[1600px] mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Link
-                href="/marketplace/africa"
+                href="/marketplace/africa/products"
                 className="flex items-center gap-1.5 text-xs font-extrabold text-[#15803d] bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition shadow-2xs"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />

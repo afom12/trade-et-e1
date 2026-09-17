@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,13 +10,13 @@ import {
   Home,
   Inbox,
   LayoutDashboard,
-  Menu,
   Package,
   PenLine,
   Plus,
   ShieldCheck,
   ShoppingCart,
   Tag,
+  UserCircle,
   X,
   ArrowLeft,
 } from "lucide-react";
@@ -50,6 +50,12 @@ export function SupplierMobileBottomNav({
   // so a server-derived "active" value would go stale after the first click.
   const activePathname = usePathname();
 
+  useEffect(() => {
+    const handleOpen = () => setDrawerOpen(true);
+    window.addEventListener("open-supplier-mobile-drawer", handleOpen);
+    return () => window.removeEventListener("open-supplier-mobile-drawer", handleOpen);
+  }, []);
+
   const companyQuery = `?companyId=${activeCompanyId}`;
 
   const overviewHref = `${basePath}${companyQuery}`;
@@ -57,10 +63,15 @@ export function SupplierMobileBottomNav({
   const postProductHref = `${basePath}/post-product${companyQuery}`;
   const inboxHref = `${basePath}/leads-inbox${companyQuery}`;
 
+  const isHomeActive = activePathname === "/";
   const isOverviewActive = activePathname === basePath || activePathname === `${basePath}/`;
   const isListingsActive = activePathname.includes("/listings");
   const isPostProductActive = activePathname.includes("/post-product");
   const isInboxActive = activePathname.includes("/leads-inbox");
+  const isAccountActive =
+    activePathname === "/mydashboard" ||
+    activePathname === "/mydashboard/" ||
+    activePathname.startsWith("/mydashboard/profile");
 
   return (
     <>
@@ -69,15 +80,16 @@ export function SupplierMobileBottomNav({
         aria-label="Mobile Navigation"
         className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-slate-200/80 bg-white/95 px-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#101827]/95 lg:hidden"
       >
-        {/* Tab 1: Dashboard Home */}
+        {/* Tab 1: Marketplace Home */}
         <Link
-          href={overviewHref}
+          href="/"
           onClick={() => setDrawerOpen(false)}
           className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
-            isOverviewActive
+            isHomeActive
               ? "text-emerald-600 dark:text-emerald-400 font-extrabold"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
+          aria-label="Marketplace Home"
         >
           <Home className="h-5 w-5" />
           <span className="mt-0.5 text-[10px] font-bold">Home</span>
@@ -92,6 +104,7 @@ export function SupplierMobileBottomNav({
               ? "text-emerald-600 dark:text-emerald-400 font-extrabold"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
+          aria-label="My Listings"
         >
           <Package className="h-5 w-5" />
           <span className="mt-0.5 text-[10px] font-bold">Listings</span>
@@ -102,6 +115,7 @@ export function SupplierMobileBottomNav({
           href={postProductHref}
           onClick={() => setDrawerOpen(false)}
           className="group relative flex flex-col items-center justify-center"
+          aria-label="Post New Product"
         >
           <div
             className={`-mt-5 flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg transition-transform active:scale-95 dark:border-[#101827] ${
@@ -124,24 +138,26 @@ export function SupplierMobileBottomNav({
               ? "text-emerald-600 dark:text-emerald-400 font-extrabold"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
+          aria-label="Leads Inbox"
         >
           <Inbox className="h-5 w-5" />
           <span className="mt-0.5 text-[10px] font-bold">Inbox</span>
         </Link>
 
-        {/* Tab 5: More Options (Drawer Trigger) */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
+        {/* Tab 5: User Account Dashboard */}
+        <Link
+          href="/mydashboard"
+          onClick={() => setDrawerOpen(false)}
           className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
-            drawerOpen
+            isAccountActive
               ? "text-emerald-600 dark:text-emerald-400 font-extrabold"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           }`}
+          aria-label="My Account Dashboard"
         >
-          <Menu className="h-5 w-5" />
-          <span className="mt-0.5 text-[10px] font-bold">More</span>
-        </button>
+          <UserCircle className="h-5 w-5" />
+          <span className="mt-0.5 text-[10px] font-bold">Accounts</span>
+        </Link>
       </nav>
 
       {/* ── Slide-Over Mobile Sidebar Drawer ── */}
@@ -262,13 +278,23 @@ export function SupplierMobileBottomNav({
                 <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-400">
                   Explore Marketplace
                 </p>
-                <DrawerLink
-                  href="/marketplace/b2b?audience=SELLER"
-                  icon={<Globe2 className="h-4 w-4" />}
-                  onClick={() => setDrawerOpen(false)}
-                >
-                  International B2B Marketplace
-                </DrawerLink>
+                <div className="space-y-1">
+                  <DrawerLink
+                    href="/"
+                    icon={<Home className="h-4 w-4" />}
+                    active={activePathname === "/"}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    Main Marketplace Home
+                  </DrawerLink>
+                  <DrawerLink
+                    href="/marketplace/b2b/products?audience=SELLER"
+                    icon={<Globe2 className="h-4 w-4" />}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    International B2B Marketplace
+                  </DrawerLink>
+                </div>
               </div>
 
               {/* Menu Section 3 */}
@@ -306,7 +332,14 @@ export function SupplierMobileBottomNav({
             </div>
 
             {/* Footer Actions */}
-            <div className="mt-auto border-t border-slate-100 pt-4 space-y-3 dark:border-white/10">
+            <div className="mt-auto border-t border-slate-100 pt-4 space-y-2 dark:border-white/10">
+              <Link
+                href="/mydashboard"
+                onClick={() => setDrawerOpen(false)}
+                className="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+              >
+                <UserCircle className="h-4 w-4" /> Go to Account Dashboard
+              </Link>
               <Link
                 href="/"
                 onClick={() => setDrawerOpen(false)}

@@ -46,15 +46,18 @@ model User {
   aeCheckoutSessions AeCheckoutSession[] @relation("UserAeCheckoutSessions")
 
   // Package, Lead, B2B & Local Product back-relations
-  leads                  Lead[]                @relation("UserLeads")
-  leadReplies            LeadReply[]           @relation("LeadReplyAuthor")
-  subscriptions          UserSubscription[]    @relation("UserSubscriptions")
-  b2bProducts            B2bProduct[]          @relation("UserB2bProducts")
-  localProducts          LocalProduct[]        @relation("UserLocalProducts")
-  savedProducts          SavedProduct[]        @relation("UserSavedProducts")
-  supplierGrantsReceived SupplierAccessGrant[] @relation("BuyerSupplierGrants")
-  supplierGrantsIssued   SupplierAccessGrant[] @relation("SupplierGrantsGivenByAdmin")
-  companyReviews         CompanyReview[]       @relation("UserCompanyReviews")
+  leads                   Lead[]                         @relation("UserLeads")
+  leadReplies             LeadReply[]                    @relation("LeadReplyAuthor")
+  conversationStates      ConversationParticipantState[]
+  conversationAuditEvents ConversationAuditEvent[]       @relation("ConversationAuditAdmin")
+  messageRevisions        MessageRevision[]
+  subscriptions           UserSubscription[]             @relation("UserSubscriptions")
+  b2bProducts             B2bProduct[]                   @relation("UserB2bProducts")
+  localProducts           LocalProduct[]                 @relation("UserLocalProducts")
+  savedProducts           SavedProduct[]                 @relation("UserSavedProducts")
+  supplierGrantsReceived  SupplierAccessGrant[]          @relation("BuyerSupplierGrants")
+  supplierGrantsIssued    SupplierAccessGrant[]          @relation("SupplierGrantsGivenByAdmin")
+  companyReviews          CompanyReview[]                @relation("UserCompanyReviews")
 
   // Demand board back-relations
   buyerDemands          BuyerDemand[]          @relation("UserBuyerDemands")
@@ -475,12 +478,14 @@ model Lead {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user             User?         @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
-  requesterCompany Company?      @relation("LeadRequesterCompany", fields: [requesterCompanyId], references: [id], onDelete: SetNull)
-  targetCompany    Company?      @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
-  b2bProduct       B2bProduct?   @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
-  localProduct     LocalProduct? @relation(fields: [localProductId], references: [id], onDelete: SetNull)
-  replies          LeadReply[]
+  user              User?                          @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
+  requesterCompany  Company?                       @relation("LeadRequesterCompany", fields: [requesterCompanyId], references: [id], onDelete: SetNull)
+  targetCompany     Company?                       @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
+  b2bProduct        B2bProduct?                    @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
+  localProduct      LocalProduct?                  @relation(fields: [localProductId], references: [id], onDelete: SetNull)
+  replies           LeadReply[]
+  participantStates ConversationParticipantState[]
+  auditEvents       ConversationAuditEvent[]
 
   @@index([status])
   @@index([userId])
@@ -491,6 +496,52 @@ model Lead {
   @@index([localProductId])
   @@index([track])
   @@map("leads")
+}
+
+enum ConversationAuditAction {
+  USER_HIDDEN
+  USER_RESTORED
+  ADMIN_VIEWED
+  LEGAL_HOLD_APPLIED
+  LEGAL_HOLD_RELEASED
+}
+
+/// Per-user inbox state. Hiding a thread never removes the counterparty's copy
+/// or the underlying business record.
+model ConversationParticipantState {
+  id         String    @id @default(cuid())
+  leadId     String
+  userId     String
+  hiddenAt   DateTime?
+  archivedAt DateTime?
+  lastReadAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([leadId, userId])
+  @@index([userId, hiddenAt])
+  @@map("conversation_participant_states")
+}
+
+/// Append-only evidence of privileged or lifecycle operations on a thread.
+model ConversationAuditEvent {
+  id          String                  @id @default(cuid())
+  leadId      String
+  adminUserId String?
+  action      ConversationAuditAction
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime                @default(now())
+
+  lead      Lead  @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  adminUser User? @relation("ConversationAuditAdmin", fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([adminUserId, createdAt])
+  @@map("conversation_audit_events")
 }
 
 enum LeadReplyAuthor {
@@ -510,14 +561,32 @@ model LeadReply {
   body            String
   /// Set when the counterparty (not the author) has read this message.
   readAt          DateTime?
+  editedAt        DateTime?
   createdAt       DateTime        @default(now())
 
-  lead          Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  authorUser    User?    @relation("LeadReplyAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
-  authorCompany Company? @relation("LeadReplyCompany", fields: [authorCompanyId], references: [id], onDelete: SetNull)
+  lead          Lead              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorUser    User?             @relation("LeadReplyAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorCompany Company?          @relation("LeadReplyCompany", fields: [authorCompanyId], references: [id], onDelete: SetNull)
+  revisions     MessageRevision[]
 
   @@index([leadId, createdAt])
   @@map("lead_replies")
+}
+
+/// Immutable copies of message bodies retained whenever the sender edits.
+model MessageRevision {
+  id           String   @id @default(cuid())
+  leadReplyId  String
+  editorUserId String
+  body         String
+  createdAt    DateTime @default(now())
+
+  leadReply  LeadReply @relation(fields: [leadReplyId], references: [id], onDelete: Restrict)
+  editorUser User      @relation(fields: [editorUserId], references: [id], onDelete: Restrict)
+
+  @@index([leadReplyId, createdAt])
+  @@index([editorUserId, createdAt])
+  @@map("message_revisions")
 }
 
 model SavedProduct {
@@ -558,58 +627,58 @@ enum PackageAudience {
 }
 
 model ServicePackage {
-  id                       String          @id @default(cuid())
-  slug                     String          @unique
-  name                     String
-  description              String
-  price                    Decimal         @db.Decimal(10, 2)
-  currency                 String          @default("ETB")
-  durationDays             Int             @default(30)
+  id                              String          @id @default(cuid())
+  slug                            String          @unique
+  name                            String
+  description                     String
+  price                           Decimal         @db.Decimal(10, 2)
+  currency                        String          @default("ETB")
+  durationDays                    Int             @default(30)
   // For SELLER packages this is the verified-buyer lead allowance; for BUYER
   // packages it is how many suppliers' contact details may be unlocked.
-  maxRequests              Int             @default(10)
+  maxRequests                     Int             @default(10)
   // --- SELLER-only entitlements (see lib/company-access.ts) ---
-  maxListings              Int             @default(5)
-  featuredListings         Boolean         @default(false)
-  verifiedBadgeEligible    Boolean         @default(false)
-  leadAccess               Boolean         @default(false)
-  marketplaceVisibility    Boolean         @default(true)
-  sellerCanPostProducts    Boolean         @default(false)
-  sellerCanMessage         Boolean         @default(false)
-  sellerCanViewProfiles    Boolean         @default(false)
+  maxListings                     Int             @default(5)
+  featuredListings                Boolean         @default(false)
+  verifiedBadgeEligible           Boolean         @default(false)
+  leadAccess                      Boolean         @default(false)
+  marketplaceVisibility           Boolean         @default(true)
+  sellerCanPostProducts           Boolean         @default(false)
+  sellerCanMessage                Boolean         @default(false)
+  sellerCanViewProfiles           Boolean         @default(false)
   // Grants members of the subscribed seller company access to verified
   // supplier contact details in the same marketplace for the package term.
-  sellerCanAccessSupplierContacts Boolean  @default(false)
-  sellerCanReceiveInquiries Boolean        @default(false)
-  sellerCanRespondDemands  Boolean         @default(false)
-  companyProfileVisibility Boolean         @default(false)
-  maxTeamMembers           Int             @default(1)
+  sellerCanAccessSupplierContacts Boolean         @default(false)
+  sellerCanReceiveInquiries       Boolean         @default(false)
+  sellerCanRespondDemands         Boolean         @default(false)
+  companyProfileVisibility        Boolean         @default(false)
+  maxTeamMembers                  Int             @default(1)
   // --- BUYER-only entitlements (see lib/buyer-access.ts) ---
   // Buyer demand is the inventory sold to sellers, so this is an anti-spam
   // ceiling rather than a sales lever — set it high. 999+ means unlimited.
-  buyerMaxRfqs             Int             @default(100)
+  buyerMaxRfqs                    Int             @default(100)
   // Defaults above the unlimited threshold: a wishlist cap annoys buyers and
   // protects nothing. Kept configurable only for abuse cases.
-  buyerMaxSavedProducts    Int             @default(999)
-  buyerCanPostRequests     Boolean         @default(false)
-  buyerCanSaveProducts     Boolean         @default(false)
-  buyerCanViewSupplierProfiles Boolean     @default(false)
-  buyerCanUnlockSupplierContacts Boolean   @default(false)
+  buyerMaxSavedProducts           Int             @default(999)
+  buyerCanPostRequests            Boolean         @default(false)
+  buyerCanSaveProducts            Boolean         @default(false)
+  buyerCanViewSupplierProfiles    Boolean         @default(false)
+  buyerCanUnlockSupplierContacts  Boolean         @default(false)
   // When true the buyer unlocks suppliers themselves from the dashboard,
   // instead of waiting for the sourcing desk to grant them one by one.
-  buyerSelfServeUnlock     Boolean         @default(false)
+  buyerSelfServeUnlock            Boolean         @default(false)
   // Controls buyer-initiated inquiries and replies to supplier listings.
-  buyerCanMessageSuppliers Boolean         @default(false)
+  buyerCanMessageSuppliers        Boolean         @default(false)
   // --- Applies to both audiences ---
-  analyticsAccess          Boolean         @default(false)
-  prioritySupport          Boolean         @default(false)
-  features                 Json            @default("[]")
-  track                    PackageTrack
-  audience                 PackageAudience @default(SELLER)
-  isPopular                Boolean         @default(false)
-  isActive                 Boolean         @default(true)
-  createdAt                DateTime        @default(now())
-  updatedAt                DateTime        @updatedAt
+  analyticsAccess                 Boolean         @default(false)
+  prioritySupport                 Boolean         @default(false)
+  features                        Json            @default("[]")
+  track                           PackageTrack
+  audience                        PackageAudience @default(SELLER)
+  isPopular                       Boolean         @default(false)
+  isActive                        Boolean         @default(true)
+  createdAt                       DateTime        @default(now())
+  updatedAt                       DateTime        @updatedAt
 
   subscriptions UserSubscription[]
 
@@ -683,6 +752,16 @@ model SupplierAccessGrant {
   @@index([userId])
   @@index([companyId])
   @@map("supplier_access_grants")
+}
+
+/// Global commercial policy. Buyer monetization can be disabled without
+/// deleting buyer packages or changing any seller entitlement.
+model PlatformCommercialPolicy {
+  id                       String   @id @default("global")
+  buyerMonetizationEnabled Boolean  @default(false)
+  updatedAt                DateTime @updatedAt
+
+  @@map("platform_commercial_policy")
 }
 
 // -------------------- B2B Product Management --------------------
@@ -775,6 +854,7 @@ model LocalProduct {
   description   String?
   brand         String?
   category      String // "Vehicles", "Electronics", "Farming Tools", "Bulk Grains", etc.
+  subcategory   String? // "Cars", "Smartphones", "Apartments for Rent", etc.
   district      String? // "Bole", "Mercato", "Kality", "Adama", "Hawassa"
   city          String             @default("Addis Ababa")
   region        String?            @default("Addis Ababa")
@@ -789,7 +869,12 @@ model LocalProduct {
   contact       String // Mandatory Seller Phone Number
   email         String? // Seller Email
   sellerCompany String? // Business / Merchant Name
+  sellerName    String? // Display name for individual seller
+  sellerPhone   String? // Contact phone for classified ad
+  viewCount     Int                @default(0)
+  expiresAt     DateTime?
   isVerified    Boolean            @default(false)
+  isLatest      Boolean            @default(false) @map("showInLatest")
   status        LocalProductStatus @default(APPROVED)
 
   // Relations
@@ -808,9 +893,11 @@ model LocalProduct {
   @@index([category, track, status])
   @@index([district, status])
   @@index([userId])
+  @@index([userId, status])
   @@index([companyId])
   @@index([contact])
   @@index([priceAmount])
+  @@index([isLatest, status])
   @@map("local_products")
 }
 
@@ -829,6 +916,7 @@ model AfricaProduct {
   productUrl  String?
   moq         String?
   description String?
+  isLatest    Boolean            @default(false) @map("showInLatest")
   status      LocalProductStatus @default(APPROVED)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
@@ -839,7 +927,47 @@ model AfricaProduct {
   @@index([category, status])
   @@index([countryCode, status])
   @@index([priceAmount])
+  @@index([isLatest, status])
   @@map("africa_products")
+}
+
+enum MarketplaceProductType {
+  INTERNATIONAL_B2B
+  LOCAL_B2B
+  LOCAL_B2C
+  AFRICA
+}
+
+enum MarketplaceTransferMode {
+  MOVE
+  COPY
+}
+
+enum MarketplaceTransferStatus {
+  COMPLETED
+  FAILED
+}
+
+/// Immutable audit trail for admin-initiated marketplace listing transfers.
+/// Product relations are intentionally represented by type + id because the
+/// source and destination can live in different product tables.
+model ProductMarketplaceTransfer {
+  id                     String                    @id @default(cuid())
+  mode                   MarketplaceTransferMode
+  sourceMarketplace      MarketplaceProductType
+  sourceProductId        String
+  destinationMarketplace MarketplaceProductType
+  destinationProductId   String
+  status                 MarketplaceTransferStatus @default(COMPLETED)
+  createdByUserId        String
+  mappingSnapshot        Json                      @default("{}")
+  createdAt              DateTime                  @default(now())
+  completedAt            DateTime?
+
+  @@index([sourceMarketplace, sourceProductId])
+  @@index([destinationMarketplace, destinationProductId])
+  @@index([status, createdAt])
+  @@map("product_marketplace_transfers")
 }
 
 model CompanyReview {
@@ -961,6 +1089,10 @@ enum NotificationType {
   PACKAGE_REQUEST_PENDING
   DEMAND_CONTACT_REQUEST
   DEMAND_CONTACT_RESPONSE
+  /// Admin approved or rejected a seller's product listing.
+  LISTING_DECISION
+  /// Admin approved or rejected a buyer's posted buying request (BuyerDemand).
+  DEMAND_DECISION
 }
 
 /// One row per recipient. Company-wide events (e.g. a new lead) fan out to one
@@ -1007,4 +1139,49 @@ model PromotionalShowcase {
 
   @@index([isFeatured, displayOrder])
   @@map("promotional_showcases")
+}
+
+// -------------------- Consultancy Lead Capture --------------------
+
+enum ConsultancyLeadStatus {
+  NEW
+  CONTACTED
+  CONSULTATION_SCHEDULED
+  PROPOSAL_SENT
+  WON
+  LOST
+}
+
+/// Public consultancy intake form submissions. No auth required — this is a
+/// marketing intake funnel aimed at cold visitors, diaspora investors and
+/// international organisations who may not yet have a platform account.
+model ConsultancyLead {
+  id                 String                @id @default(cuid())
+  fullName           String
+  companyOrg         String?
+  phone              String
+  email              String
+  countryCity        String
+  applicantType      String                // "Entrepreneur / Startup", "SME", etc.
+  sector             String?
+  serviceInterested  String                // Selected consultancy package
+  needDescription    String                // "Starting a new business", etc.
+  businessDetails    String                // Free-form description
+  investmentSize     String?               // "Under ETB 500K", "ETB 500K–2M", etc.
+  timeline           String?               // "Immediately", "Within 7 Days", etc.
+  documentUrl        String?               // Optional uploaded supporting document
+  preferredMode      String?               // "In Person", "Online", "Phone", "No Preference"
+  disclaimerAccepted Boolean               @default(false)
+  status             ConsultancyLeadStatus @default(NEW)
+  adminNotes         String?
+  adminEmailSentAt   DateTime?
+  confirmationEmailSentAt DateTime?
+  emailDeliveryError String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([serviceInterested])
+  @@map("consultancy_leads")
 }

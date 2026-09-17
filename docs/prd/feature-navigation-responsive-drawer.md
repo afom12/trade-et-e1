@@ -22,9 +22,14 @@ The navigation now includes a mobile drawer menu for viewport sizes below deskto
 
 - Drawer uses an overlay backdrop and slide-in animation.
 - The behavior is dark-mode compatible and works with existing `ModeToggle`.
-# Seller dashboard home navigation
+## Seller Dashboard Mobile Navigation
 
-Seller dashboards expose a persistent Home action in the desktop top bar and
-the first mobile bottom-navigation position. It returns to the selected
-company's current Local or International dashboard overview. The separate
-Back to Main Site action remains in the sidebar/mobile drawer.
+- A responsive hamburger menu button (`Menu`) is located on the top navbar (`SupplierDashboardTopbar`) on mobile (`lg:hidden`). Tapping it opens the slide-over workspace drawer containing company switcher, all workspace tools, verification documents, and external marketplace links.
+- The workspace title in the topbar is directly linked to the current seller dashboard overview (`/mydashboard/seller?companyId=...`).
+- The mobile bottom navigation bar (`SupplierMobileBottomNav`) features 5 dedicated actions:
+  - **Home**: Direct link to the public marketplace homepage (`/`).
+  - **Listings**: Direct link to seller listings (`/mydashboard/seller/listings`).
+  - **Post**: Elevated central CTA to post new products (`/mydashboard/seller/post-product`).
+  - **Inbox**: Quick link to leads and customer inquiries (`/mydashboard/seller/leads-inbox`).
+  - **Accounts**: Direct return path to the user's main personal dashboard (`/mydashboard`).
+- In addition, the slide-over drawer includes quick action footers for both the User Account Dashboard (`/mydashboard`) and Main Site Home (`/`), as well as full profile and theme controls.

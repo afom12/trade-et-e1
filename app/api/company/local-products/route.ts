@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import type { Prisma } from "@/app/generated/prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAuthApi } from "@/lib/require-auth";
@@ -7,6 +8,8 @@ import { requireCompanyMember, requireCompanyManager } from "@/lib/company-membe
 import { FREE_TIER_LISTING_CAP, getCompanyAccessLevel } from "@/lib/company-access";
 import { ACTIVE_LISTING_STATUSES, isListingStatus } from "@/lib/listing-options";
 import { parsePriceAmount } from "@/lib/parse-price-amount";
+
+const localProductImagesSchema = z.array(z.string().url().max(2000)).max(8);
 
 /** `legacyId` is a BigInt, which JSON.stringify cannot serialize. */
 function serialize<T extends { legacyId?: bigint | null }>(product: T) {
@@ -116,6 +119,15 @@ export async function POST(request: Request) {
   if (!body.title || !body.contact || !body.category) {
     return NextResponse.json({ error: "Title, category, and contact phone are required." }, { status: 400 });
   }
+  const parsedImages = localProductImagesSchema.safeParse(
+    body.images ?? (body.image ? [body.image] : []),
+  );
+  if (!parsedImages.success) {
+    return NextResponse.json(
+      { error: "Provide no more than 8 valid product image URLs." },
+      { status: 400 },
+    );
+  }
 
   const isAdmin = isAdminUser(session.user as { id: string; role?: string | null });
   const membership = isAdmin ? null : await requireCompanyManager(session.user.id, companyId);
@@ -176,7 +188,8 @@ export async function POST(request: Request) {
       priceAmount: parsePriceAmount(body.price),
       moq: body.moq || null,
       unit: body.unit || null,
-      image: body.image || "",
+      image: parsedImages.data[0] || body.image || "",
+      images: parsedImages.data,
       contact: String(body.contact).trim(),
       email: body.email || company.email || null,
       sellerCompany: company.displayName,
@@ -285,8 +298,15 @@ export async function PATCH(request: Request) {
 
   const {
     title, subtitle, description, brand, category, district, city, region,
-    price, currency, moq, unit, contact, email, image, condition,
+    price, currency, moq, unit, contact, email, image, images, condition,
   } = body;
+  const parsedImages = images === undefined ? null : localProductImagesSchema.safeParse(images);
+  if (parsedImages && !parsedImages.success) {
+    return NextResponse.json(
+      { error: "Provide no more than 8 valid product image URLs." },
+      { status: 400 },
+    );
+  }
 
   const updated = await prisma.localProduct.update({
     where: { id },
@@ -306,6 +326,10 @@ export async function PATCH(request: Request) {
       ...(contact && { contact: String(contact).trim() }),
       ...(email !== undefined && { email }),
       ...(image !== undefined && { image }),
+      ...(parsedImages?.success && {
+        images: parsedImages.data,
+        image: parsedImages.data[0] || image || existing.image,
+      }),
       ...(condition !== undefined && { condition }),
       // Edits go back to PENDING for re-moderation. Archived listings stay
       // archived — restoring is an explicit action.

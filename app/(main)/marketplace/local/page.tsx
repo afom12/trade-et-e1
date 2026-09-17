@@ -42,6 +42,8 @@ import {
   ShieldAlert,
   Coffee,
   MoreHorizontal,
+  Plus,
+  Flame,
 } from "lucide-react";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
@@ -280,9 +282,9 @@ const brands: Brand[] = [
 
 const services = [
   { icon: Package, label: "Local\nProducts", href: "/marketplace/local/products", color: "#16a34a" },
-  { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa", color: "#2563eb" },
-  { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
-  { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
+  { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa/products", color: "#2563eb" },
+  { icon: Globe, label: "Global\nMarketplace", href: "/global/products", color: "#ea580c" },
+  { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b/products", color: "#7c3aed" },
   { icon: GraduationCap, label: "TESBINN\nTraining", href: "/tesbinn", color: "#16a34a" },
   { icon: Tv, label: "TradeEx TV\nMedia", href: "https://www.tradextv.com", color: "#ef4444" },
   { icon: Users, label: "Enisra\nJobs", href: "/enisra", color: "#16a34a" },
@@ -338,7 +340,7 @@ export default function LocalMarketplacePage() {
   const [liveLocalB2BProducts, setLiveLocalB2BProducts] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("/api/marketplace/local/sync")
+    fetch("/api/marketplace/local/sync?track=B2C_RETAIL")
       .then((response) => response.json())
       .then((data) => {
         if (data.success && Array.isArray(data.listings)) {
@@ -347,17 +349,20 @@ export default function LocalMarketplacePage() {
       })
       .catch((error) => console.error("Unable to load local database products:", error));
 
-    fetch("/api/admin/local-products?track=B2B_WHOLESALE&status=Approved&limit=40")
+    fetch("/api/marketplace/local/sync?track=B2B_WHOLESALE&limit=40")
       .then((response) => response.json())
       .then((data) => {
-        if (data.products && Array.isArray(data.products) && data.products.length > 0) {
-          setLiveLocalB2BProducts(data.products);
+        const items = data.listings || data.products;
+        if (Array.isArray(items) && items.length > 0) {
+          setLiveLocalB2BProducts(items);
         }
       })
       .catch((error) => console.error("Unable to load live local B2B wholesale products:", error));
   }, []);
 
-  const jijiMappedProducts: Product[] = databaseListings.map((item) => ({
+  const jijiMappedProducts: Product[] = databaseListings
+    .filter((item) => item.track !== "B2B_WHOLESALE")
+    .map((item) => ({
     id: item.id,
     title: item.title,
     subtitle: `${item.condition} • ${item.location}`,
@@ -450,6 +455,12 @@ export default function LocalMarketplacePage() {
 
               <div className="space-y-3 w-full">
                 <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/marketplace/local/post"
+                    className="inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-[10px] font-black shadow-md active:scale-95 transition-all duration-200"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Post Free Ad
+                  </Link>
                   <Link
                     href="#featured-products"
                     className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-gradient-to-r from-[#0e622e] to-[#0a4822] text-white text-[10px] font-extrabold shadow-md shadow-emerald-950/15 active:scale-95 transition-all duration-200"
@@ -713,6 +724,12 @@ export default function LocalMarketplacePage() {
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
+                  href="/marketplace/local/post"
+                  className="rounded-xl bg-amber-500 hover:bg-amber-400 px-5 py-2.5 text-xs font-black text-neutral-950 shadow-md hover:translate-y-[-1px] transition-all flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" /> Post Ad for Free
+                </Link>
+                <Link
                   href="#featured-products"
                   className="rounded-lg bg-[#0e622e] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#0a4822] hover:translate-y-[-1px] transition-all"
                 >
@@ -871,7 +888,7 @@ export default function LocalMarketplacePage() {
                   Local products made with pride.
                 </p>
                 <Link
-                  href="/marketplace/local/wholesale"
+                  href="/marketplace/local/wholesale/products"
                   className="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-emerald-600 hover:underline pt-0.5"
                 >
                   <span>Shop Now</span>
@@ -1125,7 +1142,7 @@ export default function LocalMarketplacePage() {
                     </div>
 
                     <Link
-                      href="/marketplace/local/wholesale"
+                      href="/marketplace/local/wholesale/products"
                       className="flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:underline transition shrink-0"
                     >
                       <span>View All Wholesale</span>
@@ -1186,7 +1203,7 @@ export default function LocalMarketplacePage() {
                       <div className="pt-1.5">
                         {item.actionType === "details" ? (
                           <Link
-                            href="/marketplace/local/wholesale"
+                            href="/marketplace/local/wholesale/products"
                             className="w-full py-1 rounded-lg border border-emerald-600 text-center text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 transition block"
                           >
                             Details
@@ -1543,6 +1560,15 @@ export default function LocalMarketplacePage() {
         onClose={() => setIsLeadModalOpen(false)}
         defaultItemRequested={leadProductTitle || "Local B2B Product"}
       />
+
+      {/* Floating Post Ad Button (Jiji style) */}
+      <Link
+        href="/marketplace/local/post"
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-amber-500 hover:bg-amber-400 px-5 py-3 text-xs sm:text-sm font-black text-neutral-950 shadow-xl shadow-amber-500/30 border-2 border-amber-300 hover:scale-105 active:scale-95 transition-all duration-200"
+      >
+        <Flame className="w-4 h-4 text-neutral-950 fill-neutral-950" />
+        <span>Post Free Ad</span>
+      </Link>
 
     </div>
   );

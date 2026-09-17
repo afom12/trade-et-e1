@@ -319,7 +319,7 @@ export default function AddListingPage() {
           <div className="flex items-center gap-3">
             <Button
               type="button"
-              onClick={() => router.push("/marketplace/b2b")}
+              onClick={() => router.push("/marketplace/b2b/products")}
               variant="outline"
               className="border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl"
             >
@@ -379,7 +379,7 @@ export default function AddListingPage() {
 
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Button
-                    onClick={() => router.push("/marketplace/b2b")}
+                    onClick={() => router.push("/marketplace/b2b/products")}
                     className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs px-6 py-2.5 rounded-xl shadow-lg transition flex items-center gap-2"
                   >
                     View in Marketplace <ArrowRight className="w-4 h-4" />

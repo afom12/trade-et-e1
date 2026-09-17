@@ -10,17 +10,19 @@ import { isEmailConfigured, sendEmail } from "@/lib/sendEmail";
 
 export interface OutboundEmail {
   to: string;
+  replyTo?: string;
   subject: string;
   html: string;
   /** Short label used in logs to identify which notification failed. */
   kind: string;
+  attachments?: Parameters<typeof sendEmail>[0]["attachments"];
 }
 
 function isConfigured() {
   return isEmailConfigured();
 }
 
-async function deliver({ to, subject, html }: OutboundEmail) {
+async function deliver({ to, replyTo, subject, html, attachments }: OutboundEmail) {
   const from =
     process.env.SMTP_FROM ??
     process.env.SMTP_USER ??
@@ -29,8 +31,10 @@ async function deliver({ to, subject, html }: OutboundEmail) {
   await sendEmail({
     to,
     from,
+    replyTo,
     subject: subject.replace(/[\r\n]+/g, " ").trim(),
     message: html,
+    attachments,
   });
 }
 

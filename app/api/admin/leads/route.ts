@@ -95,15 +95,15 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Lead ID is required." }, { status: 400 });
     }
 
-    await prisma.lead.delete({ where: { id: leadId } });
+    await prisma.lead.update({ where: { id: leadId }, data: { status: "CLOSED" } });
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    return NextResponse.json({ success: true, archived: true }, { status: 200 });
   } catch (error: unknown) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
       return NextResponse.json({ error: "Lead not found." }, { status: 404 });
     }
-    console.error("Delete lead error:", error);
-    return NextResponse.json({ error: "Failed to delete lead." }, { status: 500 });
+    console.error("Archive lead error:", error);
+    return NextResponse.json({ error: "Failed to archive lead." }, { status: 500 });
   }
 }
 

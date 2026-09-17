@@ -31,6 +31,7 @@ import {
   ArrowUpDown,
   Flame,
   Tag,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -187,6 +188,18 @@ function GlobalProductsContent() {
     setSearchQuery('');
     setPage(1);
   };
+
+  // Synchronize search query whenever URL search params change (e.g. from Categories sheet)
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    setSearchQuery(q);
+    setActiveSearch(q);
+    if (q) {
+      setActiveCategory('all');
+      setActiveTopFilter('all_items');
+      setPage(1);
+    }
+  }, [searchParams]);
 
   const cacheKey = `${activeCategory}|${activeSearch}|${page}|${sortBy}|${minPrice}|${maxPrice}|${dealsMode ? 'deals' : 'std'}`;
 
@@ -349,7 +362,7 @@ function GlobalProductsContent() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Breadcrumbs */}
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <Link href="/global" className="hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors font-semibold">
+              <Link href="/global/products" className="hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors font-semibold">
                 Global Marketplace
               </Link>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -843,6 +856,138 @@ function GlobalProductsContent() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+
+        {/* Mobile Filters Drawer */}
+        <div
+          className={cn(
+            "fixed inset-0 z-[80] transition-all duration-300 lg:hidden",
+            mobileFilterOpen ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none opacity-0 invisible"
+          )}
+          onClick={() => setMobileFilterOpen(false)}
+        >
+          <div
+            className={cn(
+              "absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white dark:bg-slate-900 p-5 shadow-2xl transition-transform duration-300",
+              mobileFilterOpen ? "translate-y-0" : "translate-y-full"
+            )}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Filter className="w-4 h-4 text-[#15803d]" />
+                Filters &amp; Categories
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-bold text-[#15803d] hover:underline flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileFilterOpen(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200"
+                  aria-label="Close filters"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-3">
+              {/* Category Tree */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Categories
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {GLOBAL_CATEGORIES.map((cat) => {
+                    const isActive = activeCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveCategory(cat.id);
+                          setActiveTopFilter('all_items');
+                          setPage(1);
+                          setMobileFilterOpen(false);
+                        }}
+                        className={cn(
+                          "flex items-center justify-between text-xs py-2 px-2.5 rounded-xl transition-all font-semibold text-left border",
+                          isActive
+                            ? "bg-[#15803d] text-white border-transparent font-bold"
+                            : "text-slate-700 dark:text-slate-300 border-slate-200/70 dark:border-slate-800 hover:bg-slate-50"
+                        )}
+                      >
+                        <span className="flex items-center gap-1.5 truncate">
+                          <span>{cat.icon}</span>
+                          <span className="truncate">{cat.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Price Range */}
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Price Range (USD $)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                    placeholder="Min"
+                    className="w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  />
+                  <span className="text-slate-400 text-xs">-</span>
+                  <input
+                    type="number"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    placeholder="Max"
+                    className="w-full h-8 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Verification Toggles */}
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <label className="flex items-center gap-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-bold">
+                  <input
+                    type="checkbox"
+                    checked={verifiedOnly}
+                    onChange={(e) => setVerifiedOnly(e.target.checked)}
+                    className="rounded-md border-slate-300 text-[#15803d] focus:ring-[#15803d]"
+                  />
+                  <Award className="w-3.5 h-3.5 text-amber-500" /> Verified Factory Only
+                </label>
+                <label className="flex items-center gap-2.5 cursor-pointer text-slate-700 dark:text-slate-300 font-bold">
+                  <input
+                    type="checkbox"
+                    checked={freeShipping}
+                    onChange={(e) => setFreeShipping(e.target.checked)}
+                    className="rounded-md border-slate-300 text-[#15803d] focus:ring-[#15803d]"
+                  />
+                  <Truck className="w-3.5 h-3.5 text-blue-500" /> Free Air Shipping
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="w-full py-2.5 rounded-2xl bg-[#15803d] text-white font-bold text-xs shadow-md active:scale-95"
+              >
+                Apply Filters ({filteredProducts.length} items)
+              </button>
+            </div>
           </div>
         </div>
       </main>

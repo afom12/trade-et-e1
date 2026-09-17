@@ -3,7 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone, Package, DollarSign, User, FileText, CheckCircle2, Loader2, Sparkles, MessageCircle, Globe2, Store } from "lucide-react";
+import {
+  Phone,
+  Package,
+  DollarSign,
+  User,
+  FileText,
+  CheckCircle2,
+  Loader2,
+  Sparkles,
+  MessageCircle,
+  Globe2,
+  Store,
+  X,
+  Mail,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +58,7 @@ export function SmartLeadModal({
   localProductId,
   onSuccess,
 }: SmartLeadModalProps) {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const pathname = usePathname();
 
   // If the modal was opened against a specific product/company, the track is
@@ -157,22 +171,58 @@ export function SmartLeadModal({
 
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && handleReset()}>
-      <AlertDialogContent className="max-h-[calc(100dvh-1rem)] max-w-lg overflow-y-auto overscroll-contain bg-background/95 p-4 shadow-2xl backdrop-blur-lg border border-primary/20 rounded-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-8">
-        <AlertDialogHeader className="space-y-2 text-left">
+      <AlertDialogContent className="bg-white border-slate-200/80">
+        {/* Top-Right Dismiss Button */}
+        <button
+          type="button"
+          onClick={handleReset}
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition active:scale-95 z-20"
+          aria-label="Close modal"
+        >
+          <X className="h-4.5 w-4.5" />
+        </button>
+
+        <AlertDialogHeader className="space-y-2 text-left pr-8">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="max-w-full px-2.5 py-1 bg-primary/10 text-primary border-primary/20 gap-1 whitespace-normal text-left leading-tight sm:px-3">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Instant Sourcing & Lead Request
-            </Badge>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wide uppercase bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Instant Sourcing Request
+            </span>
           </div>
-          <AlertDialogTitle className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <AlertDialogTitle className="text-xl sm:text-2xl font-black tracking-tight text-[#0c244b]">
             {source === "PACKAGE_UPGRADE" ? "Request Package Callback" : "What Item or Service Do You Need?"}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm text-muted-foreground">
-            Provide your contact details and desired quantity. Our TradeEthiopia sourcing desk will call you directly to assist with pricing and fulfillment.
+          <AlertDialogDescription className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Provide your details and requirements. TradeEthiopia&apos;s sourcing desk will contact you directly to assist with pricing and fulfillment.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {successMessage ? (
+        {sessionPending ? (
+          <div className="flex min-h-48 items-center justify-center" aria-label="Checking account">
+            <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+          </div>
+        ) : !session?.user ? (
+          <div className="my-6 space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5 text-center">
+            <User className="mx-auto h-10 w-10 text-amber-600" />
+            <div className="space-y-1">
+              <h4 className="font-bold text-slate-900">An account is required</h4>
+              <p className="text-sm text-slate-600">
+                Sign up or sign in so suppliers can reply through your verified TradeEthiopia inbox.
+              </p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button asChild className="bg-emerald-600 text-white hover:bg-emerald-700">
+                <Link href={`/sign-up?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`}>
+                  Create account
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`}>
+                  Sign in
+                </Link>
+              </Button>
+            </div>
+          </div>
+        ) : successMessage ? (
           <div className="my-6 p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-4">
             <div className="w-12 h-12 bg-emerald-500/20 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
@@ -184,7 +234,7 @@ export function SmartLeadModal({
             </Button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="my-2 space-y-4 sm:my-4">
+          <form onSubmit={handleSubmit} className="my-2 space-y-4 sm:my-3">
             {error && (
               <div role="alert" className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm font-medium text-destructive">
                 <p>{error}</p>
@@ -209,40 +259,40 @@ export function SmartLeadModal({
 
             {!hasFixedTarget && (
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <Label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Which service is this for? *
                 </Label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedTrack("international_b2b")}
-                    className={`flex items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-xs font-bold transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl border-2 py-2.5 px-2 text-xs font-bold transition ${
                       selectedTrack === "international_b2b"
-                        ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "border-border text-muted-foreground hover:border-emerald-300"
+                        ? "border-emerald-600 bg-emerald-50 text-emerald-700 shadow-xs"
+                        : "border-slate-200 text-slate-600 hover:border-emerald-300 hover:bg-slate-50"
                     }`}
                   >
-                    <Globe2 className="w-3.5 h-3.5" /> International B2B
+                    <Globe2 className="w-3.5 h-3.5 text-emerald-600" /> International B2B
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedTrack("local_ecommerce")}
-                    className={`flex items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-xs font-bold transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl border-2 py-2.5 px-2 text-xs font-bold transition ${
                       selectedTrack === "local_ecommerce"
-                        ? "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                        : "border-border text-muted-foreground hover:border-blue-300"
+                        ? "border-emerald-600 bg-emerald-50 text-emerald-700 shadow-xs"
+                        : "border-slate-200 text-slate-600 hover:border-emerald-300 hover:bg-slate-50"
                     }`}
                   >
-                    <Store className="w-3.5 h-3.5" /> Local B2B
+                    <Store className="w-3.5 h-3.5 text-emerald-600" /> Local B2B
                   </button>
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="name" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-primary" /> Full Name *
+                <Label htmlFor="name" className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-emerald-600" /> Full Name *
                 </Label>
                 <Input
                   id="name"
@@ -251,13 +301,13 @@ export function SmartLeadModal({
                   onChange={(e) => setName(e.target.value)}
                   required
                   autoComplete="name"
-                  className="min-h-11 rounded-lg text-base sm:text-sm"
+                  className="min-h-11 rounded-xl border-slate-200 bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="phone" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-primary" /> Phone Number *
+                <Label htmlFor="phone" className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-emerald-600" /> Phone Number *
                 </Label>
                 <Input
                   id="phone"
@@ -268,15 +318,15 @@ export function SmartLeadModal({
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  className="min-h-11 rounded-lg text-base sm:text-sm"
+                  className="min-h-11 rounded-xl border-slate-200 bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="itemRequested" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Package className="w-3.5 h-3.5 text-primary" /> Item / Product Wanted *
+                <Label htmlFor="itemRequested" className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                  <Package className="w-3.5 h-3.5 text-emerald-600" /> Item / Product Wanted *
                 </Label>
                 <Input
                   id="itemRequested"
@@ -284,13 +334,13 @@ export function SmartLeadModal({
                   value={itemRequested}
                   onChange={(e) => setItemRequested(e.target.value)}
                   required
-                  className="min-h-11 rounded-lg text-base sm:text-sm"
+                  className="min-h-11 rounded-xl border-slate-200 bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="requestedAmount" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-primary" /> Desired Quantity / Amount *
+                <Label htmlFor="requestedAmount" className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                  <DollarSign className="w-3.5 h-3.5 text-emerald-600" /> Desired Quantity / Amount *
                 </Label>
                 <Input
                   id="requestedAmount"
@@ -298,14 +348,14 @@ export function SmartLeadModal({
                   value={requestedAmount}
                   onChange={(e) => setRequestedAmount(e.target.value)}
                   required
-                  className="min-h-11 rounded-lg text-base sm:text-sm"
+                  className="min-h-11 rounded-xl border-slate-200 bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Email Address (Optional)
+              <Label htmlFor="email" className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-slate-400" /> Email Address (Optional)
               </Label>
               <Input
                 id="email"
@@ -315,48 +365,60 @@ export function SmartLeadModal({
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 inputMode="email"
-                className="min-h-11 rounded-lg text-base sm:text-sm"
+                className="min-h-11 rounded-xl border-slate-200 bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="notes" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-primary" /> Additional Specifications / Budget
+              <Label htmlFor="notes" className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-emerald-600" /> Additional Specifications / Budget (Optional)
               </Label>
               <Input
                 id="notes"
-                placeholder="e.g. Urgent delivery required in Addis Ababa by next week"
+                placeholder="e.g. Delivery needed in Addis Ababa by next week"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="min-h-11 rounded-lg text-base sm:text-sm"
+                className="min-h-11 rounded-xl border-slate-200 bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
               />
             </div>
 
-            <AlertDialogFooter className="mt-4 flex flex-col items-stretch gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <a
-                href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20have%20an%20inquiry."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-emerald-700 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl transition"
-              >
-                <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-              </a>
+            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-3">
+              <div className="flex flex-col-reverse sm:flex-row items-center gap-2.5">
+                <a
+                  href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20have%20an%20inquiry."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-11 px-3.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl transition"
+                >
+                  <MessageCircle className="w-4 h-4 text-emerald-600" /> Chat on WhatsApp
+                </a>
 
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                <Button type="button" variant="outline" onClick={handleReset} disabled={loading} className="min-h-11 w-full sm:w-auto">
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={loading} className="min-h-11 w-full bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto sm:px-6">
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...
-                    </>
-                  ) : (
-                    "Submit Request"
-                  )}
-                </Button>
+                <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleReset}
+                    disabled={loading}
+                    className="min-h-11 flex-1 sm:flex-initial rounded-xl border-slate-200 text-slate-700 hover:bg-slate-100"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="min-h-11 flex-1 sm:flex-initial rounded-xl bg-[#1a6b3c] hover:bg-[#15572f] text-white font-bold px-6 shadow-md shadow-emerald-900/10 transition active:scale-98"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Submitting...
+                      </>
+                    ) : (
+                      "Submit Request"
+                    )}
+                  </Button>
+                </div>
               </div>
-            </AlertDialogFooter>
+            </div>
           </form>
         )}
       </AlertDialogContent>

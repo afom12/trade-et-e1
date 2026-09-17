@@ -538,7 +538,7 @@ export default function B2BMarketplaceClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[64px] md:pt-[104px] pb-0">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans pt-[118px] md:pt-[104px] pb-0">
 
       {/* ═══════════════════════════════════════════════════════════
           MOBILE APPLICATION B2B VIEW (ONLY DISPLAYED ON MOBILE SCREENS)
@@ -566,10 +566,11 @@ export default function B2BMarketplaceClient({
             </p>
 
             {/* Floating Search Pill */}
-            <div className="p-1.5 rounded-2xl bg-white shadow-2xl border border-slate-200 flex items-center gap-2 text-slate-900 mt-2">
+            <div data-testid="international-b2b-mobile-search" className="p-1.5 rounded-2xl bg-white shadow-2xl border border-slate-200 flex items-center gap-2 text-slate-900 mt-2">
               <div className="flex-1 flex items-center gap-2 px-2.5">
                 <Search className="h-4 w-4 text-slate-400 shrink-0" />
                 <input
+                  aria-label="Search International B2B marketplace"
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -662,7 +663,7 @@ export default function B2BMarketplaceClient({
         </section>
 
         {/* 4. TOP CATEGORIES SECTION */}
-        <section id="top-categories" className="space-y-3">
+        <section id="top-categories" data-testid="international-b2b-mobile-categories" className="space-y-3">
           <div className="flex items-center justify-between px-4">
             <h2 className="text-sm font-black text-slate-900">Shop by Category</h2>
             <button

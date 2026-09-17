@@ -189,35 +189,33 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await expect(page.getByText("Request sent for approval", { exact: true })).toBeVisible();
   });
 
-  test("opens smart lead modal and allows submitting buyer request", async ({ page }) => {
-    await page.route("**/api/leads", async (route) => {
-      await route.fulfill({
-        status: 201,
-        contentType: "application/json",
-        body: JSON.stringify({ message: "Request submitted successfully!" }),
-      });
-    });
+  test("requires an account before submitting a buyer request", async ({ page }) => {
     await page.goto("/packages");
 
     // Click the button that opens the lead capture modal
     await page.getByRole("button", { name: /Contact Sales Sourcing Desk/i }).click();
 
-    // Verify modal header is visible
-    await expect(
-      page.getByRole("heading", { name: /Request Package Callback/i })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Request Package Callback/i })).toBeVisible();
+    await expect(page.getByText("An account is required", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute(
+      "href",
+      /\/sign-up\?callbackUrl=/
+    );
+    await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute(
+      "href",
+      /\/sign-in\?callbackUrl=/
+    );
 
-    // Fill form
-    await page.getByLabel(/Full Name/i).fill("Tadesse Bekele");
-    await page.getByLabel(/Phone Number/i).fill("+251911223344");
-    await page.getByLabel(/Item \/ Product Wanted/i).fill("100 Industrial Water Pumps");
-    await page.getByLabel(/Desired Quantity /i).fill("100 Units");
-
-    // Submit form
-    await page.getByRole("button", { name: "Submit Request" }).click();
-
-    // Expect success message
-    await expect(page.getByText(/Request Received!/i)).toBeVisible({ timeout: 10000 });
+    const response = await page.request.post("/api/leads", {
+      data: {
+        name: "Tadesse Bekele",
+        phone: "+251911223344",
+        itemRequested: "100 Industrial Water Pumps",
+        requestedAmount: "100 Units",
+      },
+    });
+    expect(response.status()).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ code: "AUTH_REQUIRED" });
   });
 
   test("requires sign-in before starting online package payment", async ({ page }) => {

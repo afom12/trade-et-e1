@@ -54,10 +54,10 @@ const categoryList = [
 ];
 
 const ecosystemLinks = [
-  { icon: Store, label: "Local Marketplace", href: "/marketplace/local" },
-  { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
-  { icon: Globe, label: "Global Marketplace", href: "/global" },
-  { icon: Handshake, label: "International B2B Marketplace", href: "/marketplace/b2b?audience=BUYER" },
+  { icon: Store, label: "Local Marketplace", href: "/marketplace/local/products" },
+  { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa/products" },
+  { icon: Globe, label: "Global Marketplace", href: "/global/products" },
+  { icon: Handshake, label: "International B2B Marketplace", href: "/marketplace/b2b/products?audience=BUYER" },
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
   { icon: Plane, label: "Expo", href: "https://ethiointernationalexpo.com/", external: true },
@@ -102,9 +102,9 @@ export function BuyerDashboardHeader() {
     if (searchCategory === "Local B2B") {
       router.push(`/marketplace/local/products?q=${query}`);
     } else if (searchCategory === "B2B Trade") {
-      router.push(`/marketplace/b2b?q=${query}`);
+      router.push(`/marketplace/b2b/products?q=${query}`);
     } else if (searchCategory === "Africa") {
-      router.push(`/marketplace/africa?q=${query}`);
+      router.push(`/marketplace/africa/products?q=${query}`);
     } else {
       router.push(`/global/products?q=${query}`);
     }

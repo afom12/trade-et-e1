@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Home, MessageSquare } from "lucide-react";
+import { Home, Menu, MessageSquare } from "lucide-react";
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
@@ -43,20 +43,35 @@ export function SupplierDashboardTopbar({
   useLivePoll(refresh, 15000);
 
   return (
-    <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#101827]/90 sm:px-6">
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-          Supplier workspace
-        </p>
-        <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
-          {companyName}
-        </p>
+    <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-3 backdrop-blur-xl dark:border-white/10 dark:bg-[#101827]/90 sm:px-6">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("open-supplier-mobile-drawer"))}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 active:scale-95 transition dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"
+          aria-label="Open workspace navigation menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+
+        <Link
+          href={`/mydashboard/seller?companyId=${companyId}`}
+          className="min-w-0 group"
+          title="Go to Seller Overview"
+        >
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+            Supplier workspace
+          </p>
+          <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+            {companyName}
+          </p>
+        </Link>
       </div>
 
       <div className="flex items-center gap-2">
         <Link
           href={homeHref}
-          className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          className="hidden sm:flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-3 text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           aria-label="Go to dashboard home"
         >
           <Home className="h-4 w-4" />
@@ -65,7 +80,7 @@ export function SupplierDashboardTopbar({
 
         <Link
           href={inboxHref}
-          className="relative flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-slate-600 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+          className="hidden sm:flex relative h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-slate-600 shadow-sm transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
           aria-label={`${unreadMessages} unread messages and ${newRequests} new lead requests`}
         >
           <MessageSquare className="h-4 w-4" />

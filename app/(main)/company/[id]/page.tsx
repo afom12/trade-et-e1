@@ -35,6 +35,7 @@ import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { MarketplacePackageGrid } from "@/components/marketplace-package-grid";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { useToast } from "@/hooks/use-toast";
+import { redirectToInquirySignIn } from "@/lib/inquiry-auth";
 
 /**
  * Public company storefront.
@@ -359,6 +360,11 @@ export default function PublicCompanyProfilePage({
       });
 
       const data = await res.json();
+
+      if (res.status === 401) {
+        redirectToInquirySignIn();
+        return;
+      }
 
       if (res.ok) {
         toast({

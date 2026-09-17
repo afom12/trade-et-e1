@@ -1,5 +1,18 @@
 # Prisma migration-history reconciliation — 2026-08-11
 
+## Migration safety guard
+
+Run `npm run db:migrations:check` before reviewing or applying migrations. The
+check rejects migrations containing table, column, schema, or database drops,
+truncation, or bulk deletion.
+
+Migration `20260228200050_beter_auth` predates the current data-preservation
+policy and contains a `DROP TABLE "Product"`. It remains byte-for-byte intact
+because changing an applied Prisma migration creates checksum drift. It is the
+only allowlisted legacy exception. Before bootstrapping from the full migration
+history, confirm that the legacy table contains no required data; otherwise use
+the reconciliation procedure below instead of replaying that migration.
+
 ## Situation
 
 The deployed Neon schema and repository migration history diverged after two

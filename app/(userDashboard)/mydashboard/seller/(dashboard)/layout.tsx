@@ -50,9 +50,9 @@ export default async function SellerDashboardLayout({
   const companyQuery = `?companyId=${activeCompanyId}`;
 
   return (
-    <main className="h-screen overflow-hidden bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
-      <div className="grid h-screen w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
-        <aside className="hidden h-screen flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927] lg:flex">
+    <main className="h-dvh overflow-hidden bg-[#eceef2] text-[#1f2937] dark:bg-[#0b0f19] dark:text-slate-100">
+      <div className="grid h-dvh w-full grid-cols-1 overflow-hidden bg-white dark:bg-[#101827] lg:grid-cols-[260px_1fr]">
+        <aside className="hidden h-dvh flex-col overflow-y-auto border-r border-[#eef1f5] bg-[#fafbfc] p-5 dark:border-white/10 dark:bg-[#111927] lg:flex">
           <div className="mb-5 flex items-center justify-between gap-2 rounded-xl bg-indigo-50/80 p-3 border border-indigo-200/70 dark:bg-indigo-950/40 dark:border-indigo-900/50">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="rounded-lg bg-indigo-600 p-2 text-white shrink-0 shadow-xs">
@@ -83,7 +83,7 @@ export default async function SellerDashboardLayout({
           </div>
         </aside>
 
-        <section data-tour="page-content" className="min-w-0 overflow-y-auto pb-20 lg:pb-0">
+        <section data-tour="page-content" className="min-w-0 max-w-full overflow-x-hidden overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
           <SupplierDashboardTopbar
             companyId={activeCompanyId}
             companyName={companies.find((company) => company.id === activeCompanyId)?.displayName ?? "Supplier account"}

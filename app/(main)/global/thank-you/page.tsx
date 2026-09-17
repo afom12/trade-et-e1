@@ -24,7 +24,7 @@ export default function GlobalCheckoutThankYouPage() {
           Your global marketplace order is being submitted to AliExpress. We will keep your payment and order records in TradeEthiopia.
         </p>
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/global">
+          <Link href="/global/products">
             <Button className="h-12 rounded-xl bg-indigo-600 px-6 font-bold text-white hover:bg-indigo-700">
               <ShoppingBag className="h-4 w-4" />
               Continue Shopping

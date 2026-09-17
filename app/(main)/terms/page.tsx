@@ -133,7 +133,7 @@ const termsSections = [
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pt-28 pb-24 text-slate-900 dark:text-slate-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 sm:space-y-10 sm:px-6 lg:px-8">
         {/* Breadcrumb Navigation */}
         <Breadcrumbs
           items={[
@@ -180,9 +180,12 @@ export default function TermsPage() {
         </div>
 
         {/* Content Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Sticky Navigation Sidebar */}
-          <aside className="lg:col-span-4 sticky top-28 space-y-6">
+          <aside
+            data-testid="terms-sidebar"
+            className="space-y-4 lg:sticky lg:top-28 lg:col-span-4 lg:space-y-6"
+          >
             <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -234,20 +237,20 @@ export default function TermsPage() {
           </aside>
 
           {/* Main Terms Sections */}
-          <main className="lg:col-span-8 space-y-6">
+          <main className="min-w-0 space-y-6 lg:col-span-8">
             {termsSections.map((sec) => {
               const Icon = sec.icon;
               return (
                 <section
                   key={sec.id}
                   id={sec.id}
-                  className="scroll-mt-32 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm space-y-4 hover:border-emerald-300/60 dark:hover:border-emerald-800/60 transition-colors"
+                  className="scroll-mt-28 space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-colors hover:border-emerald-300/60 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800/60 sm:scroll-mt-32 sm:p-8"
                 >
-                  <div className="flex items-center gap-3.5 pb-2">
+                  <div className="flex items-start gap-3 pb-2 sm:items-center sm:gap-3.5">
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400 tracking-wide uppercase">
                         Section {sec.number}
                       </span>

@@ -15,13 +15,13 @@ import {
 
 const services = [
   { icon: Package, label: "Local\nProducts", href: "/marketplace/local/products", color: "#16a34a" },
-  { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa", color: "#2563eb" },
-  { icon: Globe, label: "Global\nMarketplace", href: "/global", color: "#ea580c" },
-  { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b", color: "#7c3aed" },
+  { icon: Globe, label: "Africa\nMarketplace", href: "/marketplace/africa/products", color: "#2563eb" },
+  { icon: Globe, label: "Global\nMarketplace", href: "/global/products", color: "#ea580c" },
+  { icon: Handshake, label: "B2B\nTrade", href: "/marketplace/b2b/products", color: "#7c3aed" },
   { icon: TesbinnIcon, label: "TESBINN\nTraining", href: "https://tesbinn.com", isBrand: true },
   { icon: TradexTvIcon, label: "TradeEx TV\nMedia", href: "https://www.tradextv.com", isBrand: true },
   { icon: EnisraIcon, label: "Enisra\nJobs", href: "https://enisra.com", isBrand: true },
-  { icon: Ship, label: "Import/Export\nDeals", href: "/marketplace/b2b", color: "#2563eb" },
+  { icon: Ship, label: "Import/Export\nDeals", href: "/marketplace/b2b/products", color: "#2563eb" },
   { icon: BunaTaleIcon, label: "BunaTale\nCoffee", href: "https://www.bunatalecoffee.com", isBrand: true },
   { icon: MoreHorizontal, label: "More\nServices", href: "/services", color: "#6b7280" },
 ];
@@ -36,7 +36,7 @@ export function MobileServiceGrid() {
             href={service.href}
             target={service.href.startsWith("http") ? "_blank" : undefined}
             rel={service.href.startsWith("http") ? "noopener noreferrer" : undefined}
-            className="flex flex-col items-center gap-1.5 transition active:scale-95 group"
+            className="group flex min-w-0 flex-col items-center gap-1.5 rounded-lg py-1 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
           >
             {/* Circular container with subtle border and shadow */}
             <div className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-100 bg-white shadow-xs transition-transform duration-300 group-hover:scale-105 p-1.5 overflow-hidden">
@@ -46,7 +46,7 @@ export function MobileServiceGrid() {
               />
             </div>
             {/* Centered multi-line label */}
-            <p className="text-[9px] font-semibold text-gray-700 text-center leading-tight whitespace-pre-line">
+            <p className="max-w-full whitespace-pre-line break-words text-center text-[9px] font-semibold leading-tight text-gray-700">
               {service.label}
             </p>
           </Link>

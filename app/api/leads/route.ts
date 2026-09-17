@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { requireAuthApi } from "@/lib/require-auth";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { notifyCompanyMembers } from "@/lib/notifications";
 import {
@@ -16,6 +15,15 @@ import { consumeApiRateLimit, getRequestIdentity } from "@/lib/api-rate-limit";
 
 export async function POST(request: Request) {
   try {
+    const authResult = await requireAuthApi();
+    if ("error" in authResult) {
+      return NextResponse.json(
+        { error: "Please sign up or sign in before sending an inquiry.", code: "AUTH_REQUIRED" },
+        { status: 401 }
+      );
+    }
+    const { session } = authResult;
+
     const body = await request.json().catch(() => null);
     const parsed = leadCaptureSchema.safeParse(body);
 
@@ -24,15 +32,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: firstIssue }, { status: 400 });
     }
 
-    const requestHeaders = await headers();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
-    });
-
     const rateLimit = await consumeApiRateLimit({
       namespace: "lead-create",
-      identity: getRequestIdentity(request, session?.user?.id),
-      limit: session?.user?.id ? 20 : 5,
+      identity: getRequestIdentity(request, session.user.id),
+      limit: 20,
       windowMs: 10 * 60 * 1000,
     });
     if (!rateLimit.allowed) {
@@ -55,23 +58,53 @@ export async function POST(request: Request) {
     });
     const targetCompanyId = derivedTargetCompanyId ?? parsed.data.targetCompanyId ?? null;
 
-    const lead = await prisma.lead.create({
-      data: {
-        name: parsed.data.name,
+    const reusableLead = parsed.data.source === "PRODUCT_INQUIRY"
+      ? await prisma.lead.findFirst({
+          where: {
+            userId: session.user.id,
+            targetCompanyId,
+            b2bProductId: parsed.data.b2bProductId ?? null,
+            localProductId: parsed.data.localProductId ?? null,
+            status: { in: ["NEW", "CONTACTED", "IN_PROGRESS"] },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        })
+      : null;
+
+    const leadData = {
+        // Account identity is authoritative. Form values cannot impersonate
+        // another buyer after authentication.
+        name: session.user.name,
         phone: parsed.data.phone,
-        email: parsed.data.email,
+        email: session.user.email,
         itemRequested: parsed.data.itemRequested,
         requestedAmount: parsed.data.requestedAmount,
         budget: parsed.data.budget,
         track: parsed.data.track,
         notes: parsed.data.notes,
         source: parsed.data.source,
-        userId: session?.user?.id || null,
+        userId: session.user.id,
         requesterCompanyId: parsed.data.requesterCompanyId,
         targetCompanyId,
         b2bProductId: parsed.data.b2bProductId,
         localProductId: parsed.data.localProductId,
-      },
+    };
+    const lead = reusableLead
+      ? await prisma.lead.update({
+          where: { id: reusableLead.id },
+          data: {
+            requestedAmount: parsed.data.requestedAmount,
+            budget: parsed.data.budget,
+            notes: parsed.data.notes,
+          },
+          select: {
+            id: true, name: true, phone: true, email: true, itemRequested: true,
+            requestedAmount: true, status: true, source: true, createdAt: true,
+          },
+        })
+      : await prisma.lead.create({
+      data: leadData,
       select: {
         id: true,
         name: true,
@@ -85,6 +118,13 @@ export async function POST(request: Request) {
       },
     });
 
+    if (reusableLead) {
+      await prisma.conversationParticipantState.updateMany({
+        where: { leadId: lead.id, hiddenAt: { not: null } },
+        data: { hiddenAt: null },
+      });
+    }
+
     // Meter the seller's package lead allowance (ServicePackage.maxRequests
     // for SELLER packages — see schema comment). This was previously set on
     // activation but never decremented, so it never reflected real usage.
@@ -93,7 +133,7 @@ export async function POST(request: Request) {
     // Guarded by requestsRemaining > 0 so it floors at 0 instead of going
     // negative; the actual inbox cutoff is the leadAccess gate in
     // app/api/company/leads/route.ts, not this counter reaching zero.
-    if (targetCompanyId) {
+    if (targetCompanyId && !reusableLead) {
       const productTrack = parsed.data.b2bProductId
         ? "INTERNATIONAL_B2B"
         : parsed.data.localProductId
@@ -121,13 +161,13 @@ export async function POST(request: Request) {
       kind: "lead.admin-desk",
       to: process.env.GMAIL || "sales@tradethiopia.com",
       subject: safeEmailSubject(
-        `[TradeEthiopia Lead / RFQ] ${parsed.data.itemRequested} from ${parsed.data.name}`
+        `[TradeEthiopia Lead / RFQ] ${parsed.data.itemRequested} from ${session.user.name}`
       ),
       html: `
         <h2>New Sourcing Lead / RFQ Submitted</h2>
-        <p><strong>Customer Name:</strong> ${escapeEmailHtml(parsed.data.name)}</p>
+        <p><strong>Customer Name:</strong> ${escapeEmailHtml(session.user.name)}</p>
         <p><strong>Mandatory Phone Number:</strong> ${escapeEmailHtml(parsed.data.phone)}</p>
-        <p><strong>Email Address:</strong> ${escapeEmailHtml(parsed.data.email || "N/A")}</p>
+        <p><strong>Email Address:</strong> ${escapeEmailHtml(session.user.email)}</p>
         <p><strong>Item / Service Requested:</strong> ${escapeEmailHtml(parsed.data.itemRequested)}</p>
         <p><strong>Desired Quantity / Amount:</strong> ${escapeEmailHtml(parsed.data.requestedAmount)}</p>
         <p><strong>Budget / Destination:</strong> ${escapeEmailHtml(parsed.data.budget || "N/A")}</p>
@@ -155,9 +195,9 @@ export async function POST(request: Request) {
           const { subject, html } = sellerNewLeadEmail({
             companyName: targetCompany.displayName,
             dashboardPath,
-            buyerName: parsed.data.name,
+            buyerName: session.user.name,
             buyerPhone: parsed.data.phone,
-            buyerEmail: parsed.data.email,
+            buyerEmail: session.user.email,
             itemRequested: parsed.data.itemRequested,
             requestedAmount: parsed.data.requestedAmount,
             budget: parsed.data.budget,
@@ -177,33 +217,32 @@ export async function POST(request: Request) {
         notifyCompanyMembers(targetCompanyId, {
           type: "LEAD_NEW",
           title: `New inquiry: ${parsed.data.itemRequested}`,
-          body: `${parsed.data.name} requested ${parsed.data.requestedAmount}`,
+          body: `${session.user.name} requested ${parsed.data.requestedAmount}`,
           link: `${dashboardPath}?companyId=${targetCompanyId}`,
         });
       }
     }
 
     // Confirm receipt to the buyer so the platform doesn't feel silent.
-    if (parsed.data.email) {
-      const { subject, html } = buyerLeadConfirmationEmail({
-        targetCompanyName,
-        buyerName: parsed.data.name,
-        buyerPhone: parsed.data.phone,
-        buyerEmail: parsed.data.email,
-        itemRequested: parsed.data.itemRequested,
-        requestedAmount: parsed.data.requestedAmount,
-        budget: parsed.data.budget,
-        notes: parsed.data.notes,
-      });
+    const { subject, html } = buyerLeadConfirmationEmail({
+      targetCompanyName,
+      buyerName: session.user.name,
+      buyerPhone: parsed.data.phone,
+      buyerEmail: session.user.email,
+      itemRequested: parsed.data.itemRequested,
+      requestedAmount: parsed.data.requestedAmount,
+      budget: parsed.data.budget,
+      notes: parsed.data.notes,
+    });
 
-      sendTransactionalEmail({ kind: "lead.buyer-confirm", to: parsed.data.email, subject, html });
-    }
+    sendTransactionalEmail({ kind: "lead.buyer-confirm", to: session.user.email, subject, html });
 
     return NextResponse.json(
       {
         success: true,
         message: "Thank you! Your request has been received. Our team will contact you shortly.",
         lead,
+        reusedConversation: Boolean(reusableLead),
       },
       { status: 201 }
     );

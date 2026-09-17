@@ -21,21 +21,22 @@ uppercase equivalents). B2B updates may also set `isFeatured`.
 ## Local products
 
 `GET /api/admin/local-products?status=Approved` returns approved local products
-from `local_products`. Optional `id`, `track`, `category`, and `search`
-parameters filter database records. Authenticated mutations persist exclusively
+from `local_products`. Optional `id`, `track` (`B2B_WHOLESALE` or `B2C_RETAIL`), `category`, and `search`
+parameters filter database records. Category filtering supports compound categories (splitting on `&`, `/`, and `,` delimiters) to match both broad category classifications and specific database labels. Responses include `isLatest` to support latest product curation. Authenticated mutations persist exclusively
 to PostgreSQL.
 
+`POST /api/company/local-products` accepts an `images` array containing up to
+eight valid image URLs. The first URL is also stored as the primary `image`
+used by catalog cards. Invalid URLs or more than eight entries return HTTP 400.
+`PATCH /api/company/local-products` applies the same validation when replacing
+an existing Local B2B gallery.
+
 `PATCH /api/admin/local-products` uses the same normalized moderation statuses
-and can update the local marketplace track. Invalid payloads return HTTP 400
+and can update the local marketplace track as well as `isLatest`. Invalid payloads return HTTP 400
 with validation details.
 
 Admin list requests send `status=ALL` when moderators select "All", because an
 omitted status intentionally defaults public reads to approved products only.
-
-## Pagination and search
-
-Public product feeds use cursor pagination. The default page size is 30 and the
-maximum accepted page size is 40.
 
 ```text
 GET /api/marketplace/local/sync?limit=30
@@ -76,14 +77,14 @@ detail route. This applies to compact mobile carousels as well as catalog grids.
   `verifiedSeller`, and `postedBy` compatibility fields. Location filters match
   city, district, or region; text search matches the stored seller-company and
   location fields.
+  - Supports `track=B2C_RETAIL` (or `retail`) to strictly filter consumer classifieds and retail products, excluding any wholesale items.
+  - Supports `track=B2B_WHOLESALE` (or `wholesale`) to strictly filter domestic Ethiopian bulk B2B and factory wholesale products.
+  - Defaults to all approved local listings when `track` is omitted.
 - `POST /api/marketplace/local/sync` requires authentication outside
   development, validates query parameters, imports newly discovered listings,
   and inserts them into `local_products`.
 - `GET /api/marketplace/africa/sync` reads approved products from
   `africa_products`.
-- `POST /api/marketplace/africa/sync` requires authentication outside
-  development, validates query parameters, and inserts newly discovered
-  products into `africa_products`.
 
 If PostgreSQL is unavailable, these endpoints return an error instead of
 serving or modifying JSON files.

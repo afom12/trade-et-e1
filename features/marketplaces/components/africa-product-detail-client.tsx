@@ -19,10 +19,14 @@ import {
   BadgeCheck,
   Package,
   MessageCircle,
+  Sparkles,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { Button } from "@/components/ui/button";
+import { SlidingProductCarousel } from "@/components/sliding-product-carousel";
+import type { RelatedAfricaProduct } from "@/lib/africa-product-detail-data";
+import { redirectToInquirySignIn } from "@/lib/inquiry-auth";
 
 interface AfricaProduct {
   id: string;
@@ -40,7 +44,13 @@ interface AfricaProduct {
   seller: string;
 }
 
-export function AfricaProductDetailClient({ product }: { product: AfricaProduct }) {
+export function AfricaProductDetailClient({
+  product,
+  relatedProducts = [],
+}: {
+  product: AfricaProduct;
+  relatedProducts?: RelatedAfricaProduct[];
+}) {
   const { data: session } = authClient.useSession();
   const [selectedImage, setSelectedImage] = useState(product.image);
   const [activeTab, setActiveTab] = useState<"specs" | "supplier" | "shipping">("specs");
@@ -92,6 +102,11 @@ export function AfricaProductDetailClient({ product }: { product: AfricaProduct 
           source: "PRODUCT_INQUIRY",
         }),
       });
+
+      if (res.status === 401) {
+        redirectToInquirySignIn();
+        return;
+      }
 
       if (res.ok) {
         showToast(`✅ Inquiry sent for ${product.title}!`);
@@ -391,6 +406,65 @@ export function AfricaProductDetailClient({ product }: { product: AfricaProduct 
             </div>
           </div>
         </div>
+
+        {/* ════ RELATED CONTINENTAL CATEGORY PRODUCTS SLIDER ════ */}
+        {relatedProducts && relatedProducts.length > 0 && (
+          <div className="mt-12 pt-8 border-t border-slate-200">
+            <SlidingProductCarousel
+              title={`More in ${product.category}`}
+              subtitle="Explore continental wholesale offerings with AfCFTA cross-border trade readiness"
+              icon={<Sparkles className="w-5 h-5 text-[#15803d]" />}
+              viewAllHref={`/marketplace/africa/products?category=${encodeURIComponent(product.category)}`}
+              viewAllText="View Continental Catalog →"
+              itemCount={relatedProducts.length}
+            >
+              {relatedProducts.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/marketplace/africa/product/${item.id}`}
+                  className="group flex flex-col justify-between w-[200px] sm:w-[225px] md:w-[245px] shrink-0 snap-start rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xs hover:shadow-md hover:border-emerald-500/40 transition duration-300"
+                >
+                  <div>
+                    <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 mb-3 flex items-center justify-center p-2 border border-slate-100">
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        className="object-contain p-2 transition duration-300 group-hover:scale-105"
+                        unoptimized
+                      />
+                      <span className="absolute top-2 left-2 text-xs" title={item.country}>
+                        {item.flag || "🌍"}
+                      </span>
+                      {item.moq && (
+                        <span className="absolute top-2 right-2 text-[8.5px] font-bold px-1.5 py-0.5 rounded bg-slate-900/80 text-white backdrop-blur-xs">
+                          MOQ: {item.moq}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="text-[9px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/50 uppercase">
+                        {item.country}
+                      </span>
+                      <h4 className="text-xs font-bold text-slate-900 line-clamp-2 group-hover:text-[#15803d] transition min-h-[32px] mt-1">
+                        {item.title}
+                      </h4>
+                      <p className="text-[10px] text-slate-500 truncate">
+                        🏢 {item.seller}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-slate-100 mt-2.5 flex items-baseline justify-between gap-1">
+                    <p className="text-xs font-black text-[#15803d] truncate">{item.price}</p>
+                    <span className="text-[9.5px] text-slate-400 font-medium">Verified</span>
+                  </div>
+                </Link>
+              ))}
+            </SlidingProductCarousel>
+          </div>
+        )}
       </div>
 
       {/* RFQ Modal */}

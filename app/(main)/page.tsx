@@ -39,7 +39,7 @@ export default async function LandingPage() {
             <TradexTvSection />
           </div>
 
-          {/* Column 2: Latest B2C Products */}
+          {/* Column 2: Latest products across every marketplace */}
           <LatestProductsSection
             initialProducts={products.latest}
             initialPromotion={promotions[0]}

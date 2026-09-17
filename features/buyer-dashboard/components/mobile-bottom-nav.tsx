@@ -54,7 +54,7 @@ export function MobileBottomNav() {
       {/* ── Fixed Mobile Bottom Navigation Bar (Visible on mobile < 1024px, lg:hidden) ── */}
       <nav
         aria-label="Buyer Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-slate-200/80 bg-white/95 px-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#070c18]/95 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t border-slate-200/80 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/10 dark:bg-[#070c18]/95 lg:hidden"
       >
         {/* Tab 1: Overview */}
         <Link
@@ -136,7 +136,7 @@ export function MobileBottomNav() {
           />
 
           {/* Drawer Content */}
-          <div className="relative flex w-[85%] max-w-xs flex-col bg-white p-5 shadow-2xl transition-transform dark:bg-[#0c1425]">
+          <div className="relative flex h-full w-[min(85%,20rem)] flex-col overflow-hidden bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl transition-transform dark:bg-[#0c1425]">
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2">
@@ -246,14 +246,14 @@ export function MobileBottomNav() {
                     Global B2B Marketplace
                   </DrawerLink>
                   <DrawerLink
-                    href="/marketplace/local"
+                    href="/marketplace/local/products"
                     icon={<Store className="h-4 w-4 text-blue-600" />}
                     onClick={() => setDrawerOpen(false)}
                   >
                     Local Marketplace
                   </DrawerLink>
                   <DrawerLink
-                    href="/marketplace/africa"
+                    href="/marketplace/africa/products"
                     icon={<Earth className="h-4 w-4 text-amber-600" />}
                     onClick={() => setDrawerOpen(false)}
                   >

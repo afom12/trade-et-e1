@@ -174,7 +174,7 @@ export default function AdminPromotionsPage() {
       priceTag: "",
       priceSub: "",
       ctaText: "Explore More",
-      ctaHref: "/marketplace/b2b",
+      ctaHref: "/marketplace/b2b/products",
       featuresJson: [
         { icon: "ShieldCheck", label: "High Quality Performance" },
         { icon: "Zap", label: "Energy Efficient" },
@@ -435,7 +435,7 @@ export default function AdminPromotionsPage() {
               Videos feature lazy modal lightboxes with WebP poster images. Videos load 0 bytes on page view and stream only when clicked.
             </p>
             <p className="text-xs text-amber-200 max-w-3xl">
-              The active promotion with the lowest display order also controls the compact advertisement beneath Latest B2B Products.
+              The active promotion with the lowest display order also controls the compact advertisement beneath Latest Products.
             </p>
           </div>
         </div>

@@ -28,6 +28,9 @@ interface RawB2BProduct {
   isFeatured?: boolean | null;
   isLatest?: boolean | null;
   packageTier?: string | null;
+  categoryTag?: string | null;
+  marketplaceLabel?: string | null;
+  href?: string | null;
 }
 
 function getCategoryForProduct(name: string): string {
@@ -82,6 +85,7 @@ interface LatestProductItem {
   image: string;
   href: string;
   isLatest?: boolean;
+  marketplaceLabel: string;
 }
 
 interface ManagedPromotion {
@@ -96,13 +100,13 @@ interface ManagedPromotion {
   ctaHref: string | null;
 }
 
-function ProductCardImage({ src, alt, contact }: { src: string; alt: string; contact?: string }) {
+function ProductCardImage({ src, alt, contact, marketplaceLabel }: { src: string; alt: string; contact?: string; marketplaceLabel: string }) {
   const [hasError, setHasError] = useState(false);
 
   return (
     <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center rounded-t-2xl">
-      <span className="absolute top-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0d7a45] text-white text-[8px] font-semibold uppercase tracking-wider shadow-xs">
-        <ShieldCheck className="w-2.5 h-2.5 text-white" /> VERIFIED
+      <span className="absolute left-1.5 top-1.5 z-20 inline-flex max-w-[calc(100%-0.75rem)] items-center gap-0.5 whitespace-nowrap rounded-full bg-[#0d7a45] px-1.5 py-0.5 text-[7px] font-bold uppercase leading-none tracking-tight text-white shadow-xs sm:left-2 sm:top-2 sm:text-[8px]">
+        <ShieldCheck className="h-2.5 w-2.5 shrink-0 text-white" /> {marketplaceLabel}
       </span>
 
       {contact && (
@@ -162,14 +166,15 @@ export function LatestProductsSection({
         return {
           id: String(raw.id),
           name: cleanName,
-          categoryTag: getCategoryForProduct(cleanName),
+          categoryTag: raw.categoryTag || getCategoryForProduct(cleanName),
           supplier: getSupplierName(raw),
           price: rawPrice && rawPrice !== "0" ? rawPrice : "Negotiable",
           quantity: rawQty,
-          contact: raw.contact || "+251904944444",
+          contact: raw.contact || "",
           image: raw.image || "https://cloud.appwrite.io/v1/storage/buckets/66fa834b002e045e9b91/files/0fynuljwkaa9/view?project=66fa8216001614a2f7cd",
-          href: `/marketplace/b2b/product/${raw.id}`,
+          href: raw.href || `/marketplace/b2b/product/${raw.id}`,
           isLatest: Boolean(raw.isLatest),
+          marketplaceLabel: raw.marketplaceLabel || "International B2B",
         };
       });
   })();
@@ -184,7 +189,7 @@ export function LatestProductsSection({
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <div className="flex items-center gap-2">
           <h3 className="text-sm sm:text-base font-bold text-[#0c244b] tracking-tight">
-            Latest B2B Products
+            Latest Products
           </h3>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-700 border border-emerald-200">
             <ShieldCheck className="h-3 w-3 text-emerald-600" />
@@ -193,10 +198,10 @@ export function LatestProductsSection({
         </div>
 
         <Link
-          href="/marketplace/b2b/products"
+          href="/marketplace/local/products"
           className="text-xs font-medium text-[#0d7a45] hover:underline inline-flex items-center gap-1"
         >
-          <span>View All Products</span>
+          <span>Explore Marketplaces</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
@@ -212,7 +217,7 @@ export function LatestProductsSection({
             >
               <div>
                 {/* Image Box */}
-                <ProductCardImage src={product.image} alt={product.name} contact={product.contact} />
+                <ProductCardImage src={product.image} alt={product.name} contact={product.contact} marketplaceLabel={product.marketplaceLabel} />
 
                 {/* Text Body */}
                 <div className="p-2.5 space-y-1">
@@ -346,7 +351,7 @@ export function LatestProductsSection({
 
           {/* Advertise Now Button */}
           <Link
-            href={initialPromotion.ctaHref || "/marketplace/b2b"}
+            href={initialPromotion.ctaHref || "/marketplace/b2b/products"}
             className="inline-flex items-center gap-1 px-5 py-2 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white font-semibold text-xs shadow-md transition-all transform hover:scale-105 active:scale-95 whitespace-nowrap"
           >
             {initialPromotion.ctaText || "Explore Promotion"} &rarr;
@@ -362,7 +367,7 @@ export function LatestProductsSection({
           videoUrl={initialPromotion.videoUrl}
           poster={initialPromotion.image}
           ctaText={initialPromotion.ctaText || "Explore Promotion"}
-          ctaHref={initialPromotion.ctaHref || "/marketplace/b2b"}
+          ctaHref={initialPromotion.ctaHref || "/marketplace/b2b/products"}
           onClose={() => setIsVideoOpen(false)}
         />
       ) : null}
