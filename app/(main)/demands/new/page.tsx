@@ -15,7 +15,7 @@ export default function NewDemandPage() {
         <Breadcrumbs
           items={[
             { label: "Home", href: "/" },
-            { label: "B2B Sourcing", href: "/marketplace/b2b" },
+            { label: "B2B Sourcing", href: "/marketplace/b2b/products" },
             { label: "Post Request for Quotation (RFQ)" },
           ]}
         />

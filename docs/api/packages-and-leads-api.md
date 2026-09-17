@@ -1,15 +1,19 @@
 # API Specification: Service Packages & Lead Capture
 
-## Public Lead API
+## Authenticated Lead API
 
 ### `POST /api/leads`
 Submit a new lead capture or product inquiry request.
 
-Lead and product inquiry submissions are public and accessible to everyone (authenticated buyers, sellers contacting other suppliers, and guest visitors) without requiring a buyer package or paid subscription.
+Lead and product inquiry submissions require a registered, signed-in account.
+They do not require a paid package. An unauthenticated request returns HTTP 401
+with code `AUTH_REQUIRED` and no lead is created. The authenticated account ID,
+name, and email are authoritative; client-supplied name/email values cannot be
+used to impersonate another buyer.
 
-The endpoint applies a durable ten-minute rate limit: five submissions for an
-anonymous network identity or twenty for an authenticated account. A rejected
-request returns `429` with a `Retry-After` header.
+The endpoint applies a durable ten-minute rate limit of twenty submissions per
+authenticated account. A rejected request returns `429` with a `Retry-After`
+header.
 
 When the lead routes to a company (via the listing it targets), it also
 decrements that company's `UserSubscription.requestsRemaining` for its
@@ -297,6 +301,14 @@ When seller messaging is inactive, thread GET returns an empty locked thread
 with `SELLER_MESSAGE_ACCESS_REQUIRED`. Message POST remains forbidden so a
 client cannot bypass the UI.
 
+For seller/admin replies, a lead linked to a registered user remains replyable
+through the in-app inbox even when the original form did not copy an email onto
+the lead. An anonymous lead with neither a linked account nor a captured email
+returns `BUYER_EMAIL_REQUIRED`; its displayed buyer name is form data and does
+not imply that the buyer registered an account. The seller conversation header
+labels registered buyers, email-backed guest inquiries, and phone-only guest
+inquiries separately.
+
 ### `DELETE /api/company/leads?companyId=<id>&id=<lead-id>`
 
 Permanently deletes an owned lead and its conversation replies. The supplier UI
@@ -373,7 +385,7 @@ capability and numeric allowance and improves at least one. The endpoint returns
 activation expires the previous active package only after successful payment.
 ## Buyer package enforcement
 
-- Product inquiries and lead capture requests are free and open to everyone without package restrictions.
+- Product inquiries and lead capture requests are free from package restrictions but require authentication.
 - Buying-request and demand creation (`BuyerDemand`) are free for all authenticated buyers.
 - Saved products / wishlist storage and retrieval are free for all authenticated buyers.
 - Supplier profile viewing and supplier directory access are free for all buyers and visitors.

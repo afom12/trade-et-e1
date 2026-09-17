@@ -13,7 +13,7 @@ export default function MainLayout({
 
       {/* Mobile Bottom Tab Bar — shown on every page in this section while on mobile */}
       <MobileBottomTabBar />
-      <div className="h-16 lg:hidden" />
+      <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden" />
     </>
   );
 }

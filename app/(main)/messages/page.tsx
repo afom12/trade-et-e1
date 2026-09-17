@@ -13,19 +13,16 @@ import {
   Loader2,
   ArrowRight,
   ArrowLeft,
-  Building2,
-  UserCheck,
-  Tag,
   Clock,
-  CheckCircle2,
-  Sparkles,
   RefreshCw,
-  ShoppingBag,
   LockKeyhole,
+  WifiOff,
+  EyeOff,
 } from "lucide-react";
 import { LeadThread } from "@/features/leads/components/lead-thread";
 import { formatRelativeTime } from "@/lib/format-relative-time";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
+import { MESSAGE_COUNT_UPDATED_EVENT, normalizeUnreadMessageCount } from "@/lib/message-count";
 
 interface ConversationItem {
   id: string;
@@ -47,9 +44,9 @@ interface ConversationItem {
 const FILTERS = ["All", "Unread", "Buying", "Selling"] as const;
 
 const START_SHORTCUTS = [
-  { label: "Local Marketplace", href: "/marketplace/local", icon: Store, color: "text-[#0e622e] bg-emerald-50 border-emerald-200" },
-  { label: "B2B Trade Network", href: "/marketplace/b2b", icon: Handshake, color: "text-[#0d9488] bg-teal-50 border-teal-200" },
-  { label: "Global Marketplace", href: "/global", icon: Globe, color: "text-orange-600 bg-orange-50 border-orange-200" },
+  { label: "Local Marketplace", href: "/marketplace/local/products", icon: Store, color: "text-[#0e622e] bg-emerald-50 border-emerald-200" },
+  { label: "B2B Trade Network", href: "/marketplace/b2b/products", icon: Handshake, color: "text-[#0d9488] bg-teal-50 border-teal-200" },
+  { label: "Global Marketplace", href: "/global/products", icon: Globe, color: "text-orange-600 bg-orange-50 border-orange-200" },
 ];
 
 /**
@@ -81,24 +78,35 @@ function MessagesPageContent() {
   const [sellingList, setSellingList] = useState<ConversationItem[]>([]);
   const [totalUnread, setTotalUnread] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hidingConversation, setHidingConversation] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [buyerMessagingActive, setBuyerMessagingActive] = useState(false);
 
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(searchParams.get("leadId") || null);
 
-  const fetchConversations = useCallback(async () => {
+  const fetchConversations = useCallback(async (background = false) => {
+    if (background) setRefreshing(true);
     try {
-      const res = await fetch("/api/user/conversations");
+      const res = await fetch("/api/user/conversations", { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.success) {
+        setLoadError(null);
         setBuyingList(data.buying || []);
         setSellingList(data.selling || []);
-        setTotalUnread(data.totalUnread || 0);
+        const unread = normalizeUnreadMessageCount(data.totalUnread);
+        setTotalUnread(unread);
+        window.dispatchEvent(new CustomEvent(MESSAGE_COUNT_UPDATED_EVENT, { detail: unread }));
         setBuyerMessagingActive(Boolean(data.buyerMessagingActive));
+      } else {
+        setLoadError(data?.error || "We couldn't load your conversations.");
       }
     } catch (err) {
       console.error("Failed to load user conversations:", err);
+      setLoadError("Check your connection and try again.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -106,7 +114,7 @@ function MessagesPageContent() {
     if (!isPending && !session?.user) {
       router.push(`/sign-in?callbackUrl=${encodeURIComponent("/messages")}`);
     } else if (session?.user) {
-      fetchConversations();
+      void fetchConversations();
     }
   }, [isPending, session, router, fetchConversations]);
 
@@ -137,12 +145,51 @@ function MessagesPageContent() {
     });
   }, [allConversations, activeFilter, searchQuery]);
 
-  // Auto-select first conversation if none selected
+  // Keep the useful desktop split-view default without skipping the inbox on
+  // phones. Mobile users should explicitly choose a thread and can then use
+  // browser navigation to return to the list.
   useEffect(() => {
-    if (!selectedLeadId && filteredConversations.length > 0) {
+    const desktop = window.matchMedia("(min-width: 1024px)").matches;
+    if (desktop && !selectedLeadId && filteredConversations.length > 0) {
       setSelectedLeadId(filteredConversations[0].id);
     }
   }, [filteredConversations, selectedLeadId]);
+
+  useEffect(() => {
+    const leadId = searchParams.get("leadId");
+    setSelectedLeadId(leadId);
+  }, [searchParams]);
+
+  const openConversation = (leadId: string) => {
+    setSelectedLeadId(leadId);
+    router.push(`/messages?leadId=${encodeURIComponent(leadId)}`, { scroll: false });
+  };
+
+  const closeConversation = () => {
+    setSelectedLeadId(null);
+    router.replace("/messages", { scroll: false });
+  };
+
+  const hideConversation = async () => {
+    if (!activeLead || hidingConversation) return;
+    if (!window.confirm("Remove this conversation from your inbox? The other participant will keep their copy.")) return;
+    setHidingConversation(true);
+    try {
+      const response = await fetch(`/api/user/conversations/${activeLead.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "HIDE" }),
+      });
+      if (!response.ok) throw new Error("Unable to remove conversation");
+      setBuyingList((items) => items.filter((item) => item.id !== activeLead.id));
+      setSellingList((items) => items.filter((item) => item.id !== activeLead.id));
+      closeConversation();
+    } catch {
+      window.alert("The conversation could not be removed. Please try again.");
+    } finally {
+      setHidingConversation(false);
+    }
+  };
 
   const activeLead = useMemo(() => {
     return allConversations.find((c) => c.id === selectedLeadId) || null;
@@ -160,18 +207,18 @@ function MessagesPageContent() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pt-[64px] md:pt-[104px] pb-12 font-sans">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main className="min-h-0 bg-slate-50 font-sans dark:bg-slate-950 lg:min-h-screen lg:pb-12">
+      <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-0 max-w-7xl flex-col px-0 lg:h-auto lg:px-8 lg:py-6">
         
         {/* Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+        <div className="hidden items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900 lg:mb-6 lg:flex">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-              <MessageCircle className="h-6 w-6" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 lg:h-12 lg:w-12">
+              <MessageCircle className="h-5 w-5 lg:h-6 lg:w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">Messages Hub</h1>
+                <h1 className="text-lg font-black tracking-tight text-slate-900 dark:text-white lg:text-xl">Messages</h1>
                 {totalUnread > 0 && (
                   <span className="rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-black text-white shadow-xs animate-pulse">
                     {totalUnread} New
@@ -179,21 +226,31 @@ function MessagesPageContent() {
                 )}
               </div>
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Direct buyer-supplier negotiations & inquiry threads
+                Your buyer and supplier conversations
               </p>
             </div>
           </div>
 
           <button
-            onClick={() => fetchConversations()}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition"
+            onClick={() => void fetchConversations(true)}
+            disabled={refreshing}
+            aria-label="Refresh conversations"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-200 lg:h-auto lg:w-auto lg:gap-2 lg:px-3.5 lg:py-2"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+            <span className="hidden text-xs font-bold lg:inline">Refresh</span>
           </button>
         </div>
 
         {/* Main Inbox Interface Grid */}
-        {allConversations.length === 0 && !buyerMessagingActive ? (
+        {loadError && allConversations.length === 0 ? (
+          <div className="m-4 flex flex-1 flex-col items-center justify-center rounded-3xl border border-rose-200 bg-white p-8 text-center dark:border-rose-900/50 dark:bg-slate-900 lg:m-0">
+            <WifiOff className="h-9 w-9 text-rose-500" />
+            <h2 className="mt-4 text-base font-black text-slate-900 dark:text-white">Messages are unavailable</h2>
+            <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">{loadError}</p>
+            <button type="button" onClick={() => void fetchConversations()} className="mt-5 rounded-xl bg-[#0e622e] px-5 py-2.5 text-xs font-bold text-white">Try again</button>
+          </div>
+        ) : allConversations.length === 0 && !buyerMessagingActive ? (
           <div className="mx-auto max-w-xl rounded-3xl border border-amber-200 bg-gradient-to-br from-white via-amber-50 to-blue-50 p-8 text-center shadow-sm dark:border-amber-500/20 dark:from-slate-900 dark:via-amber-950/20 dark:to-blue-950/20">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-lg shadow-amber-500/20">
               <LockKeyhole className="h-7 w-7" />
@@ -248,22 +305,34 @@ function MessagesPageContent() {
           </div>
         ) : (
           /* Split View Layout */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid min-h-0 flex-1 grid-cols-1 items-stretch lg:grid-cols-12 lg:gap-6">
             
             {/* Left Column: Conversation List */}
-            <div className={`lg:col-span-4 space-y-4 ${selectedLeadId ? "hidden lg:block" : "block"}`}>
+            <section aria-label="Conversations" data-testid="mobile-conversation-list" className={`min-h-0 flex-col lg:col-span-4 lg:flex lg:gap-4 ${selectedLeadId ? "hidden lg:flex" : "flex"}`}>
               
               {/* Search & Filter Controls */}
-              <div className="bg-white dark:bg-slate-900 p-3.5 rounded-3xl border border-slate-200/80 dark:border-slate-800 space-y-3">
-                <div className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 px-3 py-2">
-                  <Search className="h-4 w-4 text-slate-400 flex-shrink-0" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search messages..."
-                    className="w-full bg-transparent text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none font-medium"
-                  />
+              <div className="space-y-3 border-b border-slate-200/80 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 lg:rounded-3xl lg:border lg:p-3.5">
+                <div className="flex items-center gap-2">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
+                    <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                    <span className="sr-only">Search conversations</span>
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search messages..."
+                      className="w-full min-w-0 bg-transparent text-base font-medium text-slate-800 placeholder-slate-400 focus:outline-none dark:text-slate-100 sm:text-sm"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void fetchConversations(true)}
+                    disabled={refreshing}
+                    aria-label="Sync conversations"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300 lg:hidden"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+                  </button>
                 </div>
 
                 {/* Filter Pills */}
@@ -286,7 +355,7 @@ function MessagesPageContent() {
               </div>
 
               {/* Thread Cards Stack */}
-              <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+              <div className="min-h-0 flex-1 touch-pan-y space-y-2 overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-gutter:stable] [-webkit-overflow-scrolling:touch] lg:max-h-[600px] lg:px-0 lg:py-0 lg:pr-1">
                 {filteredConversations.length === 0 ? (
                   <div className="p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400 font-medium">
                     No matching conversations found.
@@ -298,7 +367,8 @@ function MessagesPageContent() {
                     return (
                       <button
                         key={item.id}
-                        onClick={() => setSelectedLeadId(item.id)}
+                        onClick={() => openConversation(item.id)}
+                        aria-label={`Open conversation with ${item.counterpartyName} about ${productTitle}`}
                         className={`w-full text-left p-4 rounded-2xl border transition-all flex flex-col gap-2 ${
                           isSelected
                             ? "bg-white dark:bg-slate-900 border-[#0e622e] dark:border-emerald-500 shadow-md ring-1 ring-[#0e622e]/20"
@@ -350,53 +420,66 @@ function MessagesPageContent() {
                   })
                 )}
               </div>
-            </div>
+            </section>
 
             {/* Right Column: Selected Thread View */}
-            <div className={`lg:col-span-8 ${!selectedLeadId ? "hidden lg:block" : "block"}`}>
+            <section aria-label="Active conversation" data-testid="mobile-active-conversation" className={`min-h-0 lg:col-span-8 ${!selectedLeadId ? "hidden lg:block" : "flex"}`}>
               {activeLead ? (
-                <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col min-h-[580px]">
+                <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white shadow-sm dark:bg-slate-900 lg:min-h-[580px] lg:rounded-3xl lg:border lg:border-slate-200/80 lg:dark:border-slate-800">
                   
                   {/* Thread Header */}
-                  <div className="bg-slate-900 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
-                    <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 p-3 text-white sm:p-5">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                       <button
-                        onClick={() => setSelectedLeadId(null)}
-                        className="lg:hidden p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white"
+                        onClick={closeConversation}
+                        aria-label="Back to conversations"
+                        className="rounded-xl bg-slate-800 p-2 text-slate-300 hover:text-white lg:hidden"
                       >
                         <ArrowLeft className="h-5 w-5" />
                       </button>
 
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-sm sm:text-base font-bold text-white">
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <h2 className="truncate text-sm font-bold text-white sm:text-base">
                             {activeLead.counterpartyName}
                           </h2>
-                          <span className="text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                          <span className="hidden shrink-0 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-400 sm:inline">
                             {activeLead.conversationType} THREAD
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 mt-0.5">
-                          Inquiry regarding: <span className="font-semibold text-white">{activeLead.b2bProduct?.productName || activeLead.localProduct?.title || activeLead.itemRequested}</span>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-300 sm:text-xs">
+                          <span className="font-semibold text-white">{activeLead.b2bProduct?.productName || activeLead.localProduct?.title || activeLead.itemRequested}</span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                        Status: {activeLead.status}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void hideConversation()}
+                        disabled={hidingConversation}
+                        aria-label="Remove conversation from my inbox"
+                        title="Remove from my inbox"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-slate-300 transition hover:text-white disabled:opacity-50"
+                      >
+                        {hidingConversation ? <Loader2 className="h-4 w-4 animate-spin" /> : <EyeOff className="h-4 w-4" />}
+                      </button>
+                      <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-300 sm:px-2.5 sm:text-[11px]">
+                        {activeLead.status.replaceAll("_", " ")}
                       </span>
                     </div>
                   </div>
 
                   {/* Thread Conversation Component */}
-                  <div className="p-4 sm:p-6 flex-1 bg-slate-50/50 dark:bg-slate-950/30">
+                  <div className="min-h-0 flex-1 bg-slate-50/50 dark:bg-slate-950/30 lg:p-6">
                     <LeadThread
+                      key={activeLead.id}
                       leadId={activeLead.id}
+                      unreadCount={activeLead.unreadCount}
                       alwaysOpen
                       hideTrigger
                       bare
-                      onReplied={() => fetchConversations()}
+                      onReplied={() => void fetchConversations(true)}
                     />
                   </div>
                 </div>
@@ -406,7 +489,7 @@ function MessagesPageContent() {
                   <p className="text-xs font-semibold">Select a conversation thread on the left to view messages</p>
                 </div>
               )}
-            </div>
+            </section>
 
           </div>
         )}
@@ -416,6 +499,6 @@ function MessagesPageContent() {
       <div className="hidden lg:block mt-12">
         <MarketplaceFooter />
       </div>
-    </div>
+    </main>
   );
 }

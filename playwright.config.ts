@@ -78,7 +78,8 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- -p 3001 --hostname 127.0.0.1',
     url: 'http://127.0.0.1:3001',
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120000,
     env: {
       ...process.env,
       NODE_ENV: 'test',

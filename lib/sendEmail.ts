@@ -3,8 +3,10 @@ import nodemailer from "nodemailer";
 type SendMailInput = {
   to: string;
   from: string;
+  replyTo?: string;
   subject: string;
   message: string;
+  attachments?: nodemailer.SendMailOptions["attachments"];
 };
 
 /**
@@ -57,15 +59,17 @@ export function isEmailConfigured() {
   );
 }
 
-export async function sendEmail({ to, from, subject, message }: SendMailInput) {
+export async function sendEmail({ to, from, replyTo, subject, message, attachments }: SendMailInput) {
   const transporter = createTransport();
 
   await transporter.sendMail({
     to,
     from,
+    replyTo,
     subject,
     text: message,
     html: message,
+    attachments,
   });
 }
 

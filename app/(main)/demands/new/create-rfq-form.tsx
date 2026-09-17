@@ -122,7 +122,7 @@ export function CreateRfqForm() {
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
-            href="/marketplace/b2b"
+            href="/marketplace/b2b/products"
             className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-sm"
           >
             Return to B2B Marketplace

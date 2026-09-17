@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -22,6 +22,7 @@ import {
   getCategoryHref,
   MARKETPLACE_META,
 } from "@/features/marketplaces/data/marketplace-categories";
+import { resolveLocalB2BCategory } from "@/lib/marketplace-product-categories";
 
 const MARKETPLACE_TABS: { key: MarketplaceKey; label: string; icon: LucideIcon }[] = [
   { key: "b2b", label: "Intl B2B", icon: Handshake },
@@ -33,7 +34,6 @@ const MARKETPLACE_TABS: { key: MarketplaceKey; label: string; icon: LucideIcon }
 
 function detectMarketplace(pathname: string | null): MarketplaceKey {
   if (!pathname) return "b2b";
-  if (typeof window !== "undefined" && window.location.search.includes("scope=local")) return "local_b2b";
   if (pathname.includes("/local/wholesale") || pathname.includes("scope=local")) return "local_b2b";
   if (pathname.startsWith("/marketplace/b2b") || pathname.startsWith("/b2b") || pathname.startsWith("/suppliers")) return "b2b";
   if (pathname.startsWith("/marketplace/local")) return "local";
@@ -59,25 +59,86 @@ interface CategoriesSheetProps {
 
 export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
   const [activeMarketplace, setActiveMarketplace] = useState<MarketplaceKey>(() => detectMarketplace(pathname));
   const [searchQuery, setSearchQuery] = useState("");
   const [localProductCategories, setLocalProductCategories] = useState<string[]>([]);
+  const [localB2BProducts, setLocalB2BProducts] = useState<{ category?: string | null; title?: string | null; description?: string | null }[]>([]);
   const [b2bCategoryCounts, setB2bCategoryCounts] = useState<Record<string, number>>({});
   const [b2bTotal, setB2bTotal] = useState<number>(0);
 
-  const [prevTracked, setPrevTracked] = useState({ open, pathname });
+  // Swipe-to-dismiss gesture state
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const touchStartY = useRef<number | null>(null);
 
-  // Auto-detect and sync the active tab whenever the sheet opens or the route changes
-  if (open && (!prevTracked.open || pathname !== prevTracked.pathname)) {
-    setPrevTracked({ open, pathname });
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      setMounted(true);
+      if (window.location.search.includes("scope=local")) setActiveMarketplace("local_b2b");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname]);
+
+  // Lock body scroll while sheet is open
+  useEffect(() => {
+    if (!open) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [open]);
+
+  // Dismiss on Escape key
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  // Sync active marketplace and reset swipe state when opened or route changes
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (open && (!prevOpen || prevPathname !== pathname)) {
+    setPrevOpen(open);
+    setPrevPathname(pathname);
     setActiveMarketplace(detectMarketplace(pathname));
     setSearchQuery("");
-  } else if (!open && prevTracked.open) {
-    setPrevTracked({ open: false, pathname });
+    setDragOffsetY(0);
+  } else if (!open && prevOpen) {
+    setPrevOpen(false);
   }
 
-  // Fetch live B2B and Local category statistics safely
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartY.current === null) return;
+    const currentY = e.touches[0].clientY;
+    const deltaY = currentY - touchStartY.current;
+    if (deltaY > 0) {
+      // Pull down gesture with smooth resistance
+      setDragOffsetY(deltaY);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (dragOffsetY > 65) {
+      onClose();
+    }
+    setDragOffsetY(0);
+    touchStartY.current = null;
+  };
+
+  // Fetch live B2B and Local category statistics safely when sheet is opened
   useEffect(() => {
+    if (!open) return;
     let cancelled = false;
 
     const loadCounts = async () => {
@@ -102,13 +163,16 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
       }
 
       try {
-        const localRes = await fetch("/api/admin/local-products?status=Approved");
+        const localRes = await fetch("/api/admin/local-products?status=Approved&limit=40");
         if (localRes.ok) {
           const contentType = localRes.headers.get("content-type");
           if (contentType && contentType.includes("application/json")) {
             const data = await localRes.json().catch(() => null);
             if (!cancelled && data && Array.isArray(data.products)) {
-              setLocalProductCategories(data.products.map((item: { category: string }) => item.category));
+              const b2cItems = data.products.filter((p: { track?: string }) => p.track !== "B2B_WHOLESALE");
+              const b2bItems = data.products.filter((p: { track?: string }) => p.track === "B2B_WHOLESALE");
+              setLocalProductCategories(b2cItems.map((item: { category: string }) => item.category));
+              setLocalB2BProducts(b2bItems);
             }
           }
         }
@@ -122,7 +186,7 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [open]);
 
   const localCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -132,6 +196,15 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
     });
     return counts;
   }, [localProductCategories]);
+
+  const localB2BCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    localB2BProducts.forEach((p) => {
+      const cat = resolveLocalB2BCategory(p);
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+    return counts;
+  }, [localB2BProducts]);
 
   const rawCategories = getMarketplaceCategories(activeMarketplace);
   const meta = MARKETPLACE_META[activeMarketplace];
@@ -150,6 +223,9 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
     if (activeMarketplace === "b2b") {
       return b2bCategoryCounts[catId] ?? b2bCategoryCounts[catLabel] ?? null;
     }
+    if (activeMarketplace === "local_b2b") {
+      return localB2BCounts[catId] ?? localB2BCounts[catLabel] ?? null;
+    }
     if (activeMarketplace === "local") {
       return localCounts[catId] ?? null;
     }
@@ -159,9 +235,15 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
   const totalMarketplaceCount =
     activeMarketplace === "b2b"
       ? b2bTotal || Object.values(b2bCategoryCounts).reduce((a, b) => a + b, 0)
-      : activeMarketplace === "local"
-        ? localProductCategories.length
-        : null;
+      : activeMarketplace === "local_b2b"
+        ? localB2BProducts.length
+        : activeMarketplace === "local"
+          ? localProductCategories.length
+          : null;
+
+  if (!mounted && !open) {
+    return null;
+  }
 
   return (
     <>
@@ -170,7 +252,7 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
         onClick={onClose}
         aria-hidden="true"
         className={`fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-[3px] transition-opacity duration-300 lg:hidden ${
-          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none invisible"
         }`}
       />
 
@@ -179,39 +261,48 @@ export function CategoriesSheet({ open, onClose }: CategoriesSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Browse categories"
+        style={dragOffsetY > 0 ? { transform: `translateY(${dragOffsetY}px)`, transition: "none" } : undefined}
         className={`fixed inset-x-0 bottom-0 z-[96] flex max-h-[88vh] flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-[0_-8px_40px_rgba(0,0,0,0.22)] transition-transform duration-300 ease-out lg:hidden ${
-          open ? "translate-y-0" : "translate-y-full"
+          open ? "translate-y-0 pointer-events-auto" : "translate-y-full pointer-events-none invisible"
         }`}
       >
-        {/* Drag handle */}
-        <div className="flex flex-shrink-0 justify-center bg-white pt-2.5 pb-1">
-          <span className="h-1.5 w-11 rounded-full bg-slate-200" />
-        </div>
-
-        {/* Header */}
-        <div className="flex flex-shrink-0 items-center justify-between px-4 pb-2.5">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-black text-[#0c244b]">Browse Categories</h2>
-              <span
-                className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white"
-                style={{ backgroundColor: meta.accent }}
-              >
-                {meta.badge}
-              </span>
-            </div>
-            <p className="text-[11px] font-medium text-slate-400">
-              Select a marketplace &amp; tap any category to view products
-            </p>
+        {/* Drag handle & Header swipe area */}
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          className="flex flex-col flex-shrink-0 cursor-grab active:cursor-grabbing select-none"
+        >
+          {/* Drag handle */}
+          <div className="flex justify-center bg-white pt-3 pb-1">
+            <span className="h-1.5 w-12 rounded-full bg-slate-300 transition-colors hover:bg-slate-400" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close categories"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95 transition"
-          >
-            <X className="h-4 w-4" />
-          </button>
+
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 pb-2.5">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-black text-[#0c244b]">Browse Categories</h2>
+                <span
+                  className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider text-white"
+                  style={{ backgroundColor: meta.accent }}
+                >
+                  {meta.badge}
+                </span>
+              </div>
+              <p className="text-[11px] font-medium text-slate-400">
+                Select a marketplace &amp; tap any category to view products
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close categories"
+              className="flex h-10 w-10 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-90 transition"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Marketplace tab-switcher */}

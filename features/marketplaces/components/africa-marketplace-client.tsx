@@ -52,6 +52,7 @@ import { MarketplaceFooter } from "@/features/marketplaces/components/marketplac
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { getMarketplaceProductUrl } from "@/lib/marketplace-product-url";
 import { AFRICA_MARKETPLACE_CATEGORIES } from "@/features/marketplaces/data/marketplace-categories";
+import { redirectToInquirySignIn } from "@/lib/inquiry-auth";
 
 /* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
    TYPES
@@ -142,7 +143,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
 
   
 
-  // Dynamic Scraped Listings & Sync States
+  // African Marketplace Listings
   const listingsList = products;
   
   const topDeals = useMemo(() => {
@@ -287,7 +288,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
     e.preventDefault();
     setRfqSubmitted(true);
     try {
-      await fetch("/api/leads", {
+      const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -300,6 +301,11 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
           source: "PRODUCT_INQUIRY",
         }),
       });
+      if (res.status === 401) {
+        redirectToInquirySignIn();
+        return;
+      }
+      if (!res.ok) throw new Error("Failed to submit RFQ.");
     } catch (err) {
       console.error("Failed to post Africa RFQ lead:", err);
     }
@@ -351,7 +357,7 @@ export function AfricaMarketplaceClient({ products, suppliers, demands }: { prod
                   e.preventDefault();
                   const inputEl = e.currentTarget.querySelector("input");
                   if (inputEl && inputEl.value.trim()) {
-                    window.location.href = `/marketplace/africa?q=${encodeURIComponent(inputEl.value.trim())}`;
+                    window.location.href = `/marketplace/africa/products?q=${encodeURIComponent(inputEl.value.trim())}`;
                   }
                 }}
                 className="relative flex-1 flex items-center"
@@ -1749,7 +1755,7 @@ function AfricaMobileTabBar({
 }) {
   const pathname = usePathname();
   const tabs = [
-    { icon: Home, label: "Home", href: "/marketplace/africa", badge: 0 },
+    { icon: Home, label: "Home", href: "/marketplace/africa/products", badge: 0 },
     { icon: LayoutGrid, label: "Categories", href: "#", badge: 0 },
     { icon: ShoppingCart, label: "Cart", onClick: onOpenCart, badge: cartCount },
     { icon: Store, label: "Sell", href: "/onboarding/international-b2b", badge: 0 },

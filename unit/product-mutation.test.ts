@@ -35,9 +35,11 @@ describe("admin product mutation validation", () => {
       condition: "Brand New",
       image: "https://example.com/product.jpg",
       companyId: null,
+      isLatest: true,
     });
 
     assert.equal(result.success, true);
+    if (result.success) assert.equal(result.data.isLatest, true);
   });
 
   it("rejects invalid company assignments and image URLs that exceed the boundary", () => {

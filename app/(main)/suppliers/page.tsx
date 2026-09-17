@@ -88,7 +88,7 @@ export default function SuppliersDirectoryPage() {
 
             <div className="flex flex-wrap items-center gap-3 pt-3">
               <Link
-                href="/marketplace/b2b"
+                href="/marketplace/b2b/products"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95"
               >
                 <Search className="w-4 h-4" />

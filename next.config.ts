@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "100mb",
     },
   },
+  devIndicators: {
+    position: "bottom-right",
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400, // 24-hour edge caching for all product images

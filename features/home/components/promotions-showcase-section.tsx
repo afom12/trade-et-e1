@@ -110,7 +110,7 @@ function formatPromotions(items: RawPromotion[]): PromotionSlide[] {
       priceTag: item.priceTag || "",
       priceSub: item.priceSub || "",
       ctaText: item.ctaText || "Explore Catalog",
-      ctaHref: item.ctaHref || "/marketplace/b2b",
+      ctaHref: item.ctaHref || "/marketplace/b2b/products",
     };
   });
 }
@@ -133,24 +133,61 @@ export function PromotionsShowcaseSection({
 
   // Handle Autoplay & Unmute Fallback for HTML5 Video
   useEffect(() => {
-    if (activeVideoUrl && videoRef.current) {
-      const v = videoRef.current;
-      v.currentTime = 0;
-      v.play()
-        .then(() => {
-          setIsPlaying(true);
-          setIsMuted(v.muted);
-        })
-        .catch((err) => {
-          console.warn("Unmuted autoplay blocked by browser policy, attempting muted playback:", err);
-          v.muted = true;
-          setIsMuted(true);
-          v.play()
-            .then(() => setIsPlaying(true))
-            .catch((e) => console.error("Video play failed:", e));
-        });
-    }
+    if (!activeVideoUrl || !videoRef.current) return;
+
+    const video = videoRef.current;
+    let cancelled = false;
+
+    const isCurrentVideo = () => !cancelled && videoRef.current === video;
+    const isExpectedCancellation = (error: unknown) =>
+      error instanceof DOMException && error.name === "AbortError";
+
+    const startPlayback = async () => {
+      video.currentTime = 0;
+      try {
+        await video.play();
+        if (!isCurrentVideo()) return;
+        setIsPlaying(true);
+        setIsMuted(video.muted);
+      } catch (error) {
+        if (!isCurrentVideo() || isExpectedCancellation(error)) return;
+
+        // Browsers commonly require muted playback until the user interacts.
+        video.muted = true;
+        setIsMuted(true);
+        try {
+          await video.play();
+          if (isCurrentVideo()) setIsPlaying(true);
+        } catch (mutedError) {
+          if (!isExpectedCancellation(mutedError) && isCurrentVideo()) {
+            setIsPlaying(false);
+          }
+        }
+      }
+    };
+
+    void startPlayback();
+    return () => {
+      cancelled = true;
+      video.pause();
+    };
   }, [activeVideoUrl]);
+
+  const playVideoWithSound = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.muted = false;
+    setIsMuted(false);
+    try {
+      await video.play();
+      if (videoRef.current === video) setIsPlaying(true);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError") && videoRef.current === video) {
+        setIsPlaying(false);
+      }
+    }
+  };
 
   const slide = promoSlides[currentSlide];
 
@@ -361,13 +398,7 @@ export function PromotionsShowcaseSection({
                 <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-3 transition-all">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (videoRef.current) {
-                        videoRef.current.muted = false;
-                        setIsMuted(false);
-                        videoRef.current.play().then(() => setIsPlaying(true));
-                      }
-                    }}
+                    onClick={() => void playVideoWithSound()}
                     className="flex items-center gap-3 px-6 py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-2xl transition-all hover:scale-105 active:scale-95 cursor-pointer border border-emerald-400/50 backdrop-blur-md"
                   >
                     <Play className="h-6 w-6 fill-current" />

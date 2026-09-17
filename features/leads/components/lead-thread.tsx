@@ -9,7 +9,6 @@ import {
   Info,
   LockKeyhole,
   ArrowRight,
-  Sparkles,
   Tag,
   CheckCircle2,
   Ship,
@@ -22,6 +21,7 @@ import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLivePoll } from "@/features/leads/hooks/use-live-poll";
+import { getConversationReplyBlockMessage } from "@/lib/conversation-reply-block";
 import {
   parseQuotation,
   serializeQuotation,
@@ -122,6 +122,7 @@ export function LeadThread({
   const endRef = useRef<HTMLDivElement>(null);
   const pinnedToBottom = useRef(true);
   const knownIds = useRef<Set<string>>(new Set());
+  const initialReadReported = useRef(false);
 
   const fetchThread = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -159,6 +160,10 @@ export function LeadThread({
         });
 
         setLoaded(true);
+        if (!initialReadReported.current && unreadCount > 0) {
+          initialReadReported.current = true;
+          onReplied?.();
+        }
         if (hadSeenAny && freshFromOthers.length > 0) onReplied?.();
       } catch (err) {
         console.error("Failed to load lead thread:", err);
@@ -167,7 +172,7 @@ export function LeadThread({
         if (!opts?.silent) setLoading(false);
       }
     },
-    [leadId, toast, onReplied]
+    [leadId, toast, onReplied, unreadCount]
   );
 
   const isOpen = alwaysOpen || open;
@@ -176,7 +181,9 @@ export function LeadThread({
     if (isOpen && !loaded) void fetchThread();
   }, [isOpen, loaded, fetchThread]);
 
-  useLivePoll(() => fetchThread({ silent: true }), 5000, isOpen);
+  // Two seconds keeps an active negotiation feeling immediate without holding
+  // long-lived connections that are unreliable on the current serverless host.
+  useLivePoll(() => fetchThread({ silent: true }), 2000, isOpen);
 
   useEffect(() => {
     if (isOpen && pinnedToBottom.current) endRef.current?.scrollIntoView({ block: "nearest" });
@@ -390,7 +397,7 @@ export function LeadThread({
             <>
               {/* Message List */}
               {replies.length === 0 ? (
-                <div className="py-6 text-center">
+                <div className={cn("py-6 text-center", bare && "flex min-h-0 flex-1 items-center justify-center")}>
                   <p className="text-xs text-slate-400">
                     No messages yet — start the negotiation below.
                   </p>
@@ -399,7 +406,7 @@ export function LeadThread({
                 <div
                   ref={scrollRef}
                   onScroll={handleScroll}
-                  className={cn("max-h-72 space-y-3 overflow-y-auto pr-1", bare && "max-h-none min-h-0 flex-1 px-4 py-3")}
+                  className={cn("max-h-72 space-y-3 overflow-y-auto overscroll-contain pr-1", bare && "max-h-none min-h-0 flex-1 px-3 py-3 sm:px-4")}
                 >
                   {grouped.map((group) => (
                     <div key={group.label} className="space-y-2.5">
@@ -475,7 +482,7 @@ export function LeadThread({
 
               {/* Chat Input & Toolbar */}
               {canReply ? (
-                <div className="mt-3 space-y-2 border-t border-slate-100 dark:border-slate-800 pt-2.5">
+                <div className={cn("mt-3 space-y-2 border-t border-slate-100 bg-white pt-2.5 dark:border-slate-800 dark:bg-slate-900", bare && "mt-0 shrink-0 px-3 pb-3 sm:px-4")}>
                   {/* Action Bar for formal quotes */}
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -498,19 +505,22 @@ export function LeadThread({
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
+                        const usesCompactPointer = window.matchMedia("(pointer: coarse)").matches;
+                        if (e.key === "Enter" && !e.shiftKey && !usesCompactPointer) {
                           e.preventDefault();
                           void handleSendDraft();
                         }
                       }}
-                      placeholder="Type a message or negotiation note… (Enter to send)"
-                      className="max-h-28 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-teal-500 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+                      enterKeyHint="send"
+                      aria-label="Message"
+                      placeholder="Write a message…"
+                      className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:border-teal-500 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:text-sm"
                     />
                     <button
                       type="button"
                       onClick={handleSendDraft}
                       disabled={sending || !draft.trim()}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white transition hover:bg-teal-700 disabled:opacity-40 active:scale-95"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white transition hover:bg-teal-700 disabled:opacity-40 active:scale-95"
                       aria-label="Send reply"
                     >
                       {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -520,12 +530,9 @@ export function LeadThread({
               ) : (
                 <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>
-                    {replyBlockCode === "SELLER_MESSAGE_ACCESS_REQUIRED"
-                      ? "Messaging is safely locked because your seller package does not include active messaging access."
-                      : "This buyer submitted without an email address, so replies can't reach them here. Please contact them by phone instead."}
-                  </span>
-                  {replyBlockCode === "SELLER_MESSAGE_ACCESS_REQUIRED" && upgradeHref && (
+                  <span>{getConversationReplyBlockMessage(replyBlockCode)}</span>
+                  {(replyBlockCode === "SELLER_MESSAGE_ACCESS_REQUIRED" ||
+                    replyBlockCode === "BUYER_MESSAGE_ACCESS_REQUIRED") && upgradeHref && (
                     <Link
                       href={upgradeHref}
                       className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1.5 font-bold text-white hover:bg-amber-700"

@@ -8,6 +8,7 @@ import { leadReplyEmail } from "@/lib/email/templates";
 import { canBuyerMessageSuppliers } from "@/lib/buyer-access";
 import { getCompanyAccessLevel, mapBusinessTrackToPackageTrack } from "@/lib/company-access";
 import { createNotification, notifyCompanyMembers } from "@/lib/notifications";
+import { getActiveCompanyMemberUserIds } from "@/lib/company-membership";
 
 type RouteContext = { params: Promise<{ leadId: string }> };
 
@@ -74,6 +75,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
   return NextResponse.json({
     role: access.role,
+    viewerUserId: session.user.id,
     // Tells the seller UI whether a reply can actually reach this buyer.
     canReply:
       buyerCanMessage &&
@@ -133,7 +135,11 @@ export async function POST(request: Request, context: RouteContext) {
   // way to reach the buyer — refuse rather than store a message nobody sees.
   if (access.role !== "BUYER" && !recipient && !access.lead.userId) {
     return NextResponse.json(
-      { error: "This buyer left no email address. Please contact them by phone instead." },
+      {
+        error:
+          "This is a guest inquiry with no linked account or email address. Please contact the buyer by phone.",
+        code: "BUYER_EMAIL_REQUIRED",
+      },
       { status: 422 }
     );
   }
@@ -151,6 +157,22 @@ export async function POST(request: Request, context: RouteContext) {
       authorCompany: { select: { id: true, displayName: true } },
     },
   });
+
+  // A fresh incoming message returns a thread previously hidden by its
+  // recipient to that recipient's inbox. The sender's own hidden state is not
+  // changed.
+  const recipientUserIds =
+    access.role === "BUYER" && access.sellerCompany
+      ? await getActiveCompanyMemberUserIds(access.sellerCompany.id)
+      : access.role !== "BUYER" && access.lead.userId
+        ? [access.lead.userId]
+        : [];
+  if (recipientUserIds.length > 0) {
+    await prisma.conversationParticipantState.updateMany({
+      where: { leadId, userId: { in: recipientUserIds }, hiddenAt: { not: null } },
+      data: { hiddenAt: null },
+    });
+  }
 
   // A seller responding means the conversation has started — reflect that in
   // the lead's status so it stops showing as an untouched NEW request.

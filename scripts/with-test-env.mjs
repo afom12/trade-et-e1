@@ -19,7 +19,11 @@ if (!command) {
 
 const child = spawn(command, args, {
   stdio: "inherit",
-  env: { ...process.env, NODE_ENV: "test" },
+  env: {
+    ...process.env,
+    NODE_ENV: "test",
+    NODE_TLS_REJECT_UNAUTHORIZED: undefined,
+  },
   // Resolves npx/npm through the platform shell (needed for .cmd shims on Windows).
   shell: true,
 });

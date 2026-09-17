@@ -31,7 +31,7 @@ const ecosystemServices = [
     title: "Import Export Deals",
     subtitle: "Discover Verified Trade Deals",
     cta: "View Deals",
-    href: "/marketplace/b2b",
+    href: "/marketplace/b2b/products",
     color: "#1a6b3c",
   },
   {
@@ -39,7 +39,7 @@ const ecosystemServices = [
     title: "TEM E-Commerce",
     subtitle: "B2C Digital Marketplace",
     cta: "Shop Now",
-    href: "/marketplace/local",
+    href: "/marketplace/local/products",
     color: "#1a6b3c",
   },
 ];

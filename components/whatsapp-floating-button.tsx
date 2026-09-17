@@ -105,7 +105,7 @@ export function WhatsAppFloatingButton() {
   return (
     <div
       ref={containerRef}
-      className="fixed z-50 flex flex-col items-end gap-2 group touch-none"
+      className="fixed z-40 hidden lg:flex flex-col items-end gap-2 group touch-none"
       style={style ?? { right: 24, bottom: 24 }}
     >
       {/* Expanded Friendly Tooltip Bubble */}

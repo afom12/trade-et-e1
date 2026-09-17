@@ -661,74 +661,73 @@ export function LeadsInboxPanel({
     <div className="space-y-5">
 
       {/* ── Header ──────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <Inbox className="w-5 h-5 text-primary" />
-            Leads Inbox
-            {totalUnread > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
-                {totalUnread}
-              </span>
-            )}
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Buyer requests and sourcing inquiries directed at your listings. Updates automatically.
-          </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20">
+            <Inbox className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                Leads Inbox
+              </h2>
+              {totalUnread > 0 && (
+                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white shadow-xs">
+                  {totalUnread}
+                </span>
+              )}
+            </div>
+            <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Buyer requests and sourcing inquiries directed at your listings. Updates automatically.
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => fetchLeads()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 transition active:scale-95 shrink-0"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading || refreshing ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
       </div>
 
       {/* ── Stat cards ──────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         {[
           {
             label: "Total Leads",
             value: stats.total,
             icon: <BarChart3 className="w-4 h-4" />,
             color: "text-slate-700 dark:text-slate-300",
-            bg: "bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10",
+            bg: "bg-slate-50/80 dark:bg-white/5 border-slate-200/80 dark:border-white/10",
           },
           {
             label: "New / Unread",
             value: stats.newCount,
             icon: <Zap className="w-4 h-4" />,
             color: "text-amber-700 dark:text-amber-400",
-            bg: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30",
+            bg: "bg-amber-50/70 dark:bg-amber-500/10 border-amber-200/80 dark:border-amber-500/30",
           },
           {
             label: "In Progress",
             value: stats.inProgress,
             icon: <TrendingUp className="w-4 h-4" />,
             color: "text-blue-700 dark:text-blue-400",
-            bg: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30",
+            bg: "bg-blue-50/70 dark:bg-blue-500/10 border-blue-200/80 dark:border-blue-500/30",
           },
           {
             label: "Converted",
             value: stats.converted,
             icon: <CheckCircle2 className="w-4 h-4" />,
             color: "text-emerald-700 dark:text-emerald-400",
-            bg: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30",
+            bg: "bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200/80 dark:border-emerald-500/30",
           },
         ].map((stat) => (
           <div
             key={stat.label}
-            className={`rounded-2xl border p-3.5 flex items-center gap-3 ${stat.bg}`}
+            className={`rounded-xl sm:rounded-2xl border p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 ${stat.bg} shadow-2xs`}
           >
-            <div className={`shrink-0 ${stat.color}`}>{stat.icon}</div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-white/80 dark:bg-white/10 ${stat.color} shadow-2xs`}>
+              {stat.icon}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
                 {stat.label}
               </p>
-              <p className={`text-2xl font-extrabold leading-tight ${stat.color}`}>
+              <p className={`text-xl sm:text-2xl font-extrabold leading-tight ${stat.color}`}>
                 {stat.value}
               </p>
             </div>
@@ -736,19 +735,10 @@ export function LeadsInboxPanel({
         ))}
       </div>
 
-      {/* ── Search + Status tabs ─────────────────────────────────────── */}
-      <div className="space-y-3 bg-white dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10 p-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-          <Input
-            placeholder="Search by buyer name, phone, product, or item…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 text-xs h-9 rounded-xl"
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {/* ── Filter Tabs (Top, Sliding Scrollable on Mobile) + Search & Refresh (Bottom) ── */}
+      <div className="space-y-2.5 bg-white dark:bg-white/5 rounded-2xl border border-slate-200/90 dark:border-white/10 p-3 sm:p-4 shadow-2xs">
+        {/* Status filtering tabs: sliding scrollable row on mobile */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0 sm:flex-wrap no-scrollbar touch-pan-x">
           {STATUS_TABS.map(({ key, label }) => {
             const count =
               key === "ALL"
@@ -761,12 +751,12 @@ export function LeadsInboxPanel({
                 key={key}
                 type="button"
                 onClick={() => setStatusFilter(key)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95 ${
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 select-none ${
                   isActive
                     ? meta
-                      ? `${meta.bg} ${meta.color}`
-                      : "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900"
-                    : "bg-white dark:bg-transparent text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10"
+                      ? `${meta.bg} ${meta.color} shadow-2xs ring-1 ring-black/5 dark:ring-white/10`
+                      : "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 shadow-2xs"
+                    : "bg-slate-50/70 dark:bg-white/5 text-slate-600 dark:text-slate-400 border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10"
                 }`}
               >
                 {meta && (
@@ -776,12 +766,12 @@ export function LeadsInboxPanel({
                     }`}
                   />
                 )}
-                {label}
+                <span>{label}</span>
                 <span
                   className={`ml-0.5 text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${
                     isActive
                       ? "bg-white/30 dark:bg-black/20 text-current"
-                      : "bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400"
+                      : "bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-400"
                   }`}
                 >
                   {count}
@@ -789,6 +779,40 @@ export function LeadsInboxPanel({
               </button>
             );
           })}
+        </div>
+
+        {/* Search bar on the bottom + Refresh icon button beside it */}
+        <div className="flex items-center gap-2 pt-0.5">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <Input
+              placeholder="Search buyer, phone, product..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 pr-8 text-xs sm:text-sm h-9 sm:h-10 rounded-xl bg-slate-50/60 dark:bg-white/5 border-slate-200/90 dark:border-white/10 focus-visible:bg-white dark:focus-visible:bg-slate-900 transition-colors"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                aria-label="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => fetchLeads()}
+            disabled={loading || refreshing}
+            title="Refresh leads"
+            aria-label="Refresh leads"
+            className="flex h-9 sm:h-10 w-9 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 dark:border-white/10 bg-slate-50/60 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-primary transition-all active:scale-90 shadow-2xs disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading || refreshing ? "animate-spin text-primary" : ""}`} />
+          </button>
         </div>
       </div>
 

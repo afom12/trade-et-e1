@@ -44,6 +44,7 @@ export const localProductPatchSchema = z.object({
   image: z.string().trim().max(2000).optional(),
   email: z.string().trim().email().max(320).nullable().optional(),
   companyId: z.string().trim().min(1).nullable().optional(),
+  isLatest: z.boolean().optional(),
 });
 
 export const africaProductPatchSchema = z.object({
@@ -62,4 +63,5 @@ export const africaProductPatchSchema = z.object({
   image: z.string().trim().max(2000).optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   productUrl: z.string().trim().max(2000).nullable().optional(),
+  isLatest: z.boolean().optional(),
 });

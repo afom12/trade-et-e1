@@ -536,7 +536,7 @@ export function ListingsPanel({ companyId, kind }: ListingsPanelProps) {
           )}
           </div>
           {quota.entitlements && quota.hasActiveSubscription && (
-            <div className="flex flex-wrap gap-1.5 border-t pt-3">
+            <div className="hidden sm:flex flex-wrap gap-1.5 border-t pt-3">
               {[
                 ["Show products", quota.entitlements.marketplaceVisibility],
                 ["Post products", quota.entitlements.sellerCanPostProducts],

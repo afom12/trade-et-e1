@@ -46,7 +46,7 @@ export function SaveProductButton({
 
   // Standalone state — only used when no SavedProductsProvider is present.
   const [standaloneSaved, setStandaloneSaved] = useState(false);
-  const [checking, setChecking] = useState(!shared);
+  const [checking, setChecking] = useState(false);
   const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
@@ -138,7 +138,7 @@ export function SaveProductButton({
 
   if (!kind || !productId) return null;
 
-  const busy = checking || toggling;
+  const busy = toggling;
 
   if (variant === "labeled") {
     return (

@@ -17,3 +17,8 @@ node-postgres 9.
 The application normalizes legacy aliases in `DATABASE_URL` to `verify-full` at
 runtime. Environment variables should still be updated so Prisma CLI and other
 database scripts receive the explicit mode as well.
+
+Project `dev`, `build`, and `start` commands remove an inherited
+`NODE_TLS_REJECT_UNAUTHORIZED=0` value before launching Next.js. Test database
+commands do the same. Do not use that global Node override to work around a
+certificate problem; correct the connection URL or trust store instead.

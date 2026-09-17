@@ -103,3 +103,88 @@ export async function getB2BProductDetail(id: string) {
     return null;
   }
 }
+
+export interface RelatedB2BProduct {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  price: string;
+  moq: string;
+  image: string;
+  location: string;
+  supplierName: string;
+  verified: boolean;
+}
+
+const queryRelatedB2BProducts = unstable_cache(
+  async (category: string, currentId: string, limit: number): Promise<RelatedB2BProduct[]> => {
+    const rows = await prisma.b2bProduct.findMany({
+      where: {
+        status: "APPROVED",
+        id: { not: currentId },
+      },
+      take: 24,
+      select: {
+        id: true,
+        productName: true,
+        quality: true,
+        categoryId: true,
+        price: true,
+        quantity: true,
+        location: true,
+        image: true,
+        images: true,
+        company: { select: { displayName: true, legalName: true, city: true, region: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    const mapped: RelatedB2BProduct[] = rows.map((p) => {
+      const prodCategory = resolveInternationalB2BCategory(p);
+      const title = p.productName.trim() || "Export Commodity";
+      const quality = p.quality?.trim() || "Export Quality";
+      const supplierName = p.company?.displayName || p.company?.legalName || "Verified Supplier";
+      const location = p.location || p.company?.city || p.company?.region || "Ethiopia";
+      const storedImages = Array.isArray(p.images)
+        ? p.images.filter((img): img is string => typeof img === "string" && img.length > 0)
+        : [];
+      const imageSource = p.image || storedImages[0] || "/images/spices-bundle.png";
+
+      return {
+        id: p.id,
+        title,
+        subtitle: quality,
+        category: prodCategory,
+        price: p.price || "Inquire for Price",
+        moq: p.quantity || "1 Container",
+        image: getAppwritePreviewUrl(imageSource, 600, 80),
+        location,
+        supplierName,
+        verified: true,
+      };
+    });
+
+    const categoryNorm = category.toLowerCase().trim();
+    const inSameCategory = mapped.filter(
+      (p) =>
+        p.category.toLowerCase().includes(categoryNorm) ||
+        categoryNorm.includes(p.category.toLowerCase()),
+    );
+    const others = mapped.filter((p) => !inSameCategory.some((item) => item.id === p.id));
+
+    return [...inSameCategory, ...others].slice(0, limit);
+  },
+  ["b2b-product-related-v1"],
+  { revalidate: 60, tags: [HOMEPAGE_CACHE_TAGS.products] },
+);
+
+export async function getRelatedB2BProducts(category: string, currentId: string, limit = 10) {
+  try {
+    return await queryRelatedB2BProducts(category, currentId, limit);
+  } catch (error) {
+    console.error("Related B2B products query failed:", error);
+    return [];
+  }
+}
+

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function B2BPage() {
-  redirect("/marketplace/b2b");
+  redirect("/marketplace/b2b/products");
 }

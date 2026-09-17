@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Clock,
   Check,
+  Sparkles,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { type AEProduct, type AEResponse } from '@/features/marketplaces/lib/ae-catalog';
 import { parseStoredCart } from '@/lib/cart-storage';
+import { SlidingProductCarousel } from '@/components/sliding-product-carousel';
 
 // --- Interfaces based on AliExpress Item API ---
 
@@ -193,30 +195,34 @@ function MiniProductCard({ product }: { product: AEProduct }) {
   return (
     <Link
       href={`/global/product/${product.product_id}`}
-      className="group flex w-[160px] sm:w-[180px] flex-shrink-0 flex-col rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md hover:border-emerald-500/20 transition-all overflow-hidden"
+      className="group flex w-[165px] sm:w-[195px] md:w-[215px] shrink-0 snap-start flex-col rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:shadow-md hover:border-emerald-500/30 transition-all overflow-hidden justify-between"
     >
-      <div className="relative aspect-square bg-slate-50 dark:bg-slate-800 overflow-hidden">
-        <Image
-          src={product.product_main_image_url}
-          alt={product.product_title}
-          fill
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-          sizes="180px"
-        />
-        {product.discount && (
-          <span className="absolute top-2 left-2 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">
-            -{product.discount}
-          </span>
-        )}
-      </div>
-      <div className="p-3 space-y-1.5">
-        <h4 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug min-h-[32px] group-hover:text-[#0e622e] dark:group-hover:text-emerald-400 transition-colors">
-          {product.product_title}
-        </h4>
-        <div className="flex items-center gap-1 text-[10px] text-slate-500">
-          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-          <span className="font-semibold text-slate-700 dark:text-slate-300">{product.evaluate_rate}</span>
+      <div>
+        <div className="relative aspect-square bg-slate-50 dark:bg-slate-800 overflow-hidden">
+          <Image
+            src={product.product_main_image_url}
+            alt={product.product_title}
+            fill
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
+            sizes="195px"
+          />
+          {product.discount && (
+            <span className="absolute top-2 left-2 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-xs">
+              -{product.discount}
+            </span>
+          )}
         </div>
+        <div className="p-3 space-y-1.5">
+          <h4 className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug min-h-[32px] group-hover:text-[#0e622e] dark:group-hover:text-emerald-400 transition-colors">
+            {product.product_title}
+          </h4>
+          <div className="flex items-center gap-1 text-[10px] text-slate-500">
+            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+            <span className="font-semibold text-slate-700 dark:text-slate-300">{product.evaluate_rate || "4.8"}</span>
+          </div>
+        </div>
+      </div>
+      <div className="p-3 pt-0">
         <p className="text-sm font-extrabold text-[#0e622e] dark:text-emerald-400">
           {product.target_sale_price_currency} {product.target_sale_price}
         </p>
@@ -603,7 +609,7 @@ export default function ProductDetailPage() {
       <main className="container mx-auto px-4">
         {/* Breadcrumbs */}
         <div className="flex items-center gap-2 text-[13px] sm:text-sm text-slate-500 dark:text-slate-400 mb-8 overflow-hidden whitespace-nowrap">
-          <Link href="/global" className="hover:text-[#0e622e] dark:hover:text-emerald-400 transition-colors font-semibold">Global Marketplace</Link>
+          <Link href="/global/products" className="hover:text-[#0e622e] dark:hover:text-emerald-400 transition-colors font-semibold">Global Marketplace</Link>
           <ChevronRight className="w-4 h-4" />
           <Link href="/global/products" className="hover:text-[#0e622e] dark:hover:text-emerald-400 transition-colors font-semibold">Explore Products</Link>
           <ChevronRight className="w-4 h-4" />
@@ -1025,38 +1031,56 @@ export default function ProductDetailPage() {
 
         {/* You May Also Like */}
         {relatedProducts.length > 0 && (
-          <section className="mt-16">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-5">You May Also Like</h2>
-            <div className="flex gap-4 overflow-x-auto pb-3 no-scrollbar">
+          <div className="mt-16 pt-8 border-t border-slate-100 dark:border-slate-800">
+            <SlidingProductCarousel
+              title="You May Also Like"
+              subtitle="Trending global direct products matched to your browsing"
+              icon={<Sparkles className="w-5 h-5 text-emerald-600" />}
+              viewAllHref="/global/products"
+              viewAllText="Explore Global Catalog →"
+              itemCount={relatedProducts.length}
+            >
               {relatedProducts.map((p) => (
                 <MiniProductCard key={p.product_id} product={p} />
               ))}
-            </div>
-          </section>
+            </SlidingProductCarousel>
+          </div>
         )}
 
         {/* Recently Viewed */}
         {recentlyViewed.length > 0 && (
-          <section className="mt-12">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-5">Recently Viewed</h2>
-            <div className="flex gap-4 overflow-x-auto pb-3 no-scrollbar">
+          <div className="mt-12 pt-6 border-t border-slate-100 dark:border-slate-800">
+            <SlidingProductCarousel
+              title="Recently Viewed"
+              subtitle="Quickly return to items you inspected in this session"
+              icon={<Clock className="w-5 h-5 text-slate-500" />}
+              itemCount={recentlyViewed.length}
+            >
               {recentlyViewed.map((p) => (
                 <Link
                   key={p.id}
                   href={`/global/product/${p.id}`}
-                  className="group flex w-[140px] flex-shrink-0 flex-col rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:shadow-md transition-shadow"
+                  className="group flex w-[145px] sm:w-[170px] shrink-0 snap-start flex-col rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:shadow-md transition-shadow justify-between"
                 >
-                  <div className="relative aspect-square bg-slate-50 dark:bg-slate-800">
-                    <Image src={p.image} alt={p.title} fill className="object-cover" sizes="140px" />
+                  <div>
+                    <div className="relative aspect-square bg-slate-50 dark:bg-slate-800">
+                      <Image src={p.image} alt={p.title} fill className="object-cover" sizes="140px" />
+                    </div>
+                    <div className="p-2.5">
+                      <h4 className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 line-clamp-2 leading-tight min-h-[28px]">
+                        {p.title}
+                      </h4>
+                    </div>
                   </div>
-                  <div className="p-2.5">
-                    <h4 className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 line-clamp-2 leading-tight min-h-[28px]">{p.title}</h4>
-                    <p className="text-xs font-bold mt-1" style={{ color: BRAND }}>{p.currency} {p.price}</p>
+                  <div className="p-2.5 pt-0">
+                    <p className="text-xs font-bold" style={{ color: BRAND }}>
+                      {p.currency} {p.price}
+                    </p>
                   </div>
                 </Link>
               ))}
-            </div>
-          </section>
+            </SlidingProductCarousel>
+          </div>
         )}
       </main>
 

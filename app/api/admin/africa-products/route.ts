@@ -4,6 +4,8 @@ import { requireAdminApi } from "@/lib/require-admin";
 import { getPageInfo, parseProductPageQuery } from "@/lib/validation/product-query";
 import { africaProductPatchSchema } from "@/lib/validation/product-mutation";
 import { parsePriceAmount } from "@/lib/parse-price-amount";
+import { revalidateTag } from "next/cache";
+import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 
 const countryCodeMap: Record<string, { code: string; flag: string }> = {
   Nigeria: { code: "ng", flag: "🇳🇬" },
@@ -84,6 +86,7 @@ export async function GET(request: Request) {
           productUrl: true,
           moq: true,
           description: true,
+          isLatest: true,
           status: true,
           createdAt: true,
           updatedAt: true,
@@ -177,7 +180,7 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    const { id, status, title, price, category, country, countryCode, flag, seller, moq, image, description, productUrl } =
+    const { id, status, title, price, category, country, countryCode, flag, seller, moq, image, description, productUrl, isLatest } =
       parsedBody.data;
 
     const contact = (rawBody.contact || rawBody.phone || productUrl || "").trim();
@@ -197,8 +200,11 @@ export async function PATCH(request: Request) {
         ...(image && { image }),
         ...(description !== undefined && { description }),
         ...(contact ? { productUrl: contact } : productUrl !== undefined ? { productUrl } : {}),
+        ...(isLatest !== undefined && { isLatest }),
       },
     });
+
+    if (isLatest !== undefined) revalidateTag(HOMEPAGE_CACHE_TAGS.products, "max");
 
     return NextResponse.json({ product: { ...updated, contact: updated.productUrl || "0904944444" }, message: "Africa product updated" }, { status: 200 });
   } catch (err) {

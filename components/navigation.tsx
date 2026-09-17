@@ -63,10 +63,11 @@ const PublicMobileBottomNav = dynamic(() =>
 
 /* ─── Secondary nav items (ecosystem links) ─── */
 const ecosystemLinks = [
-  { icon: Store, label: "Local Marketplace", href: "/marketplace/local" },
-  { icon: Earth, label: "Africa Marketplace", href: "/marketplace/africa" },
-  { icon: Globe, label: "Global Marketplace", href: "/global" },
-  { icon: Handshake, label: "International B2B", href: "/marketplace/b2b" },
+  { icon: Store, label: "Local Market", href: "/marketplace/local/products" },
+  { icon: Earth, label: "African Market", href: "/marketplace/africa/products" },
+  { icon: Globe, label: "Global Market", href: "/global/products" },
+  { icon: Handshake, label: "International B2B", href: "/marketplace/b2b/products" },
+  { icon: Briefcase, label: "Consultancy", href: "/consultancy" },
 
   { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
   { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
@@ -181,6 +182,7 @@ function AccountPackagePromo() {
 const globalMarketplaceLinks = [
   { label: "Products", href: "/global/products" },
   { label: "Services", href: "/global/products" },
+  { label: "Consultancy", href: "/consultancy" },
   { label: "Companies", href: "/global#verified-companies" },
   { label: "Deals", href: "/global#global-deals" },
   { label: "Trade Leads", href: "/global/products" },
@@ -193,9 +195,10 @@ const globalMarketplaceLinks = [
 /* ─── Africa Marketplace secondary nav (in-marketplace trade links) ─── */
 const africaMarketplaceLinks = [
   { label: "Products", href: "/marketplace/africa/products" },
-  { label: "B2B Trade", href: "/marketplace/b2b" },
-  { label: "Global Trade", href: "/global" },
+  { label: "B2B Trade", href: "/marketplace/b2b/products" },
+  { label: "Global Trade", href: "/global/products" },
   { label: "Trade Leads", href: "/global/products" },
+  { label: "Consultancy", href: "/consultancy" },
   { label: "Sell on TradeEthiopia", href: "/onboarding/international-b2b" },
 ];
 
@@ -236,7 +239,7 @@ export function Navigation() {
       router.push(`/marketplace/local/products?q=${encodeURIComponent(searchQuery.trim())}&location=${encodeURIComponent(searchLocation)}`);
     } else {
       if (!searchQuery.trim()) return;
-      const target = isAfrica ? "/marketplace/africa" : "/global/products";
+      const target = isAfrica ? "/marketplace/africa/products" : "/global/products";
       router.push(`${target}?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
@@ -314,7 +317,7 @@ export function Navigation() {
                     e.preventDefault();
                     const inputEl = e.currentTarget.querySelector("input");
                     if (inputEl && inputEl.value.trim()) {
-                      router.push(`/marketplace/b2b?q=${encodeURIComponent(inputEl.value.trim())}`);
+                      router.push(`/marketplace/b2b/products?q=${encodeURIComponent(inputEl.value.trim())}`);
                     }
                   }}
                   className="relative flex-1 flex items-center"
@@ -344,6 +347,15 @@ export function Navigation() {
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                   </span>
+                </Link>
+
+                {/* Consultancy Service CTA Button Beside Packages */}
+                <Link
+                  href="/consultancy"
+                  className="shrink-0 group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0c244b] hover:bg-[#152e5a] text-white text-xs font-bold shadow-sm transition-all border border-slate-700/40 hover:-translate-y-0.5"
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-[#d4a520] group-hover:scale-110 transition-transform" />
+                  <span className="tracking-wide">Consultancy</span>
                 </Link>
               </div>
 
@@ -486,25 +498,32 @@ export function Navigation() {
                   <span>Suppliers</span>
                 </Link>
                 <Link
-                  href="/marketplace/local/wholesale"
+                  href="/marketplace/local/wholesale/products"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <Building2 className="w-3.5 h-3.5 text-teal-600" />
                   <span>Local B2B</span>
                 </Link>
                 <Link
-                  href="/marketplace/local"
+                  href="/marketplace/local/products"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <Store className="w-3.5 h-3.5 text-[#1a6b3c]" />
                   <span>Local Market</span>
                 </Link>
                 <Link
-                  href="/marketplace/africa"
+                  href="/marketplace/africa/products"
                   className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
                 >
                   <Globe className="w-3.5 h-3.5 text-amber-600" />
                   <span>Africa Trade</span>
+                </Link>
+                <Link
+                  href="/consultancy"
+                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 text-slate-700 font-semibold"
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Consultancy</span>
                 </Link>
                 <a
                   href="https://tesbinn.com"
@@ -539,7 +558,7 @@ export function Navigation() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-6">
-              <Link href="/marketplace/b2b" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
+              <Link href="/marketplace/b2b/products" className="flex items-center gap-2" onClick={() => setMobileMenuOpen(false)}>
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0d9488] text-white font-black">
                   <Globe className="h-4 w-4" />
                 </div>
@@ -569,9 +588,10 @@ export function Navigation() {
                   {[
                     { label: "Products Catalog", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]" },
                     { label: "Verified Exporters", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
-                    { label: "Local B2B Market", href: "/marketplace/local/wholesale", icon: Building2, color: "text-teal-600" },
-                    { label: "Local Market", href: "/marketplace/local", icon: Store, color: "text-[#1a6b3c]" },
-                    { label: "Africa Trade Hub", href: "/marketplace/africa", icon: Globe, color: "text-amber-600" },
+                    { label: "Local B2B Market", href: "/marketplace/local/wholesale/products", icon: Building2, color: "text-teal-600" },
+                    { label: "Local Market", href: "/marketplace/local/products", icon: Store, color: "text-[#1a6b3c]" },
+                    { label: "Africa Trade Hub", href: "/marketplace/africa/products", icon: Globe, color: "text-amber-600" },
+                    { label: "Consultancy Services", href: "/consultancy", icon: Briefcase, color: "text-amber-600" },
                     { label: "Import & Export Training", href: "https://tesbinn.com", icon: GraduationCap, color: "text-purple-600", external: true },
                   ].map((item) => (
                     <Link
@@ -601,7 +621,7 @@ export function Navigation() {
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold hover:bg-slate-50 ${link.href === "/marketplace/b2b" ? "text-[#0d9488] bg-teal-50" : "text-slate-700"
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold hover:bg-slate-50 ${link.href === "/marketplace/b2b/products" ? "text-[#0d9488] bg-teal-50" : "text-slate-700"
                         }`}
                     >
                       <link.icon className="h-4 w-4 text-[#0d9488]" />
@@ -733,6 +753,14 @@ export function Navigation() {
                   Sell on TradeEthiopia
                 </Link>
 
+                <Link
+                  href="/consultancy"
+                  className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-[#0c244b] hover:text-amber-700 transition-colors"
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Consultancy</span>
+                </Link>
+
                 <div className="hidden h-4 w-px bg-gray-200 lg:block" />
 
                 <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
@@ -850,8 +878,17 @@ export function Navigation() {
               </div>
               <button
                 type="button"
+                id="open-local-filters-btn"
+                onClick={() => {
+                  if (typeof window === "undefined") return;
+                  if (pathname?.startsWith("/marketplace/local")) {
+                    window.dispatchEvent(new CustomEvent("tradeethiopia:open-local-filters"));
+                    return;
+                  }
+                  router.push("/marketplace/local/products?panel=filters");
+                }}
                 className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#1a6b3c] text-white hover:bg-[#15572f] shadow-sm transition active:scale-95"
-                aria-label="Filter options"
+                aria-label="Open listing filters"
               >
                 <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -864,11 +901,12 @@ export function Navigation() {
                 <div className="flex items-center gap-1.5">
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
-                    { label: "International B2B", href: "/marketplace/b2b" },
-                    { label: "Africa Trade", href: "/marketplace/africa" },
-                    { label: "Deals & Offers", href: "/marketplace/local/wholesale?sort=price-asc" },
-                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale" },
+                    { label: "Local B2B", href: "/marketplace/local/wholesale/products" },
+                    { label: "International B2B", href: "/marketplace/b2b/products" },
+                    { label: "Africa Trade", href: "/marketplace/africa/products" },
+                    { label: "Consultancy", href: "/consultancy" },
+                    { label: "Deals & Offers", href: "/marketplace/local/wholesale/products?sort=price-asc" },
+                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale/products" },
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -935,7 +973,7 @@ export function Navigation() {
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-gray-50 ${link.href === "/marketplace/local" ? "text-[#1a6b3c] bg-[#1a6b3c]/5" : "text-gray-700"
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-gray-50 ${link.href === "/marketplace/local/products" ? "text-[#1a6b3c] bg-[#1a6b3c]/5" : "text-gray-700"
                         }`}
                     >
                       <link.icon className="h-4 w-4 text-[#1a6b3c]" />
@@ -952,11 +990,12 @@ export function Navigation() {
                 <div className="space-y-1">
                   {[
                     { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Local B2B", href: "/marketplace/local/wholesale" },
-                    { label: "International B2B", href: "/marketplace/b2b" },
-                    { label: "Africa Trade", href: "/marketplace/africa" },
-                    { label: "Deals & Offers", href: "/marketplace/local/wholesale?sort=price-asc" },
-                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale" },
+                    { label: "Local B2B", href: "/marketplace/local/wholesale/products" },
+                    { label: "International B2B", href: "/marketplace/b2b/products" },
+                    { label: "Africa Trade", href: "/marketplace/africa/products" },
+                    { label: "Consultancy", href: "/consultancy" },
+                    { label: "Deals & Offers", href: "/marketplace/local/wholesale/products?sort=price-asc" },
+                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale/products" },
                   ].map((item) => (
                     <Link
                       key={item.label}
@@ -1195,7 +1234,7 @@ export function Navigation() {
             <div className="space-y-6">
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Africa Marketplace
+                  African Market
                 </p>
                 <div className="space-y-1">
                   {africaMarketplaceLinks.map((link) => (
@@ -1217,7 +1256,7 @@ export function Navigation() {
                 </p>
                 <div className="space-y-1">
                   {ecosystemLinks
-                    .filter((link) => link.href !== "/marketplace/africa")
+                    .filter((link) => link.href !== "/marketplace/africa/products")
                     .slice(0, 3)
                     .map((link) => (
                       <Link
@@ -1450,13 +1489,13 @@ export function Navigation() {
                         className="flex items-center gap-1.5 rounded-md bg-[#1a6b3c] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#15572f] flex-shrink-0 mr-2 cursor-pointer"
                       >
                         <Menu className="h-3.5 w-3.5" />
-                        All Categories
+                        Categories
                         <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${globalCategoriesDropdownOpen ? "rotate-180" : ""}`} />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" sideOffset={6} className="w-64 rounded-2xl p-2 border-gray-200 shadow-xl z-50">
                       <p className="px-2 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1a6b3c]">
-                        Global Marketplace Categories
+                        Global Market Categories
                       </p>
                       {GLOBAL_TOP_CATEGORIES.map((cat) => (
                         <DropdownMenuItem key={cat.label} asChild className="cursor-pointer rounded-lg hover:bg-emerald-50">
@@ -1531,7 +1570,7 @@ export function Navigation() {
             <div className="space-y-6">
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Global Marketplace
+                  Global Market
                 </p>
                 <div className="space-y-1">
                   {globalMarketplaceLinks.map((link) => (
@@ -1553,7 +1592,7 @@ export function Navigation() {
                 </p>
                 <div className="space-y-1">
                   {ecosystemLinks
-                    .filter((link) => link.href !== "/global")
+                    .filter((link) => link.href !== "/global/products")
                     .slice(0, 3)
                     .map((link) => (
                       <Link
@@ -1714,7 +1753,7 @@ export function Navigation() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-48">
-                    <DropdownMenuItem>All Categories</DropdownMenuItem>
+                    <DropdownMenuItem>Categories</DropdownMenuItem>
                     <DropdownMenuItem>Products</DropdownMenuItem>
                     <DropdownMenuItem>Companies</DropdownMenuItem>
                     <DropdownMenuItem>Services</DropdownMenuItem>
@@ -1741,6 +1780,15 @@ export function Navigation() {
             <div className="flex items-center gap-1 sm:gap-2">
               {/* Language (desktop) */}
               <LanguageSwitcher className="hidden xl:flex" />
+
+              {/* Consultancy */}
+              <Link
+                href="/consultancy"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[#0c244b] bg-amber-50/90 border border-amber-200 hover:bg-amber-100 hover:border-amber-300 transition shadow-2xs"
+              >
+                <Briefcase className="h-3.5 w-3.5 text-amber-600" />
+                <span>Consultancy</span>
+              </Link>
 
               {/* Support (desktop) */}
               <Link
@@ -1883,7 +1931,7 @@ export function Navigation() {
                       className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0c244b] via-[#103063] to-[#0c244b] px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:shadow-md hover:from-[#152e5a] hover:to-[#103063] transition-all duration-200 flex-shrink-0 mr-3 border border-white/10 active:scale-95 cursor-pointer"
                     >
                       <Menu className="h-4 w-4 text-emerald-400" />
-                      <span>All Categories</span>
+                      <span>Categories</span>
                       <ChevronDown className={`h-3.5 w-3.5 text-slate-300 transition-transform duration-200 ${mainCategoriesDropdownOpen ? "rotate-180" : ""}`} />
                     </button>
                   </DropdownMenuTrigger>
@@ -1898,10 +1946,10 @@ export function Navigation() {
                       <div className="flex items-center justify-between px-2 pb-1 border-b border-slate-100">
                         <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#1a6b3c] flex items-center gap-1.5">
                           <Store className="h-3.5 w-3.5 text-[#1a6b3c]" />
-                          Local Marketplace
+                          Local Market
                         </p>
                         <Link
-                          href="/marketplace/local"
+                          href="/marketplace/local/products"
                           onClick={() => setMainCategoriesDropdownOpen(false)}
                           className="text-[10px] font-bold text-slate-400 hover:text-[#1a6b3c] transition"
                         >
@@ -1937,7 +1985,7 @@ export function Navigation() {
                           B2B & Global Trade
                         </p>
                         <Link
-                          href="/marketplace/b2b"
+                          href="/marketplace/b2b/products"
                           onClick={() => setMainCategoriesDropdownOpen(false)}
                           className="text-[10px] font-bold text-slate-400 hover:text-[#0d9488] transition"
                         >
@@ -1984,18 +2032,29 @@ export function Navigation() {
 
               {/* Ecosystem links */}
               <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
-                {ecosystemLinks.map((link) => (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    target={link.external ? "_blank" : undefined}
-                    rel={link.external ? "noopener noreferrer" : undefined}
-                    className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0"
-                  >
-                    <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
-                    {link.label}
-                  </Link>
-                ))}
+                {ecosystemLinks.map((link) => {
+                  const isConsultancy = link.href === "/consultancy";
+                  return (
+                    <Link
+                      key={link.label}
+                      href={link.href}
+                      target={link.external ? "_blank" : undefined}
+                      rel={link.external ? "noopener noreferrer" : undefined}
+                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] whitespace-nowrap flex-shrink-0 transition ${
+                        isConsultancy
+                          ? "font-bold text-amber-900 bg-amber-50 border border-amber-200 hover:bg-amber-100 shadow-2xs"
+                          : "font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                      }`}
+                    >
+                      <link.icon
+                        className={`h-3.5 w-3.5 ${
+                          isConsultancy ? "text-amber-600" : "text-[#1a6b3c]"
+                        }`}
+                      />
+                      {link.label}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 

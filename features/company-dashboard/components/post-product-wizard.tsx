@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,7 +19,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -71,6 +71,7 @@ interface ProductForm {
   location: string;
   region: string;
   imageUrl: string;
+  imageUrls: string[];
   contact: string;
   email: string;
 }
@@ -105,6 +106,7 @@ export function PostProductWizard({
     location: "Addis Ababa, Ethiopia",
     region: "Addis Ababa",
     imageUrl: "",
+    imageUrls: [],
     contact: defaultPhone,
     email: defaultEmail,
   });
@@ -148,27 +150,32 @@ export function PostProductWizard({
   };
 
   /* ── Image Upload ── */
-  const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      toast({ title: "Invalid file", description: "Please select an image file", variant: "destructive" });
+  const handleImageUpload = async (files: File[]) => {
+    const maxImages = isLocal ? 8 : 1;
+    const remainingSlots = maxImages - form.imageUrls.length;
+    const validFiles = files
+      .filter((file) => file.type.startsWith("image/") && file.size <= 10 * 1024 * 1024)
+      .slice(0, remainingSlots);
+    if (validFiles.length === 0) {
+      toast({ title: "No images selected", description: "Use JPEG, PNG, or WebP files up to 10MB each.", variant: "destructive" });
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "File too large", description: "Max file size is 10MB", variant: "destructive" });
-      return;
-    }
-
     setUploading(true);
+    const uploadedUrls: string[] = [];
     try {
-      const optimizedFile = await compressImage(file);
-      const formData = new FormData();
-      formData.append("file", optimizedFile);
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (data.url) {
-        updateField("imageUrl", data.url);
-        toast({ title: "Image uploaded", description: data.isFallback ? "Used placeholder image" : "Ready for your listing" });
+      for (const file of validFiles) {
+        const optimizedFile = await compressImage(file);
+        const uploadBody = new FormData();
+        uploadBody.append("file", optimizedFile);
+        const res = await fetch("/api/upload", { method: "POST", body: uploadBody });
+        const data = await res.json();
+        if (!res.ok || !data.url) throw new Error("Upload failed");
+        uploadedUrls.push(data.url);
       }
+      const nextImages = [...form.imageUrls, ...uploadedUrls];
+      updateField("imageUrls", nextImages);
+      updateField("imageUrl", nextImages[0] || "");
+      toast({ title: `${uploadedUrls.length} image${uploadedUrls.length === 1 ? "" : "s"} uploaded`, description: "The first photo is your catalog cover." });
     } catch {
       toast({ title: "Upload failed", description: "Please try again", variant: "destructive" });
     } finally {
@@ -179,8 +186,8 @@ export function PostProductWizard({
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
-      const file = e.dataTransfer.files[0];
-      if (file) handleImageUpload(file);
+      const files = Array.from(e.dataTransfer.files);
+      if (files.length) handleImageUpload(files);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -209,6 +216,7 @@ export function PostProductWizard({
               region: form.region.trim() || null,
               city: form.location.trim() || null,
               image: form.imageUrl || null,
+              images: form.imageUrls,
               contact: form.contact.trim(),
               email: form.email.trim() || null,
             }),
@@ -289,6 +297,7 @@ export function PostProductWizard({
                 location: "Addis Ababa, Ethiopia",
                 region: "Addis Ababa",
                 imageUrl: "",
+                imageUrls: [],
                 contact: defaultPhone,
                 email: defaultEmail,
               });
@@ -414,6 +423,7 @@ export function PostProductWizard({
               fileInputRef={fileInputRef}
               handleImageUpload={handleImageUpload}
               handleDrop={handleDrop}
+              isLocal={isLocal}
             />
           )}
           {currentStep === 4 && (
@@ -694,51 +704,61 @@ function StepImagesContact({
   fileInputRef,
   handleImageUpload,
   handleDrop,
+  isLocal,
 }: {
   form: ProductForm;
   errors: Partial<Record<keyof ProductForm, string>>;
   updateField: <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => void;
   uploading: boolean;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
-  handleImageUpload: (file: File) => Promise<void>;
+  handleImageUpload: (files: File[]) => Promise<void>;
   handleDrop: (e: React.DragEvent) => void;
+  isLocal: boolean;
 }) {
   return (
     <div className="space-y-5">
       <div>
         <h2 className="text-lg font-bold text-[#0f172a] dark:text-white">Images & Contact</h2>
         <p className="mt-0.5 text-xs text-[#64748b] dark:text-slate-400">
-          Add a product image and your contact information for buyer inquiries.
+          {isLocal
+            ? "Add up to 8 product angles and your direct contact information."
+            : "Add a product image and your contact information for buyer inquiries."}
         </p>
       </div>
 
       <div className="space-y-4">
         {/* Image Upload */}
-        <FieldGroup label="Product Image" hint="Upload a high-quality photo of your product">
-          {form.imageUrl ? (
-            <div className="relative overflow-hidden rounded-xl border border-slate-200 dark:border-white/10">
-              <img
-                src={form.imageUrl}
-                alt="Product preview"
-                className="h-48 w-full object-cover sm:h-56"
-              />
-              <div className="absolute bottom-3 right-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-xs font-semibold text-slate-700 shadow-md backdrop-blur-sm transition-all hover:bg-white"
-                >
-                  <Upload className="h-3 w-3" />
-                  Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateField("imageUrl", "")}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/90 text-white shadow-md backdrop-blur-sm transition-all hover:bg-red-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+        <FieldGroup label={isLocal ? "Product Images" : "Product Image"} hint={isLocal ? "Upload the front, back, sides, packaging, and detail angles" : "Upload a high-quality photo of your product"}>
+          {form.imageUrls.length > 0 ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {form.imageUrls.map((url, index) => (
+                  <div key={url} className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-white/10">
+                    <Image src={url} alt={`Product angle ${index + 1}`} fill className="object-cover" unoptimized />
+                    {index === 0 && (
+                      <span className="absolute left-2 top-2 rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-bold text-white">Cover</span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Remove product angle ${index + 1}`}
+                      onClick={() => {
+                        const nextImages = form.imageUrls.filter((_, imageIndex) => imageIndex !== index);
+                        updateField("imageUrls", nextImages);
+                        updateField("imageUrl", nextImages[0] || "");
+                      }}
+                      className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-950/75 text-white hover:bg-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
               </div>
+              {form.imageUrls.length < (isLocal ? 8 : 1) && (
+                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="gap-2">
+                  {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                  {isLocal ? `Add more angles (${form.imageUrls.length}/8)` : "Replace image"}
+                </Button>
+              )}
             </div>
           ) : (
             <div
@@ -755,7 +775,7 @@ function StepImagesContact({
                     <ImagePlus className="h-6 w-6" />
                   </div>
                   <p className="text-sm font-semibold text-[#0f172a] dark:text-white">
-                    Drop an image here or click to browse
+                    {isLocal ? "Drop product angles here or click to browse" : "Drop an image here or click to browse"}
                   </p>
                   <p className="mt-1 text-xs text-[#94a3b8] dark:text-slate-500">
                     JPEG, PNG, WebP — max 10MB
@@ -768,10 +788,12 @@ function StepImagesContact({
             ref={fileInputRef}
             type="file"
             accept="image/*"
+            multiple={isLocal}
             className="hidden"
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) handleImageUpload(file);
+              const files = Array.from(e.target.files || []);
+              if (files.length) handleImageUpload(files);
+              e.target.value = "";
             }}
           />
         </FieldGroup>
@@ -823,11 +845,9 @@ function StepReview({ form, companyName, isLocal }: { form: ProductForm; company
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#101827]">
         {/* Image */}
         {form.imageUrl ? (
-          <img
-            src={form.imageUrl}
-            alt={form.productName}
-            className="h-48 w-full object-cover sm:h-56"
-          />
+          <div className="relative h-48 w-full sm:h-56">
+            <Image src={form.imageUrl} alt={form.productName} fill className="object-cover" unoptimized />
+          </div>
         ) : (
           <div className="flex h-48 items-center justify-center bg-gradient-to-br from-slate-100 to-slate-50 dark:from-white/5 dark:to-white/[0.02] sm:h-56">
             <Package className="h-12 w-12 text-slate-300 dark:text-slate-600" />

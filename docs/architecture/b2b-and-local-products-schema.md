@@ -24,7 +24,8 @@ Stores international export/import listings, bulk commodities, RFQs, and leasing
 Stores local Ethiopian domestic retail and wholesale items.
 
 - **Primary Key**: `id` (CUID String)
-- **Attributes**: `title`, `subtitle`, `description`, `track` (`B2C_RETAIL`, `B2B_WHOLESALE`), `category`, `district`, `city`, `region`, `condition`, `price`, `currency`, `moq`, `unit`, `image`, `contact`, `email`, `sellerCompany`, `isVerified`, `status`.
+- **Attributes**: `title`, `subtitle`, `description`, `track` (`B2C_RETAIL`, `B2B_WHOLESALE`), `category`, `district`, `city`, `region`, `condition`, `price`, `currency`, `moq`, `unit`, `image`, `images`, `contact`, `email`, `sellerCompany`, `isVerified`, `status`.
+- `image` is the primary catalog cover. `images` is a JSON array containing up to eight validated image URLs, ordered with the cover first. This reuses the existing additive gallery field and requires no migration.
 - **Relations**:
   - `user`: Foreign key `userId` -> `user(id)`
   - `company`: Foreign key `companyId` -> `Company(id)`
@@ -63,3 +64,6 @@ Run `npm run db:seed:b2b` to import the B2B JSON catalog and
 `npm run db:seed:local` to import the local JSON catalog. Both commands use
 `DIRECT_URL` when configured and skip products whose legacy IDs already exist.
 Run `npm run db:seed:africa` to import the historical Africa JSON catalog.
+## Latest-product flags
+
+`B2bProduct`, `LocalProduct`, and `AfricaProduct` each store an indexed `isLatest` field mapped to `showInLatest`. The Local/Africa addition is data-preserving: existing records default to `false` and can subsequently be selected by an administrator.

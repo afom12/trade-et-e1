@@ -43,72 +43,123 @@ export function PublicMobileBottomNav() {
   return (
     <nav
       aria-label="Public Mobile Bottom Navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-slate-200/80 bg-white/95 px-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#0c182a]/95 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-[#0c182a]/95 lg:hidden"
     >
-      {/* Tab 1: Home */}
-      <Link
-        href="/"
-        className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
-          isHomeActive
-            ? "text-[#0d9488] dark:text-teal-400 font-extrabold"
-            : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-        }`}
-      >
-        <Home className="h-5 w-5" />
-        <span className="mt-0.5 text-[10px] font-bold">Home</span>
-      </Link>
+      <div className="flex h-16 items-center justify-around">
+        {/* Tab 1: Home */}
+        <Link
+          href="/"
+          className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
+        >
+          {isHomeActive ? (
+            <>
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#008751] text-white shadow-lg shadow-emerald-900/25 transition-all duration-300 -mt-3.5 transform active:scale-95">
+                <Home className="h-5 w-5 text-white stroke-[2.2]" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-bold text-[#008751] tracking-tight transition-colors">
+                Home
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-[#008751] mt-0.5 transition-all duration-300" />
+            </>
+          ) : (
+            <>
+              <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+                <Home className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white">
+                Home
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+            </>
+          )}
+        </Link>
 
-      {/* Tab 2: Catalog */}
-      <Link
-        href="/marketplace/b2b/products"
-        className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
-          isCatalogActive
-            ? "text-[#0d9488] dark:text-teal-400 font-extrabold"
-            : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-        }`}
-      >
-        <Package className="h-5 w-5" />
-        <span className="mt-0.5 text-[10px] font-bold">Catalog</span>
-      </Link>
+        {/* Tab 2: Catalog */}
+        <Link
+          href="/marketplace/b2b/products"
+          className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
+        >
+          {isCatalogActive ? (
+            <>
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#008751] text-white shadow-lg shadow-emerald-900/25 transition-all duration-300 -mt-3.5 transform active:scale-95">
+                <Package className="h-5 w-5 text-white stroke-[2.2]" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-bold text-[#008751] tracking-tight transition-colors">
+                Catalog
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-[#008751] mt-0.5 transition-all duration-300" />
+            </>
+          ) : (
+            <>
+              <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+                <Package className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white">
+                Catalog
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+            </>
+          )}
+        </Link>
 
-      {/* Tab 3: Sell / Start Selling (Central Floating Gradient CTA Button for Guests & Companies) */}
-      <button
-        type="button"
-        onClick={handleSellClick}
-        className="group relative flex flex-col items-center justify-center"
-      >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-lg transition-transform active:scale-95 dark:border-[#0c182a]">
-          <Store className="h-5 w-5" />
-        </div>
-        <span className="mt-0.5 text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
-          Sell
-        </span>
-      </button>
+        {/* Tab 3: Sell / Start Selling */}
+        <button
+          type="button"
+          onClick={handleSellClick}
+          className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
+        >
+          <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+            <Store className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+          </div>
+          <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white">
+            Sell
+          </span>
+          <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+        </button>
 
-      {/* Tab 4: Buying RFQs */}
-      <Link
-        href="/marketplace/b2b#latest-rfq"
-        className={`flex flex-1 flex-col items-center justify-center py-1 transition-colors ${
-          isRfqActive
-            ? "text-[#0d9488] dark:text-teal-400 font-extrabold"
-            : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-        }`}
-      >
-        <FileText className="h-5 w-5" />
-        <span className="mt-0.5 text-[10px] font-bold">RFQs</span>
-      </Link>
+        {/* Tab 4: Buying RFQs */}
+        <Link
+          href="/marketplace/b2b#latest-rfq"
+          className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
+        >
+          {isRfqActive ? (
+            <>
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#008751] text-white shadow-lg shadow-emerald-900/25 transition-all duration-300 -mt-3.5 transform active:scale-95">
+                <FileText className="h-5 w-5 text-white stroke-[2.2]" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-bold text-[#008751] tracking-tight transition-colors">
+                RFQs
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-[#008751] mt-0.5 transition-all duration-300" />
+            </>
+          ) : (
+            <>
+              <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+                <FileText className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white">
+                RFQs
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+            </>
+          )}
+        </Link>
 
-      {/* Tab 5: Account / Sign In */}
-      <Link
-        href={isLoggedIn ? "/mydashboard" : "/sign-in"}
-        suppressHydrationWarning
-        className="flex flex-1 flex-col items-center justify-center py-1 text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-      >
-        <User className="h-5 w-5" />
-        <span className="mt-0.5 text-[10px] font-bold" suppressHydrationWarning>
-          {isLoggedIn ? "Dashboard" : "Account"}
-        </span>
-      </Link>
+        {/* Tab 5: Account / Sign In */}
+        <Link
+          href={isLoggedIn ? "/mydashboard" : "/sign-in"}
+          suppressHydrationWarning
+          className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
+        >
+          <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+            <User className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+          </div>
+          <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" suppressHydrationWarning>
+            {isLoggedIn ? "Dashboard" : "Account"}
+          </span>
+          <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+        </Link>
+      </div>
     </nav>
   );
 }

@@ -3,16 +3,16 @@
 ## Overview
 TradeEthiopia introduces a dual-layer monetization and lead acquisition engine:
 1. **Service Package Gating**: Users must subscribe to a `ServicePackage` (Starter, Silver B2B, Gold Global) before requesting main platform services (e.g. RFQ, Supplier Contact, Escrow Protection).
-2. **Smart Lead Capture**: A modal and API system to capture visitor item requests, names, phone numbers, and desired quantities for immediate sales team follow-up.
+2. **Smart Lead Capture**: An authenticated modal and API workflow that captures registered buyers' item requests, phone numbers, and desired quantities for immediate supplier and sales-team follow-up.
 
 ## Key Features
-- **Public & Authenticated Lead Submissions**: Captures Name, Ethiopian Phone (+251/09/07), Item Wanted, Quantity/Amount, and Notes.
+- **Registered Lead Submissions**: Visitors must create an account or sign in before submitting. Account identity supplies the authoritative name and email; the form captures Ethiopian Phone (+251/09/07), Item Wanted, Quantity/Amount, and Notes.
 - **Account Dropdown Promotion**: Signed-in users see their package status in the account icon dropdown. Free users are invited to buy a package; subscribed users see their current package and an upgrade/manage CTA.
 - **Service Package Tiers**: Active buyer and seller tiers, prices, durations, request limits, and benefits are managed in `/dashboard/service-packages` and rendered from live `ServicePackage` records.
 - **Admin Lead Management Portal**: `/dashboard/leads` to track, filter by status (`NEW`, `CONTACTED`, `IN_PROGRESS`, `CONVERTED`, `CLOSED`), and call lead phone numbers.
 
 ## User Experience Flow
-1. Visitor browses products/services or clicks "Service Packages".
+1. Visitors may browse products and services. Starting an inquiry requires sign-up or sign-in, after which they return to the originating page.
 2. Buyer dashboard users can pay for buyer sourcing packages by card through Stripe, or request sales-assisted approval.
 3. Company owners/admins can pay for seller packages by card from the company dashboard, or request sales-assisted approval.
 4. Successful Stripe payment activates the package automatically through the webhook.

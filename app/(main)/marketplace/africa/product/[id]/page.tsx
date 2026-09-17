@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAfricaProductDetail } from "@/lib/africa-product-detail-data";
+import { getAfricaProductDetail, getRelatedAfricaProducts } from "@/lib/africa-product-detail-data";
 import { AfricaProductDetailClient } from "@/features/marketplaces/components/africa-product-detail-client";
 
 interface PageProps {
@@ -35,5 +35,7 @@ export default async function AfricaProductDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  return <AfricaProductDetailClient product={product} />;
+  const relatedProducts = await getRelatedAfricaProducts(product.category, id, 10);
+
+  return <AfricaProductDetailClient product={product} relatedProducts={relatedProducts} />;
 }

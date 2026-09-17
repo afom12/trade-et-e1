@@ -59,18 +59,36 @@ export async function GET(request: Request) {
     } else if (!statusParam) {
       whereClause.status = "APPROVED";
     }
+    const andConditions: Record<string, unknown>[] = [];
+
     if (categoryParam && categoryParam !== "ALL") {
-      whereClause.category = { contains: categoryParam, mode: "insensitive" };
+      const parts = categoryParam.split(/\s*(?:&|\/|,)\s*/).filter(Boolean);
+      if (parts.length > 1) {
+        andConditions.push({
+          OR: [
+            { category: { contains: categoryParam, mode: "insensitive" } },
+            ...parts.map((part) => ({ category: { contains: part, mode: "insensitive" } })),
+          ],
+        });
+      } else {
+        whereClause.category = { contains: categoryParam, mode: "insensitive" };
+      }
     }
 
     if (searchParam) {
-      whereClause.OR = [
-        { title: { contains: searchParam, mode: "insensitive" } },
-        { brand: { contains: searchParam, mode: "insensitive" } },
-        { contact: { contains: searchParam, mode: "insensitive" } },
-        { sellerCompany: { contains: searchParam, mode: "insensitive" } },
-        { district: { contains: searchParam, mode: "insensitive" } },
-      ];
+      andConditions.push({
+        OR: [
+          { title: { contains: searchParam, mode: "insensitive" } },
+          { brand: { contains: searchParam, mode: "insensitive" } },
+          { contact: { contains: searchParam, mode: "insensitive" } },
+          { sellerCompany: { contains: searchParam, mode: "insensitive" } },
+          { district: { contains: searchParam, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    if (andConditions.length > 0) {
+      whereClause.AND = andConditions;
     }
 
     try {
@@ -103,6 +121,7 @@ export async function GET(request: Request) {
           email: true,
           sellerCompany: true,
           isVerified: true,
+          isLatest: true,
           status: true,
           createdAt: true,
           updatedAt: true,
@@ -232,7 +251,7 @@ export async function PATCH(request: Request) {
     }
     const {
       id, status, title, price, moq, track, contact, category, district,
-      description, city, region, condition, image, email, companyId,
+      description, city, region, condition, image, email, companyId, isLatest,
     } = parsedBody.data;
 
     const assignedCompany = companyId
@@ -265,6 +284,7 @@ export async function PATCH(request: Request) {
         ...(condition !== undefined && { condition }),
         ...(image !== undefined && { image }),
         ...(email !== undefined && { email }),
+        ...(isLatest !== undefined && { isLatest }),
         ...(companyId !== undefined && {
           company: companyId ? { connect: { id: companyId } } : { disconnect: true },
           ...(assignedCompany && { sellerCompany: assignedCompany.displayName }),

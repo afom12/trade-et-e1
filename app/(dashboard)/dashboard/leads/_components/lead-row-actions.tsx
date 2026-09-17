@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Ellipsis, Loader2, Mail, Pin, PinOff, Trash2 } from "lucide-react";
+import { CheckCircle2, Ellipsis, History, Loader2, Mail, Pin, PinOff, Archive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,13 +42,35 @@ export function LeadRowActions({
   onPinnedChange,
   onDeleted,
 }: LeadRowActionsProps) {
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyMessage, setReplyMessage] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [isTogglingPin, setIsTogglingPin] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyReason, setHistoryReason] = useState("");
+  const [historyReplies, setHistoryReplies] = useState<Array<{ id: string; body: string; authorType: string; createdAt: string }>>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  async function handleReviewHistory() {
+    setIsLoadingHistory(true);
+    try {
+      const res = await fetch(`/api/admin/conversations/${leadId}/history`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: historyReason }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || "History review failed.");
+      setHistoryReplies(payload.conversation?.replies || []);
+    } catch (err) {
+      toast({ title: "Unable to review history", description: err instanceof Error ? err.message : "Please try again.", variant: "destructive" });
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }
 
   async function patchLead(body: Record<string, unknown>) {
     const res = await fetch("/api/admin/leads", {
@@ -123,7 +145,7 @@ export function LeadRowActions({
     }
   }
 
-  async function handleDelete() {
+  async function handleArchive() {
     setIsDeleting(true);
     try {
       const res = await fetch("/api/admin/leads", {
@@ -132,13 +154,13 @@ export function LeadRowActions({
         body: JSON.stringify({ id: leadId }),
       });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(payload.error || "Failed to delete lead.");
+      if (!res.ok) throw new Error(payload.error || "Failed to archive lead.");
       onDeleted(leadId);
-      toast({ title: "Lead deleted", description: `${leadName}'s request has been removed.` });
-      setDeleteOpen(false);
+      toast({ title: "Lead archived", description: `${leadName}'s request was closed without deleting its history.` });
+      setArchiveOpen(false);
     } catch (err) {
       toast({
-        title: "Failed to delete lead",
+        title: "Failed to archive lead",
         description: err instanceof Error ? err.message : "Please try again.",
         variant: "destructive",
       });
@@ -174,19 +196,23 @@ export function LeadRowActions({
             <Mail className="h-4 w-4" />
             {leadEmail ? "Reply by Email" : "No email on file"}
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
-            <Trash2 className="h-4 w-4" />
-            Delete
+          <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
+            <History className="h-4 w-4" />
+            Review Chat History
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={() => setArchiveOpen(true)}>
+            <Archive className="h-4 w-4" />
+            Archive Lead
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <AlertDialog open={archiveOpen} onOpenChange={setArchiveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this lead?</AlertDialogTitle>
+            <AlertDialogTitle>Archive this lead?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes {leadName}&apos;s request. This can&apos;t be undone.
+              This closes {leadName}&apos;s request and removes it from this view. Its chat history is retained for authorized review.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -196,15 +222,35 @@ export function LeadRowActions({
               disabled={isDeleting}
               onClick={(e) => {
                 e.preventDefault();
-                handleDelete();
+                handleArchive();
               }}
             >
               {isDeleting ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
-              Delete
+              Archive
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {historyOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
+            <h2 className="text-lg font-bold">Review retained chat history</h2>
+            <p className="mt-1 text-xs text-slate-500">Access is audited. Enter the legitimate support, dispute, or compliance reason.</p>
+            {historyReplies.length === 0 ? (
+              <textarea value={historyReason} onChange={(e) => setHistoryReason(e.target.value)} rows={3} placeholder="Reason for accessing this conversation…" className="mt-4 rounded-xl border p-3 text-sm dark:bg-slate-950" />
+            ) : (
+              <div className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto">
+                {historyReplies.map((reply) => <div key={reply.id} className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><p className="text-[10px] font-bold text-slate-500">{reply.authorType} · {new Date(reply.createdAt).toLocaleString()}</p><p className="mt-1 whitespace-pre-wrap">{reply.body}</p></div>)}
+              </div>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => { setHistoryOpen(false); setHistoryReplies([]); setHistoryReason(""); }}>Close</Button>
+              {historyReplies.length === 0 ? <Button onClick={handleReviewHistory} disabled={isLoadingHistory || historyReason.trim().length < 10}>{isLoadingHistory ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}Review history</Button> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {replyOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">

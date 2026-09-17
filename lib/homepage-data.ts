@@ -20,6 +20,7 @@ const productSelect = {
   isFeatured: true,
   isLatest: true,
   status: true,
+  createdAt: true,
   company: { select: { displayName: true, legalName: true } },
   user: { select: { name: true, email: true } },
 } as const;
@@ -46,12 +47,16 @@ function serializeProduct(product: Awaited<ReturnType<typeof queryLatestProducts
     isFeatured: product.isFeatured,
     isLatest: product.isLatest,
     status: "Approved",
+    categoryTag: product.quality || "International B2B",
+    marketplaceLabel: "International B2B",
+    href: `/marketplace/b2b/product/${product.id}`,
+    createdAt: product.createdAt,
   };
 }
 
 async function queryLatestProducts() {
   return prisma.b2bProduct.findMany({
-    where: { status: "APPROVED" },
+    where: { status: "APPROVED", isLatest: true },
     orderBy: [{ isLatest: "desc" }, { createdAt: "desc" }, { id: "desc" }],
     take: 12,
     select: productSelect,
@@ -60,8 +65,27 @@ async function queryLatestProducts() {
 
 export const getHomepageProducts = unstable_cache(
   async () => {
-    const [latest, featured] = await Promise.all([
+    const [internationalProducts, localProducts, africaProducts, featured] = await Promise.all([
       queryLatestProducts(),
+      prisma.localProduct.findMany({
+        where: { status: "APPROVED", isLatest: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 12,
+        select: {
+          id: true, title: true, category: true, price: true, moq: true, unit: true,
+          image: true, contact: true, sellerCompany: true, sellerName: true,
+          isVerified: true, isLatest: true, track: true, createdAt: true,
+        },
+      }),
+      prisma.africaProduct.findMany({
+        where: { status: "APPROVED", isLatest: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 12,
+        select: {
+          id: true, title: true, category: true, price: true, moq: true,
+          image: true, seller: true, country: true, isLatest: true, createdAt: true,
+        },
+      }),
       prisma.b2bProduct.findMany({
         where: { status: "APPROVED", isFeatured: true },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -70,8 +94,53 @@ export const getHomepageProducts = unstable_cache(
       }),
     ]);
 
+    const latest = [
+      ...internationalProducts.map(serializeProduct),
+      ...localProducts.map((product) => ({
+        id: `local:${product.id}`,
+        productName: product.title,
+        quality: product.category,
+        price: product.price,
+        quantity: product.moq || product.unit || (product.track === "B2B_WHOLESALE" ? "Wholesale" : "Available"),
+        image: getAppwritePreviewUrl(product.image, 640),
+        contact: product.contact,
+        email: null,
+        postedBy: product.sellerCompany || product.sellerName || "Local Ethiopian Seller",
+        sellerCompany: product.sellerCompany || product.sellerName || "Local Ethiopian Seller",
+        isFeatured: false,
+        isLatest: product.isLatest,
+        status: "Approved",
+        categoryTag: product.category,
+        marketplaceLabel: product.track === "B2B_WHOLESALE" ? "Local B2B" : "Local Marketplace",
+        href: `/marketplace/local/product/${product.id}`,
+        createdAt: product.createdAt,
+      })),
+      ...africaProducts.map((product) => ({
+        id: `africa:${product.id}`,
+        productName: product.title,
+        quality: product.category,
+        price: product.price,
+        quantity: product.moq || product.country,
+        image: getAppwritePreviewUrl(product.image, 640),
+        contact: null,
+        email: null,
+        postedBy: product.seller,
+        sellerCompany: product.seller,
+        isFeatured: false,
+        isLatest: product.isLatest,
+        status: "Approved",
+        categoryTag: product.category,
+        marketplaceLabel: "Africa Marketplace",
+        href: `/marketplace/africa/product/${product.id}`,
+        createdAt: product.createdAt,
+      })),
+    ]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 12)
+      .map((product) => ({ ...product, createdAt: product.createdAt.toISOString() }));
+
     return {
-      latest: latest.map(serializeProduct),
+      latest,
       featured: featured.map(serializeProduct),
     };
   },

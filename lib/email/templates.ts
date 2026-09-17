@@ -399,3 +399,97 @@ export function packageAccessRemovedEmail(opts: {
     }),
   };
 }
+
+// ── Consultancy Intake ──────────────────────────────────────────────
+
+/**
+ * Internal admin notification when a consultancy application is submitted.
+ */
+export function consultancyAdminNotificationEmail(opts: {
+  applicationId: string;
+  fullName: string;
+  companyOrg?: string;
+  phone: string;
+  email: string;
+  countryCity: string;
+  applicantType: string;
+  sector?: string;
+  serviceInterested: string;
+  needDescription: string;
+  businessDetails: string;
+  investmentSize?: string;
+  timeline?: string;
+  preferredMode?: string;
+  submittedAt: string;
+  attachmentName?: string;
+  documentUrl?: string;
+  disclaimerAccepted: boolean;
+}) {
+  return {
+    subject: safeEmailSubject(
+      `NEW CONSULTANCY APPLICATION — ${opts.serviceInterested} — ${opts.companyOrg || opts.fullName}`
+    ),
+    html: shell({
+      heading: "New Consultancy Application Received",
+      intro: `A new consultation request has been submitted through the website.`,
+      body: detailRows([
+        ["Application Reference", opts.applicationId],
+        ["Full Name", opts.fullName],
+        ["Company / Organization", opts.companyOrg || "—"],
+        ["Phone / WhatsApp", opts.phone],
+        ["Email", opts.email],
+        ["Country / City", opts.countryCity],
+        ["Business Sector / Industry", opts.sector || "—"],
+        ["Applicant Type", opts.applicantType],
+        ["Service Interested", opts.serviceInterested],
+        ["Need Description", opts.needDescription],
+        ["Investment / Project Size", opts.investmentSize || "—"],
+        ["Timeline", opts.timeline || "—"],
+        ["Preferred Mode", opts.preferredMode || "—"],
+        [
+          "Attached File / Image",
+          opts.attachmentName
+            ? `📎 ${escapeEmailHtml(opts.attachmentName)} (attached to this email)`
+            : "None provided",
+        ],
+        ["Supporting Document URL", opts.documentUrl || "None provided"],
+        ["Disclaimer Accepted", opts.disclaimerAccepted ? "Yes" : "No"],
+        ["Submitted At", opts.submittedAt],
+      ]) +
+        `<p style="margin:16px 0 0;font-size:13px;font-weight:bold;color:${NAVY};">Business Details / Inquiry Message:</p>` +
+        `<p style="margin:4px 0 0;font-size:13px;color:#475569;white-space:pre-wrap;">${escapeEmailHtml(opts.businessDetails)}</p>`,
+      ctaLabel: "View in Admin Dashboard",
+      ctaHref: `${baseUrl()}/admin`,
+    }),
+  };
+}
+
+/**
+ * Auto-reply to the applicant confirming receipt of their consultancy request.
+ */
+export function consultancyApplicantConfirmationEmail(opts: {
+  fullName: string;
+  serviceInterested: string;
+}) {
+  return {
+    subject: safeEmailSubject(
+      `Thank you for contacting TradeEthiopia Consultancy — ${opts.serviceInterested}`
+    ),
+    html: shell({
+      heading: "We've Received Your Consultation Request",
+      intro: `Hello <strong>${escapeEmailHtml(opts.fullName)}</strong>,`,
+      body:
+        `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#475569;">Thank you for contacting TradeEthiopia Consultancy. We have received your consultation request for <strong>${escapeEmailHtml(opts.serviceInterested)}</strong>.</p>` +
+        `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#475569;">Our team will review the information provided and contact you regarding the appropriate next step.</p>` +
+        `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#475569;">If you have any immediate questions, please contact us:</p>` +
+        detailRows([
+          ["Phone", "+251 929 243 367 / +251 904 944 444"],
+          ["Email", "consultancy@tradethiopia.com"],
+          ["Website", "tradethiopia.com"],
+        ]) +
+        `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8;font-style:italic;">Get Expert Advice Before You Invest, Import, Export or Expand.</p>`,
+      ctaLabel: "Visit TradeEthiopia",
+      ctaHref: baseUrl(),
+    }),
+  };
+}

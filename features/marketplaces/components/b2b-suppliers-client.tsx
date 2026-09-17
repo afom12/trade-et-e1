@@ -226,12 +226,12 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-0 pt-[64px] md:pt-[104px]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-0 pt-[118px] md:pt-[104px]">
       <div className="bg-white border-b border-slate-200 py-3">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <Breadcrumbs
             items={[
-              { label: "B2B Trade", href: "/marketplace/b2b" },
+              { label: "B2B Trade", href: "/marketplace/b2b/products" },
               { label: "Verified Suppliers & Exporters Directory" },
             ]}
           />
@@ -269,7 +269,7 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
         <div className="flex items-center justify-between">
           <Link
-            href="/marketplace/b2b"
+            href="/marketplace/b2b/products"
             className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-emerald-700"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to B2B Main

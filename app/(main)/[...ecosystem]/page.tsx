@@ -209,14 +209,14 @@ export default async function EcosystemCatchAllPage({ params }: EcosystemPagePro
 
           <div className="mt-8 flex flex-wrap gap-4 pt-6 border-t border-slate-200/60 dark:border-white/10">
             <Link
-              href="/marketplace/local"
+              href="/marketplace/local/products"
               className="inline-flex items-center gap-2 rounded-xl bg-[#1a6b3c] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#15572f]"
             >
               <Store className="h-4 w-4" />
               Explore Local Marketplace
             </Link>
             <Link
-              href="/global"
+              href="/global/products"
               className="inline-flex items-center gap-2 rounded-xl bg-[#0c244b] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#152e5a]"
             >
               <Globe className="h-4 w-4" />

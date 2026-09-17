@@ -44,7 +44,7 @@ const defaultSeedShowcases = [
     priceTag: "FREE REGISTRATION",
     priceSub: "Limited Buyer Passes",
     ctaText: "Register as Visitor",
-    ctaHref: "/marketplace/b2b",
+    ctaHref: "/marketplace/b2b/products",
     featuresJson: [
       { icon: "Globe", label: "500+ Verified Trade Exhibitors" },
       { icon: "Award", label: "B2B Matchmaking Sessions" },

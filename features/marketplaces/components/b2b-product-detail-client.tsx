@@ -37,6 +37,8 @@ import { SaveProductButton } from "@/features/buyer-dashboard/components/save-pr
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import type { PackageData } from "@/components/package-card";
 import { isAppwriteImage } from "@/lib/image-delivery";
+import { SlidingProductCarousel } from "@/components/sliding-product-carousel";
+import type { RelatedB2BProduct } from "@/lib/b2b-product-detail-data";
 
 const MarketplacePackageGrid = dynamic(() =>
   import("@/components/marketplace-package-grid").then((module) => module.MarketplacePackageGrid),
@@ -939,10 +941,39 @@ const b2bDatabase: Record<string, B2BProductDetail> = {
   },
 };
 
-export default function B2BProductDetailClient({ productId, initialProduct }: { productId: string; initialProduct: B2BProductDetail | null }) {
+export interface B2BProductDetailClientProps {
+  productId: string;
+  initialProduct: B2BProductDetail | null;
+  relatedProducts?: RelatedB2BProduct[];
+}
+
+export default function B2BProductDetailClient({
+  productId,
+  initialProduct,
+  relatedProducts: initialRelated = [],
+}: B2BProductDetailClientProps) {
   const [liveProduct, setLiveProduct] = useState<B2BProductDetail | null>(
     initialProduct || b2bDatabase[productId] || b2bDatabase["b2b-1"],
   );
+
+  const fallbackRelated: RelatedB2BProduct[] = useMemo(() => {
+    if (initialRelated && initialRelated.length > 0) return initialRelated;
+    return Object.values(b2bDatabase)
+      .filter((p) => p.id !== productId)
+      .slice(0, 8)
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        subtitle: p.subtitle,
+        category: p.category,
+        price: p.price,
+        moq: p.moq,
+        image: p.mainImage,
+        location: p.country,
+        supplierName: p.supplier.name,
+        verified: true,
+      }));
+  }, [initialRelated, productId]);
 
   React.useEffect(() => {
     async function fetchLiveProduct() {
@@ -1082,7 +1113,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100 pb-0 pt-[64px] md:pt-[104px]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b0f17] dark:text-slate-100 pb-0 pt-[118px] md:pt-[104px]">
 
       {/* Top Header Navigation */}
       <div className="bg-white dark:bg-[#111622] border-b border-slate-200 dark:border-slate-800 py-3 shadow-2xs">
@@ -1102,7 +1133,7 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
 
         {/* Back Link */}
         <Link
-          href="/marketplace/b2b"
+          href="/marketplace/b2b/products"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" /> Back to B2B Marketplace
@@ -1482,6 +1513,67 @@ export default function B2BProductDetailClient({ productId, initialProduct }: { 
         source="PACKAGE_UPGRADE"
         track="international_b2b"
       /> : null}
+
+      {/* ════ RELATED CATEGORY PRODUCTS SLIDER ════ */}
+      {fallbackRelated.length > 0 && (
+        <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 py-10 border-t border-slate-200 dark:border-slate-800">
+          <SlidingProductCarousel
+            title={`More in ${product.category}`}
+            subtitle="Explore related export & wholesale listings from verified Ethiopian suppliers"
+            icon={<Sparkles className="w-5 h-5 text-emerald-600" />}
+            viewAllHref={`/marketplace/b2b/products?category=${encodeURIComponent(product.category)}`}
+            viewAllText="View Wholesale Catalog →"
+            itemCount={fallbackRelated.length}
+          >
+            {fallbackRelated.map((item) => (
+              <Link
+                key={item.id}
+                href={`/marketplace/b2b/product/${item.id}`}
+                className="group flex flex-col justify-between w-[200px] sm:w-[230px] md:w-[250px] shrink-0 snap-start rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs hover:shadow-md hover:border-emerald-500/40 transition duration-300"
+              >
+                <div>
+                  <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800 mb-3 flex items-center justify-center p-2 border border-slate-100 dark:border-slate-800">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      className="object-contain p-2 transition duration-300 group-hover:scale-105"
+                      unoptimized={isAppwriteImage(item.image)}
+                    />
+                    <span className="absolute top-2 left-2 text-[8.5px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-700 text-white shadow-xs">
+                      Wholesale
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[9px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-extrabold border border-emerald-200/50 uppercase dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                        MOQ: {item.moq}
+                      </span>
+                      {item.verified && (
+                        <span className="text-[9px] text-emerald-600 flex items-center gap-0.5 font-bold" title="Verified Supplier">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-emerald-600 transition min-h-[32px]">
+                      {item.title}
+                    </h4>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                      🏢 {item.supplierName}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 mt-2.5 flex items-baseline justify-between gap-1">
+                  <p className="text-xs font-black text-emerald-700 dark:text-emerald-400 truncate">{item.price}</p>
+                  <p className="text-[9.5px] text-slate-400 font-medium truncate">📍 {item.location.split(",")[0]}</p>
+                </div>
+              </Link>
+            ))}
+          </SlidingProductCarousel>
+        </div>
+      )}
 
       {/* WORLD-CLASS MARKETPLACE FOOTER */}
       <MarketplaceFooter />

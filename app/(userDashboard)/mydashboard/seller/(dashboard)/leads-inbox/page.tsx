@@ -17,7 +17,7 @@ export default async function SellerLeadsInboxPage({ searchParams }: PageProps) 
   const defaultTab = params?.tab === "local" ? "local" : "international";
 
   return (
-    <div className="p-5 md:p-8">
+    <div className="p-3.5 sm:p-5 md:p-8">
       <WorkspaceTrackTabs
         defaultTab={defaultTab}
         internationalContent={
