@@ -103,7 +103,7 @@ export function MobileBottomNav() {
 
         {/* Tab 4: Messages */}
         <Link
-          href="/mydashboard/buyer"
+          href="/messages"
           onClick={() => setDrawerOpen(false)}
           className="flex flex-1 flex-col items-center justify-center py-1 text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
         >
@@ -179,9 +179,9 @@ export function MobileBottomNav() {
                   setDrawerOpen(false);
                   setBecomeSellerOpen(true);
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-500/40 bg-teal-50 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/50 bg-gradient-to-r from-emerald-50 to-teal-50 py-2.5 text-xs font-extrabold text-emerald-800 hover:from-emerald-100 hover:to-teal-100 dark:bg-emerald-950/40 dark:text-emerald-300 shadow-2xs transition"
               >
-                <Users className="h-4 w-4" /> Become a Verified Supplier
+                <Store className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Become a Seller / Supplier
               </button>
             </div>
 

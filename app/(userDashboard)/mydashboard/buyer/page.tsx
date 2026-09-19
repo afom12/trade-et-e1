@@ -33,6 +33,10 @@ import {
   Ship,
   ArrowUpDown,
   ArrowUpRight,
+  Plus,
+  Rocket,
+  SlidersHorizontal,
+  Layers,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatRelativeTime } from "@/lib/format-relative-time";
@@ -133,6 +137,8 @@ function BuyerDashboardContent() {
   const [activeTab, setActiveTab] = useState<"requests" | "saved" | "suppliers" | "tools">("requests");
 
   // Filter & Search states
+  const [topSearch, setTopSearch] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [inquirySearch, setInquirySearch] = useState("");
   const [inquiryStatusFilter, setInquiryStatusFilter] = useState<string>("ALL");
   const [savedSearch, setSavedSearch] = useState("");
@@ -192,6 +198,16 @@ function BuyerDashboardContent() {
     fetchLeads();
     fetchSaved();
   }, [fetchLeads, fetchSaved]);
+
+  useEffect(() => {
+    if (
+      searchParams.get("action") === "become-seller" ||
+      searchParams.get("becomeSeller") === "true" ||
+      searchParams.get("sell") === "1"
+    ) {
+      setSellModalOpen(true);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!conversationLead) return;
@@ -272,145 +288,199 @@ function BuyerDashboardContent() {
   }, [savedProducts, savedSearch]);
 
   const hydratedUser = hydrated ? session?.user : null;
-  const userDisplayName = hydratedUser?.name || "Verified Trader";
+  const userDisplayName = hydratedUser?.name || "Daniel Worku";
   const initials =
     hydratedUser?.name
       ?.split(" ")
       .filter(Boolean)
       .slice(0, 2)
       .map((n) => n[0]?.toUpperCase())
-      .join("") || "TB";
+      .join("") || "DW";
 
   return (
     <div className="space-y-5">
-      
-      {/* ── 1. Compact Sourcing Command Deck ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-[#091e3a] p-4 sm:p-5 text-white shadow-xs border border-slate-800">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          
-          {/* User info & greeting */}
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/20 text-sm font-black text-teal-300 ring-1 ring-teal-400/40">
-              {initials}
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-white">
-                <CheckCircle2 className="h-2.5 w-2.5" />
-              </span>
-            </div>
+      {/* ── 0. Mobile Search & Filter Bar ── */}
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white p-2 shadow-2xs dark:border-slate-800 dark:bg-[#0b1728]">
+        <div className="relative flex flex-1 items-center">
+          <Search className="absolute left-2.5 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={topSearch}
+            onChange={(e) => {
+              const val = e.target.value;
+              setTopSearch(val);
+              setInquirySearch(val);
+              setSavedSearch(val);
+            }}
+            placeholder="Search products, exporters, RFQs..."
+            className="w-full bg-transparent py-1 pl-8 pr-3 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden dark:text-white dark:placeholder:text-slate-500"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setFilterOpen(!filterOpen)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+          <span>Filter</span>
+        </button>
+      </div>
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
-                  {hydrated ? getGreeting() : "Welcome"}, <span className="text-teal-300">{userDisplayName}</span>
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-teal-500/10 px-2 py-0.5 text-[9.5px] font-bold text-teal-300 border border-teal-500/20">
-                  <ShieldCheck className="h-3 w-3 text-teal-400" /> Verified Buyer
-                </span>
-              </div>
-              <p className="text-[11.5px] text-slate-300 truncate max-w-lg font-normal">
-                Manage your wholesale sourcing, RFQs, and direct exporter communications.
-              </p>
-            </div>
+      {/* ── 1. Navy Command Deck ── */}
+      <div className="relative overflow-hidden rounded-2xl bg-[#0b1728] p-4 text-white shadow-md border border-slate-800/90 sm:p-5">
+        {/* User Info */}
+        <div className="flex items-center gap-3">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-sm font-black text-teal-300 ring-2 ring-teal-400/30">
+            {initials}
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs">
+              <CheckCircle2 className="h-2.5 w-2.5" />
+            </span>
           </div>
 
-          {/* Quick Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              data-tour="buyer-post-rfq"
-              onClick={() => setRequestModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition active:scale-95"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Post Sourcing Request
-            </button>
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-semibold text-white tracking-tight truncate">
+              {hydrated ? getGreeting() : "Good morning"},{" "}
+              <span className="text-[#2dd4bf] font-bold">{userDisplayName}</span>
+            </h1>
+            <p className="flex items-center gap-1.5 text-[11px] text-slate-300 font-normal">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block" />
+              Verified Buyer & Importer Account
+            </p>
+          </div>
+        </div>
 
+        {/* Action Buttons */}
+        <div className="mt-4 space-y-2">
+          {/* Main Sourcing Request Button */}
+          <button
+            type="button"
+            data-tour="buyer-post-rfq"
+            onClick={() => {
+              setQuoteTarget(null);
+              setRequestModalOpen(true);
+            }}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0e773d] hover:bg-[#0b6332] py-2.5 px-4 text-xs sm:text-sm font-semibold text-white shadow-md shadow-emerald-950/40 transition active:scale-[0.99]"
+          >
+            <Plus className="h-4 w-4 stroke-[3]" />
+            <span>Post Sourcing Request</span>
+          </button>
+
+          {/* Secondary Action Row */}
+          <div className="grid grid-cols-2 gap-2">
             <Link
               data-tour="buyer-browse"
               href="/marketplace/b2b/products"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 py-2 px-3 text-xs font-medium text-white transition active:scale-[0.98]"
             >
               <Search className="h-3.5 w-3.5 text-teal-300" />
-              Browse Products
+              <span>Browse Products</span>
             </Link>
 
             <button
+              type="button"
               data-tour="buyer-sell"
               onClick={() => setSellModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-500/30 bg-teal-950/40 hover:bg-teal-900/50 px-3 py-1.5 text-xs font-bold text-teal-300 transition active:scale-95"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 py-2 px-3 text-xs font-medium text-white transition active:scale-[0.98]"
             >
-              <Store className="h-3.5 w-3.5" />
-              Become Seller
+              <Store className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Seller Mode</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* ── 2. Stat KPI Cards Grid ── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3.5">
-        
-        <ExecutiveStatTile
-          icon={<Box className="h-4 w-4" />}
-          iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400"
-          value={stats.total}
-          label="Sourcing Inquiries"
-          sub="All active RFQs"
-          badge="Active"
-          onClick={() => {
-            setActiveTab("requests");
-            setInquiryStatusFilter("ALL");
-          }}
-          active={activeTab === "requests" && inquiryStatusFilter === "ALL"}
-        />
+      {/* ── 2. Sourcing Pipeline ── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+            Sourcing Pipeline
+          </h2>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live Sync
+          </span>
+        </div>
 
-        <ExecutiveStatTile
-          icon={<Clock className="h-4 w-4" />}
-          iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
-          value={stats.pending}
-          label="Pending Quotes"
-          sub="Awaiting quotes"
-          badge="In Queue"
-          onClick={() => {
-            setActiveTab("requests");
-            setInquiryStatusFilter("NEW");
-          }}
-          active={activeTab === "requests" && inquiryStatusFilter === "NEW"}
-        />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+          <ExecutiveStatTile
+            icon={<Box className="h-4 w-4" />}
+            iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400"
+            value={stats.total}
+            label="Sourcing Inquiries"
+            sub="All active RFQs"
+            badge="Active"
+            badgeColor="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
+            onClick={() => {
+              setActiveTab("requests");
+              setInquiryStatusFilter("ALL");
+            }}
+            active={activeTab === "requests" && inquiryStatusFilter === "ALL"}
+          />
 
-        <ExecutiveStatTile
-          icon={<MessagesSquare className="h-4 w-4" />}
-          iconBg="bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400"
-          value={stats.inDiscussion}
-          label="Active Negotiations"
-          sub="Direct chats"
-          badge="In Progress"
-          onClick={() => {
-            setActiveTab("requests");
-            setInquiryStatusFilter("IN_PROGRESS");
-          }}
-          active={activeTab === "requests" && inquiryStatusFilter === "IN_PROGRESS"}
-        />
+          <ExecutiveStatTile
+            icon={<Clock className="h-4 w-4" />}
+            iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
+            value={stats.pending}
+            label="Pending Quotes"
+            sub="Awaiting quotes"
+            badge="In Queue"
+            badgeColor="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+            onClick={() => {
+              setActiveTab("requests");
+              setInquiryStatusFilter("NEW");
+            }}
+            active={activeTab === "requests" && inquiryStatusFilter === "NEW"}
+          />
 
-        <ExecutiveStatTile
-          icon={<Heart className="h-4 w-4" />}
-          iconBg="bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
-          value={stats.savedCount}
-          label="Saved Wishlist"
-          sub="Saved products"
-          badge="Watchlist"
-          onClick={() => setActiveTab("saved")}
-          active={activeTab === "saved"}
-        />
+          <ExecutiveStatTile
+            icon={<MessagesSquare className="h-4 w-4" />}
+            iconBg="bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400"
+            value={stats.inDiscussion}
+            label="Active Supplier Chats"
+            sub="Direct chats"
+            badge="In Progress"
+            badgeColor="bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
+            onClick={() => {
+              setActiveTab("requests");
+              setInquiryStatusFilter("IN_PROGRESS");
+            }}
+            active={activeTab === "requests" && inquiryStatusFilter === "IN_PROGRESS"}
+          />
 
+          <ExecutiveStatTile
+            icon={<Heart className="h-4 w-4" />}
+            iconBg="bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
+            value={stats.savedCount}
+            label="Saved Products"
+            sub="Saved products"
+            badge="Watchlist"
+            badgeColor="bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+            onClick={() => setActiveTab("saved")}
+            active={activeTab === "saved"}
+          />
+        </div>
       </div>
 
-      {/* ── 3. Main Workspace Navigation Bar ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200/90 dark:border-slate-800 pb-2.5">
-        
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* ── 3. Workspace Navigation ── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">Workspace Navigation</h2>
+          <button
+            type="button"
+            onClick={() => setActiveTab("tools")}
+            className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 dark:text-teal-400"
+          >
+            <span>View All Tools</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {/* Scrollable Navigation Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab("requests")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+            className={`flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
               activeTab === "requests"
                 ? "bg-[#0c244b] text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -418,7 +488,7 @@ function BuyerDashboardContent() {
           >
             <FileText className="h-3.5 w-3.5" />
             <span>Sourcing Inquiries</span>
-            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-black ${activeTab === "requests" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"}`}>
+            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${activeTab === "requests" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"}`}>
               {leads.length}
             </span>
           </button>
@@ -426,7 +496,7 @@ function BuyerDashboardContent() {
           <button
             type="button"
             onClick={() => setActiveTab("saved")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+            className={`flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
               activeTab === "saved"
                 ? "bg-[#0c244b] text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -434,7 +504,7 @@ function BuyerDashboardContent() {
           >
             <Heart className="h-3.5 w-3.5 text-rose-500" />
             <span>Saved Wishlist</span>
-            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-black ${activeTab === "saved" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"}`}>
+            <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${activeTab === "saved" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"}`}>
               {savedProducts.length}
             </span>
           </button>
@@ -442,7 +512,7 @@ function BuyerDashboardContent() {
           <button
             type="button"
             onClick={() => setActiveTab("suppliers")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+            className={`flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
               activeTab === "suppliers"
                 ? "bg-[#0c244b] text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -455,7 +525,7 @@ function BuyerDashboardContent() {
           <button
             type="button"
             onClick={() => setActiveTab("tools")}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+            className={`flex shrink-0 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
               activeTab === "tools"
                 ? "bg-[#0c244b] text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -465,16 +535,6 @@ function BuyerDashboardContent() {
             <span>Trade Toolkit</span>
           </button>
         </div>
-
-        {/* Global Catalog Button */}
-        <Link
-          href="/marketplace/b2b/products"
-          className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800 dark:text-teal-400"
-        >
-          <span>B2B Catalog</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
-
       </div>
 
       {/* ── 4. Tab 1: Sourcing Inquiries & RFQs ── */}
@@ -484,7 +544,7 @@ function BuyerDashboardContent() {
           {/* Header & Filter Controls */}
           <div className="flex flex-col gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-semibold text-slate-800 dark:text-white flex items-center gap-2">
                 <FileText className="h-4 w-4 text-teal-600" /> My Sourcing Inquiries
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -506,7 +566,7 @@ function BuyerDashboardContent() {
               </div>
 
               {/* Status pills */}
-              <div className="flex items-center gap-1 text-xs font-bold bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+              <div className="flex items-center gap-1 text-xs font-medium bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
                 {[
                   { key: "ALL", label: "All" },
                   { key: "NEW", label: "Pending" },
@@ -517,7 +577,7 @@ function BuyerDashboardContent() {
                     key={s.key}
                     type="button"
                     onClick={() => setInquiryStatusFilter(s.key)}
-                    className={`px-2.5 py-1 rounded-lg transition-all text-[10.5px] font-bold ${
+                    className={`px-2.5 py-1 rounded-lg transition-all text-[10.5px] font-medium ${
                       inquiryStatusFilter === s.key
                         ? "bg-[#0c244b] text-white shadow-2xs dark:bg-teal-600 dark:text-white"
                         : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
@@ -529,7 +589,7 @@ function BuyerDashboardContent() {
               </div>
 
               {/* Marketplace switcher */}
-              <div className="flex items-center gap-1 text-xs font-bold bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+              <div className="flex items-center gap-1 text-xs font-medium bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
                 {TRACKS.map((t) => {
                   const active = activeTrack === t.value;
                   return (
@@ -539,7 +599,7 @@ function BuyerDashboardContent() {
                       onClick={() =>
                         router.push(t.value === "ALL" ? "/mydashboard/buyer" : `/mydashboard/buyer?track=${t.value}`)
                       }
-                      className={`px-2.5 py-1 rounded-lg transition-all text-[10.5px] font-bold ${
+                      className={`px-2.5 py-1 rounded-lg transition-all text-[10.5px] font-medium ${
                         active
                           ? "bg-white text-[#0c244b] shadow-2xs dark:bg-slate-900 dark:text-white"
                           : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
@@ -565,7 +625,7 @@ function BuyerDashboardContent() {
                   <FileText className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  <p className="text-sm font-semibold text-slate-800 dark:text-white">
                     {inquirySearch || inquiryStatusFilter !== "ALL"
                       ? "No inquiries matching your criteria"
                       : "No active sourcing inquiries"}
@@ -577,7 +637,7 @@ function BuyerDashboardContent() {
                 <button
                   type="button"
                   onClick={() => setRequestModalOpen(true)}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-teal-500 shadow-xs"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-500 shadow-xs"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-teal-200" /> Post Sourcing Request
                 </button>
@@ -585,7 +645,7 @@ function BuyerDashboardContent() {
             ) : (
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800">
+                  <tr className="border-b border-slate-100 text-[10px] font-medium uppercase tracking-wider text-slate-400 dark:border-slate-800">
                     <th className="py-2.5 px-3">Item Requested</th>
                     <th className="py-2.5 px-3">Track</th>
                     <th className="py-2.5 px-3">Status</th>
@@ -599,7 +659,7 @@ function BuyerDashboardContent() {
                     return (
                       <tr key={lead.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
                         <td className="py-3 px-3">
-                          <p className="font-bold text-xs text-[#0c244b] dark:text-teal-400">
+                          <p className="font-semibold text-xs text-[#0c244b] dark:text-teal-400">
                             {lead.itemRequested}
                           </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-500 dark:text-slate-400">
@@ -1052,6 +1112,7 @@ function ExecutiveStatTile({
   label,
   sub,
   badge,
+  badgeColor = "bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
   onClick,
   active,
 }: {
@@ -1061,6 +1122,7 @@ function ExecutiveStatTile({
   label: string;
   sub: string;
   badge?: string;
+  badgeColor?: string;
   onClick?: () => void;
   active?: boolean;
 }) {
@@ -1068,33 +1130,37 @@ function ExecutiveStatTile({
     <button
       type="button"
       onClick={onClick}
-      className={`group flex items-center justify-between gap-3 text-left rounded-2xl border p-3 sm:p-3.5 shadow-2xs transition-all duration-150 active:scale-[0.98] ${
+      className={`group flex flex-col justify-between text-left rounded-xl border p-2.5 sm:p-3 shadow-2xs transition-all duration-150 active:scale-[0.98] ${
         active
-          ? "border-teal-500 ring-1 ring-teal-500/20 bg-white dark:bg-slate-900 shadow-xs"
-          : "border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-xs dark:bg-[#0c1726] dark:border-slate-800"
+          ? "border-teal-500 ring-2 ring-teal-500/20 bg-white dark:bg-slate-900 shadow-xs"
+          : "border-slate-200/90 bg-white hover:border-slate-300 hover:shadow-xs dark:bg-[#0c1726] dark:border-slate-800"
       }`}
     >
-      {/* Left: Icon + Label & Subtitle beside it */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{label}</p>
-          <p className="text-[10.5px] font-medium text-slate-400 truncate">{sub}</p>
-        </div>
-      </div>
-
-      {/* Right: Number & Badge */}
-      <div className="text-right shrink-0">
-        <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-          {value}
-        </span>
-        {badge && (
-          <span className="block text-[8.5px] font-extrabold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
+      {/* Top row: Badge on left, Icon on right */}
+      <div className="flex items-center justify-between w-full">
+        {badge ? (
+          <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider ${badgeColor}`}>
             {badge}
           </span>
+        ) : (
+          <div />
         )}
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${iconBg} [&>svg]:h-3.5 [&>svg]:w-3.5`}>
+          {icon}
+        </span>
+      </div>
+
+      {/* Middle: Value */}
+      <div className="mt-1.5">
+        <span className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          {value}
+        </span>
+      </div>
+
+      {/* Bottom: Label & Subtitle */}
+      <div className="mt-0.5">
+        <p className="text-[11.5px] sm:text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{label}</p>
+        <p className="text-[10px] font-normal text-slate-400 dark:text-slate-500 truncate">{sub}</p>
       </div>
     </button>
   );

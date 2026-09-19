@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -11,15 +11,17 @@ import {
   Plus,
   Search,
   Store,
-  User,
+  LayoutDashboard,
   Building2,
   Handshake,
 } from "lucide-react";
+import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
 
 export function PublicMobileBottomNav() {
   const pathname = usePathname() || "";
   const router = useRouter();
   const { data: session } = authClient.useSession();
+  const [sellModalOpen, setSellModalOpen] = useState(false);
   const mounted = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -29,15 +31,16 @@ export function PublicMobileBottomNav() {
   const isHomeActive = pathname === "/" || pathname === "/marketplace/b2b";
   const isCatalogActive = pathname.includes("/products") || pathname.includes("/global");
   const isRfqActive = pathname.includes("rfq") || pathname.includes("trade-leads");
+  const isSellActive = sellModalOpen || pathname.includes("/onboarding") || pathname.includes("/seller");
+  const isDashboardActive =
+    pathname.startsWith("/mydashboard") ||
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/account");
 
   const isLoggedIn = mounted && Boolean(session?.user);
 
   const handleSellClick = () => {
-    if (session?.user) {
-      router.push("/mydashboard");
-    } else {
-      router.push("/sign-in?callbackUrl=/mydashboard");
-    }
+    setSellModalOpen(true);
   };
 
   return (
@@ -106,15 +109,30 @@ export function PublicMobileBottomNav() {
         <button
           type="button"
           onClick={handleSellClick}
+          aria-label="Sell on TradeEthiopia"
           className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
         >
-          <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
-            <Store className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
-          </div>
-          <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white">
-            Sell
-          </span>
-          <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+          {isSellActive ? (
+            <>
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#008751] text-white shadow-lg shadow-emerald-900/25 transition-all duration-300 -mt-3.5 transform active:scale-95">
+                <Store className="h-5 w-5 text-white stroke-[2.2]" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-bold text-[#008751] tracking-tight transition-colors">
+                Sell
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-[#008751] mt-0.5 transition-all duration-300" />
+            </>
+          ) : (
+            <>
+              <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+                <Store className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white">
+                Sell
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+            </>
+          )}
         </button>
 
         {/* Tab 4: Buying RFQs */}
@@ -145,21 +163,40 @@ export function PublicMobileBottomNav() {
           )}
         </Link>
 
-        {/* Tab 5: Account / Sign In */}
+        {/* Tab 5: Dashboard */}
         <Link
-          href={isLoggedIn ? "/mydashboard" : "/sign-in"}
+          href={isLoggedIn ? "/mydashboard" : "/sign-in?callbackUrl=%2Fmydashboard"}
           suppressHydrationWarning
           className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none"
         >
-          <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
-            <User className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
-          </div>
-          <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" suppressHydrationWarning>
-            {isLoggedIn ? "Dashboard" : "Account"}
-          </span>
-          <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+          {isDashboardActive ? (
+            <>
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#008751] text-white shadow-lg shadow-emerald-900/25 transition-all duration-300 -mt-3.5 transform active:scale-95">
+                <LayoutDashboard className="h-5 w-5 text-white stroke-[2.2]" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-bold text-[#008751] tracking-tight transition-colors">
+                Dashboard
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-[#008751] mt-0.5 transition-all duration-300" />
+            </>
+          ) : (
+            <>
+              <div className="relative flex h-7 w-7 items-center justify-center transition-transform duration-200 group-hover:scale-105 group-active:scale-90">
+                <LayoutDashboard className="h-5 w-5 text-slate-500 stroke-[1.8] transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" />
+              </div>
+              <span className="mt-0.5 text-[11px] font-medium text-slate-500 transition-colors group-hover:text-slate-800 dark:text-slate-400 dark:group-hover:text-white" suppressHydrationWarning>
+                Dashboard
+              </span>
+              <span className="h-0.5 w-6 rounded-full bg-transparent mt-0.5" />
+            </>
+          )}
         </Link>
       </div>
+
+      <BecomeSellerModal
+        isOpen={sellModalOpen}
+        onClose={() => setSellModalOpen(false)}
+      />
     </nav>
   );
 }
