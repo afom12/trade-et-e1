@@ -727,7 +727,7 @@ export default function AddListingPage() {
           </div>
 
           {/* Real-Time Live Preview Card Column */}
-          <div className="lg:col-span-5 space-y-4 sticky top-6">
+          <div className="space-y-4 lg:sticky lg:top-6 lg:col-span-5">
             <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
                 <span className="text-xs font-black text-slate-200 flex items-center gap-2">

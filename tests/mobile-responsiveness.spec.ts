@@ -4,6 +4,8 @@ const publicRoutes = [
   "/",
   "/sign-in",
   "/terms",
+  "/commercial-policy",
+  "/privacy",
   "/marketplace/local/products",
   "/marketplace/b2b/products",
   "/global/products",
@@ -57,6 +59,40 @@ test("terms page sidebar does not stick over agreement content on mobile", async
     return helpDesk.bottom > acceptance.top && helpDesk.top < acceptance.bottom;
   });
   expect(overlapsAcceptance).toBe(false);
+});
+
+test("commercial-policy page sidebar does not stick over policy content on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/commercial-policy");
+
+  const sidebar = page.getByTestId("commercial-policy-sidebar");
+  await expect(sidebar).toHaveCSS("position", "static");
+
+  await page.locator("#quotations").scrollIntoViewIfNeeded();
+  const overlapsContent = await page.evaluate(() => {
+    const helpDesk = document.querySelector('[data-testid="commercial-policy-sidebar"] > div:last-child')?.getBoundingClientRect();
+    const section = document.querySelector("#quotations")?.getBoundingClientRect();
+    if (!helpDesk || !section) return true;
+    return helpDesk.bottom > section.top && helpDesk.top < section.bottom;
+  });
+  expect(overlapsContent).toBe(false);
+});
+
+test("privacy page sidebar does not stick over privacy content on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/privacy");
+
+  const sidebar = page.getByTestId("privacy-sidebar");
+  await expect(sidebar).toHaveCSS("position", "static");
+
+  await page.locator("#retention").scrollIntoViewIfNeeded();
+  const overlapsContent = await page.evaluate(() => {
+    const helpDesk = document.querySelector('[data-testid="privacy-sidebar"] > div:last-child')?.getBoundingClientRect();
+    const section = document.querySelector("#retention")?.getBoundingClientRect();
+    if (!helpDesk || !section) return true;
+    return helpDesk.bottom > section.top && helpDesk.top < section.bottom;
+  });
+  expect(overlapsContent).toBe(false);
 });
 
 test("local catalog exposes one contextual mobile search", async ({ page }) => {

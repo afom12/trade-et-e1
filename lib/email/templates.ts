@@ -493,3 +493,28 @@ export function consultancyApplicantConfirmationEmail(opts: {
     }),
   };
 }
+
+/**
+ * Confirmation sent to the subscriber when they subscribe to the newsletter.
+ */
+export function newsletterSubscriptionConfirmationEmail(opts: { email: string }) {
+  return {
+    subject: safeEmailSubject("Subscribed: Welcome to TradeEthiopia Market Intelligence"),
+    html: shell({
+      heading: "You're Subscribed!",
+      intro: `Hello,`,
+      body:
+        `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#475569;">Thank you for subscribing to <strong>TradeEthiopia Market Intelligence &amp; Factory Deals</strong>.</p>` +
+        `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#475569;">You will now receive weekly B2B export prices, commodity digests, tariff updates, and verified supplier drops directly in your inbox.</p>` +
+        detailRows([
+          ["Subscriber Email", opts.email],
+          ["Status", "Subscribed"],
+          ["Frequency", "Weekly Digest"],
+        ]) +
+        `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8;font-style:italic;">Stay ahead with Ethiopia's premier digital trade and market insights.</p>`,
+      ctaLabel: "Explore Marketplaces",
+      ctaHref: baseUrl(),
+    }),
+  };
+}
+

@@ -66,5 +66,38 @@ The top secondary navbar and mobile menu link directly to TradeEthiopia's sister
 - **Swipe-Down to Dismiss**: The top drag pill handle and header support native touch pull-down gestures (`onTouchStart`, `onTouchMove`, `onTouchEnd`) with visual resistance, automatically dismissing when dragged past 65px.
 - **Inactive Pointer Events & Visibility**: When closed, the backdrop and sheet container enforce `pointer-events-none invisible` to ensure zero touch interception or shadow bleed across viewports.
 - **Accessible Touch Target**: The close (`X`) button conforms to standard touch targets with a minimum `44px × 44px` hit area.
-- **Reactive Catalog Query Sync**: Selecting any category from the sheet synchronizes with `searchParams` on catalog pages (such as `/global/products`), immediately refreshing filtered listings.
+### 12. Africa Marketplace Navigation Streamlining
+- **Streamlined Subnav & Header Actions**: Removed redundant "Products" link and "Sell on TradeEthiopia" CTA from the Africa Marketplace secondary navigation bar and top-bar action row.
+- **Audience Clarity**: Visitors to `/marketplace/africa/products` are already in the product catalog; primary navigation is focused on trade modalities ("B2B Trade", "Global Trade", "Trade Leads", "Consultancy"), eliminating duplicate actions.
+
+### 13. Platform-Wide Top Navigation Bar Standardization
+- **Uniform Clean Layout**: Standardized the top header across International B2B, Local Marketplace, Africa Marketplace, and Global Marketplace to a consistent, uncluttered structure:
+  `[Logo] [Marketplace Switcher] [Center Search Bar] [Notification Bell] [Wishlist] [Auth / Profile]`
+- **Removed Top-Bar Clutter**:
+  - Removed "Packages" and "Consultancy" CTA buttons from the International B2B top header.
+  - Removed "Sell on TradeEthiopia" and "Consultancy" buttons from the Local Marketplace top header.
+  - Added Wishlist icon to the International B2B top header for feature parity with other marketplaces.
+
+### 14. Standardized Slide Bar & Active Page Dynamic Exclusion
+- **Uniform Desktop Secondary Navigation (Slide Bar)**:
+  - **Standardized Container**: Standardized across all 5 navigation branches (Default Home, Local Marketplace, Africa Marketplace, Global Marketplace, International B2B) to `relative hidden border-t border-gray-100 lg:block bg-white` with `h-11` items row.
+  - **Categories Anchor**: Uniform green `Categories` dropdown trigger button (`bg-[#1a6b3c]` with hover `bg-[#15572f]`, `Menu` icon, and animated `ChevronDown`) on the left of the slide bar across all pages.
+  - **Standard Item Styling**: `flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition` with uniform green `h-3.5 w-3.5 text-[#1a6b3c]` icon.
+- **Dynamic Active Page Exclusion**:
+  - Implemented `getFilteredMarketplaces(pathname)` in `lib/navigation-marketplaces.ts`.
+  - The currently active marketplace is dynamically filtered out from both the desktop secondary slide bar and the mobile drawer slide bar.
+  - The active page is neither visible nor highlighted, eliminating confusion and redundant self-referential links.
+  - On `/marketplace/local/products`, Local Market is excluded; Local B2B remains available for wholesale switching.
+  - On `/marketplace/local/wholesale/products`, Local B2B is excluded; Local Market remains available for retail switching.
+  - On `/marketplace/africa/products`, African Market is excluded.
+  - On `/global/products`, Global Market is excluded.
+  - On `/marketplace/b2b/products` and `/b2b`, International B2B is excluded.
+  - On `/consultancy`, Consultancy is excluded.
+  - On `/`, all 6 marketplaces are visible.
+- **Mobile Drawer Standardization**:
+  - Uniform slide-in drawer layout featuring `TradeEthiopia` logo header with close `X` button, followed by clean `Marketplaces` list (filtered, without active page or active highlight color), `Sister Platforms & Services` (Tesbinn Training, Enisra Jobs, Expo, ShebaLandTour, BunaTale Coffee, TradEx TV Media), and authentication/account controls.
+- **Conditional Seller Onboarding Section in Mobile Drawer (`isBuyer`)**:
+  - The "Seller" section containing "Sell on TradeEthiopia" is conditionally displayed only when the user is logged in as a Buyer (`isBuyer`).
+  - For unauthenticated visitors (guests) and accounts that are already Sellers, Suppliers, or Admins, this section is completely removed from the mobile drawer.
+  - When visible to buyers, clicking "Sell on TradeEthiopia" opens the `MobileSellerModal` to facilitate seamless seller onboarding and account upgrade.
 

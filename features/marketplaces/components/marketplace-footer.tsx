@@ -7,22 +7,44 @@ import {
   Send,
   ShieldCheck,
   Lock,
-  Globe,
-  Truck,
-  Building2,
   CheckCircle2,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
 
 export function MarketplaceFooter() {
   const [newsletterEmail, setNewsletterEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
+  const [status, setStatus] = useState<"idle" | "submitting" | "subscribed" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newsletterEmail) {
-      setSubscribed(true);
+    const cleanEmail = newsletterEmail.trim();
+    if (!cleanEmail) return;
+
+    setStatus("submitting");
+    setErrorMessage("");
+
+    try {
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setStatus("error");
+        setErrorMessage(data.error || "Failed to subscribe. Please try again.");
+        return;
+      }
+
+      setStatus("subscribed");
       setNewsletterEmail("");
+    } catch {
+      setStatus("error");
+      setErrorMessage("Network error occurred. Please try again.");
     }
   };
 
@@ -35,7 +57,7 @@ export function MarketplaceFooter() {
           <div className="space-y-1 text-center lg:text-left">
             <h3 className="text-lg font-black text-white flex items-center justify-center lg:justify-start gap-2">
               <Mail className="w-5 h-5 text-teal-400" />
-              Subscribe to TradeEthiopia Market Intelligence & Factory Deals
+              Subscribe to TradeEthiopia Market Intelligence &amp; Factory Deals
             </h3>
             <p className="text-xs text-slate-400">
               Get weekly B2B export prices, tariff updates, and verified supplier drops straight to your inbox.
@@ -48,25 +70,58 @@ export function MarketplaceFooter() {
                 type="email"
                 required
                 value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
+                onChange={(e) => {
+                  setNewsletterEmail(e.target.value);
+                  if (status === "error") setStatus("idle");
+                }}
+                disabled={status === "submitting"}
                 placeholder="Enter your business email address..."
-                className="w-full h-11 pl-4 pr-10 rounded-full border border-emerald-800/60 bg-emerald-950/40 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-teal-500 transition-all"
+                className="w-full h-11 pl-4 pr-10 rounded-full border border-emerald-800/60 bg-emerald-950/40 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-teal-500 transition-all disabled:opacity-60"
               />
               <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             </div>
             <button
               type="submit"
-              className="h-11 px-6 rounded-full bg-[#0d9488] hover:bg-[#0f766e] text-white text-xs font-extrabold transition-all flex items-center gap-1.5 shrink-0 shadow-md active:scale-95"
+              disabled={status === "submitting"}
+              className={`h-11 px-6 rounded-full text-white text-xs font-extrabold transition-all flex items-center gap-1.5 shrink-0 shadow-md active:scale-95 disabled:opacity-75 ${
+                status === "subscribed"
+                  ? "bg-emerald-600 hover:bg-emerald-500"
+                  : "bg-[#0d9488] hover:bg-[#0f766e]"
+              }`}
             >
-              <span>Subscribe</span>
-              <Send className="w-3.5 h-3.5" />
+              {status === "submitting" ? (
+                <>
+                  <span>Subscribing...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                </>
+              ) : status === "subscribed" ? (
+                <>
+                  <span>Subscribed</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                </>
+              ) : (
+                <>
+                  <span>Subscribe</span>
+                  <Send className="w-3.5 h-3.5" />
+                </>
+              )}
             </button>
           </form>
         </div>
-        {subscribed && (
-          <p className="text-center text-xs font-extrabold text-teal-400 pt-2">
-            ✓ Thank you for subscribing! You will receive our next B2B commodity digest.
-          </p>
+        {status === "subscribed" && (
+          <div className="mx-auto max-w-[1600px] px-6 lg:px-10 pt-3">
+            <p className="text-center text-xs font-extrabold text-teal-400 flex items-center justify-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-teal-400 inline shrink-0" />
+              <span>Subscribed! Thank you for subscribing. You will receive our next market intelligence digest.</span>
+            </p>
+          </div>
+        )}
+        {status === "error" && errorMessage && (
+          <div className="mx-auto max-w-[1600px] px-6 lg:px-10 pt-3">
+            <p className="text-center text-xs font-semibold text-rose-400">
+              ✕ {errorMessage}
+            </p>
+          </div>
         )}
       </div>
 
@@ -118,11 +173,6 @@ export function MarketplaceFooter() {
               <li>
                 <Link href="/marketplace/africa/products" className="hover:text-teal-300 transition-colors">
                   Pan-African Product Catalog
-                </Link>
-              </li>
-              <li>
-                <Link href="/demands/new" className="hover:text-teal-300 transition-colors">
-                  Post Request for Quotation (RFQ)
                 </Link>
               </li>
               <li>
@@ -296,7 +346,7 @@ export function MarketplaceFooter() {
             <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Telebirr</span>
             <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">CBE Birr</span>
             <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Chapa</span>
-            <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Visa / Mastercard</span>
+            <span className="text-white bg-slate-800/80 px-2 py-0.5 rounded-md">Stripe</span>
             <span className="text-teal-300 bg-teal-950 px-2 py-0.5 rounded-md border border-teal-800/50">Letter of Credit (L/C)</span>
           </div>
         </div>

@@ -4,14 +4,13 @@ import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Star,
   ShoppingCart,
   Globe,
-  TrendingUp,
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
@@ -22,18 +21,16 @@ import {
   DollarSign,
   Grid,
   List,
-  Check,
   RotateCcw,
   Sparkles,
   Search,
   Zap,
   ShoppingBag,
   ArrowUpDown,
-  Flame,
-  Tag,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MarketplaceFooter } from '@/features/marketplaces/components/marketplace-footer';
 import {
   type AEProduct,
   type AEResponse,
@@ -992,49 +989,8 @@ function GlobalProductsContent() {
         </div>
       </main>
 
-      {/* 4. AliExpress / Alibaba Global Trust Ribbon */}
-      <section className="bg-white dark:bg-slate-900 py-12 border-t border-slate-200/80 dark:border-slate-800 transition-colors mt-16">
-        <div className="container mx-auto px-4 text-center space-y-8">
-          <div className="space-y-2">
-            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Trade Assurance & Global Freight Logistics
-            </h2>
-            <p className="text-slate-500 dark:text-slate-400 max-w-lg mx-auto text-xs leading-relaxed">
-              TradeEthiopia provides end-to-end import security, custom duty calculation, and direct supplier verification for all global purchases.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto text-left">
-            <div className="bg-[#fafbfc] dark:bg-slate-800/50 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 space-y-2 shadow-xs">
-              <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              </div>
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs">100% Escrow Protection</h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Payments are securely locked in escrow until customs inspection in Addis Ababa is approved.</p>
-            </div>
-            <div className="bg-[#fafbfc] dark:bg-slate-800/50 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 space-y-2 shadow-xs">
-              <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
-                <Globe className="w-4 h-4 text-emerald-600" />
-              </div>
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs">Direct AliExpress Sourcing</h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Verified links directly to top global factory sellers with official export certificates.</p>
-            </div>
-            <div className="bg-[#fafbfc] dark:bg-slate-800/50 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 space-y-2 shadow-xs">
-              <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
-              </div>
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs">Customs Duty Handled</h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">No custom paperwork hassle. Port duty and clearance fees are calculated automatically.</p>
-            </div>
-            <div className="bg-[#fafbfc] dark:bg-slate-800/50 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 space-y-2 shadow-xs">
-              <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
-                <Truck className="w-4 h-4 text-emerald-600" />
-              </div>
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs">Local Freight Support</h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">24/7 logistics hub in Addis Ababa tracking container freight & air shipments.</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Whole Platform Footer */}
+      <MarketplaceFooter />
     </div>
   );
 }
