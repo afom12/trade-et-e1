@@ -141,36 +141,28 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await expect(page.getByText("50 saved products")).toBeVisible();
   });
 
-  test("submits the package callback as a pending buyer subscription request", async ({ page }) => {
+  test("submits the package callback as a pending company subscription request for sellers", async ({ page }) => {
     let requestBody: Record<string, string> | null = null;
-    await page.route("**/api/packages?**", async (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname !== "/api/packages") return route.fallback();
+    await page.route("**/api/packages/checkout-context?**", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          packages: [
+          companies: [
             {
-              id: "buyer-callback-package",
-              slug: "buyer-callback-package",
-              name: "Buyer Callback Package",
-              description: "Sales-assisted buyer access",
-              price: "5000.00",
-              currency: "ETB",
-              durationDays: 30,
-              maxRequests: 10,
-              track: "INTERNATIONAL_B2B",
-              audience: "BUYER",
-              features: { summary: [] },
+              id: "company-seller-1",
+              displayName: "Seller Company",
+              legalName: "Seller Company PLC",
+              status: "ACTIVE",
+              role: "OWNER",
             },
           ],
-          catalogContext: { audience: "BUYER" },
-          currentSubscription: null,
+          hasTrackCompany: true,
+          setupUrl: "/onboarding/international-b2b",
         }),
       });
     });
-    await page.route("**/api/buyer/packages/request", async (route) => {
+    await page.route("**/api/company/packages/request", async (route) => {
       requestBody = route.request().postDataJSON();
       await route.fulfill({
         status: 200,
@@ -182,10 +174,10 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
       });
     });
 
-    await page.goto("/packages?audience=BUYER");
-    await page.getByRole("button", { name: /Contact Sales \/ Request Callback/i }).click();
+    await page.goto("/packages");
+    await page.getByRole("button", { name: /Contact Sales \/ Request Callback/i }).first().click();
 
-    await expect.poll(() => requestBody).toEqual({ packageId: "buyer-callback-package" });
+    await expect.poll(() => requestBody).toEqual({ packageId: "international-live-package", companyId: "company-seller-1" });
     await expect(page.getByText("Request sent for approval", { exact: true })).toBeVisible();
   });
 
@@ -355,68 +347,14 @@ test.describe("Service Packages and Smart Lead Capture Flow", () => {
     await expect(page.getByRole("button", { name: /Contact Sales \/ Request Callback/i })).toHaveCount(0);
   });
 
-  test("recommends a safe upgrade when the current buyer package lacks supplier profile access", async ({ page }) => {
-    let requestedFeature: string | null = null;
-    const starter = {
-      id: "buyer-starter",
-      slug: "buyer-starter",
-      name: "Buyer Starter",
-      description: "Buying requests only",
-      price: "1000.00",
-      currency: "ETB",
-      durationDays: 365,
-      maxRequests: 5,
-      buyerMaxRfqs: 5,
-      buyerMaxSavedProducts: 0,
-      buyerCanPostRequests: true,
-      buyerCanViewSupplierProfiles: false,
-      buyerCanUnlockSupplierContacts: false,
-      buyerCanMessageSuppliers: false,
-      buyerCanSaveProducts: false,
-      track: "INTERNATIONAL_B2B",
-      audience: "BUYER",
-      features: { summary: [] },
-    };
-    const growth = {
-      ...starter,
-      id: "buyer-growth",
-      slug: "buyer-growth",
-      name: "Buyer Growth",
-      price: "3000.00",
-      maxRequests: 15,
-      buyerCanViewSupplierProfiles: true,
-    };
-
-    await page.route("**/api/packages?**", async (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname !== "/api/packages") return route.fallback();
-      requestedFeature = url.searchParams.get("feature");
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          packages: [starter, growth],
-          catalogContext: { audience: "BUYER" },
-          currentSubscription: {
-            id: "active-buyer-starter",
-            packageId: starter.id,
-            status: "ACTIVE",
-            package: starter,
-          },
-        }),
-      });
-    });
-
+  test("shows free buyer notice without upgrade prompts when audience=BUYER is visited", async ({ page }) => {
     await page.goto(
       "/packages?audience=BUYER&track=INTERNATIONAL_B2B&feature=buyerCanViewSupplierProfiles&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
     );
 
-    await expect(page.getByText("Choose a package that lets you view supplier profiles")).toBeVisible();
-    await expect(page.getByText(/Buyer Growth is the lowest-priced valid upgrade/)).toBeVisible();
-    await expect(page.getByText("Recommended for your request")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Upgrade Online with Card/i })).toHaveCount(1);
-    await expect(page.getByText("Current Membership Package")).toBeVisible();
-    await expect.poll(() => requestedFeature).toBe("buyerCanViewSupplierProfiles");
+    await expect(page.getByText("Buyer Sourcing Is Completely Free")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Start Sourcing for Free/i })).toBeVisible();
+    await expect(page.getByText("Choose a package that lets you view supplier profiles")).not.toBeVisible();
   });
 
   test("recommends a seller package that includes supplier contact access", async ({ page }) => {

@@ -250,24 +250,6 @@ function MessagesPageContent() {
             <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">{loadError}</p>
             <button type="button" onClick={() => void fetchConversations()} className="mt-5 rounded-xl bg-[#0e622e] px-5 py-2.5 text-xs font-bold text-white">Try again</button>
           </div>
-        ) : allConversations.length === 0 && !buyerMessagingActive ? (
-          <div className="mx-auto max-w-xl rounded-3xl border border-amber-200 bg-gradient-to-br from-white via-amber-50 to-blue-50 p-8 text-center shadow-sm dark:border-amber-500/20 dark:from-slate-900 dark:via-amber-950/20 dark:to-blue-950/20">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-lg shadow-amber-500/20">
-              <LockKeyhole className="h-7 w-7" />
-            </div>
-            <h2 className="mt-4 text-lg font-black text-slate-900 dark:text-white">
-              Supplier messaging is not active
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-500 dark:text-slate-300">
-              Your existing buyer conversations remain securely stored. Choose a buyer package with Message suppliers to read and continue them.
-            </p>
-            <Link
-              href="/packages?audience=BUYER"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-blue-700"
-            >
-              View Buyer Packages <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
         ) : allConversations.length === 0 ? (
           /* Empty State when no conversations exist */
           <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center shadow-xs max-w-xl mx-auto space-y-4">

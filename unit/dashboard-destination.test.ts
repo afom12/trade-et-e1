@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { resolveSingleDashboardDestination } from "../lib/dashboard-destination";
+import {
+  resolveSingleDashboardDestination,
+  shouldShowRoleSelector,
+} from "../lib/dashboard-destination";
 
 describe("dashboard destination resolver", () => {
   it("auto-opens the buyer dashboard when it is the only workspace", () => {
@@ -70,6 +73,41 @@ describe("dashboard destination resolver", () => {
         companyDestinations: [],
       }),
       null,
+    );
+  });
+});
+
+describe("first-time role selection", () => {
+  it("does not repeat onboarding for a user with a saved buyer or supplier role", () => {
+    assert.equal(
+      shouldShowRoleSelector({
+        assignedRoleCount: 1,
+        companyCount: 0,
+        hasAdminWorkspace: false,
+      }),
+      false,
+    );
+  });
+
+  it("does not repeat onboarding for a user with an existing company workspace", () => {
+    assert.equal(
+      shouldShowRoleSelector({
+        assignedRoleCount: 0,
+        companyCount: 1,
+        hasAdminWorkspace: false,
+      }),
+      false,
+    );
+  });
+
+  it("shows onboarding only for an account with no persisted workspace", () => {
+    assert.equal(
+      shouldShowRoleSelector({
+        assignedRoleCount: 0,
+        companyCount: 0,
+        hasAdminWorkspace: false,
+      }),
+      true,
     );
   });
 });

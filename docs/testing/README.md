@@ -8,4 +8,4 @@ Suggested files:
 - `release-gates.md`
 
 Current e2e coverage includes:
-- `tests/sign-in.spec.ts`: validates sign-in UI rendering, forgot-password form toggle, and sign-up tab behavior.
+- `tests/sign-in.spec.ts`: validates sign-in UI rendering, forgot-password request normalization and privacy messaging, invalid-link recovery, reset completion, and sign-up behavior.

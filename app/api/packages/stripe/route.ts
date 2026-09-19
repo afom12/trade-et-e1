@@ -5,8 +5,8 @@ import { requireCompanyManager } from "@/lib/company-membership";
 import prisma from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
 import { getExchangeRate, convertEtbToUsd, convertUsdToEtb } from "@/lib/currency-formatting";
-import { isValidBuyerPackageUpgrade } from "@/lib/buyer-package-upgrade";
 import { isValidSellerPackageUpgrade } from "@/lib/seller-package-upgrade";
+import { canPurchasePackageAudience } from "@/lib/buyer-access-policy";
 
 export const runtime = "nodejs";
 
@@ -66,6 +66,13 @@ export async function POST(req: NextRequest) {
   });
   if (!targetPackage) {
     return NextResponse.json({ error: "Selected package is not available." }, { status: 404 });
+  }
+
+  if (!canPurchasePackageAudience(targetPackage.audience)) {
+    return NextResponse.json(
+      { error: "Buyer packages have been retired. Buyer features are free." },
+      { status: 410 },
+    );
   }
 
   const now = new Date();
@@ -132,52 +139,11 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-  } else if (targetPackage.audience !== "BUYER") {
+  } else {
     return NextResponse.json(
       { error: "Seller package purchases require an eligible company." },
       { status: 400 }
     );
-  } else {
-    const pending = await prisma.userSubscription.findFirst({
-      where: {
-        userId: session.user.id,
-        companyId: null,
-        status: "PENDING",
-        package: { audience: "BUYER", track: targetPackage.track },
-      },
-      select: { packageId: true, package: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-    });
-    if (pending && pending.packageId !== targetPackage.id) {
-      return NextResponse.json(
-        {
-          error: `Your request for ${pending.package.name} is still pending. Complete or resolve that request before choosing another package.`,
-        },
-        { status: 409 },
-      );
-    }
-
-    const active = await prisma.userSubscription.findFirst({
-      where: {
-        userId: session.user.id,
-        companyId: null,
-        status: "ACTIVE",
-        endDate: { gte: now },
-        package: { audience: "BUYER", track: targetPackage.track },
-      },
-      include: { package: true },
-    });
-    if (active && !isValidBuyerPackageUpgrade(active.package, targetPackage)) {
-      return NextResponse.json(
-        {
-          error:
-            active.packageId === targetPackage.id
-              ? "This is already your active buyer package."
-              : "Choose a package that preserves your current access and increases at least one feature or allowance.",
-        },
-        { status: 409 }
-      );
-    }
   }
 
   const preferredCurrency = (parsed.data.currency || targetPackage.currency || "ETB").toUpperCase();

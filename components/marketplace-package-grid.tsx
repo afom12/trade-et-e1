@@ -49,7 +49,7 @@ function getPackageHighlights(features: PackageData["features"]): string[] {
 
 export function MarketplacePackageGrid({
   track,
-  audience: requestedAudience = "BUYER",
+  audience: requestedAudience = "SELLER",
   feature,
   forceUpgrade = false,
 }: MarketplacePackageGridProps) {
@@ -58,9 +58,8 @@ export function MarketplacePackageGrid({
   const { toast } = useToast();
   const [packages, setPackages] = useState<PackageData[]>([]);
   const [subscription, setSubscription] = useState<CatalogSubscription | null>(null);
-  const [audience, setAudience] = useState<"BUYER" | "SELLER">("BUYER");
+  const [audience, setAudience] = useState<"BUYER" | "SELLER">("SELLER");
   const [loading, setLoading] = useState(true);
-  const [purchasingId, setPurchasingId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,73 +108,6 @@ export function MarketplacePackageGrid({
   const currentPackageIncludesFeature =
     !feature || Boolean(subscription?.package?.[feature]);
 
-  const purchasePackage = async (packageId: string) => {
-    setPurchasingId(packageId);
-    try {
-      const response = await fetch("/api/packages/stripe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          packageId,
-          returnTo: `${window.location.pathname}${window.location.search}`,
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-
-      if (response.status === 401) {
-        router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`);
-        return;
-      }
-
-      if (response.ok && data.url) {
-        window.location.href = data.url;
-        return;
-      }
-
-      throw new Error(data.error || "Could not start card payment.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not start card payment.";
-      toast({ title: "Couldn't start payment", description: message, variant: "destructive" });
-    } finally {
-      setPurchasingId(null);
-    }
-  };
-
-  const requestPackageApproval = async (pkg: PackageData) => {
-    if (audience === "SELLER") {
-      router.push(`/packages?audience=SELLER&track=${track}`);
-      return;
-    }
-
-    setPurchasingId(pkg.id);
-    try {
-      const response = await fetch("/api/buyer/packages/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageId: pkg.id }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.status === 401) {
-        router.push(`/sign-in?callbackUrl=${encodeURIComponent(pathname || "/marketplace/b2b")}`);
-        return;
-      }
-      if (!response.ok) throw new Error(data.error || "Could not submit your package request.");
-
-      setSubscription(data.subscription || null);
-      toast({
-        title: "Request sent for approval",
-        description: data.message || "The admin team can now review your pending package request.",
-      });
-    } catch (error) {
-      toast({
-        title: "Couldn't send package request",
-        description: error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setPurchasingId(null);
-    }
-  };
 
   if (loading) {
     return (
@@ -214,14 +146,10 @@ export function MarketplacePackageGrid({
           {isPending && (
             <Button
               type="button"
-              disabled={purchasingId !== null}
-              onClick={() => void purchasePackage(subscription.packageId)}
+              onClick={() => router.push(`/packages?track=${track}&continue=${encodeURIComponent(pathname || "")}`)}
               className="mt-3 rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-500"
             >
-              {purchasingId === subscription.packageId && (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              )}
-              Pay securely with card
+              View Packages
             </Button>
           )}
         </div>
@@ -286,27 +214,22 @@ export function MarketplacePackageGrid({
             <div className="mt-4 space-y-2">
               <Button
                 type="button"
-                disabled={purchasingId !== null}
                 onClick={() => {
-                  if (audience === "SELLER") {
-                    router.push(`/packages?audience=SELLER&track=${track}`);
-                    return;
-                  }
-                  void purchasePackage(pkg.id);
+                  router.push(`/packages?audience=SELLER&track=${track}`);
                 }}
                 className="w-full rounded-xl bg-emerald-600 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-500"
               >
-                {purchasingId === pkg.id && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                {audience === "SELLER" ? "Choose Company & Continue" : "Pay with Card"}
+                Choose Company &amp; Continue
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                disabled={purchasingId !== null}
-                onClick={() => void requestPackageApproval(pkg)}
+                onClick={() => {
+                  router.push(`/packages?audience=SELLER&track=${track}`);
+                }}
                 className="w-full rounded-xl text-xs font-bold"
               >
-                {audience === "SELLER" ? "Choose Company & Request Callback" : "Request Callback"}
+                Choose Company &amp; Request Callback
               </Button>
             </div>
           </div>

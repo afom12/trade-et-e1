@@ -213,6 +213,10 @@ paid buyer messaging until an administrator deliberately disables it. Accounts
 without an active buyer package do not receive this entitlement.
 ## Buyer package feature switches
 
+paid buyer messaging until an administrator deliberately disables it. Accounts
+without an active buyer package do not receive this entitlement.
+## Buyer package feature switches
+
 `ServicePackage` stores buyer feature switches separately from its numerical
 limits: `buyerCanPostRequests`, `buyerCanSaveProducts`,
 `buyerCanViewSupplierProfiles`, and `buyerCanUnlockSupplierContacts`. Limits
@@ -224,3 +228,9 @@ to preserve already-sold access; newly created packages start with the switches
 off until an administrator selects them. Existing saved products, requests and
 supplier grants are retained when a feature is disabled; APIs stop exposing or
 spending them until qualifying access becomes active again.
+
+### Commercial Packages for Sellers Only & Free Buyer Access
+- Commercial `ServicePackage` catalogs resolve strictly to `audience: "SELLER"`.
+- Product posting, seller lead routing, and marketplace merchant privileges require an active `SELLER` package associated with an active company workspace.
+- Sourcing on TradeEthiopia is 100% free and unmetered for buyers: contact unlocking, supplier messaging, supplier profile viewing, buying requests (RFQs), and saved products are free for registered buyers (`FREE_BUYER_ACCESS`).
+- Buyers are never presented with paywalls, contact quotas, or package purchase prompts unless they register a company and seek to post products as a seller.

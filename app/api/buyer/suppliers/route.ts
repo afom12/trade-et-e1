@@ -36,13 +36,7 @@ export async function GET() {
       getBuyerSupplierQuota(session.user.id, "LOCAL_B2B"),
     ]);
 
-    const activeTrackByBusinessTrack = {
-      international_b2b: internationalQuota.hasActiveSubscription,
-      local_ecommerce: localQuota.hasActiveSubscription,
-    } as const;
-    const accessibleGrants = grants.filter(
-      (grant) => activeTrackByBusinessTrack[grant.company.businessTrack as keyof typeof activeTrackByBusinessTrack]
-    );
+    const accessibleGrants = grants;
 
     return NextResponse.json({
       subscriptions,

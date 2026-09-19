@@ -11,7 +11,6 @@ import {
   MessageSquare,
   X,
   Lock,
-  MessageCircle,
   Loader2,
   Building2,
   MapPin,
@@ -21,7 +20,6 @@ import {
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { toast } from "@/hooks/use-toast";
-import type { BuyerSupplierQuota } from "@/lib/supplier-access";
 import { authClient } from "@/lib/auth-client";
 
 const SmartLeadModal = dynamic(() =>
@@ -47,16 +45,10 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
   const [searchQuery, setSearchQuery] = useState("");
   const [suppliers, setSuppliers] = useState<SupplierApiItem[]>(initialSuppliers);
   const [loading, setLoading] = useState(false);
-  const [quota, setQuota] = useState<BuyerSupplierQuota | null>(null);
-  const [canMessageSuppliers, setCanMessageSuppliers] = useState(false);
-  const [hasSellerWorkspace, setHasSellerWorkspace] = useState(false);
-  const [sellerCanAccessSupplierContacts, setSellerCanAccessSupplierContacts] =
-    useState(false);
   const lastLoadedQuery = useRef<string | null>(null);
 
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
-  const [startingPayment, setStartingPayment] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] =
     useState<SupplierApiItem | null>(null);
@@ -93,12 +85,6 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
           ? (data.suppliers as SupplierApiItem[])
           : [],
       );
-      setQuota((data.quota as BuyerSupplierQuota | null | undefined) ?? null);
-      setCanMessageSuppliers(Boolean(data.buyerCanMessageSuppliers));
-      setHasSellerWorkspace(Boolean(data.hasSellerWorkspace));
-      setSellerCanAccessSupplierContacts(
-        Boolean(data.sellerCanAccessSupplierContacts),
-      );
     } catch (err) {
       console.error("Failed to load suppliers:", err);
       toast({
@@ -123,19 +109,6 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
     return () => clearTimeout(timer);
   }, [searchQuery, fetchSuppliers, session?.user?.id]);
 
-  const canSpendUnlock =
-    !!quota?.hasActiveSubscription &&
-    quota.selfServeUnlock &&
-    (quota.isUnlimited || quota.remaining > 0);
-  /** Has a package with quota left, but only the sourcing desk can spend it. */
-  const deskCurated = !!quota?.hasActiveSubscription && !quota.selfServeUnlock;
-  const profilePackageHref = hasSellerWorkspace
-    ? "/packages?audience=SELLER&track=INTERNATIONAL_B2B&feature=sellerCanViewProfiles&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
-    : "/packages?audience=BUYER&track=INTERNATIONAL_B2B&feature=buyerCanViewSupplierProfiles&continue=%2Fmarketplace%2Fb2b%2Fsuppliers";
-  const contactPackageHref = hasSellerWorkspace
-    ? "/packages?audience=SELLER&track=INTERNATIONAL_B2B&feature=sellerCanAccessSupplierContacts&continue=%2Fmarketplace%2Fb2b%2Fsuppliers"
-    : "/packages?track=INTERNATIONAL_B2B&audience=BUYER&feature=buyerCanUnlockSupplierContacts&continue=%2Fmarketplace%2Fb2b%2Fsuppliers";
-
   const handleContactSupplier = (sup: SupplierApiItem) => {
     setSelectedSupplier(sup);
     setLeadModalOpen(true);
@@ -146,7 +119,7 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
     setUnlockModalOpen(true);
   };
 
-  /** Spends one unlock from the buyer's package, then reveals the supplier in place. */
+  /** Reveals the supplier contact details for free. */
   const handleConfirmUnlock = async () => {
     if (!selectedSupplier) return;
     setUnlocking(true);
@@ -160,68 +133,29 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
 
       if (!res.ok) {
         toast({
-          title:
-            data.code === "QUOTA_EXHAUSTED"
-              ? "No unlocks left"
-              : "Couldn't unlock supplier",
+          title: "Couldn't reveal supplier details",
           description: data.error || "Please try again.",
           variant: "destructive",
         });
-        if (data.quota) setQuota(data.quota);
         return;
       }
 
-      if (data.quota) setQuota(data.quota);
       setUnlockModalOpen(false);
       toast({
-        title: data.alreadyUnlocked ? "Already unlocked" : "Supplier unlocked",
-        description: data.alreadyUnlocked
-          ? "This supplier was already part of your unlocked list."
-          : "Full company name and contact details are now visible.",
+        title: data.alreadyUnlocked ? "Already revealed" : "Contact details revealed",
+        description: "Full company name and contact details are now visible.",
       });
       // Re-fetch so the card renders the now-visible identity from the server.
       await fetchSuppliers(searchQuery);
     } catch (err) {
       console.error("Failed to unlock supplier:", err);
       toast({
-        title: "Couldn't unlock supplier",
+        title: "Couldn't reveal supplier details",
         description: "Please check your connection and try again.",
         variant: "destructive",
       });
     } finally {
       setUnlocking(false);
-    }
-  };
-
-  const handlePendingPackagePayment = async () => {
-    if (!quota?.pendingPackageId) return;
-    setStartingPayment(true);
-    try {
-      const response = await fetch("/api/packages/stripe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          packageId: quota.pendingPackageId,
-          returnTo: "/marketplace/b2b/suppliers",
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.status === 401) {
-        window.location.href = `/sign-in?callbackUrl=${encodeURIComponent("/marketplace/b2b/suppliers")}`;
-        return;
-      }
-      if (!response.ok || !data.url) {
-        throw new Error(data.error || "Could not start secure card payment.");
-      }
-      window.location.href = data.url;
-    } catch (error) {
-      toast({
-        title: "Couldn't start payment",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-      setStartingPayment(false);
     }
   };
 
@@ -278,30 +212,6 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
             {loading ? "Loading…" : `${suppliers.length} Verified Suppliers`}
           </span>
         </div>
-
-        {quota?.hasActiveSubscription && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span className="font-bold text-slate-900">
-                {quota.packageName}
-              </span>
-              <span className="text-slate-600">
-                {quota.isUnlimited
-                  ? `${quota.used} unlocked · unlimited remaining`
-                  : `${quota.used} of ${quota.max} suppliers unlocked · ${quota.remaining} left`}
-              </span>
-            </div>
-            {!quota.isUnlimited && quota.remaining === 0 && (
-              <Link
-                href={contactPackageHref}
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-500"
-              >
-                Upgrade for more unlocks
-              </Link>
-            )}
-          </div>
-        )}
 
         {loading ? (
           <div className="flex justify-center py-20">
@@ -371,10 +281,8 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
                         </h3>
                         <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       </div>
-                      <p className="text-[10px] font-bold text-amber-600">
-                        {canSpendUnlock
-                          ? "🔓 Tap to unlock with your package"
-                          : "🔒 Unlock with a Sourcing Package"}
+                      <p className="text-[10px] font-bold text-emerald-600">
+                        🔓 Tap to reveal contact details
                       </p>
                     </button>
                   )}
@@ -434,8 +342,7 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
         )}
       </main>
 
-      {/* Unlock dialog — a spend-confirmation when the buyer has quota,
-          otherwise the package explainer. */}
+      {/* Unlock dialog */}
       {unlockModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
@@ -447,26 +354,17 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
               <X className="h-5 w-5" />
             </button>
 
-            {canSpendUnlock ? (
+            {session?.user?.id ? (
               <>
                 <div className="text-center space-y-2">
                   <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 text-xs font-extrabold uppercase tracking-wider">
-                    <CheckCircle2 className="w-3.5 h-3.5" />{" "}
-                    {quota?.packageName}
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Free Buyer Sourcing
                   </div>
                   <h3 className="text-xl font-extrabold text-slate-900">
-                    Unlock this supplier?
+                    Reveal Contact Details
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    This uses <strong>1</strong> of your{" "}
-                    {quota?.isUnlimited ? (
-                      "unlimited"
-                    ) : (
-                      <strong>{quota?.remaining}</strong>
-                    )}{" "}
-                    remaining supplier unlocks. You&apos;ll immediately see the
-                    full company name, phone, and email — and it stays unlocked
-                    for the life of your package.
+                    Full company name, direct phone numbers, and contact details for verified suppliers are free to access on TradeEthiopia.
                   </p>
                 </div>
 
@@ -477,7 +375,7 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
                 >
                   {unlocking && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {unlocking ? "Unlocking…" : "Confirm & unlock"}
+                  {unlocking ? "Revealing…" : "Reveal contact details"}
                 </button>
 
                 <button
@@ -491,62 +389,31 @@ export default function B2BSuppliersClient({ initialSuppliers }: { initialSuppli
             ) : (
               <>
                 <div className="text-center space-y-2">
-                  <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs font-extrabold uppercase tracking-wider">
-                    <Lock className="w-3.5 h-3.5" />{" "}
-                    {quota?.hasActiveSubscription
-                      ? "No Unlocks Remaining"
-                      : "Sourcing Package Required"}
+                  <div className="mx-auto inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 text-xs font-extrabold uppercase tracking-wider">
+                    <Lock className="w-3.5 h-3.5" /> Sign In Required
                   </div>
                   <h3 className="text-xl font-extrabold text-slate-900">
-                    Unlock Supplier Details
+                    Sign In to Reveal Details
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    {quota?.isPending
-                      ? "Your sourcing package is awaiting approval. We'll email you the moment it's active, then you can unlock suppliers instantly."
-                      : deskCurated
-                        ? `${quota?.packageName} unlocks are arranged by our sourcing desk. Message us with the suppliers you want and we'll open them against your quota.`
-                        : quota?.hasActiveSubscription
-                          ? `You've unlocked all ${quota.max} suppliers included in ${quota.packageName}. Upgrade your package to unlock more.`
-                          : "Get a Sourcing package to reveal full company names and contact details for the suppliers you choose — instantly, no waiting."}
+                    Supplier contact details and direct phone numbers are free for all registered users. Sign in or create a free account to continue.
                   </p>
                 </div>
 
-                {quota?.isPending ? (
-                  <button
-                    type="button"
-                    onClick={() => void handlePendingPackagePayment()}
-                    disabled={startingPayment || !quota.pendingPackageId}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
-                  >
-                    {startingPayment && (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    )}
-                    {startingPayment
-                      ? "Opening secure payment…"
-                      : "Pay securely with card"}
-                  </button>
-                ) : (
-                  !deskCurated && (
-                    <Link
-                      href={contactPackageHref}
-                      className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
-                    >
-                      {quota?.hasActiveSubscription
-                        ? "Upgrade my package"
-                        : "View packages & payment options"}
-                    </Link>
-                  )
-                )}
-
-                <a
-                  href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20want%20to%20unlock%20supplier%20profiles."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 font-bold text-xs hover:bg-emerald-500/20 transition"
+                <Link
+                  href={`/sign-in?callbackUrl=${encodeURIComponent("/marketplace/b2b/suppliers")}`}
+                  className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition"
                 >
-                  <MessageCircle className="w-4 h-4" /> Chat with our Sourcing
-                  Desk
-                </a>
+                  Sign in for free
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => setUnlockModalOpen(false)}
+                  className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
               </>
             )}
           </div>

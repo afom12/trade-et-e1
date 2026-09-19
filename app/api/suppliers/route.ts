@@ -138,8 +138,7 @@ export async function GET(request: Request) {
 
     const suppliers = companies.map((c) => {
       const visibility = resolveSupplierProfileVisibility({
-        hasActiveBuyerGrant:
-          grantedCompanyIds.has(c.id) && Boolean(quota?.hasActiveSubscription),
+        hasActiveBuyerGrant: grantedCompanyIds.has(c.id),
         sellerCanViewProfiles,
         sellerCanAccessSupplierContacts,
         buyerCanViewProfiles,
@@ -192,18 +191,13 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       suppliers,
-      // Lets the directory render "Unlock (3 left)" vs "Get a package" without a
-      // second round trip. Null for signed-out visitors.
       quota,
-      canUnlock:
-        !!quota?.hasActiveSubscription &&
-        quota.selfServeUnlock &&
-        (quota.isUnlimited || quota.remaining > 0),
+      canUnlock: Boolean(session?.user?.id),
       sellerCanViewProfiles,
       sellerCanAccessSupplierContacts,
       hasSellerWorkspace,
       buyerCanViewProfiles,
-      buyerCanMessageSuppliers: buyerCanMessage,
+      buyerCanMessageSuppliers: Boolean(session?.user?.id),
     });
   } catch (error) {
     console.error("Failed to load supplier directory:", error);

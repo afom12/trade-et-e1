@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   CalendarDays,
@@ -97,16 +96,13 @@ export function BuyerBillingSection() {
               Payments &amp; Subscriptions
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Review buyer package payments, access periods, and renewal status.
+              Review past buyer package payments and access history.
             </p>
           </div>
-          <Button asChild size="sm">
-            <Link href="/packages?audience=BUYER">Browse buyer packages</Link>
-          </Button>
         </div>
 
         <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-          Package payments are one-time purchases. Cards are not stored and packages do not renew automatically.
+          Buyer packages are retired and all buyer features are now free. Previous payments remain listed below for your records.
         </div>
 
         {loading ? (
@@ -126,17 +122,16 @@ export function BuyerBillingSection() {
           <div className="mt-4 flex flex-col items-center rounded-xl border-2 border-dashed border-slate-200 py-8 text-center dark:border-slate-800">
             <Package className="h-7 w-7 text-slate-300" />
             <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
-              No buyer subscriptions yet
+              Buyer access is free
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Choose a sourcing package to unlock verified supplier contacts.
+              You can use buyer sourcing, messaging, saved products, supplier profiles, and contact access without purchasing a package.
             </p>
           </div>
         ) : (
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {subscriptions.map((subscription) => {
               const status = subscription.effectiveStatus ?? subscription.status;
-              const canRenew = status === "EXPIRED" || status === "CANCELLED";
               return (
                 <Card key={subscription.id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -201,13 +196,6 @@ export function BuyerBillingSection() {
                             ? "Inactive — access was removed"
                             : "This package no longer grants access"}
                     </p>
-                    {canRenew && (
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={`/packages?audience=BUYER&track=${subscription.track}`}>
-                          Renew
-                        </Link>
-                      </Button>
-                    )}
                   </div>
                 </Card>
               );

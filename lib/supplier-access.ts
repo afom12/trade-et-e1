@@ -22,7 +22,7 @@ export function mapBusinessTrackToBuyerPackageTrack(
   return null;
 }
 
-export type BuyerSupplierQuota = {
+export interface BuyerSupplierQuota {
   track: PackageTrack;
   hasActiveSubscription: boolean;
   /** PENDING means paid/requested but not yet approved — grants no unlocks. */
@@ -42,21 +42,6 @@ export type BuyerSupplierQuota = {
    *  Deliberately finite so the value survives JSON serialization. */
   remaining: number;
   isUnlimited: boolean;
-};
-
-function emptyQuota(track: PackageTrack, pendingPackageId: string | null): BuyerSupplierQuota {
-  return {
-    track,
-    hasActiveSubscription: false,
-    isPending: Boolean(pendingPackageId),
-    pendingPackageId,
-    selfServeUnlock: false,
-    packageName: null,
-    used: 0,
-    max: 0,
-    remaining: 0,
-    isUnlimited: false,
-  };
 }
 
 /**
@@ -88,84 +73,49 @@ export async function getBuyerSupplierQuota(
   track: PackageTrack
 ): Promise<BuyerSupplierQuota> {
   const businessTrack = mapPackageTrackToBusinessTrack(track);
-
-  const [subscription, pending, used] = await Promise.all([
-    prisma.userSubscription.findFirst({
-      where: {
-        userId,
-        companyId: null,
-        status: "ACTIVE",
-        endDate: { gte: new Date() },
-        package: {
-          audience: "BUYER",
-          track,
-          buyerCanUnlockSupplierContacts: true,
-          isActive: true,
-        },
-      },
-      include: { package: true },
-      orderBy: { endDate: "desc" },
-    }),
-    prisma.userSubscription.findFirst({
-      where: {
-        userId,
-        companyId: null,
-        status: "PENDING",
-        package: { audience: "BUYER", track, isActive: true },
-      },
-      select: { packageId: true },
-    }),
-    prisma.supplierAccessGrant.count({
-      where: { userId, company: { businessTrack } },
-    }),
-  ]);
-
-  if (!subscription) {
-    const quota = emptyQuota(track, pending?.packageId ?? null);
-    // Admin-issued grants can exist without a live package; still report them
-    // so the dashboard never shows fewer suppliers than the buyer can see.
-    quota.used = used;
-    return quota;
-  }
-
-  const max = subscription.package.maxRequests;
-  const isUnlimited = max >= UNLIMITED_SUPPLIER_UNLOCKS;
+  const used = await prisma.supplierAccessGrant.count({
+    where: { userId, company: { businessTrack } },
+  });
 
   return {
     track,
     hasActiveSubscription: true,
     isPending: false,
     pendingPackageId: null,
-    selfServeUnlock: subscription.package.buyerSelfServeUnlock,
-    packageName: subscription.package.name,
+    selfServeUnlock: true,
+    packageName: null,
     used,
-    max,
-    remaining: isUnlimited ? max : Math.max(0, max - used),
-    isUnlimited,
+    max: UNLIMITED_SUPPLIER_UNLOCKS,
+    remaining: UNLIMITED_SUPPLIER_UNLOCKS,
+    isUnlimited: true,
   };
 }
 
-export type UnlockFailureCode =
+type UnlockFailureCode =
   | "COMPANY_NOT_FOUND"
   | "TRACK_UNSUPPORTED"
   | "NO_PACKAGE"
   | "DESK_CURATED"
   | "QUOTA_EXHAUSTED"
   | "CONFLICT";
+export type { UnlockFailureCode };
 
-export type UnlockSupplierResult =
-  | {
-      ok: true;
-      alreadyUnlocked: boolean;
-      grantId: string;
-      quota: BuyerSupplierQuota;
-    }
-  | {
-      ok: false;
-      code: UnlockFailureCode;
-      message: string;
-      quota: BuyerSupplierQuota | null;
-    };
+export interface UnlockSupplierSuccess {
+  ok: true;
+  alreadyUnlocked: boolean;
+  grantId: string;
+  quota: BuyerSupplierQuota;
+}
+
+export interface UnlockSupplierFailure {
+  ok: false;
+  code: UnlockFailureCode;
+  message: string;
+  quota: BuyerSupplierQuota | null;
+}
+
+type UnlockSupplierResult = UnlockSupplierSuccess | UnlockSupplierFailure;
+export type { UnlockSupplierResult };
 
 /**
  * Spends one supplier unlock from the buyer's active package.
@@ -226,72 +176,20 @@ export async function unlockSupplierForBuyer({
   }
 
   const quota = await getBuyerSupplierQuota(userId, track);
-  if (!quota.hasActiveSubscription) {
-    return {
-      ok: false,
-      code: "NO_PACKAGE",
-      message: quota.isPending
-        ? "Your sourcing package is still awaiting approval. We'll email you as soon as it's active."
-        : "A sourcing package is required to unlock supplier contact details.",
-      quota,
-    };
-  }
-  if (!quota.selfServeUnlock) {
-    return {
-      ok: false,
-      code: "DESK_CURATED",
-      message: `${quota.packageName} unlocks are handled by our sourcing desk. Contact us and we'll unlock this supplier for you.`,
-      quota,
-    };
-  }
-  if (!quota.isUnlimited && quota.remaining <= 0) {
-    return {
-      ok: false,
-      code: "QUOTA_EXHAUSTED",
-      message: `You've unlocked all ${quota.max} suppliers included in ${quota.packageName}. Upgrade to unlock more.`,
-      quota,
-    };
-  }
-
-  const businessTrack = company.businessTrack;
 
   try {
-    const grantId = await prisma.$transaction(
-      async (tx) => {
-        const grant = await tx.supplierAccessGrant.create({
-          data: { userId, companyId },
-          select: { id: true },
-        });
-
-        if (!quota.isUnlimited) {
-          const usedAfter = await tx.supplierAccessGrant.count({
-            where: { userId, company: { businessTrack } },
-          });
-          if (usedAfter > quota.max) {
-            throw new QuotaExceededError();
-          }
-        }
-
-        return grant.id;
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
-    );
+    const grant = await prisma.supplierAccessGrant.create({
+      data: { userId, companyId },
+      select: { id: true },
+    });
 
     return {
       ok: true,
       alreadyUnlocked: false,
-      grantId,
-      quota: await getBuyerSupplierQuota(userId, track),
+      grantId: grant.id,
+      quota,
     };
   } catch (error) {
-    if (error instanceof QuotaExceededError) {
-      return {
-        ok: false,
-        code: "QUOTA_EXHAUSTED",
-        message: `You've unlocked all ${quota.max} suppliers included in ${quota.packageName}. Upgrade to unlock more.`,
-        quota: await getBuyerSupplierQuota(userId, track),
-      };
-    }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       // P2002: another request unlocked this same supplier first — treat as success.
       if (error.code === "P2002") {
@@ -319,12 +217,5 @@ export async function unlockSupplierForBuyer({
       }
     }
     throw error;
-  }
-}
-
-class QuotaExceededError extends Error {
-  constructor() {
-    super("Supplier unlock quota exceeded.");
-    this.name = "QuotaExceededError";
   }
 }
