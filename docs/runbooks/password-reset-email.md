@@ -13,6 +13,10 @@
 
 - `lib/auth.ts` configures Better Auth `emailAndPassword.sendResetPassword`.
 - Reset emails are sent via Nodemailer when `request-password-reset` is called.
+- The UI always shows a generic success message for accepted requests, whether
+  or not the email belongs to an account.
+- Reset links expire after one hour. Invalid and expired links return the user
+  to the request form, where they can request a replacement.
 
 ## Failure Modes
 
@@ -26,3 +30,5 @@
 3. Submit a known account email
 4. Confirm reset email arrives and link leads to `/sign-in?token=...`
 5. Submit a new password and verify sign-in works
+6. Re-open the same link and confirm it is rejected as invalid
+7. Confirm sessions that existed before the reset no longer authorize requests

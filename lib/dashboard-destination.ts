@@ -4,6 +4,21 @@ type DashboardDestinationInput = {
   companyDestinations: string[];
 };
 
+type RoleSelectionInput = {
+  assignedRoleCount: number;
+  companyCount: number;
+  hasAdminWorkspace: boolean;
+};
+
+/** Show first-time role selection only when no persisted workspace exists. */
+export function shouldShowRoleSelector({
+  assignedRoleCount,
+  companyCount,
+  hasAdminWorkspace,
+}: RoleSelectionInput) {
+  return assignedRoleCount === 0 && companyCount === 0 && !hasAdminWorkspace;
+}
+
 /**
  * Auto-open a dashboard only when the account has exactly one authorized
  * workspace. Returning null means the server must render the workspace chooser.

@@ -36,14 +36,10 @@ import { MarketplaceFooter } from "@/features/marketplaces/components/marketplac
 import { SaveProductButton } from "@/features/buyer-dashboard/components/save-product-button";
 import { B2BProductShareModal } from "@/features/marketplaces/components/b2b-product-share-modal";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
-import type { PackageData } from "@/components/package-card";
 import { isAppwriteImage } from "@/lib/image-delivery";
 import { SlidingProductCarousel } from "@/components/sliding-product-carousel";
 import type { RelatedB2BProduct } from "@/lib/b2b-product-detail-data";
 
-const MarketplacePackageGrid = dynamic(() =>
-  import("@/components/marketplace-package-grid").then((module) => module.MarketplacePackageGrid),
-);
 
 export interface B2BProductDetail {
   id: string;
@@ -1099,9 +1095,6 @@ export default function B2BProductDetailClient({
   // there is a single lead-capture code path rather than a bespoke form per
   // page that can silently drift out of sync with the API.
   const [rfqModalOpen, setRfqModalOpen] = useState(false);
-  const [profileGatingModalOpen, setProfileGatingModalOpen] = useState(false);
-  const [leadModalOpen, setLeadModalOpen] = useState(false);
-  const [selectedPkgForLead, setSelectedPkgForLead] = useState<PackageData | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const openRfqModal = () => setRfqModalOpen(true);
@@ -1445,89 +1438,6 @@ export default function B2BProductDetailClient({
 
       </main>
 
-      {/* Supplier Profile Package Required Gating Popup Modal */}
-      {profileGatingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in">
-          <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6">
-            <button
-              type="button"
-              onClick={() => setProfileGatingModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            {/* Header Banner */}
-            <div className="text-center max-w-xl mx-auto space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-extrabold uppercase tracking-wider">
-                <Lock className="w-3.5 h-3.5" /> Premium Gated Feature
-              </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-                Supplier Profile Access Requires a Package
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Full company profiles, direct mobile numbers, factory registration certificates, and trade history for <strong>{product.supplier.name}</strong> are available to TradeEthiopia B2B Membership subscribers.
-              </p>
-            </div>
-
-            {/* Recommended Packages Grid */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" /> Recommended B2B Packages
-                </h4>
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Unlock Profiles Instantly</span>
-              </div>
-
-              <MarketplacePackageGrid
-                track="INTERNATIONAL_B2B"
-                onContactSales={(pkg) => {
-                  setProfileGatingModalOpen(false);
-                  setSelectedPkgForLead(pkg);
-                  setLeadModalOpen(true);
-                }}
-              />
-            </div>
-
-            {/* Footer / Direct WhatsApp Option */}
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl">
-              <div className="text-center sm:text-left">
-                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">Need immediate help unlocking a supplier profile?</p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Speak directly with our Trade Desk sourcing representative.</p>
-              </div>
-
-              <a
-                href="https://wa.me/251904944444?text=Hello%20TradeEthiopia%2C%20I%20want%20to%20unlock%20supplier%20profiles%20and%20subscribe%20to%20a%20B2B%20package."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow hover:bg-emerald-500 transition shrink-0"
-              >
-                <MessageCircle className="w-4 h-4" /> WhatsApp
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Package Callback Lead Modal */}
-      {leadModalOpen ? <SmartLeadModal
-        isOpen={leadModalOpen}
-        onClose={() => {
-          setLeadModalOpen(false);
-          setSelectedPkgForLead(null);
-        }}
-        // A sales/subscription lead, not a supplier inquiry — deliberately
-        // carries no product or company id so it stays with the trade desk.
-        // The product name is included purely as context for whoever answers.
-        defaultItemRequested={
-          selectedPkgForLead
-            ? `Subscription Request for ${selectedPkgForLead.name} — enquired from "${product.title}"`
-            : `Supplier Profile Access — "${product.title}" (${product.supplier.name})`
-        }
-        defaultAmount={selectedPkgForLead ? `${selectedPkgForLead.price} ETB / Year` : ""}
-        source="PACKAGE_UPGRADE"
-        track="international_b2b"
-      /> : null}
 
       {/* ════ RELATED CATEGORY PRODUCTS SLIDER ════ */}
       {fallbackRelated.length > 0 && (

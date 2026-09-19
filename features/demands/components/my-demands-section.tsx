@@ -175,7 +175,7 @@ export function MyDemandsSection({ canPostRequests }: { canPostRequests: boolean
           </p>
           <Button size="sm" onClick={openPostRequest} className="mt-1 gap-1.5">
             {canPostRequests ? <Plus className="h-3.5 w-3.5" /> : <LockKeyhole className="h-3.5 w-3.5" />}
-            {canPostRequests ? "Post your first buying request" : "View buyer packages"}
+            Post your first buying request
           </Button>
         </div>
       ) : (

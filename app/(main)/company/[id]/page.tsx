@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
-import { MarketplacePackageGrid } from "@/components/marketplace-package-grid";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import { useToast } from "@/hooks/use-toast";
 import { redirectToInquirySignIn } from "@/lib/inquiry-auth";
@@ -207,9 +206,8 @@ export default function PublicCompanyProfilePage({
   }, [loadProfile]);
 
   /**
-   * Opens the contact details. If the viewer's package still has unlocks left
-   * this spends one and reveals immediately; otherwise it falls through to the
-   * package modal.
+   * Opens the contact details for free. If the user is not signed in,
+   * prompts them to sign in.
    */
   const handleRevealContact = async () => {
     if (!company) return;
@@ -230,16 +228,15 @@ export default function PublicCompanyProfilePage({
 
       if (!res.ok) {
         toast({
-          title: data.code === "QUOTA_EXHAUSTED" ? "No unlocks left" : "Couldn't unlock supplier",
+          title: "Couldn't unlock supplier",
           description: data.error || "Please try again.",
           variant: "destructive",
         });
-        setProfileGatingModalOpen(true);
         return;
       }
 
       toast({
-        title: "Supplier unlocked",
+        title: "Supplier contact details revealed",
         description: `Full contact details for ${company.displayName} are now visible.`,
       });
       await loadProfile();
@@ -1456,10 +1453,10 @@ export default function PublicCompanyProfilePage({
           </div>
         </div>
 
-        {/* Package Gating Modal */}
+        {/* Free Sign-In Modal */}
         {profileGatingModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in">
-            <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6">
+            <div className="relative w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-6">
               <button
                 type="button"
                 onClick={() => setProfileGatingModalOpen(false)}
@@ -1469,33 +1466,32 @@ export default function PublicCompanyProfilePage({
               </button>
 
               <div className="text-center max-w-xl mx-auto space-y-2">
-                <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-extrabold uppercase">
-                  <Lock className="w-3.5 h-3.5" /> Premium Gated Feature
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-extrabold uppercase">
+                  <Lock className="w-3.5 h-3.5" /> Sign In Required
                 </div>
                 <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                  {company.viewerAccess.hasActiveSubscription
-                    ? "Upgrade Your Supplier Contact Access"
-                    : "Supplier Contact Details Require a Buyer Package"}
+                  Sign in to view supplier contact details
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {company.viewerAccess.hasActiveSubscription
-                    ? company.viewerAccess.deskCurated
-                      ? `${company.viewerAccess.packageName} uses sourcing-desk assisted unlocks. Contact the desk for ${company.displayName}, or choose a compatible self-service upgrade below.`
-                      : `Your current package has no supplier unlocks remaining. Choose a compatible buyer upgrade to access ${company.displayName}'s contact details.`
-                    : `Your current access may include supplier profiles, but direct phone numbers and email addresses for ${company.displayName} require a buyer package with supplier contact unlocks.`}
+                  Direct phone numbers and verified contact details for {company.displayName} are free for registered users. Sign in or create a free account to continue.
                 </p>
               </div>
 
-              <MarketplacePackageGrid
-                track={company.businessTrack === "local_ecommerce" ? "LOCAL_B2B" : "INTERNATIONAL_B2B"}
-                audience="BUYER"
-                feature="buyerCanUnlockSupplierContacts"
-                forceUpgrade={company.viewerAccess.hasActiveSubscription}
-                onContactSales={() => {
-                  setProfileGatingModalOpen(false);
-                  setLeadModalOpen(true);
-                }}
-              />
+              <div className="space-y-2">
+                <Link
+                  href={`/sign-in?callbackUrl=${encodeURIComponent(`/company/${company.id}`)}`}
+                  className="block w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm text-center py-3 transition shadow-md"
+                >
+                  Sign in for free
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setProfileGatingModalOpen(false)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { PackageCard, PackageData } from "@/components/package-card";
 import { PackageDetailModal } from "@/components/package-detail-modal";
 import { PackagePaymentStatus } from "@/components/package-payment-status";
 import { SmartLeadModal } from "@/components/smart-lead-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, Sparkles, PhoneCall, Loader2, Zap, AlertCircle } from "lucide-react";
+import { ShieldCheck, Sparkles, PhoneCall, Loader2, Zap, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { MarketplaceFooter } from "@/features/marketplaces/components/marketplace-footer";
 import {
@@ -71,6 +72,8 @@ export default function ServicePackagesPage() {
     : null;
   const isExpiringSoon = daysRemaining !== null && daysRemaining > 0 && daysRemaining <= 30;
 
+  const [isBuyerVisiting, setIsBuyerVisiting] = useState(false);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const track = params.get("track");
@@ -78,16 +81,12 @@ export default function ServicePackagesPage() {
       setSelectedTrack(track);
     }
     const audience = params.get("audience");
-    if (audience === "BUYER" || audience === "SELLER") {
-      setSelectedAudience(audience);
+    if (audience === "BUYER") {
+      setIsBuyerVisiting(true);
     }
     const feature = params.get("feature");
-    if (BUYER_PACKAGE_FEATURES.includes(feature as (typeof BUYER_PACKAGE_FEATURES)[number])) {
-      setRequestedFeature(feature as (typeof BUYER_PACKAGE_FEATURES)[number]);
-      setSelectedAudience("BUYER");
-    } else if (SELLER_SUPPLIER_FEATURES.includes(feature as (typeof SELLER_SUPPLIER_FEATURES)[number])) {
+    if (SELLER_SUPPLIER_FEATURES.includes(feature as (typeof SELLER_SUPPLIER_FEATURES)[number])) {
       setRequestedFeature(feature as (typeof SELLER_SUPPLIER_FEATURES)[number]);
-      setSelectedAudience("SELLER");
     }
     const next = params.get("continue");
     if (next?.startsWith("/") && !next.startsWith("//")) setContinueTo(next);
@@ -96,15 +95,9 @@ export default function ServicePackagesPage() {
   const recommendedPackage = useMemo(
     () =>
       requestedFeature
-        ? selectedAudience === "BUYER"
-          ? recommendBuyerPackage(
-              packages,
-              requestedFeature as (typeof BUYER_PACKAGE_FEATURES)[number],
-              currentSubscription?.status === "ACTIVE" ? currentSubscription.package : null
-            )
-          : recommendPackageForFeature(packages, requestedFeature)
+        ? recommendPackageForFeature(packages, requestedFeature)
         : null,
-    [packages, requestedFeature, currentSubscription, selectedAudience]
+    [packages, requestedFeature]
   );
 
   const requestedFeatureLabel = requestedFeature
@@ -270,14 +263,11 @@ export default function ServicePackagesPage() {
   const submitPackageRequest = async (pkg: PackageData, companyId?: string) => {
     setPurchasingId(pkg.id);
     try {
-      const response = await fetch(
-        pkg.audience === "BUYER" ? "/api/buyer/packages/request" : "/api/company/packages/request",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ packageId: pkg.id, ...(companyId ? { companyId } : {}) }),
-        }
-      );
+      const response = await fetch("/api/company/packages/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packageId: pkg.id, ...(companyId ? { companyId } : {}) }),
+      });
       const data = await response.json().catch(() => ({}));
 
       if (response.status === 401) {
@@ -305,11 +295,6 @@ export default function ServicePackagesPage() {
   };
 
   const handleRequestApproval = async (pkg: PackageData) => {
-    if (pkg.audience === "BUYER") {
-      await submitPackageRequest(pkg);
-      return;
-    }
-
     const packageTrack = pkg.track || (selectedTrack === "ALL" ? null : selectedTrack);
     if (!packageTrack) {
       toast({ title: "Choose a service", description: "Select a service before requesting approval." });
@@ -398,6 +383,25 @@ export default function ServicePackagesPage() {
       </div>
 
       <PackagePaymentStatus onActivated={fetchPackages} continueHref={continueTo} />
+
+      {isBuyerVisiting && (
+        <div className="mx-auto max-w-3xl rounded-3xl border border-emerald-300 bg-emerald-50/90 p-5 text-center shadow-xs dark:border-emerald-800 dark:bg-emerald-950/40">
+          <div className="flex items-center justify-center gap-2 text-emerald-800 dark:text-emerald-300 font-extrabold text-sm">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Buyer Sourcing Is Completely Free
+          </div>
+          <p className="mt-1.5 text-xs sm:text-sm text-emerald-700 dark:text-emerald-400 max-w-2xl mx-auto">
+            You do not need to purchase a package as a buyer. Supplier profiles, contact details, product inquiries, and messaging are completely free. TradeEthiopia packages below are for registered seller companies looking to post products and receive leads.
+          </p>
+          <div className="mt-3">
+            <Link
+              href="/marketplace/b2b"
+              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-800 underline hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-100"
+            >
+              Start Sourcing for Free &rarr;
+            </Link>
+          </div>
+        </div>
+      )}
 
       {requestedFeatureLabel && (
         <div className="mx-auto max-w-3xl rounded-3xl border border-blue-200 bg-blue-50 p-5 text-center dark:border-blue-800 dark:bg-blue-950/40">

@@ -246,14 +246,6 @@ export function SmartLeadModal({
                     Sign in to continue
                   </Link>
                 )}
-                {(errorCode === "BUYER_POST_REQUESTS_REQUIRED" || errorCode === "BUYER_MESSAGE_ACCESS_REQUIRED" || errorCode === "RFQ_LIMIT_REACHED") && (
-                  <Link
-                    href="/packages?audience=buyer&track=INTERNATIONAL_B2B"
-                    className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground sm:w-auto"
-                  >
-                    View buyer packages
-                  </Link>
-                )}
               </div>
             )}
 

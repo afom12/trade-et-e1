@@ -37,6 +37,8 @@ type PasswordResetClient = {
 
 interface SignInClientProps {
   resetToken?: string | null;
+  resetError?: "INVALID_TOKEN" | null;
+  passwordReset?: boolean;
 }
 
 /* ─────────────────────────────────────────────────────────────────
@@ -62,7 +64,7 @@ const panelSlides = {
   },
 };
 
-export default function SignInClient({ resetToken }: SignInClientProps) {
+export default function SignInClient({ resetToken, resetError, passwordReset = false }: SignInClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams?.get("callbackUrl");
@@ -92,7 +94,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
   }, [postAuthRedirect, resetToken, session?.user?.id]);
 
   const [tab, setTab] = useState<Tab>("signin");
-  const [authMode, setAuthMode] = useState<AuthMode>("auth");
+  const [authMode, setAuthMode] = useState<AuthMode>(resetError ? "forgot" : "auth");
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   const [firstName, setFirstName] = useState("");
@@ -110,8 +112,12 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const showDashboardRedirect = isRedirecting || Boolean(session?.user?.id);
+  const [success, setSuccess] = useState<string | null>(
+    passwordReset ? "Your password has been updated. You can now sign in." : null,
+  );
+  // Keep rendering the reset form when an email link is opened in a browser
+  // that already has a session. The reset itself revokes existing sessions.
+  const showDashboardRedirect = isRedirecting || (Boolean(session?.user?.id) && !resetToken);
 
   const activeMode: AuthMode = resetToken ? "reset" : authMode;
   const slide = panelSlides[tab];
@@ -188,17 +194,17 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
 
     try {
       const result = await passwordResetClient.requestPasswordReset({
-        email: forgotEmail,
+        email: forgotEmail.trim().toLowerCase(),
         redirectTo: `${window.location.origin}/sign-in`,
       });
 
       if (result.error) {
-        setError(result.error.message ?? "Failed to send reset email.");
+        setError("We could not send the reset email right now. Please try again shortly.");
       } else {
-        setSuccess("Reset link sent! Please check your email.");
+        setSuccess("If an account exists for that email, we sent a password-reset link. Check your inbox and spam folder.");
       }
     } catch {
-      setError("Failed to send reset email.");
+      setError("We could not send the reset email right now. Please try again shortly.");
     }
 
     setLoading(false);
@@ -211,6 +217,12 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
 
     if (newPassword !== confirmPassword) {
       setError("Passwords do not match.");
+      setLoading(false);
+      return;
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      setError("Password must be between 8 and 128 characters.");
       setLoading(false);
       return;
     }
@@ -228,16 +240,15 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
       });
 
       if (result.error) {
-        setError(result.error.message ?? "Password reset failed.");
+        setError("This reset link is invalid or has expired. Request a new link to continue.");
       } else {
-        setSuccess("Password reset successful. Redirecting you to sign in...");
-        setAuthMode("auth");
+        setSuccess("Password updated. Taking you to sign in...");
         setNewPassword("");
         setConfirmPassword("");
-        setTimeout(() => router.push("/sign-in"), 1200);
+        router.replace("/sign-in?passwordReset=success");
       }
     } catch {
-      setError("Password reset failed.");
+      setError("This reset link is invalid or has expired. Request a new link to continue.");
     }
 
     setLoading(false);
@@ -463,7 +474,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 {session
                   ? "Welcome back"
                   : activeMode === "forgot"
-                    ? "Reset password"
+                    ? "Forgot your password?"
                     : activeMode === "reset"
                       ? "Set new password"
                       : tab === "signin"
@@ -533,6 +544,11 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
               /* ── State: Forgot password ── */
             ) : activeMode === "forgot" ? (
               <form onSubmit={handleForgotPassword} className="space-y-5">
+                <p className="text-sm text-slate-500 dark:text-gray-400">
+                  {resetError
+                    ? "That reset link is invalid or has expired. Enter your email to request a new one."
+                    : "Enter your account email and we’ll send a secure link that expires in one hour."}
+                </p>
                 <div className="space-y-2">
                   <Label htmlFor="forgot-email" className="text-sm text-slate-600 dark:text-gray-400">
                     Account Email
@@ -545,6 +561,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                       placeholder="name@company.com"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
+                      autoComplete="email"
                       required
                       className="h-12 border-slate-200 bg-slate-50 pl-12 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
                     />
@@ -582,6 +599,8 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       minLength={8}
+                      maxLength={128}
+                      autoComplete="new-password"
                       required
                       className="h-12 border-slate-200 bg-slate-50 pr-12 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
                     />
@@ -594,6 +613,9 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                     </button>
                   </div>
                 </div>
+                <p className="text-xs text-slate-500 dark:text-gray-400">
+                  Use 8–128 characters and avoid reusing a password from another account.
+                </p>
                 <div className="space-y-2">
                   <Label htmlFor="reset-confirm-password" className="text-sm text-slate-600 dark:text-gray-400">
                     Confirm Password
@@ -605,6 +627,8 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       minLength={8}
+                      maxLength={128}
+                      autoComplete="new-password"
                       required
                       className="h-12 border-slate-200 bg-slate-50 pr-12 focus:border-[#16a34a]/50 focus:ring-[#16a34a]/20 rounded-xl transition-all dark:border-white/10 dark:bg-white/5"
                     />
@@ -625,6 +649,16 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
                 >
                   {loading ? "Updating..." : "Reset Password"}
                 </Button>
+                {error && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white"
+                    onClick={() => router.replace("/sign-in?error=INVALID_TOKEN")}
+                  >
+                    Request a New Link
+                  </Button>
+                )}
               </form>
 
               /* ── State: Sign In / Sign Up ── */
@@ -836,7 +870,7 @@ export default function SignInClient({ resetToken }: SignInClientProps) {
 
 function FeedbackAlerts({ error, success }: { error: string | null; success: string | null }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-live="polite" aria-atomic="true">
       {error && (
         <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-500 py-3 rounded-xl border-none">
           <AlertCircle className="h-4 w-4" />

@@ -29,6 +29,12 @@ The sign-in page now uses Better Auth password reset endpoints:
 - Response:
   - `status` (boolean)
 
+The callback redirects to `/sign-in?token=...` for a valid token or
+`/sign-in?error=INVALID_TOKEN` for a missing, expired, or invalid token. After a
+successful reset, the UI returns to `/sign-in?passwordReset=success`. Tokens
+expire after one hour, are single-use, and a successful reset revokes the
+user's existing sessions.
+
 ## Delivery
 
 - Reset email delivery is implemented with Nodemailer through `emailAndPassword.sendResetPassword` in `lib/auth.ts`.

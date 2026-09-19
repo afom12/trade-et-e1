@@ -366,29 +366,12 @@ membership. `PENDING_VERIFICATION`, `DRAFT`, and `REJECTED` companies are not
 returned. Existing viewer entitlements still determine which identity, profile,
 and private contact fields are included in each result.
 
-Locked supplier actions link to `/packages` with `audience=BUYER`, the relevant
-`track`, a supported `feature` key (`buyerCanViewSupplierProfiles`,
-`buyerCanUnlockSupplierContacts`, or `buyerCanMessageSuppliers`), and a safe
-relative `continue` path. These parameters drive catalog recommendation and the
-post-activation return link; they do not grant access.
+## Buyer Access & Seller Package Policy
 
-When `feature` is one of the supported buyer supplier-entitlement keys, the
-packages page forwards it to `GET /api/packages`. The API preserves the explicit
-`audience=BUYER` selection even for a supplier-only account, because the user
-arrived from a buyer-gated marketplace action. Ordinary package navigation
-continues to follow the active workspace audience.
-
-`POST /api/packages/stripe` permits an active buyer to purchase a different
-package in the same track only when the target preserves every enabled buyer
-capability and numeric allowance and improves at least one. The endpoint returns
-`409` for the current package, a downgrade, or a lateral replacement. Payment
-activation expires the previous active package only after successful payment.
-## Buyer package enforcement
-
-- Product inquiries and lead capture requests are free from package restrictions but require authentication.
+- Product inquiries and lead capture requests are free from package restrictions for all authenticated users.
 - Buying-request and demand creation (`BuyerDemand`) are free for all authenticated buyers.
 - Saved products / wishlist storage and retrieval are free for all authenticated buyers.
-- Supplier profile viewing and supplier directory access are free for all buyers and visitors.
-- Supplier messaging and conversation threads require an active buyer package with `buyerCanMessageSuppliers=true`.
-- `GET /api/user/conversations` filters buyer conversation metadata based on active `buyerCanMessageSuppliers` access.
-- `POST /api/leads/[leadId]/replies` requires active supplier messaging access for buyer replies.
+- Supplier profile viewing and supplier directory access are free for all visitors.
+- Supplier contact detail unlocks are free and unmetered for all signed-in buyers via `POST /api/buyer/suppliers/unlock`.
+- Supplier messaging and conversation threads are free for all registered buyers (`buyerMessagingActive: true`).
+- Service Packages (`ServicePackage`) are strictly commercial packages for sellers and exporters who wish to post, list, and promote products on TradeEthiopia marketplaces. Buyers are never required or prompted to purchase a package unless they choose to register as a seller and post products.
