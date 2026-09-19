@@ -30,6 +30,7 @@ The top secondary navbar and mobile menu link directly to TradeEthiopia's sister
 - The cart is scoped to the Global Marketplace and lives at `/global/cart`; legacy `/cart` requests redirect there.
 - The Global Marketplace navbar cart badge displays the total quantity of items stored in the shopper's cart, updates after same-tab cart changes, and syncs after cart changes from other browser tabs.
 
+
 ### 7. Seller Dashboard Home Navigation
 
 - On desktop, the Home action in both seller dashboard topbars opens the International B2B product catalog at `/marketplace/b2b/products?audience=SELLER`.
@@ -58,13 +59,24 @@ The top secondary navbar and mobile menu link directly to TradeEthiopia's sister
   - **Notification Badges**: Red notification counters (e.g., unread Messages) display cleanly at the top-right of tab icons and scale smoothly with active states.
   - **Micro-Interactions**: Features tactile active squeeze transitions (`active:scale-90` / `active:scale-95`) with smooth position and backdrop blur transitions (`bg-white/95 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.06)]`).
   - **Safe-Area Support**: Strictly respects device viewport safe areas (`pb-[env(safe-area-inset-bottom)]`).
+  - **Seller Intent & Supplier Onboarding Flow**: Tapping the "Sell" tab on mobile bottom navigation explicitly treats the visitor or buyer as intending to sell products or become a supplier. Instead of routing to `/mydashboard` (which bounces buyers back to their buyer workspace), it triggers the interactive `BecomeSellerModal` directly, presenting track options (International B2B, Local Wholesale), seller packages & pricing, and WhatsApp onboarding guidance.
+  - **Role-Aware Dashboard Navigation**: The 5th option on the mobile bottom navigation bar is set to "Dashboard" (featuring `LayoutDashboard` icon), directing to `/mydashboard`. The platform's role-aware server router automatically directs users to their appropriate dashboard workspace (`/mydashboard/buyer` for buyers, `/mydashboard/seller` for suppliers/sellers, `/dashboard` for platform admins, or the workspace picker for multi-company members). Unauthenticated users are redirected cleanly to `/sign-in?callbackUrl=/mydashboard`.
 
-### 11. Mobile Categories Sheet & Drawer Lifecycle
+### 11. Buyer Dashboard "Become a Seller" & Mode Switching
+- **Streamlined Layout**: Removed the redundant static "Want to sell products on TradeEthiopia?" banner from the buyer workspace (`/mydashboard/buyer`) to maximize vertical space for active sourcing tasks.
+- **Dedicated Seller Mode Trigger**: Kept clean, tactile "Seller Mode" quick-action button in the Navy Command Deck and Sell tab in mobile bottom navigation triggering the `BecomeSellerModal`.
+- **Deep-linking & Auto-open**: The Buyer Dashboard inspects query parameters (`?action=become-seller` or `?becomeSeller=true`) and automatically opens the seller onboarding dialog upon arrival.
+
+### 12. Mobile Categories Sheet & Drawer Lifecycle
 - **Route Change Dismissal**: The Categories sheet automatically closes whenever client-side navigation occurs (`pathname` changes), preventing the sheet from lingering or overlaying destination pages.
 - **Toggle Support**: Tapping the "Categories" tab in the mobile bottom navigation bar when the sheet is already open toggles it closed (`setCategoriesOpen((prev) => !prev)`).
 - **Body Scroll Lock**: Opening the sheet locks background page scrolling (`document.body.style.overflow = "hidden"`), eliminating background scroll chaining.
 - **Swipe-Down to Dismiss**: The top drag pill handle and header support native touch pull-down gestures (`onTouchStart`, `onTouchMove`, `onTouchEnd`) with visual resistance, automatically dismissing when dragged past 65px.
 - **Inactive Pointer Events & Visibility**: When closed, the backdrop and sheet container enforce `pointer-events-none invisible` to ensure zero touch interception or shadow bleed across viewports.
 - **Accessible Touch Target**: The close (`X`) button conforms to standard touch targets with a minimum `44px × 44px` hit area.
-- **Reactive Catalog Query Sync**: Selecting any category from the sheet synchronizes with `searchParams` on catalog pages (such as `/global/products`), immediately refreshing filtered listings.
-
+### 13. Buyer Dashboard Focused Sourcing Architecture
+- **Deduplicated Mobile Search**: Suppressed the redundant global search row from `BuyerDashboardHeader` on mobile viewports so that the buyer dashboard features only its dedicated, context-aware quick search and filter bar.
+- **Navy Command Deck**: Styled container (`#0b1728`) presenting user identity with verified checkmark, greeting, full-width emerald `Post Sourcing Request` button, and two quick-action buttons (`Browse Products` and `Seller Mode`).
+- **Minimized Sourcing Pipeline KPI Grid**: Compact 2x2 cards (`rounded-xl p-2.5 sm:p-3`, smaller icons, softer `text-lg sm:text-xl font-bold` counters) with `Live Sync` pulse badge tracking Active Sourcing Inquiries, In Queue Pending Quotes, In Progress Supplier Chats, and Watchlist Saved Products.
+- **Softened Section Typography**: Replaced heavy `font-extrabold` and `font-black` typography with clean `font-semibold` and `font-medium` weights across pipeline headers, workspace navigation pills, and table headers.
+- **Workspace Navigation Pills**: Tactile horizontal scroll pills switching dynamically between Sourcing Inquiries, Saved Wishlist, Verified Exporters, and Trade Toolkit, maximizing focus on buyer operations without static showcases.

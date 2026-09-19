@@ -9,18 +9,19 @@ import {
   LayoutGrid,
   Store,
   MessageCircle,
-  User,
+  LayoutDashboard,
 } from "lucide-react";
 import { CategoriesSheet } from "@/features/home/components/categories-sheet";
+import { BecomeSellerModal } from "@/features/buyer-dashboard/components/become-seller-modal";
 import { useUnreadMessageCount } from "@/hooks/use-unread-message-count";
 import { formatUnreadMessageCount } from "@/lib/message-count";
 
 const tabs = [
-  { icon: Home, label: "Home", href: "/", protected: false, action: null as null | "categories", badge: null },
+  { icon: Home, label: "Home", href: "/", protected: false, action: null as null | "categories" | "sell", badge: null },
   { icon: LayoutGrid, label: "Categories", href: "/marketplace/local/products", protected: false, action: "categories" as const, badge: null },
-  { icon: Store, label: "Sell", href: "/mydashboard", protected: true, action: null, badge: null },
+  { icon: Store, label: "Sell", href: "/onboarding/international-b2b", protected: false, action: "sell" as const, badge: null },
   { icon: MessageCircle, label: "Messages", href: "/messages", protected: true, action: null, badge: null },
-  { icon: User, label: "Account", href: "/account", protected: true, action: null, badge: null },
+  { icon: LayoutDashboard, label: "Dashboard", href: "/mydashboard", protected: true, action: null, badge: null },
 ];
 
 export function MobileBottomTabBar() {
@@ -28,6 +29,7 @@ export function MobileBottomTabBar() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [sellModalOpen, setSellModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const unreadMessageCount = useUnreadMessageCount(Boolean(session?.user));
 
@@ -53,14 +55,18 @@ export function MobileBottomTabBar() {
     if (tab.label === "Categories") {
       return categoriesOpen;
     }
-    if (tab.label === "Sell") {
-      return pathname.includes("/post") || pathname.includes("/seller");
+    if (tab.label === "Sell" || tab.action === "sell") {
+      return sellModalOpen || pathname.includes("/onboarding") || pathname.includes("/seller");
     }
     if (tab.label === "Messages") {
       return pathname.startsWith("/messages");
     }
-    if (tab.label === "Account") {
-      return pathname.startsWith("/account") || pathname.startsWith("/mydashboard");
+    if (tab.label === "Dashboard" || tab.label === "Account") {
+      return (
+        pathname.startsWith("/mydashboard") ||
+        pathname.startsWith("/dashboard") ||
+        pathname.startsWith("/account")
+      );
     }
     return pathname === tab.href;
   };
@@ -69,6 +75,11 @@ export function MobileBottomTabBar() {
     if (tab.action === "categories") {
       e.preventDefault();
       setCategoriesOpen((prev) => !prev);
+      return;
+    }
+    if (tab.action === "sell") {
+      e.preventDefault();
+      setSellModalOpen(true);
       return;
     }
     if (tab.protected && !session?.user) {
@@ -124,13 +135,13 @@ export function MobileBottomTabBar() {
               </>
             );
 
-            if (tab.action === "categories") {
+            if (tab.action === "categories" || tab.action === "sell") {
               return (
                 <button
                   key={tab.label}
                   type="button"
                   onClick={(e) => handleTabClick(e, tab)}
-                  aria-label="Browse categories"
+                  aria-label={tab.action === "categories" ? "Browse categories" : "Sell on TradeEthiopia"}
                   className="group relative flex flex-1 flex-col items-center justify-center py-1 outline-none select-none cursor-pointer"
                 >
                   {content}
@@ -155,6 +166,7 @@ export function MobileBottomTabBar() {
       </nav>
 
       <CategoriesSheet open={categoriesOpen} onClose={() => setCategoriesOpen(false)} />
+      <BecomeSellerModal isOpen={sellModalOpen} onClose={() => setSellModalOpen(false)} />
     </>
   );
 }
