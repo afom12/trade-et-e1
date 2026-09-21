@@ -2,7 +2,6 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { resolvePackageAudience } from "@/lib/package-catalog-context";
 import {
   getExchangeRate,
   convertEtbToUsd,
@@ -10,12 +9,6 @@ import {
   formatCurrency,
   detectUserCurrencyFromHeaders,
 } from "@/lib/currency-formatting";
-import {
-  BUYER_PACKAGE_FEATURES,
-  SELLER_SUPPLIER_FEATURES,
-  type BuyerPackageFeature,
-  type SellerSupplierFeature,
-} from "@/lib/buyer-package-upgrade";
 
 const OFFICIAL_PACKAGES = [
   {
@@ -373,120 +366,10 @@ const LOCAL_B2B_PACKAGES = [
   },
 ];
 
-const BUYER_INTERNATIONAL_PACKAGES = [
-  {
-    slug: "buyer-intl-package-1",
-    name: "Sourcing Starter",
-    description: "See contact details for 5 verified international suppliers.",
-    price: 2500,
-    currency: "ETB",
-    durationDays: 365,
-    maxRequests: 5,
-    track: "INTERNATIONAL_B2B" as const,
-    audience: "BUYER" as const,
-    isPopular: false,
-    isActive: true,
-    features: {
-      summary: ["Full contact details for 5 suppliers", "Direct RFQ to unlocked suppliers", "1-year access window"],
-      whatsIncluded: [
-        "Unlock full profile & contact details for 5 international suppliers of your choice",
-        "Submit unlimited RFQs to unlocked suppliers",
-      ],
-      whoItsFor: ["First-time importers", "Small businesses testing international sourcing"],
-      requirements: ["Advance payment confirmed with our sales desk"],
-    },
-  },
-  {
-    slug: "buyer-intl-package-2",
-    name: "Sourcing Growth",
-    description: "See contact details for 15 verified international suppliers.",
-    price: 6000,
-    currency: "ETB",
-    durationDays: 365,
-    maxRequests: 15,
-    track: "INTERNATIONAL_B2B" as const,
-    audience: "BUYER" as const,
-    isPopular: true,
-    isActive: true,
-    features: {
-      summary: ["Full contact details for 15 suppliers", "Priority sourcing desk support", "1-year access window"],
-      whatsIncluded: [
-        "Unlock full profile & contact details for 15 international suppliers",
-        "Priority matchmaking support from our sourcing desk",
-      ],
-      whoItsFor: ["Regular importers", "Procurement teams comparing multiple suppliers"],
-      requirements: ["Advance payment confirmed with our sales desk"],
-    },
-  },
-  {
-    slug: "buyer-intl-package-3",
-    name: "Sourcing Unlimited",
-    description: "Unlock as many verified international suppliers as you need.",
-    price: 15000,
-    currency: "ETB",
-    durationDays: 365,
-    maxRequests: 999,
-    track: "INTERNATIONAL_B2B" as const,
-    audience: "BUYER" as const,
-    isPopular: false,
-    isActive: true,
-    features: {
-      summary: ["Unlimited supplier unlocks", "Dedicated account manager", "1-year access window"],
-      whatsIncluded: ["Unlock unlimited international suppliers over your subscription year", "Dedicated account manager"],
-      whoItsFor: ["High-volume buyers", "Procurement agencies"],
-      requirements: ["Advance payment confirmed with our sales desk"],
-    },
-  },
-];
-
-const BUYER_LOCAL_PACKAGES = [
-  {
-    slug: "buyer-local-package-1",
-    name: "Local Sourcing Starter",
-    description: "See contact details for 5 verified domestic suppliers.",
-    price: 1200,
-    currency: "ETB",
-    durationDays: 365,
-    maxRequests: 5,
-    track: "LOCAL_B2B" as const,
-    audience: "BUYER" as const,
-    isPopular: false,
-    isActive: true,
-    features: {
-      summary: ["Full contact details for 5 local suppliers", "Direct inquiries to unlocked suppliers", "1-year access window"],
-      whatsIncluded: ["Unlock full profile & contact details for 5 domestic wholesale suppliers"],
-      whoItsFor: ["Local retailers", "Small businesses sourcing domestically"],
-      requirements: ["Advance payment confirmed with our sales desk"],
-    },
-  },
-  {
-    slug: "buyer-local-package-2",
-    name: "Local Sourcing Growth",
-    description: "See contact details for 15 verified domestic suppliers.",
-    price: 3000,
-    currency: "ETB",
-    durationDays: 365,
-    maxRequests: 15,
-    track: "LOCAL_B2B" as const,
-    audience: "BUYER" as const,
-    isPopular: true,
-    isActive: true,
-    features: {
-      summary: ["Full contact details for 15 local suppliers", "Priority sourcing desk support", "1-year access window"],
-      whatsIncluded: ["Unlock full profile & contact details for 15 domestic wholesale suppliers", "Priority matchmaking support"],
-      whoItsFor: ["Growing retailers", "Regional distributors"],
-      requirements: ["Advance payment confirmed with our sales desk"],
-    },
-  },
-];
-
 async function seedPackages() {
-  for (const pkg of [...OFFICIAL_PACKAGES, ...LOCAL_B2B_PACKAGES, ...BUYER_INTERNATIONAL_PACKAGES, ...BUYER_LOCAL_PACKAGES]) {
-    // Buyer packages are sold as "unlock N suppliers of your choice", so they
-    // must ship with self-serve unlocking on. Without this a fresh database
-    // falls back to the column default (false) and the quota is unspendable.
-    const buyerSelfServeUnlock = pkg.audience === "BUYER";
-    const buyerFeatureAccess = pkg.audience === "BUYER";
+  for (const pkg of [...OFFICIAL_PACKAGES, ...LOCAL_B2B_PACKAGES]) {
+    const buyerSelfServeUnlock = false;
+    const buyerFeatureAccess = false;
     const sellerFeatureAccess = pkg.audience === "SELLER";
 
     await prisma.servicePackage.upsert({
@@ -557,16 +440,6 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const track = searchParams.get("track");
     const validTrack = track === "INTERNATIONAL_B2B" || track === "LOCAL_B2B" ? track : undefined;
-    const audienceParam = searchParams.get("audience");
-    const requestedAudience =
-      audienceParam === "BUYER" || audienceParam === "SELLER" ? audienceParam : undefined;
-    const featureParam = searchParams.get("feature");
-    const requestedBuyerFeature = BUYER_PACKAGE_FEATURES.includes(
-      featureParam as BuyerPackageFeature
-    );
-    const requestedSellerFeature = SELLER_SUPPLIER_FEATURES.includes(
-      featureParam as SellerSupplierFeature
-    );
 
     // Auto-seed initial catalog if table is empty (checked once per process).
     if (!packagesConfirmedSeeded) {
@@ -610,14 +483,9 @@ export async function GET(request: Request) {
       hasSellerWorkspace = Boolean(sellerMembership);
     }
 
-    const resolvedAudience = resolvePackageAudience({
-      requestedAudience,
-      hasBuyerWorkspace,
-      hasSellerWorkspace,
-      preserveRequestedAudience:
-        (requestedAudience === "BUYER" && requestedBuyerFeature) ||
-        (requestedAudience === "SELLER" && requestedSellerFeature),
-    });
+    // Buyer features are free. The commercial catalog now contains seller
+    // packages only, including when an old buyer-package URL is opened.
+    const resolvedAudience = "SELLER" as const;
 
     const packages = await prisma.servicePackage.findMany({
       where: {
@@ -628,28 +496,7 @@ export async function GET(request: Request) {
       orderBy: { price: "asc" },
     });
 
-    let currentSubscription = null;
-    // Buyer packages belong to the account. Seller packages belong to a
-    // specific company and are resolved by /api/packages/checkout-context.
-    if (session?.user?.id && resolvedAudience === "BUYER") {
-      currentSubscription = await prisma.userSubscription.findFirst({
-        where: {
-          userId: session.user.id,
-          OR: [
-            { status: "PENDING" },
-            { status: "ACTIVE", endDate: { gte: new Date() } },
-          ],
-          package: {
-            audience: "BUYER",
-            ...(validTrack ? { track: validTrack } : {}),
-          },
-        },
-        include: {
-          package: true,
-        },
-        orderBy: { createdAt: "desc" },
-      });
-    }
+    const currentSubscription = null;
 
     const exchangeRate = getExchangeRate();
     const detectedCurrency = detectUserCurrencyFromHeaders(requestHeaders);

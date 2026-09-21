@@ -12,7 +12,32 @@ On phone-sized screens, `/messages` opens on the conversation list instead of au
 
 The composer uses mobile-sized touch targets and preserves Enter for multiline text on coarse-pointer devices. Desktop keyboards retain Enter-to-send and Shift+Enter for a new line. Failed inbox requests display a recoverable retry state, while background refreshes preserve the last confirmed conversation list.
 
-The mobile inbox intentionally replaces the global catalog search and the redundant Messages title panel with one conversation-search toolbar. Its sync action sits beside the search field, leaving the remainder of the viewport to the independently scrollable conversation list. Desktop navigation and the desktop Messages heading are unchanged.
+The mobile inbox intentionally replaces the global catalog search and the redundant Messages title panel with one dedicated conversation-search toolbar. The generic navbar searchbar is explicitly suppressed on `/messages` (via `showMobileNavSearch` and `!isMessagesPage`), ensuring no duplicate search forms appear across mobile or desktop headers.
+
+### Filter Pills & Quick Controls
+- **Full-width Conversation Search**: `Search products, exporters, RFQ...` input with accessible search role and sync action button for live manual refresh.
+- **Dedicated Filter Pills**:
+  - `All (N)`: Active state styled in dark navy (`bg-slate-900`) with emerald count badge (`bg-[#008751]`).
+  - `Unread (N)`: High-visibility pill with crimson unread counter.
+  - `🛒 Buying RFQs (N)`: Scoped filter for outbound sourcing requests.
+  - `🏪 Selling (N)`: Scoped filter for inbound seller inquiries.
+- **Recent Trade Threads Section Header**:
+  - `Recent Trade Threads` section title.
+  - `Ethiopian Chamber Certified` trust badge.
+  - `✔✔ Mark read` action: Instantly marks unread counts in active threads as read and updates global unread message events.
+
+### Trade Thread Card Metadata & Visual Architecture
+- **Verified Counterparty Avatar**: Rounded-corner avatar container with pastel tint, initial letter or commodity icon (e.g., coffee cup icon for coffee cooperatives), and emerald verified checkmark badge.
+- **Two-Column Header**: Displays counterparty company name with relative time indicator or double-check read receipts.
+- **Reference & Trade Tags**: Displays `BUYING` (blue) or `SELLING` (amber) track pill accompanied by RFQ reference or ECX lot tag (e.g., `RFQ #ET-9402`, `ECX Lot #4412`).
+- **Product Title & Message Snippet**: Clean display of product subject with one-line message excerpt and sender prefix (`Supplier:`, `Buyer:`, `You:`).
+- **Status Pills & Counters**:
+  - `⏱ Awaiting Your Response`: Mint green pill for actionable quotes.
+  - `🔒 Escrow Draft Ready`: Blue pill for proforma invoice / LC terms.
+  - `🚚 FOB Djibouti Port`: Slate pill for shipping / port logistics.
+  - `Quote Sent - $9,250`: Price quote indicators.
+  - `Sample Approved`: Inspection approval indicator.
+  - Emerald circular badge for unread counts or muted message count indicator when caught up.
 
 Users can remove a conversation from their own inbox. This is a reversible visibility operation: it does not remove the other participant's copy or retained business history. A new incoming message automatically restores the thread. Authenticated repeat inquiries for the same active buyer, supplier, and product reuse the existing thread; closed and converted negotiations start separately.
 

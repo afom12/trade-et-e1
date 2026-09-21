@@ -1,28 +1,21 @@
 export type PackageAudience = "BUYER" | "SELLER";
 
-type PackageCatalogContextInput = {
+export type PackageCatalogContextInput = {
   requestedAudience?: PackageAudience;
-  hasBuyerWorkspace: boolean;
-  hasSellerWorkspace: boolean;
-  /** Feature-gated marketplace actions must be able to open the catalog that sells that feature. */
+  hasBuyerWorkspace?: boolean;
+  hasSellerWorkspace?: boolean;
   preserveRequestedAudience?: boolean;
 };
 
 /**
- * Resolves the package audience for the signed-in workspace.
+ * Resolves the package audience for the commercial package catalog.
  *
- * A single-role account always receives its own catalog, even if a stale link
- * contains the other audience. Multi-role accounts may preserve the explicit
- * audience supplied by the active dashboard or page.
+ * Buyer features are free and buyer packages have been retired.
+ * Commercial packages available for purchase are exclusively for sellers.
  */
-export function resolvePackageAudience({
-  requestedAudience,
-  hasBuyerWorkspace,
-  hasSellerWorkspace,
-  preserveRequestedAudience = false,
-}: PackageCatalogContextInput): PackageAudience {
-  if (preserveRequestedAudience && requestedAudience) return requestedAudience;
-  if (hasBuyerWorkspace && !hasSellerWorkspace) return "BUYER";
-  if (hasSellerWorkspace && !hasBuyerWorkspace) return "SELLER";
-  return requestedAudience ?? "BUYER";
+export function resolvePackageAudience(
+  _input?: PackageCatalogContextInput
+): PackageAudience {
+  // Commercial packages are exclusively for sellers/companies to post products and access buyer leads.
+  return "SELLER";
 }

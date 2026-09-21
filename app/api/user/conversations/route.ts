@@ -135,7 +135,7 @@ export async function GET(request: Request) {
       buying: shapedBuying,
       selling: shapedSelling,
       totalUnread,
-      buyerMessagingActive: buyerMessageTracks.length > 0,
+      buyerMessagingActive: true,
     });
   } catch (error: any) {
     console.error("Error fetching user conversations:", error);

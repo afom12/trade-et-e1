@@ -14,12 +14,11 @@ export async function GET(request: Request) {
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(request.url);
-  const audience = searchParams.get("audience");
   const track = searchParams.get("track");
 
   const packages = await prisma.servicePackage.findMany({
     where: {
-      ...(audience === "SELLER" || audience === "BUYER" ? { audience } : {}),
+      audience: "SELLER",
       ...(track === "INTERNATIONAL_B2B" || track === "LOCAL_B2B" ? { track } : {}),
     },
     orderBy: [{ audience: "asc" }, { track: "asc" }, { price: "asc" }],
@@ -37,6 +36,12 @@ export async function POST(request: Request) {
   const parsed = servicePackageCreateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid package." }, { status: 400 });
+  }
+  if (parsed.data.audience !== "SELLER") {
+    return NextResponse.json(
+      { error: "Buyer packages are retired. Only seller packages can be created." },
+      { status: 400 },
+    );
   }
 
   const existing = await prisma.servicePackage.findUnique({ where: { slug: parsed.data.slug } });
@@ -66,6 +71,20 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid update." }, { status: 400 });
   }
   const { id, ...data } = parsed.data;
+
+  const existingPackage = await prisma.servicePackage.findUnique({
+    where: { id },
+    select: { audience: true },
+  });
+  if (!existingPackage) {
+    return NextResponse.json({ error: `Package with ID "${id}" was not found in the database.` }, { status: 404 });
+  }
+  if (existingPackage.audience === "BUYER") {
+    return NextResponse.json(
+      { error: "Historical buyer packages are read-only because buyer monetization is retired." },
+      { status: 410 },
+    );
+  }
 
   try {
     const updated = await prisma.servicePackage.update({ where: { id }, data });

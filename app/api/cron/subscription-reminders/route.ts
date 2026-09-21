@@ -27,6 +27,8 @@ export async function GET(request: Request) {
       where: {
         status: "ACTIVE",
         endDate: { gte: now, lte: thirtyDaysFromNow },
+        package: { audience: "SELLER" },
+        companyId: { not: null },
       },
       include: {
         user: { select: { name: true, email: true } },

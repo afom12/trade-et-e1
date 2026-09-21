@@ -243,10 +243,7 @@ export async function GET(_request: Request, context: RouteContext) {
           },
         }),
       ]);
-      // A grant identifies which supplier the buyer chose, but the package is
-      // the live access window. Cancellation/expiry immediately masks the
-      // contact again without deleting the historical grant.
-      unlocked = !!grant && !!buyerQuota?.hasActiveSubscription;
+      unlocked = Boolean(grant);
       const sellerCanAccessContacts = Boolean(
         viewerSellerMembership?.company.subscriptions.some(
           (subscription) => subscription.package.sellerCanAccessSupplierContacts
@@ -372,18 +369,13 @@ export async function GET(_request: Request, context: RouteContext) {
         // What the *viewer* is entitled to on this profile.
         viewerAccess: {
           unlocked,
-          hasActiveSubscription: !!quota?.hasActiveSubscription,
-          isPending: !!quota?.isPending,
-          canUnlock:
-            !unlocked &&
-            !!quota?.hasActiveSubscription &&
-            quota.selfServeUnlock &&
-            (quota.isUnlimited || quota.remaining > 0),
-          /** Quota exists but only the sourcing desk can spend it. */
-          deskCurated: !unlocked && !!quota?.hasActiveSubscription && !quota.selfServeUnlock,
-          packageName: quota?.packageName ?? null,
-          remaining: quota?.isUnlimited ? null : quota?.remaining ?? 0,
-          isUnlimited: !!quota?.isUnlimited,
+          hasActiveSubscription: true,
+          isPending: false,
+          canUnlock: !unlocked && Boolean(session?.user?.id),
+          deskCurated: false,
+          packageName: null,
+          remaining: null,
+          isUnlimited: true,
         },
         /** The supplier's own membership — a trust signal, not an access grant. */
         supplierHasActivePackage: company.subscriptions.length > 0,

@@ -22,7 +22,10 @@ import {
 import type { ReactNode } from "react";
 
 import { auth } from "@/lib/auth";
-import { resolveSingleDashboardDestination } from "@/lib/dashboard-destination";
+import {
+  resolveSingleDashboardDestination,
+  shouldShowRoleSelector,
+} from "@/lib/dashboard-destination";
 import prisma from "@/lib/prisma";
 import { isAdminUser } from "@/lib/require-admin";
 import RoleSelector from "@/features/onboarding/components/role-selector";
@@ -177,7 +180,13 @@ export default async function MyDashboardIndexPage() {
   });
 
   /* ── no roles assigned yet ────────────────── */
-  if (roles.length === 0 && companies.length === 0 && !hasAdminWorkspace) {
+  if (
+    shouldShowRoleSelector({
+      assignedRoleCount: roles.length,
+      companyCount: companies.length,
+      hasAdminWorkspace,
+    })
+  ) {
     // No PageShell here on purpose: this is a full-screen decision step
     // (buyer vs. company), not a page with its own nav chrome.
     return <RoleSelector />;

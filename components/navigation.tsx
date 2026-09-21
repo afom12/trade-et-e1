@@ -240,10 +240,12 @@ export function Navigation() {
   const isB2BMarketplace = pathname?.startsWith("/marketplace/b2b") || pathname?.startsWith("/b2b");
   const isConsultancyPage = pathname?.startsWith("/consultancy");
   const filteredMarketplaces = getFilteredMarketplaces(pathname);
+  const isMessagesPage = pathname?.startsWith("/messages");
   const showMobileNavSearch = !(
     pathname?.startsWith("/marketplace") ||
     pathname?.startsWith("/global") ||
     pathname?.startsWith("/china") ||
+    isMessagesPage ||
     isConsultancyPage
   );
 
@@ -1810,8 +1812,8 @@ export function Navigation() {
               </div>
             </Link>
 
-            {/* Search bar (Desktop - hidden on consultancy page) */}
-            {!isConsultancyPage && (
+            {/* Search bar (Desktop - hidden on consultancy and messages pages) */}
+            {!isConsultancyPage && !isMessagesPage && (
               <div className="hidden flex-1 max-w-2xl lg:flex items-center">
                 <form onSubmit={handleSearchSubmit} className="flex w-full rounded-lg border border-gray-300 overflow-hidden focus-within:border-[#1a6b3c] focus-within:ring-1 focus-within:ring-[#1a6b3c]">
                   <DropdownMenu>

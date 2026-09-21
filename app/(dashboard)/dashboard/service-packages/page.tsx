@@ -499,7 +499,7 @@ export default function AdminServicePackagesPage() {
             <Tag className="w-7 h-7 text-primary" /> Service Packages
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Seller packages control selling limits; buyer packages control sourcing limits. Changes apply immediately.
+            Seller packages control selling limits and commercial seller capabilities. Buyer features are free.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -508,9 +508,6 @@ export default function AdminServicePackagesPage() {
           </Button>
           <Button onClick={() => openCreate("SELLER")} size="sm" variant="outline" className="gap-1.5">
             <Store className="w-4 h-4" /> New Seller Package
-          </Button>
-          <Button onClick={() => openCreate("BUYER")} size="sm" className="gap-1.5">
-            <ShoppingCart className="w-4 h-4" /> New Buyer Package
           </Button>
         </div>
       </div>

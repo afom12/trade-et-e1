@@ -1,7 +1,7 @@
 import prisma from "@/lib/prisma";
 import { getBuyerSupplierQuota, type BuyerSupplierQuota } from "@/lib/supplier-access";
 import type { BusinessTrack, LeadSource, PackageTrack } from "@/app/generated/prisma/client";
-import { isBuyerSubscriptionActive } from "@/lib/buyer-entitlement-policy";
+import { FREE_BUYER_ACCESS } from "@/lib/buyer-access-policy";
 
 /**
  * Buyer-side mirror of lib/company-access.ts.
@@ -163,10 +163,6 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
     LOCAL_B2B: localQuota,
   };
 
-  const activeSubscriptions = subscriptions.filter((subscription) =>
-    isBuyerSubscriptionActive(subscription, now)
-  );
-
   // One entitlement row per track, preferring the ACTIVE subscription so a
   // pending upgrade never hides the package the buyer already paid for.
   const byTrack = new Map<PackageTrack, (typeof subscriptions)[number]>();
@@ -193,24 +189,16 @@ export async function getBuyerAccessLevel(userId: string): Promise<BuyerAccessLe
     canMessageSuppliers: subscription.package.buyerCanMessageSuppliers,
   }));
 
-  const highest = (pick: (pkg: (typeof activeSubscriptions)[number]["package"]) => number, freeTier: number) =>
-    activeSubscriptions.reduce((acc, s) => Math.max(acc, pick(s.package)), freeTier);
-
   return {
-    hasActivePackage: activeSubscriptions.length > 0,
+    hasActivePackage: true,
     maxRfqs: UNLIMITED_THRESHOLD,
     rfqsUsed,
     rfqWindowDays: BUYER_RFQ_WINDOW_DAYS,
     maxSavedProducts: UNLIMITED_THRESHOLD,
     savedProductsUsed,
-    canPostRequests: true,
-    canSaveProducts: true,
-    canViewSupplierProfiles: true,
-    canUnlockSupplierContacts: true,
-    selfServeUnlock: true,
-    canMessageSuppliers: activeSubscriptions.some((s) => s.package.buyerCanMessageSuppliers),
+    ...FREE_BUYER_ACCESS,
     analyticsAccess: true,
-    prioritySupport: activeSubscriptions.some((s) => s.package.prioritySupport),
+    prioritySupport: false,
     tracks,
   };
 }

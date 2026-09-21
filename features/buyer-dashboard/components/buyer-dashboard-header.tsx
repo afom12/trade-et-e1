@@ -316,26 +316,6 @@ export function BuyerDashboardHeader() {
 
         </div>
 
-        {/* ── MOBILE SEARCH (Row 1.5 - visible on mobile/tablet) ── */}
-        <div className="px-4 pb-3 lg:hidden">
-          <form onSubmit={handleSearchSubmit} className="flex w-full items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search products, companies, services..."
-              className="w-full py-2 px-3 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 bg-transparent outline-none"
-            />
-            <button
-              type="submit"
-              className="bg-[#0c244b] text-white px-3.5 py-2 flex items-center justify-center shrink-0 hover:bg-[#1a6b3c] transition"
-              aria-label="Search"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-
         {/* ── SECONDARY NAVIGATION BAR (Row 2 - Ecosystem Links & Categories) ── */}
         <div className="hidden lg:flex h-11 items-center justify-between border-t border-slate-100 dark:border-slate-800 px-4 sm:px-6 bg-white dark:bg-[#0b1120]">
 
