@@ -8,6 +8,7 @@ Suspense boundary. This allows the route to prerender while the client reads
 query parameters with Next.js navigation hooks.
 
 Implemented feature documents:
+- [Google Analytics](./feature-google-analytics.md)
 - [Local Marketplace Landing Page](./feature-local-marketplace-landing.md)
 
 Suggested files:
