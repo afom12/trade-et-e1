@@ -712,10 +712,10 @@ export default function B2BProductsCatalogClient({
                           <button
                             type="button"
                             onClick={() => openLeadModal(item)}
-                            className="flex-1 py-1.5 rounded-xl bg-[#0c244b] active:bg-[#0d9488] text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer"
+                            className="flex-1 py-1.5 rounded-xl bg-[#0c244b] active:bg-[#0d9488] text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
                           >
                             <Send className="h-3 w-3" />
-                            <span>Get Quote</span>
+                            <span>Quote</span>
                           </button>
                           <button
                             type="button"
@@ -824,10 +824,10 @@ export default function B2BProductsCatalogClient({
                       <button
                         type="button"
                         onClick={() => openLeadModal(item)}
-                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
+                        className="flex-1 sm:flex-initial py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl bg-[#0c244b] hover:bg-emerald-600 text-white text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
                       >
                         <Send className="h-3 w-3" />
-                        <span>Get Quote</span>
+                        <span>Quote</span>
                       </button>
                       <button
                         type="button"

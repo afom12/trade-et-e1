@@ -5,8 +5,8 @@ test("SmartLeadModal is centered on mobile viewport", async ({ page }) => {
   await page.goto("/marketplace/b2b/products", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1000);
 
-  // Click Get Quote button
-  const getQuoteBtn = page.getByRole("button", { name: /Get Quote/i }).first();
+  // Click Quote button
+  const getQuoteBtn = page.getByRole("button", { name: /Quote/i }).first();
   await expect(getQuoteBtn).toBeVisible();
   await getQuoteBtn.click();
 
