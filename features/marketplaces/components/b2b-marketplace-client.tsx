@@ -1078,7 +1078,7 @@ export default function B2BMarketplaceClient({
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6">
 
             {/* COLUMN 1: TOP CATEGORIES FILTER (3 Cols - Sticky / Fixed on Scroll) */}
-            <div id="top-categories" className="lg:col-span-3 sticky top-[112px] self-start space-y-4 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs z-30">
+            <div id="top-categories" className="lg:col-span-3 lg:sticky lg:top-[112px] self-start space-y-4 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs z-30">
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-bold text-slate-900">Top Categories</h3>

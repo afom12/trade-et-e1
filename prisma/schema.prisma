@@ -1185,3 +1185,22 @@ model ConsultancyLead {
   @@index([serviceInterested])
   @@map("consultancy_leads")
 }
+
+// -------------------- Newsletter Subscriptions --------------------
+
+enum NewsletterSubscriberStatus {
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+model NewsletterSubscriber {
+  id        String                     @id @default(cuid())
+  email     String                     @unique
+  status    NewsletterSubscriberStatus @default(SUBSCRIBED)
+  createdAt DateTime                   @default(now())
+  updatedAt DateTime                   @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("newsletter_subscribers")
+}

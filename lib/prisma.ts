@@ -9,7 +9,7 @@ const globalForPrisma = global as unknown as {
 
 // Bump this value when a schema change needs a fresh client during Next.js HMR.
 // Production processes always start with a newly generated client.
-const PRISMA_SCHEMA_VERSION = "2026-09-17-add-consultancy-leads";
+const PRISMA_SCHEMA_VERSION = "2026-09-18-add-newsletter-subscribers";
 
 const adapter = new PrismaPg({
   connectionString: normalizePostgresSslMode(process.env.DATABASE_URL),
@@ -18,7 +18,8 @@ const adapter = new PrismaPg({
 const canReuseClient =
   Boolean(globalForPrisma.prisma) &&
   (process.env.NODE_ENV === "production" ||
-    globalForPrisma.prismaSchemaVersion === PRISMA_SCHEMA_VERSION);
+    globalForPrisma.prismaSchemaVersion === PRISMA_SCHEMA_VERSION) &&
+  ("newsletterSubscriber" in (globalForPrisma.prisma as unknown as Record<string, unknown>));
 
 export const prisma = canReuseClient
   ? globalForPrisma.prisma!

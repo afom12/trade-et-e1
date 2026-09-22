@@ -278,7 +278,7 @@ export default function CartPage() {
 
           {/* Order Summary */}
           <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 md:p-8 border border-slate-100 dark:border-slate-800 shadow-sm sticky top-40">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 md:p-8 border border-slate-100 dark:border-slate-800 shadow-sm lg:sticky lg:top-40">
               <h2 className="text-xl font-black text-slate-900 dark:text-white mb-6">Order Summary</h2>
               
               <div className="space-y-4 text-sm">

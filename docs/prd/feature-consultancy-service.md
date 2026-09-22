@@ -28,17 +28,14 @@ A dedicated, premium public page at `/consultancy` for TradeEthiopia Group's con
 - Sends confirmation receipt to the applicant.
 
 ## Wayfinding & Navbar Integration
-The consultancy offering is directly accessible throughout all platform views:
+The consultancy offering is directly accessible throughout platform views while maintaining a clean, uncluttered top navigation bar across all marketplaces:
 1. **Default Header (Home / General)**:
-   - Row 1: Dedicated "Consultancy" badge button in right action area.
-   - Row 2: Prominently styled "Consultancy" link in `ecosystemLinks`.
+   - Row 2: "Consultancy" link in `ecosystemLinks` styled uniformly with neighboring marketplace and ecosystem items.
 2. **International B2B Header**:
-   - Row 1: Dedicated "Consultancy" button beside the "Packages" CTA.
-   - Row 2: Secondary navigation item beside Africa Trade.
+   - Clean top header (Logo + Switcher + full-width Search + Bell, Wishlist, Auth/Login) matching platform standard without top-row CTA button clutter.
    - Mobile Drawer: Direct "Consultancy Services" link.
 3. **Local Marketplace Header**:
-   - Row 1: Top bar link beside "Sell on TradeEthiopia".
-   - Row 2: Secondary nav link in the main category row.
+   - Clean top header standardized to core navigation and user actions.
    - Mobile Drawer: Direct "Consultancy" link in navigation list.
 4. **Africa & Global Marketplaces**:
    - Included in secondary navigation arrays (`africaMarketplaceLinks` & `globalMarketplaceLinks`).

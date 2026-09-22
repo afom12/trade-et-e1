@@ -14,3 +14,25 @@ export function isBuyerSubscriptionActive(
     subscription.endDate >= now
   );
 }
+
+export function resolveUserBuyerStatus(input: {
+  authenticated: boolean;
+  userRole?: string | null;
+  hasBuyerRoleRecord?: boolean;
+  hasBuyerSubscription?: boolean;
+  isSeller?: boolean;
+}) {
+  if (!input.authenticated) return false;
+  if (input.isSeller) return false;
+  const roleUpper = input.userRole?.toUpperCase();
+  if (roleUpper === "SELLER" || roleUpper === "SUPPLIER" || roleUpper === "ADMIN") {
+    return false;
+  }
+  return Boolean(
+    roleUpper === "BUYER" ||
+    input.hasBuyerRoleRecord ||
+    input.hasBuyerSubscription ||
+    roleUpper === "USER"
+  );
+}
+

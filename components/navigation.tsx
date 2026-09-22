@@ -26,24 +26,13 @@ import {
   Scale,
   Search,
   ShieldAlert,
-  ShieldCheck,
   ShoppingBag,
   Store,
   User,
-  Phone,
-  HelpCircle,
   Globe,
-  Earth,
-  Briefcase,
-  GraduationCap,
   Package,
-  Plane,
-  Compass,
-  Coffee,
-  Tv,
   MessageCircle,
   Heart,
-  UserCheck,
   MapPin,
   Building2,
   Sparkles,
@@ -61,21 +50,17 @@ const PublicMobileBottomNav = dynamic(() =>
   import("@/components/public-mobile-bottom-nav").then((module) => module.PublicMobileBottomNav),
 );
 
-/* ─── Secondary nav items (ecosystem links) ─── */
-const ecosystemLinks = [
-  { icon: Store, label: "Local Market", href: "/marketplace/local/products" },
-  { icon: Earth, label: "African Market", href: "/marketplace/africa/products" },
-  { icon: Globe, label: "Global Market", href: "/global/products" },
-  { icon: Handshake, label: "International B2B", href: "/marketplace/b2b/products" },
-  { icon: Briefcase, label: "Consultancy", href: "/consultancy" },
+/* ─── Standardized Platform Marketplaces & Ecosystem ─── */
+import {
+  type PlatformMarketplaceItem,
+  type EcosystemSisterLink,
+  platformMarketplaces,
+  sisterEcosystemLinks,
+  getFilteredMarketplaces,
+} from "@/lib/navigation-marketplaces";
 
-  { icon: GraduationCap, label: "Tesbinn Training", href: "https://tesbinn.com", external: true },
-  { icon: Briefcase, label: "Enisra Jobs", href: "https://enisra.com", external: true },
-  { icon: Plane, label: "Expo", href: "https://ethiointernationalexpo.com/", external: true },
-  { icon: Compass, label: "ShebaLandTour", href: "https://www.shebalandtour.com", external: true },
-  { icon: Coffee, label: "BunaTale Coffee", href: "https://www.bunatalecoffee.com", external: true },
-  { icon: Tv, label: "TradEx TV Media", href: "https://www.tradextv.com", external: true },
-];
+export type { PlatformMarketplaceItem, EcosystemSisterLink };
+export { platformMarketplaces, sisterEcosystemLinks, getFilteredMarketplaces };
 
 const sellerTracks = [
   {
@@ -178,30 +163,6 @@ function AccountPackagePromo() {
   );
 }
 
-/* ─── Global Marketplace secondary nav (in-marketplace section links) ─── */
-const globalMarketplaceLinks = [
-  { label: "Products", href: "/global/products" },
-  { label: "Services", href: "/global/products" },
-  { label: "Consultancy", href: "/consultancy" },
-  { label: "Companies", href: "/global#verified-companies" },
-  { label: "Deals", href: "/global#global-deals" },
-  { label: "Trade Leads", href: "/global/products" },
-  { label: "B2B Trade", href: "/b2b" },
-
-  { label: "Countries", href: "/global#shop-by-region" },
-  { label: "Industries", href: "/global/products" },
-];
-
-/* ─── Africa Marketplace secondary nav (in-marketplace trade links) ─── */
-const africaMarketplaceLinks = [
-  { label: "Products", href: "/marketplace/africa/products" },
-  { label: "B2B Trade", href: "/marketplace/b2b/products" },
-  { label: "Global Trade", href: "/global/products" },
-  { label: "Trade Leads", href: "/global/products" },
-  { label: "Consultancy", href: "/consultancy" },
-  { label: "Sell on TradeEthiopia", href: "/onboarding/international-b2b" },
-];
-
 export function Navigation() {
   const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
@@ -214,6 +175,9 @@ export function Navigation() {
   const [searchLocation, setSearchLocation] = useState("All Locations");
   const [mainCategoriesDropdownOpen, setMainCategoriesDropdownOpen] = useState(false);
   const [globalCategoriesDropdownOpen, setGlobalCategoriesDropdownOpen] = useState(false);
+  const [localCategoriesDropdownOpen, setLocalCategoriesDropdownOpen] = useState(false);
+  const [b2bCategoriesDropdownOpen, setB2bCategoriesDropdownOpen] = useState(false);
+  const [africaCategoriesDropdownOpen, setAfricaCategoriesDropdownOpen] = useState(false);
   const [cartItemCount, setCartItemCount] = useState(0);
 
   useEffect(() => {
@@ -230,6 +194,33 @@ export function Navigation() {
       window.removeEventListener("storage", syncCartItemCount);
     };
   }, []);
+
+  const [buyerRoleUserId, setBuyerRoleUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return;
+
+    let ignore = false;
+    fetch("/api/user/seller-status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!ignore && data?.isBuyer) {
+          setBuyerRoleUserId(userId);
+        }
+      })
+      .catch(() => {
+        // ignore network error
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [session?.user?.id]);
+
+  const isBuyer = Boolean(session?.user?.id && buyerRoleUserId === session.user.id);
+
+
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -248,6 +239,7 @@ export function Navigation() {
   const isAfricaMarketplace = pathname?.startsWith("/marketplace/africa");
   const isB2BMarketplace = pathname?.startsWith("/marketplace/b2b") || pathname?.startsWith("/b2b");
   const isConsultancyPage = pathname?.startsWith("/consultancy");
+  const filteredMarketplaces = getFilteredMarketplaces(pathname);
   const isMessagesPage = pathname?.startsWith("/messages");
   const showMobileNavSearch = !(
     pathname?.startsWith("/marketplace") ||
@@ -319,7 +311,7 @@ export function Navigation() {
               </div>
 
               {/* Center Search Input Bar (Desktop) */}
-              <div className="hidden lg:flex flex-1 max-w-xl items-center gap-3">
+              <div className="hidden lg:flex flex-1 max-w-2xl items-center">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -343,36 +335,20 @@ export function Navigation() {
                     <Search className="w-4 h-4" />
                   </button>
                 </form>
-
-                {/* Highly Attractive Service Packages CTA Button Beside Search Bar */}
-                <Link
-                  href="/packages"
-                  className="shrink-0 group relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5 border border-amber-400/30"
-                >
-                  <ShieldCheck className="w-4 h-4 text-amber-100 group-hover:scale-110 transition-transform" />
-                  <span className="tracking-wide">Packages</span>
-                  <span className="flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-                  </span>
-                </Link>
-
-                {/* Consultancy Service CTA Button Beside Packages */}
-                <Link
-                  href="/consultancy"
-                  className="shrink-0 group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0c244b] hover:bg-[#152e5a] text-white text-xs font-bold shadow-sm transition-all border border-slate-700/40 hover:-translate-y-0.5"
-                >
-                  <Briefcase className="w-3.5 h-3.5 text-[#d4a520] group-hover:scale-110 transition-transform" />
-                  <span className="tracking-wide">Consultancy</span>
-                </Link>
               </div>
 
-              {/* Right: Bell & Bag Badges (Matching Screenshot) */}
-              <div className="flex items-center gap-2 sm:gap-3 text-xs">
+              {/* Right: Bell & Wishlist & Login Badges */}
+              <div className="flex items-center gap-1 sm:gap-2.5 text-xs">
 
                 <NotificationBell className="rounded-xl text-slate-700 hover:bg-slate-100" />
 
-                <div className="hidden h-4 w-px bg-slate-200 sm:block" />
+                <Link
+                  href="/wishlist"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100"
+                  aria-label="Wishlist"
+                >
+                  <Heart className="h-5 w-5" />
+                </Link>
 
                 {/* User/Auth */}
                 {session ? (
@@ -488,66 +464,80 @@ export function Navigation() {
               </form>
             </div>
 
-            {/* --- SECONDARY NAVIGATION BAR (Row 2) --- */}
-            <div className="hidden md:flex h-10 items-center justify-between border-t border-slate-100 px-4 sm:px-6">
-              <nav className="flex items-center gap-5 text-xs font-medium text-slate-600">
-                <Link
-                  href="/marketplace/b2b/products"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <Package className="w-3.5 h-3.5 text-[#0d9488]" />
-                  <span>Products</span>
-                </Link>
-                <Link
-                  href="/marketplace/b2b/suppliers"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Suppliers</span>
-                </Link>
-                <Link
-                  href="/marketplace/local/wholesale/products"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <Building2 className="w-3.5 h-3.5 text-teal-600" />
-                  <span>Local B2B</span>
-                </Link>
-                <Link
-                  href="/marketplace/local/products"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <Store className="w-3.5 h-3.5 text-[#1a6b3c]" />
-                  <span>Local Market</span>
-                </Link>
-                <Link
-                  href="/marketplace/africa/products"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <Globe className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Africa Trade</span>
-                </Link>
-                <Link
-                  href="/consultancy"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1 text-slate-700 font-semibold"
-                >
-                  <Briefcase className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Consultancy</span>
-                </Link>
-                <a
-                  href="https://tesbinn.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 hover:text-[#0d9488] transition py-1"
-                >
-                  <GraduationCap className="w-3.5 h-3.5 text-purple-600" />
-                  <span>Import & Export Training</span>
-                </a>
-              </nav>
+            {/* --- SECONDARY NAVIGATION BAR (Desktop Slide Bar) --- */}
+            <div className="relative hidden border-t border-gray-100 lg:block bg-white">
+              <div className="flex h-11 items-center justify-between px-4 sm:px-6 overflow-x-auto">
+                <div className="flex items-center gap-2 overflow-x-auto">
+                  <DropdownMenu open={b2bCategoriesDropdownOpen} onOpenChange={setB2bCategoriesDropdownOpen}>
+                    <div
+                      onMouseEnter={() => setB2bCategoriesDropdownOpen(true)}
+                      onMouseLeave={() => setB2bCategoriesDropdownOpen(false)}
+                      className="relative inline-block"
+                    >
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="flex items-center gap-1.5 rounded-md bg-[#1a6b3c] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#15572f] flex-shrink-0 mr-2 cursor-pointer"
+                        >
+                          <Menu className="h-3.5 w-3.5" />
+                          Categories
+                          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${b2bCategoriesDropdownOpen ? "rotate-180" : ""}`} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" sideOffset={6} className="w-64 rounded-2xl p-2 border-gray-200 shadow-xl z-50">
+                        <p className="px-2 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1a6b3c]">
+                          B2B Marketplace Categories
+                        </p>
+                        {B2B_MARKETPLACE_CATEGORIES.map((cat) => {
+                          const Icon = cat.icon;
+                          return (
+                            <DropdownMenuItem key={cat.id} asChild className="cursor-pointer rounded-lg hover:bg-emerald-50">
+                              <Link
+                                href={getCategoryHref("b2b", cat.id)}
+                                onClick={() => setB2bCategoriesDropdownOpen(false)}
+                                className="flex items-center gap-2.5 px-1 py-1.5 text-xs font-semibold text-gray-800 hover:text-[#1a6b3c]"
+                              >
+                                <Icon className="h-4 w-4 text-[#1a6b3c] shrink-0" />
+                                {cat.label}
+                              </Link>
+                            </DropdownMenuItem>
+                          );
+                        })}
+                      </DropdownMenuContent>
+                    </div>
+                  </DropdownMenu>
 
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                <span>Ship to</span>
-                <span className="text-sm">🇺🇸</span>
-                <LanguageSwitcher className="!px-1 !py-0 text-slate-600 hover:bg-transparent hover:text-slate-800" />
+                  <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
+                    {filteredMarketplaces.map((link) => (
+                      <Link
+                        key={link.key}
+                        href={link.href}
+                        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                      >
+                        <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                        <span>{link.label}</span>
+                      </Link>
+                    ))}
+                    {sisterEcosystemLinks.map((link) => (
+                      <a
+                        key={link.label}
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                      >
+                        <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                        <span>{link.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium shrink-0 pl-4">
+                  <span>Ship to</span>
+                  <span className="text-sm">🇺🇸</span>
+                  <LanguageSwitcher className="!px-1 !py-0 text-slate-600 hover:bg-transparent hover:text-slate-800" />
+                </div>
               </div>
             </div>
 
@@ -589,61 +579,73 @@ export function Navigation() {
 
             <div className="space-y-6">
               <div>
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">
-                  B2B Navigation
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                  Marketplaces
                 </p>
                 <div className="space-y-1">
-                  {[
-                    { label: "Products Catalog", href: "/marketplace/b2b/products", icon: Package, color: "text-[#0d9488]" },
-                    { label: "Verified Exporters", href: "/marketplace/b2b/suppliers", icon: UserCheck, color: "text-blue-600" },
-                    { label: "Local B2B Market", href: "/marketplace/local/wholesale/products", icon: Building2, color: "text-teal-600" },
-                    { label: "Local Market", href: "/marketplace/local/products", icon: Store, color: "text-[#1a6b3c]" },
-                    { label: "Africa Trade Hub", href: "/marketplace/africa/products", icon: Globe, color: "text-amber-600" },
-                    { label: "Consultancy Services", href: "/consultancy", icon: Briefcase, color: "text-amber-600" },
-                    { label: "Import & Export Training", href: "https://tesbinn.com", icon: GraduationCap, color: "text-purple-600", external: true },
-                  ].map((item) => (
+                  {filteredMarketplaces.map((link) => (
                     <Link
-                      key={item.label}
-                      href={item.href}
-                      target={item.external ? "_blank" : undefined}
-                      rel={item.external ? "noopener noreferrer" : undefined}
+                      key={link.key}
+                      href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
-                      <item.icon className={`h-4 w-4 ${item.color}`} />
-                      {item.label}
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
+                      {link.label}
                     </Link>
                   ))}
                 </div>
               </div>
 
               <div>
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">
-                  Switch Marketplace
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                  Sister Platforms & Services
                 </p>
                 <div className="space-y-1">
-                  {ecosystemLinks.map((link) => (
-                    <Link
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
                       key={link.label}
                       href={link.href}
-                      target={link.external ? "_blank" : undefined}
-                      rel={link.external ? "noopener noreferrer" : undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold hover:bg-slate-50 ${link.href === "/marketplace/b2b/products" ? "text-[#0d9488] bg-teal-50" : "text-slate-700"
-                        }`}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
-                      <link.icon className="h-4 w-4 text-[#0d9488]" />
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
                       {link.label}
-                    </Link>
+                    </a>
                   ))}
                 </div>
               </div>
+
+              {isBuyer && (
+                <div data-testid="nav-drawer-seller-section">
+                  <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                    Seller
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setMobileMegaModal("seller");
+                    }}
+                    className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Sell on TradeEthiopia
+                  </button>
+                </div>
+              )}
             </div>
           </aside>
         </div>
+        <MobileSellerModal
+          isOpen={mobileMegaModal === "seller"}
+          onClose={() => setMobileMegaModal(null)}
+        />
         <PublicMobileBottomNav />
       </>
     );
+
   }
 
   if (isLocalMarketplace) {
@@ -753,30 +755,14 @@ export function Navigation() {
               </div>
 
               {/* Right Side Links & Icons */}
-              <div className="flex items-center gap-2 sm:gap-4">
-                <Link
-                  href="/onboarding/local-ecommerce"
-                  className="hidden lg:inline-flex text-xs font-semibold text-gray-600 hover:text-[#1a6b3c] transition-colors"
-                >
-                  Sell on TradeEthiopia
-                </Link>
-
-                <Link
-                  href="/consultancy"
-                  className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-[#0c244b] hover:text-amber-700 transition-colors"
-                >
-                  <Briefcase className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Consultancy</span>
-                </Link>
-
-                <div className="hidden h-4 w-px bg-gray-200 lg:block" />
+              <div className="flex items-center gap-1 sm:gap-2.5">
 
                 <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
 
                 {/* Wishlist */}
                 <Link
                   href="/wishlist"
-                  className="relative hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
                   aria-label="Wishlist"
                 >
                   <Heart className="h-5 w-5" />
@@ -917,26 +903,70 @@ export function Navigation() {
                 </svg>
               </button>
             </div>
-            {/* --- SECONDARY NAVIGATION BAR (Desktop Links) --- */}
-            <div className="relative hidden border-t border-gray-100 lg:block">
-              <div className="flex h-11 items-center justify-between px-4 sm:px-6">
-                <div className="flex items-center gap-1.5">
-                  {[
-                    { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Local B2B", href: "/marketplace/local/wholesale/products" },
-                    { label: "International B2B", href: "/marketplace/b2b/products" },
-                    { label: "Africa Trade", href: "/marketplace/africa/products" },
-                    { label: "Consultancy", href: "/consultancy" },
-                    { label: "Deals & Offers", href: "/marketplace/local/wholesale/products?sort=price-asc" },
-                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale/products" },
-                  ].map((item) => (
+            {/* --- SECONDARY NAVIGATION BAR (Desktop Slide Bar) --- */}
+            <div className="relative hidden border-t border-gray-100 lg:block bg-white">
+              <div className="flex h-11 items-center gap-2 px-4 sm:px-6 overflow-x-auto">
+                <DropdownMenu open={localCategoriesDropdownOpen} onOpenChange={setLocalCategoriesDropdownOpen}>
+                  <div
+                    onMouseEnter={() => setLocalCategoriesDropdownOpen(true)}
+                    onMouseLeave={() => setLocalCategoriesDropdownOpen(false)}
+                    className="relative inline-block"
+                  >
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 rounded-md bg-[#1a6b3c] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#15572f] flex-shrink-0 mr-2 cursor-pointer"
+                      >
+                        <Menu className="h-3.5 w-3.5" />
+                        Categories
+                        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${localCategoriesDropdownOpen ? "rotate-180" : ""}`} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" sideOffset={6} className="w-64 rounded-2xl p-2 border-gray-200 shadow-xl z-50">
+                      <p className="px-2 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1a6b3c]">
+                        Local Market Categories
+                      </p>
+                      {LOCAL_MARKETPLACE_CATEGORIES.map((cat) => {
+                        const Icon = cat.icon;
+                        return (
+                          <DropdownMenuItem key={cat.id} asChild className="cursor-pointer rounded-lg hover:bg-emerald-50">
+                            <Link
+                              href={getCategoryHref("local", cat.id)}
+                              onClick={() => setLocalCategoriesDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-1 py-1.5 text-xs font-semibold text-gray-800 hover:text-[#1a6b3c]"
+                            >
+                              <Icon className="h-4 w-4 text-[#1a6b3c] shrink-0" />
+                              {cat.label}
+                            </Link>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </div>
+                </DropdownMenu>
+
+                <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
+                  {filteredMarketplaces.map((link) => (
                     <Link
-                      key={item.label}
-                      href={item.href}
-                      className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all"
+                      key={link.key}
+                      href={link.href}
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
                     >
-                      {item.label}
+                      <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                      <span>{link.label}</span>
                     </Link>
+                  ))}
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                    >
+                      <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                      <span>{link.label}</span>
+                    </a>
                   ))}
                 </div>
               </div>
@@ -988,15 +1018,12 @@ export function Navigation() {
                   Marketplaces
                 </p>
                 <div className="space-y-1">
-                  {ecosystemLinks.map((link) => (
+                  {filteredMarketplaces.map((link) => (
                     <Link
-                      key={link.label}
+                      key={link.key}
                       href={link.href}
-                      target={link.external ? "_blank" : undefined}
-                      rel={link.external ? "noopener noreferrer" : undefined}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-gray-50 ${link.href === "/marketplace/local/products" ? "text-[#1a6b3c] bg-[#1a6b3c]/5" : "text-gray-700"
-                        }`}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
                       <link.icon className="h-4 w-4 text-[#1a6b3c]" />
                       {link.label}
@@ -1007,32 +1034,49 @@ export function Navigation() {
 
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Navigation
+                  Sister Platforms & Services
                 </p>
                 <div className="space-y-1">
-                  {[
-                    { label: "Products", href: "/marketplace/local/products" },
-                    { label: "Local B2B", href: "/marketplace/local/wholesale/products" },
-                    { label: "International B2B", href: "/marketplace/b2b/products" },
-                    { label: "Africa Trade", href: "/marketplace/africa/products" },
-                    { label: "Consultancy", href: "/consultancy" },
-                    { label: "Deals & Offers", href: "/marketplace/local/wholesale/products?sort=price-asc" },
-                    { label: "Made in Ethiopia", href: "/marketplace/local/wholesale/products" },
-                  ].map((item) => (
-                    <Link
-                      key={item.label}
-                      href={item.href}
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
-                      {item.label}
-                    </Link>
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
+                      {link.label}
+                    </a>
                   ))}
                 </div>
               </div>
+
+              {isBuyer && (
+                <div data-testid="nav-drawer-seller-section">
+                  <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                    Seller
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setMobileMegaModal("seller");
+                    }}
+                    className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Sell on TradeEthiopia
+                  </button>
+                </div>
+              )}
             </div>
           </aside>
         </div>
+        <MobileSellerModal
+          isOpen={mobileMegaModal === "seller"}
+          onClose={() => setMobileMegaModal(null)}
+        />
       </>
     );
   }
@@ -1101,15 +1145,6 @@ export function Navigation() {
 
               {/* Right Side Links & Icons */}
               <div className="flex items-center gap-1 sm:gap-2.5">
-                <Link
-                  href="/onboarding/international-b2b"
-                  className="hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-[#1a6b3c] hover:text-[#15572f] transition-colors"
-                >
-                  <Handshake className="h-3.5 w-3.5" />
-                  Sell on TradeEthiopia
-                </Link>
-
-                <div className="hidden h-4 w-px bg-gray-200 lg:block" />
 
                 <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
 
@@ -1196,18 +1231,67 @@ export function Navigation() {
 
             {/* Mobile Switcher (search bar is provided by the Africa marketplace page itself) */}
 
-            {/* --- SECONDARY NAVIGATION BAR (Desktop) --- */}
-            <div className="relative hidden border-t border-gray-100 lg:block">
+            {/* --- SECONDARY NAVIGATION BAR (Desktop Slide Bar) --- */}
+            <div className="relative hidden border-t border-gray-100 lg:block bg-white">
               <div className="flex h-11 items-center gap-2 px-4 sm:px-6 overflow-x-auto">
+                <DropdownMenu open={africaCategoriesDropdownOpen} onOpenChange={setAfricaCategoriesDropdownOpen}>
+                  <div
+                    onMouseEnter={() => setAfricaCategoriesDropdownOpen(true)}
+                    onMouseLeave={() => setAfricaCategoriesDropdownOpen(false)}
+                    className="relative inline-block"
+                  >
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 rounded-md bg-[#1a6b3c] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#15572f] flex-shrink-0 mr-2 cursor-pointer"
+                      >
+                        <Menu className="h-3.5 w-3.5" />
+                        Categories
+                        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${africaCategoriesDropdownOpen ? "rotate-180" : ""}`} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" sideOffset={6} className="w-64 rounded-2xl p-2 border-gray-200 shadow-xl z-50">
+                      <p className="px-2 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1a6b3c]">
+                        African Market Categories
+                      </p>
+                      {GLOBAL_TOP_CATEGORIES.map((cat) => (
+                        <DropdownMenuItem key={cat.label} asChild className="cursor-pointer rounded-lg hover:bg-emerald-50">
+                          <Link
+                            href={`/marketplace/africa/products?category=${encodeURIComponent(cat.label)}`}
+                            onClick={() => setAfricaCategoriesDropdownOpen(false)}
+                            className="flex items-center gap-2.5 px-1 py-1.5 text-xs font-semibold text-gray-800 hover:text-[#1a6b3c]"
+                          >
+                            <cat.icon className="h-4 w-4 text-[#1a6b3c] shrink-0" />
+                            {cat.label}
+                          </Link>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </div>
+                </DropdownMenu>
+
                 <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
-                  {africaMarketplaceLinks.map((link) => (
+                  {filteredMarketplaces.map((link) => (
                     <Link
+                      key={link.key}
+                      href={link.href}
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                    >
+                      <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                      <span>{link.label}</span>
+                    </Link>
+                  ))}
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
                       key={link.label}
                       href={link.href}
-                      className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all whitespace-nowrap"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
                     >
-                      {link.label}
-                    </Link>
+                      <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                      <span>{link.label}</span>
+                    </a>
                   ))}
                 </div>
               </div>
@@ -1256,16 +1340,17 @@ export function Navigation() {
             <div className="space-y-6">
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  African Market
+                  Marketplaces
                 </p>
                 <div className="space-y-1">
-                  {africaMarketplaceLinks.map((link) => (
+                  {filteredMarketplaces.map((link) => (
                     <Link
-                      key={link.label}
+                      key={link.key}
                       href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
                       {link.label}
                     </Link>
                   ))}
@@ -1274,30 +1359,49 @@ export function Navigation() {
 
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Other Marketplaces
+                  Sister Platforms & Services
                 </p>
                 <div className="space-y-1">
-                  {ecosystemLinks
-                    .filter((link) => link.href !== "/marketplace/africa/products")
-                    .slice(0, 3)
-                    .map((link) => (
-                      <Link
-                        key={link.label}
-                        href={link.href}
-                        target={link.external ? "_blank" : undefined}
-                        rel={link.external ? "noopener noreferrer" : undefined}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                      >
-                        <link.icon className="h-4 w-4 text-[#1a6b3c]" />
-                        {link.label}
-                      </Link>
-                    ))}
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
+                    >
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
+                      {link.label}
+                    </a>
+                  ))}
                 </div>
               </div>
+
+              {isBuyer && (
+                <div data-testid="nav-drawer-seller-section">
+                  <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                    Seller
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setMobileMegaModal("seller");
+                    }}
+                    className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Sell on TradeEthiopia
+                  </button>
+                </div>
+              )}
             </div>
           </aside>
         </div>
+        <MobileSellerModal
+          isOpen={mobileMegaModal === "seller"}
+          onClose={() => setMobileMegaModal(null)}
+        />
         <PublicMobileBottomNav />
       </>
     );
@@ -1369,40 +1473,12 @@ export function Navigation() {
 
               {/* Right Side Links & Icons */}
               <div className="flex items-center gap-1 sm:gap-2.5">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-bold text-[#1a6b3c] hover:text-[#15572f] transition-colors"
-                    >
-                      <Handshake className="h-3.5 w-3.5" />
-                      Sell on TradeEthiopia
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 border-gray-200 shadow-xl">
-                    <p className="px-3 pt-1.5 pb-2 text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                      Choose your selling track
-                    </p>
-                    {sellerTracks.map((track) => (
-                      <DropdownMenuItem key={track.key} asChild className="cursor-pointer rounded-lg">
-                        <Link href={track.href} className="flex items-center gap-2.5 px-1 py-1.5 text-sm font-medium text-gray-900">
-                          <track.icon className="h-4 w-4 text-[#1a6b3c]" />
-                          {track.title}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <div className="hidden h-4 w-px bg-gray-200 lg:block" />
-
-                <LanguageSwitcher className="hidden xl:inline-flex" />
 
                 <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-50" />
 
                 <Link
                   href="/wishlist"
-                  className="relative hidden sm:flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-50"
                   aria-label="Wishlist"
                 >
                   <Heart className="h-5 w-5" />
@@ -1536,14 +1612,27 @@ export function Navigation() {
                 </DropdownMenu>
 
                 <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
-                  {globalMarketplaceLinks.map((link) => (
+                  {filteredMarketplaces.map((link) => (
                     <Link
+                      key={link.key}
+                      href={link.href}
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                    >
+                      <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                      <span>{link.label}</span>
+                    </Link>
+                  ))}
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
                       key={link.label}
                       href={link.href}
-                      className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all whitespace-nowrap"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
                     >
-                      {link.label}
-                    </Link>
+                      <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                      <span>{link.label}</span>
+                    </a>
                   ))}
                 </div>
               </div>
@@ -1592,16 +1681,17 @@ export function Navigation() {
             <div className="space-y-6">
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Global Market
+                  Marketplaces
                 </p>
                 <div className="space-y-1">
-                  {globalMarketplaceLinks.map((link) => (
+                  {filteredMarketplaces.map((link) => (
                     <Link
-                      key={link.label}
+                      key={link.key}
                       href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                     >
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
                       {link.label}
                     </Link>
                   ))}
@@ -1610,43 +1700,42 @@ export function Navigation() {
 
               <div>
                 <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Other Marketplaces
+                  Sister Platforms & Services
                 </p>
                 <div className="space-y-1">
-                  {ecosystemLinks
-                    .filter((link) => link.href !== "/global/products")
-                    .slice(0, 3)
-                    .map((link) => (
-                      <Link
-                        key={link.label}
-                        href={link.href}
-                        target={link.external ? "_blank" : undefined}
-                        rel={link.external ? "noopener noreferrer" : undefined}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                      >
-                        <link.icon className="h-4 w-4 text-[#1a6b3c]" />
-                        {link.label}
-                      </Link>
-                    ))}
+                  {sisterEcosystemLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
+                    >
+                      <link.icon className="h-4 w-4 text-[#1a6b3c]" />
+                      {link.label}
+                    </a>
+                  ))}
                 </div>
               </div>
 
-              <div>
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                  Seller
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setMobileMegaModal("seller");
-                  }}
-                  className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Sell on TradeEthiopia
-                </button>
-              </div>
+              {isBuyer && (
+                <div data-testid="nav-drawer-seller-section">
+                  <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                    Seller
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setMobileMegaModal("seller");
+                    }}
+                    className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Sell on TradeEthiopia
+                  </button>
+                </div>
+              )}
 
               {!session ? (
                 <div className="pt-2">
@@ -1678,47 +1767,10 @@ export function Navigation() {
         </div>
 
         {/* Mobile "Sell on TradeEthiopia" Modal */}
-        <div
-          className={`fixed inset-0 z-[80] transition-all duration-200 lg:hidden ${mobileMegaModal ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
-            }`}
-          onClick={() => setMobileMegaModal(null)}
-        >
-          <div className="flex h-full w-full items-center justify-center p-4">
-            <div
-              className={`w-[92%] max-w-lg max-h-[70vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl transition-all duration-200 ${mobileMegaModal ? "scale-100 opacity-100" : "scale-95 opacity-0"
-                }`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-base font-bold text-gray-900">Sell on TradeEthiopia</h3>
-                <button
-                  type="button"
-                  onClick={() => setMobileMegaModal(null)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 text-gray-600"
-                  aria-label="Close modal"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <div className="space-y-3">
-                {sellerTracks.map((track) => (
-                  <Link
-                    key={track.key}
-                    href={track.href}
-                    onClick={() => setMobileMegaModal(null)}
-                    className="block"
-                  >
-                    <MegaColumn
-                      title={track.title}
-                      icon={<track.icon className="h-5 w-5" />}
-                      items={track.items}
-                    />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <MobileSellerModal
+          isOpen={mobileMegaModal === "seller"}
+          onClose={() => setMobileMegaModal(null)}
+        />
       </>
     );
   }
@@ -1802,35 +1854,6 @@ export function Navigation() {
 
             {/* Right actions */}
             <div className="flex items-center gap-1 sm:gap-2">
-              {/* Language (desktop) */}
-              <LanguageSwitcher className="hidden xl:flex" />
-
-              {/* Consultancy */}
-              <Link
-                href="/consultancy"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[#0c244b] bg-amber-50/90 border border-amber-200 hover:bg-amber-100 hover:border-amber-300 transition shadow-2xs"
-              >
-                <Briefcase className="h-3.5 w-3.5 text-amber-600" />
-                <span>Consultancy</span>
-              </Link>
-
-              {/* Support (desktop) */}
-              <Link
-                href="/support"
-                className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 xl:flex"
-              >
-                <HelpCircle className="h-4 w-4" />
-                Support
-              </Link>
-
-              {/* Call Center (desktop) */}
-              <div className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-gray-600 xl:flex">
-                <Phone className="h-4 w-4 text-[#1a6b3c]" />
-                <div>
-                  <p className="text-sm font-bold text-[#0c244b] leading-none">9665</p>
-                  <p className="text-[9px] text-gray-400">Call Center</p>
-                </div>
-              </div>
 
               <NotificationBell className="rounded-lg text-gray-600 hover:bg-gray-100 lg:hidden" />
 
@@ -1952,11 +1975,11 @@ export function Navigation() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0c244b] via-[#103063] to-[#0c244b] px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:shadow-md hover:from-[#152e5a] hover:to-[#103063] transition-all duration-200 flex-shrink-0 mr-3 border border-white/10 active:scale-95 cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-md bg-[#1a6b3c] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#15572f] flex-shrink-0 mr-2 cursor-pointer"
                     >
-                      <Menu className="h-4 w-4 text-emerald-400" />
+                      <Menu className="h-3.5 w-3.5" />
                       <span>Categories</span>
-                      <ChevronDown className={`h-3.5 w-3.5 text-slate-300 transition-transform duration-200 ${mainCategoriesDropdownOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${mainCategoriesDropdownOpen ? "rotate-180" : ""}`} />
                     </button>
                   </DropdownMenuTrigger>
 
@@ -2054,31 +2077,30 @@ export function Navigation() {
                 </div>
               </DropdownMenu>
 
-              {/* Ecosystem links */}
+              {/* Ecosystem / Marketplace links */}
               <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
-                {ecosystemLinks.map((link) => {
-                  const isConsultancy = link.href === "/consultancy";
-                  return (
-                    <Link
-                      key={link.label}
-                      href={link.href}
-                      target={link.external ? "_blank" : undefined}
-                      rel={link.external ? "noopener noreferrer" : undefined}
-                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] whitespace-nowrap flex-shrink-0 transition ${
-                        isConsultancy
-                          ? "font-bold text-amber-900 bg-amber-50 border border-amber-200 hover:bg-amber-100 shadow-2xs"
-                          : "font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-                      }`}
-                    >
-                      <link.icon
-                        className={`h-3.5 w-3.5 ${
-                          isConsultancy ? "text-amber-600" : "text-[#1a6b3c]"
-                        }`}
-                      />
-                      {link.label}
-                    </Link>
-                  );
-                })}
+                {filteredMarketplaces.map((link) => (
+                  <Link
+                    key={link.key}
+                    href={link.href}
+                    className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                  >
+                    <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                    <span>{link.label}</span>
+                  </Link>
+                ))}
+                {sisterEcosystemLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 whitespace-nowrap flex-shrink-0 transition"
+                  >
+                    <link.icon className="h-3.5 w-3.5 text-[#1a6b3c]" />
+                    <span>{link.label}</span>
+                  </a>
+                ))}
               </div>
             </div>
 
@@ -2142,12 +2164,12 @@ export function Navigation() {
                 Marketplaces
               </p>
               <div className="space-y-1">
-                {ecosystemLinks.slice(0, 4).map((link) => (
+                {filteredMarketplaces.map((link) => (
                   <Link
-                    key={link.label}
+                    key={link.key}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                   >
                     <link.icon className="h-4 w-4 text-[#1a6b3c]" />
                     {link.label}
@@ -2158,38 +2180,42 @@ export function Navigation() {
 
             <div>
               <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                Services
+                Sister Platforms & Services
               </p>
               <div className="space-y-1">
-                {ecosystemLinks.slice(4).map((link) => (
-                  <Link
+                {sisterEcosystemLinks.map((link) => (
+                  <a
                     key={link.label}
                     href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                   >
-                    <link.icon className="h-4 w-4 text-[#0c244b]" />
+                    <link.icon className="h-4 w-4 text-[#1a6b3c]" />
                     {link.label}
-                  </Link>
+                  </a>
                 ))}
               </div>
             </div>
 
-            <div>
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
-                Seller
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setMobileMegaModal("seller");
-                }}
-                className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Become a Seller
-              </button>
-            </div>
+            {isBuyer && (
+              <div data-testid="nav-drawer-seller-section">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+                  Seller
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setMobileMegaModal("seller");
+                  }}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  Sell on TradeEthiopia
+                </button>
+              </div>
+            )}
 
             {!session ? (
               <div className="pt-2">
@@ -2234,7 +2260,7 @@ export function Navigation() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold text-gray-900">
-                {mobileMegaModal === "seller" ? "Become a Seller" : "Customer Service"}
+                {mobileMegaModal === "seller" ? "Sell on TradeEthiopia" : "Customer Service"}
               </h3>
               <button
                 type="button"
@@ -2377,3 +2403,58 @@ function ServiceCard({ title, icon }: { title: string; icon: ReactNode }) {
     </div>
   );
 }
+
+function MobileSellerModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className={`fixed inset-0 z-[80] transition-all duration-200 lg:hidden ${
+        isOpen ? "pointer-events-auto bg-black/50 opacity-100" : "pointer-events-none bg-black/0 opacity-0"
+      }`}
+      onClick={onClose}
+    >
+      <div className="flex h-full w-full items-center justify-center p-4">
+        <div
+          className={`w-[92%] max-w-lg max-h-[70vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl transition-all duration-200 ${
+            isOpen ? "scale-100 opacity-100" : "scale-95 opacity-0"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base font-bold text-gray-900">Sell on TradeEthiopia</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 text-gray-600"
+              aria-label="Close modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="space-y-3">
+            {sellerTracks.map((track) => (
+              <Link
+                key={track.key}
+                href={track.href}
+                onClick={onClose}
+                className="block"
+              >
+                <MegaColumn
+                  title={track.title}
+                  icon={<track.icon className="h-5 w-5" />}
+                  items={track.items}
+                />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+

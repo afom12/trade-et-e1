@@ -183,12 +183,24 @@ export default function GlobalMarketplaceLandingPage() {
   const dealProducts = useMemo(() => sortByDiscountDesc(feed.slice(4, 7)), [feed]);
   const trendingProducts = useMemo(() => feed.slice(7, 25), [feed]); // 18 100% unique items starting from index 7!
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newsletterEmail) {
-      setNewsletterSubscribed(true);
-      setNewsletterEmail("");
-      setTimeout(() => setNewsletterSubscribed(false), 5000);
+    const cleanEmail = newsletterEmail.trim();
+    if (!cleanEmail) return;
+
+    try {
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      if (res.ok) {
+        setNewsletterSubscribed(true);
+        setNewsletterEmail("");
+        setTimeout(() => setNewsletterSubscribed(false), 5000);
+      }
+    } catch {
+      // Graceful fallback
     }
   };
 
@@ -1105,7 +1117,7 @@ export default function GlobalMarketplaceLandingPage() {
                 <span>•</span>
                 <span className="text-white">Chapa</span>
                 <span>•</span>
-                <span className="text-white">Visa / Mastercard</span>
+                <span className="text-white">Stripe</span>
                 <span>•</span>
                 <span className="text-emerald-400">AliExpress Direct</span>
               </div>
