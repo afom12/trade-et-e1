@@ -8,6 +8,11 @@ TradeEthiopia is a Next.js + TypeScript ecommerce platform with Better Auth, Pri
 - npm 10+
 - PostgreSQL (or Neon)
 
+## Deployment Step
+
+1. create A PR to merge with market then test deployment on market.tradethiopia.com 
+2. if Everything works create a PR to main for final production deployment to tradethiopia.com 
+
 ## 1. Install dependencies
 
 ```bash
