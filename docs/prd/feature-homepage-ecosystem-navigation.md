@@ -19,6 +19,12 @@ The homepage ecosystem cards direct users to TradeEthiopia marketplaces and part
 The matching TESBINN Training, Enisra Jobs, and Import/Export Deals shortcuts in the mobile homepage service grid use the same destinations as the desktop ecosystem cards.
 
 External partner links navigate to their partner domains. Marketplace links remain internal Next.js routes.
+
+## Business hubs
+
+The homepage displays nine regional Business Hub cards. On desktop, the section is placed directly under the featured promotions / ad showcase section above the statistics bar; on mobile, it is positioned directly above the partner strip before the footer. Each card summarizes the destination's trade focus and links to the Global Marketplace with its hub query parameter.
+
+On both mobile and desktop, the cards display in a compact, one-row horizontal sliding rail with snap points, smooth scrolling, and desktop chevron navigation buttons. Cards feature compact dimensions (~180–200px width, ~28px header, ~24–28px container height) so visitors can quickly scan destinations without vertical page bloat. Regional graphics are displayed fully uncropped using contained image fitting with soft neutral backgrounds and padding.
 ## Homepage performance requirements
 
 - Homepage product queries must use bounded result sets sized for the rendered sections; the page must not download the full public catalog.

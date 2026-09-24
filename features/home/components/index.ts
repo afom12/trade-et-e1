@@ -5,6 +5,7 @@ export { LatestProductsSection } from "./latest-products-section";
 export { VerifiedSuppliersSection } from "./verified-suppliers-section";
 export { StatsBar } from "./stats-bar";
 export { PartnersRow } from "./partners-row";
+export { BusinessHubsSection } from "./business-hubs-section";
 export { MobileServiceGrid } from "./mobile-service-grid";
 export { MobileTradexBanner } from "./mobile-tradex-banner";
 export { MobileBottomTabBar } from "./mobile-bottom-tab-bar";
