@@ -4,8 +4,8 @@ import { TradexTvSection } from "@/features/home/components/tradex-tv-section";
 import { LatestProductsSection } from "@/features/home/components/latest-products-section";
 import { VerifiedSuppliersSection } from "@/features/home/components/verified-suppliers-section";
 import { B2BShowcaseSection } from "@/features/home/components/b2b-showcase-section";
-import { StatsBar } from "@/features/home/components/stats-bar";
 import { PartnersRow } from "@/features/home/components/partners-row";
+import { BusinessHubsSection } from "@/features/home/components/business-hubs-section";
 import { MobileServiceGrid } from "@/features/home/components/mobile-service-grid";
 import { MobileTradexBanner } from "@/features/home/components/mobile-tradex-banner";
 import { PromotionsShowcaseSection } from "@/features/home/components/promotions-showcase-section";
@@ -58,9 +58,9 @@ export default async function LandingPage() {
       {/* ── Featured Promotions Showcase ── */}
       <PromotionsShowcaseSection initialPromotions={promotions} />
 
-      {/* ── Statistics Bar ── */}
+      {/* ── Business Hubs Section (Desktop) ── */}
       <div className="hidden lg:block">
-        <StatsBar />
+        <BusinessHubsSection idSuffix="desktop" />
       </div>
 
       {/* ── Desktop: Ecosystem Spoke Tiles ── */}
@@ -70,6 +70,7 @@ export default async function LandingPage() {
 
       {/* ── Mobile: Partners Row (above footer) ── */}
       <div className="lg:hidden">
+        <BusinessHubsSection idSuffix="mobile" />
         <PartnersRow />
       </div>
 

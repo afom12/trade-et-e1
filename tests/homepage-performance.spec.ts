@@ -33,3 +33,33 @@ test("mobile homepage renders a single bottom navigation", async ({ page }) => {
 
   await expect(page.locator("nav.fixed.bottom-0")).toHaveCount(1);
 });
+
+test("mobile homepage renders the horizontally scrollable business hubs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const rail = page.locator('[data-testid="business-hubs-rail"]:visible');
+  await expect(page.getByRole("heading", { name: "Explore Business Hubs" }).filter({ visible: true })).toBeVisible();
+  await expect(rail.getByRole("listitem")).toHaveCount(9);
+  await expect(rail.getByRole("link", { name: "Visit China Business Hub" })).toBeVisible();
+
+  const dimensions = await rail.evaluate((element) => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeGreaterThan(dimensions.clientWidth);
+});
+
+test("desktop homepage organizes business hubs in a compact horizontal sliding rail", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/");
+
+  const rail = page.locator('[data-testid="business-hubs-rail"]:visible');
+  await expect(rail.getByRole("listitem")).toHaveCount(9);
+
+  const dimensions = await rail.evaluate((element) => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeGreaterThan(dimensions.clientWidth);
+});
