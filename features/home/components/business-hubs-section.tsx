@@ -8,6 +8,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 const businessHubs = [
   {
     name: "China",
+    slug: "china",
     code: "CN",
     flag: "🇨🇳",
     description: "Guangzhou, Yiwu, and Shenzhen sourcing, suppliers, cargo, and travel.",
@@ -15,6 +16,7 @@ const businessHubs = [
   },
   {
     name: "Dubai / UAE",
+    slug: "dubai-uae",
     code: "AE",
     flag: "🇦🇪",
     description: "Trading, sourcing, cargo, Ethiopian businesses, travel, and services.",
@@ -22,6 +24,7 @@ const businessHubs = [
   },
   {
     name: "Türkiye",
+    slug: "turkiye",
     code: "TR",
     flag: "🇹🇷",
     description: "Textiles, machinery, construction materials, sourcing, and trade.",
@@ -29,6 +32,7 @@ const businessHubs = [
   },
   {
     name: "South Africa",
+    slug: "south-africa",
     code: "ZA",
     flag: "🇿🇦",
     description: "Ethiopian businesses, products, services, and trade opportunities.",
@@ -36,6 +40,7 @@ const businessHubs = [
   },
   {
     name: "Thailand",
+    slug: "thailand",
     code: "TH",
     flag: "🇹🇭",
     description: "Products, sourcing, tourism-related business, cargo, and services.",
@@ -43,6 +48,7 @@ const businessHubs = [
   },
   {
     name: "Saudi Arabia",
+    slug: "saudi-arabia",
     code: "SA",
     flag: "🇸🇦",
     description: "Ethiopian products, businesses, cargo, services, and opportunities.",
@@ -50,6 +56,7 @@ const businessHubs = [
   },
   {
     name: "U.S.",
+    slug: "united-states",
     code: "US",
     flag: "🇺🇸",
     description: "Diaspora businesses, Ethiopian products, import/export, and trade.",
@@ -57,6 +64,7 @@ const businessHubs = [
   },
   {
     name: "Europe",
+    slug: "europe",
     code: "EU",
     flag: "🇪🇺",
     description: "Ethiopian businesses, buyers, exporters, and diaspora trade.",
@@ -64,6 +72,7 @@ const businessHubs = [
   },
   {
     name: "Africa",
+    slug: "africa",
     code: "AF",
     flag: "🌍",
     description: "AfCFTA, African buyers, sellers, logistics, and opportunities.",
@@ -170,7 +179,7 @@ export function BusinessHubsSection({ idSuffix }: BusinessHubsSectionProps) {
                   </p>
 
                   <Link
-                    href={`/global?hub=${encodeURIComponent(hub.name.toLowerCase())}`}
+                    href={`/business-hubs/${hub.slug}`}
                     aria-label={`Visit ${hub.name} Business Hub`}
                     className="mt-2.5 inline-flex w-fit items-center text-[11px] font-semibold text-blue-600 transition hover:text-blue-800 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
