@@ -518,3 +518,100 @@ export function newsletterSubscriptionConfirmationEmail(opts: { email: string })
   };
 }
 
+
+// ── Aviation & Aircraft Hub ─────────────────────────────────────────
+
+const AVIATION_REQUEST_LABELS: Record<string, string> = {
+  requirement: "Find / Need (aircraft requirement)",
+  listing: "List offer (aircraft or service listing)",
+  enquiry: "Ask question (listing enquiry)",
+};
+
+/**
+ * Internal admin notification for a new /aviation/enquiry submission.
+ * Document links point at stored files; nothing is attached to the email.
+ */
+export function aviationAdminNotificationEmail(opts: {
+  submissionId: string;
+  requestType: string;
+  nameCompany: string;
+  country: string;
+  email: string;
+  phone: string;
+  aircraftOrService: string;
+  dealType: string;
+  budgetRange?: string;
+  requiredDate?: string;
+  message?: string;
+  listingTitle?: string;
+  listingId?: string;
+  documents: Array<{ name: string; url: string }>;
+  submittedAt: string;
+}) {
+  const documentList = opts.documents.length
+    ? `<p style="margin:16px 0 4px;font-size:13px;font-weight:bold;color:${NAVY};">Uploaded documents (${opts.documents.length}):</p>` +
+      `<ul style="margin:0;padding-left:18px;font-size:13px;color:#475569;">${opts.documents
+        .map(
+          (document) =>
+            `<li style="margin:0 0 4px;"><a href="${escapeEmailHtml(document.url)}" style="color:#1565C0;">${escapeEmailHtml(document.name)}</a></li>`
+        )
+        .join("")}</ul>`
+    : "";
+  const message = opts.message
+    ? `<p style="margin:16px 0 0;font-size:13px;font-weight:bold;color:${NAVY};">Message:</p>` +
+      `<p style="margin:4px 0 0;font-size:13px;color:#475569;white-space:pre-wrap;">${escapeEmailHtml(opts.message)}</p>`
+    : "";
+
+  return {
+    subject: safeEmailSubject(
+      `NEW AVIATION SUBMISSION — ${AVIATION_REQUEST_LABELS[opts.requestType] ?? opts.requestType} — ${opts.nameCompany}`
+    ),
+    html: shell({
+      heading: "New Aviation Submission — Pending Review",
+      intro: "A new Aviation &amp; Aircraft submission is waiting for admin review. Nothing is published until an administrator approves it.",
+      body:
+        detailRows([
+          ["Reference", opts.submissionId],
+          ["Request Type", AVIATION_REQUEST_LABELS[opts.requestType] ?? opts.requestType],
+          ["Listing", opts.listingTitle ? `${opts.listingTitle} (${opts.listingId})` : opts.listingId],
+          ["Name & Company", opts.nameCompany],
+          ["Country", opts.country],
+          ["Email", opts.email],
+          ["Telephone", opts.phone],
+          ["Aircraft / Service Required", opts.aircraftOrService],
+          ["Deal Type", opts.dealType],
+          ["Budget Range", opts.budgetRange],
+          ["Required Date", opts.requiredDate],
+          ["Submitted At", opts.submittedAt],
+        ]) +
+        documentList +
+        message,
+      ctaLabel: "Review in Admin Dashboard",
+      ctaHref: `${baseUrl()}/dashboard/aviation`,
+    }),
+  };
+}
+
+/** Courtesy receipt to the person who submitted the aviation form. */
+export function aviationSubmitterConfirmationEmail(opts: {
+  nameCompany: string;
+  aircraftOrService: string;
+  submissionId: string;
+}) {
+  return {
+    subject: safeEmailSubject("TradeEthiopia Aviation — your submission is pending review"),
+    html: shell({
+      heading: "Your Submission Is Pending Review",
+      intro: `Hello <strong>${escapeEmailHtml(opts.nameCompany)}</strong>,`,
+      body:
+        `<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#475569;">Thank you. Your submission is pending review. A TradeEthiopia administrator will check it and contact you. Nothing is published until approved.</p>` +
+        detailRows([
+          ["Reference", opts.submissionId],
+          ["Aircraft / Service", opts.aircraftOrService],
+        ]) +
+        `<p style="margin:16px 0 0;font-size:12px;color:#94a3b8;line-height:1.5;">TradeEthiopia provides aviation introductions and marketplace services. All companies, aircraft, documents and transaction terms remain subject to independent verification. No online payment is taken for aviation introductions.</p>`,
+      ctaLabel: "Visit the Aviation Hub",
+      ctaHref: `${baseUrl()}/aviation`,
+    }),
+  };
+}

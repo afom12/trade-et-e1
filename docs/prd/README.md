@@ -10,6 +10,7 @@ query parameters with Next.js navigation hooks.
 Implemented feature documents:
 - [Google Analytics](./feature-google-analytics.md)
 - [Local Marketplace Landing Page](./feature-local-marketplace-landing.md)
+- [Aviation & Aircraft Sector Hub](./feature-aviation-hub.md)
 
 Suggested files:
 - `mvp-scope.md`

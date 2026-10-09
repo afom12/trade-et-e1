@@ -22,6 +22,7 @@ import {
   Headphones,
   Home,
   Film,
+  Plane,
 } from "lucide-react";
 
 import { DashboardProfileMenu } from "@/components/dashboard-profile-menu";
@@ -250,6 +251,13 @@ export function AdminSidebar({ onClose, className }: AdminSidebarProps) {
             icon={<Megaphone className="h-4 w-4" />}
             label="Buyer Demands"
             active={pathname === "/dashboard/demands"}
+            onClick={onClose}
+          />
+          <SideItem
+            href="/dashboard/aviation"
+            icon={<Plane className="h-4 w-4" />}
+            label="Aviation & Aircraft"
+            active={pathname === "/dashboard/aviation"}
             onClick={onClose}
           />
           <SideItem

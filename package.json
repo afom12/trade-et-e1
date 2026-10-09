@@ -16,7 +16,8 @@
     "db:seed:local": "tsx prisma/seed-local-products.ts",
     "db:seed:local-b2b": "tsx prisma/seed-local-b2b-products.ts",
     "db:seed:africa": "tsx prisma/seed-africa-products.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed:aviation": "tsx prisma/seed-aviation-listings.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
