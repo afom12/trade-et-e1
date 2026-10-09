@@ -414,7 +414,6 @@ function SubmissionCard({
           ))}
         </ul>
       )}
-      {submission.emailDeliveryError && <p className="mt-2 text-xs text-amber-700">Email: {submission.emailDeliveryError}</p>}
       {submission.publishedListing && (
         <p className="mt-2 text-xs text-emerald-700">Published as listing &ldquo;{submission.publishedListing.title}&rdquo; ({submission.publishedListing.status})</p>
       )}
