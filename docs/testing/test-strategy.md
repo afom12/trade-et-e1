@@ -126,3 +126,34 @@ Mobile messaging coverage also verifies participant-only conversation removal, i
 Navigation unread badges use the summary-only conversations endpoint. Active-thread tests retain optimistic send coverage; the live-poll hook pauses work while the document is hidden and refreshes immediately when focus returns.
 
 The mobile Messages navigation E2E check verifies that anonymous users never see a fabricated unread badge and are routed through authentication before the real inbox. Unit coverage validates unread-count normalization and compact badge formatting.
+
+# Aviation & Aircraft hub
+
+- **Unit** (`unit/aviation.test.ts`): category slugs, request-type parsing,
+  hub-slug and region country resolution, submission zod rules (required
+  fields, email, deal types, budgets, dates, listing ids), PDF/JPEG/PNG
+  signature sniffing, the 5-file / 10 MB limits, the public query always
+  pinned to `APPROVED`, chip URL building, admin listing validation (partial
+  updates never null out omitted fields), and HTML escaping in the admin email.
+- **E2E** (`tests/aviation.spec.ts`): homepage sector card → `/aviation`;
+  landing actions, 8 tiles and notice at 390px with ≥44px stacked buttons;
+  listings chips and the no-match link; the enquiry form pre-selects its type
+  from the URL, validates on the client and shows the pending message (the
+  submit request is mocked, so no data or email is produced); the API returns
+  400 for invalid input and a silent 201 for honeypot hits; country hub →
+  `/aviation/listings?country=<slug>`.
+- Search and filter coverage: unit tests for the full country list (unique
+  names, every region populated, every business-hub slug resolvable), aliases,
+  region filters, and search expanding to categories, deal types and country
+  aliases. E2E tests check the grouped dropdown (more than 200 options),
+  instant country and deal-type filtering, category-aware and alias search,
+  the empty state, Clear filters, and chips keeping the other filters. Card
+  assertions check that each result matches the filter rather than fixed
+  counts, so they survive data changes.
+- Listings tests wait up to 30s for the first render because listings come
+  from a remote database. The enquiry test waits for network idle so a cold
+  dev server finishes compiling before it types.
+- `tests/homepage-performance.spec.ts` expects 10 hub cards (9 countries + aviation).
+- Manual UAT: submit with real documents in staging, confirm the admin email
+  arrives, publish from `/dashboard/aviation`, and check that the listing
+  appears and then disappears after archiving.

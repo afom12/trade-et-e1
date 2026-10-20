@@ -1204,3 +1204,88 @@ model NewsletterSubscriber {
   @@index([createdAt])
   @@map("newsletter_subscribers")
 }
+
+// -------------------- Aviation & Aircraft Sector Hub --------------------
+
+enum AviationRequestType {
+  REQUIREMENT
+  LISTING
+  ENQUIRY
+}
+
+enum AviationSubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum AviationListingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+/// Public /aviation/enquiry submissions. Never published directly; admins review them.
+model AviationSubmission {
+  id                      String                   @id @default(cuid())
+  requestType             AviationRequestType
+  nameCompany             String
+  country                 String
+  email                   String
+  phone                   String
+  aircraftOrService       String
+  dealType                String // "Sale", "Lease", "ACMI", "Charter"
+  budgetRange             String?
+  requiredDate            DateTime?                @db.Date
+  message                 String?
+  documentUrls            String[]                 @default([])
+  documentNames           String[]                 @default([])
+  listingId               String?
+  listing                 AviationListing?         @relation("AviationListingEnquiries", fields: [listingId], references: [id], onDelete: SetNull)
+  status                  AviationSubmissionStatus @default(PENDING)
+  adminNotes              String?
+  reviewedAt              DateTime?
+  reviewedById            String?
+  adminEmailSentAt        DateTime?
+  confirmationEmailSentAt DateTime?
+  emailDeliveryError      String?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+
+  publishedListing AviationListing? @relation("AviationListingSource")
+
+  @@index([status])
+  @@index([requestType])
+  @@index([createdAt])
+  @@index([listingId])
+  @@map("aviation_submissions")
+}
+
+/// Admin-curated aviation listings. Only APPROVED rows appear on /aviation/listings.
+/// Owner contact stays on the source submission and is never exposed publicly.
+model AviationListing {
+  id                 String                @id @default(cuid())
+  title              String
+  category           String // slug: sale, lease, acmi, charter, cargo, parts, training, partnerships
+  country            String
+  dealType           String
+  priceLabel         String? // null renders "Price: On request"
+  imageUrl           String?
+  summary            String?
+  status             AviationListingStatus @default(PENDING)
+  sourceSubmissionId String?               @unique
+  sourceSubmission   AviationSubmission?   @relation("AviationListingSource", fields: [sourceSubmissionId], references: [id], onDelete: SetNull)
+  approvedAt         DateTime?
+  createdById        String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  enquiries AviationSubmission[] @relation("AviationListingEnquiries")
+
+  @@index([status, category])
+  @@index([status, country])
+  @@index([createdAt])
+  @@map("aviation_listings")
+}

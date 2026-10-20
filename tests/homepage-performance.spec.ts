@@ -40,7 +40,7 @@ test("mobile homepage renders the horizontally scrollable business hubs", async 
 
   const rail = page.locator('[data-testid="business-hubs-rail"]:visible');
   await expect(page.getByRole("heading", { name: "Explore Business Hubs" }).filter({ visible: true })).toBeVisible();
-  await expect(rail.getByRole("listitem")).toHaveCount(9);
+  await expect(rail.getByRole("listitem")).toHaveCount(10);
   await expect(rail.getByRole("link", { name: "Visit China Business Hub" })).toBeVisible();
 
   const dimensions = await rail.evaluate((element) => ({
@@ -55,7 +55,7 @@ test("desktop homepage organizes business hubs in a compact horizontal sliding r
   await page.goto("/");
 
   const rail = page.locator('[data-testid="business-hubs-rail"]:visible');
-  await expect(rail.getByRole("listitem")).toHaveCount(9);
+  await expect(rail.getByRole("listitem")).toHaveCount(10);
 
   const dimensions = await rail.evaluate((element) => ({
     clientWidth: element.clientWidth,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { requireAuthApi } from "@/lib/require-auth";
+import { AppwriteUploadError, uploadFileToAppwrite } from "@/lib/storage/appwrite-upload";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const uploadPurposeSchema = z.enum(["image", "document"]).default("image");
@@ -41,39 +42,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const endpoint = process.env.APPWRITE_ENDPOINT || "https://cloud.appwrite.io/v1";
-    const projectId = process.env.APPWRITE_PROJECT_ID || "66fa8216001614a2f7cd";
-    const apiKey = process.env.APPWRITE_API_KEY || "";
-    const bucketId = process.env.APPWRITE_BUCKET_ID || "68de2cd2000edc9d02c9";
-
-    // Prepare FormData for Appwrite Storage API
-    const appwriteFormData = new FormData();
-    const fileId = `img_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    appwriteFormData.append("fileId", fileId);
-    appwriteFormData.append("file", file);
-
-    const uploadUrl = `${endpoint}/storage/buckets/${bucketId}/files`;
-
-    const res = await fetch(uploadUrl, {
-      method: "POST",
-      headers: {
-        "X-Appwrite-Project": projectId,
-        "X-Appwrite-Key": apiKey,
-      },
-      body: appwriteFormData,
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      const appwriteImageId = data.$id || fileId;
-      const publicViewUrl = `${endpoint}/storage/buckets/${bucketId}/files/${appwriteImageId}/view?project=${projectId}`;
-      return NextResponse.json({ url: publicViewUrl, fileId: appwriteImageId, success: true }, { status: 200 });
-    }
-
-    const details = await res.text().catch(() => "");
-    console.error("Appwrite Storage API upload failed:", res.status, details.slice(0, 500));
-    return NextResponse.json({ error: "File storage rejected the upload." }, { status: 502 });
+    const stored = await uploadFileToAppwrite(file);
+    return NextResponse.json({ url: stored.url, fileId: stored.fileId, success: true }, { status: 200 });
   } catch (err) {
+    if (err instanceof AppwriteUploadError) {
+      return NextResponse.json({ error: err.message }, { status: 502 });
+    }
     console.error("Error uploading image to Appwrite:", err);
     return NextResponse.json({ error: "Unable to store the uploaded file." }, { status: 502 });
   }

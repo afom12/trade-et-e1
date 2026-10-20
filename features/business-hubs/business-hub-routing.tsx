@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Clipboard, ExternalLink, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clipboard, ExternalLink, MapPin, MessageCircle, Plane, ShieldCheck } from "lucide-react";
 import { buildTelegramRequest, TELEGRAM_COMMUNITY_URL, WHATSAPP_CONTACT_NUMBER, hubIntents, hubNeeds, type HubConfig } from "./hub-config";
 
 const stepLabels = ["Location", "Category", "Intent", "Confirm"] as const;
@@ -128,6 +128,23 @@ export function BusinessHubRouting({ hub }: { hub: HubConfig }) {
             {step < 3 && <button type="button" onClick={() => setStep((value) => Math.min(3, value + 1))} disabled={!selections[step]} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Continue <ArrowRight className="size-4" /></button>}
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="sector-hubs-heading" className="mx-auto mt-4 max-w-3xl px-4 sm:px-6">
+        <h2 id="sector-hubs-heading" className="text-xs font-medium uppercase tracking-wide text-slate-500">Sector hubs</h2>
+        <Link
+          href={`/aviation/listings?country=${encodeURIComponent(hub.slug)}`}
+          className="group mt-2 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:bg-blue-50/40"
+        >
+          <span className="flex items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Plane className="size-4" aria-hidden="true" /></span>
+            <span>
+              <span className="block text-sm font-medium text-slate-900">Aviation &amp; Aircraft</span>
+              <span className="block text-xs text-slate-500">Aircraft sales, leasing, ACMI, charter and parts in {hub.name}</span>
+            </span>
+          </span>
+          <ArrowRight className="size-4 shrink-0 text-blue-700 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
       </section>
     </main>
   );

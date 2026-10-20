@@ -1,0 +1,16 @@
+{
+  "countryHubs": [
+    { "name": "China", "slug": "china", "code": "CN", "flag": "🇨🇳", "description": "Guangzhou, Yiwu, and Shenzhen sourcing, suppliers, cargo, and travel.", "image": "/images/hubs/china.jpg" },
+    { "name": "Dubai / UAE", "slug": "dubai-uae", "code": "AE", "flag": "🇦🇪", "description": "Trading, sourcing, cargo, Ethiopian businesses, travel, and services.", "image": "/images/hubs/dubai.jpg" },
+    { "name": "Türkiye", "slug": "turkiye", "code": "TR", "flag": "🇹🇷", "description": "Textiles, machinery, construction materials, sourcing, and trade.", "image": "/images/hubs/turkiye.jpg" },
+    { "name": "South Africa", "slug": "south-africa", "code": "ZA", "flag": "🇿🇦", "description": "Ethiopian businesses, products, services, and trade opportunities.", "image": "/images/hubs/south-africa.jpg" },
+    { "name": "Thailand", "slug": "thailand", "code": "TH", "flag": "🇹🇭", "description": "Products, sourcing, tourism-related business, cargo, and services.", "image": "/images/hubs/thailand.jpg" },
+    { "name": "Saudi Arabia", "slug": "saudi-arabia", "code": "SA", "flag": "🇸🇦", "description": "Ethiopian products, businesses, cargo, services, and opportunities.", "image": "/images/hubs/saudi-arabia.jpg" },
+    { "name": "U.S.", "slug": "united-states", "code": "US", "flag": "🇺🇸", "description": "Diaspora businesses, Ethiopian products, import/export, and trade.", "image": "/images/hubs/united-states.jpg" },
+    { "name": "Europe", "slug": "europe", "code": "EU", "flag": "🇪🇺", "description": "Ethiopian businesses, buyers, exporters, and diaspora trade.", "image": "/images/hubs/europe.jpg" },
+    { "name": "Africa", "slug": "africa", "code": "AF", "flag": "🌍", "description": "AfCFTA, African buyers, sellers, logistics, and opportunities.", "image": "/images/hubs/africa.jpg" }
+  ],
+  "sectorHubs": [
+    { "name": "Aviation & Aircraft", "code": "AV", "description": "Sales, leasing, ACMI, charter, parts, training…", "image": "/images/hubs/aviation-hub.jpg", "href": "/aviation", "badge": "NEW" }
+  ]
+}
