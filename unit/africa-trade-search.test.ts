@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { editDistance, normalizeText, prepareQuery, scoreDocument, stem, tokenize, wordMatch } from "../features/africa-trade/lib/fuzzy";
+import { editDistance, highlightRanges, normalizeText, prepareQuery, scoreDocument, stem, tokenize, wordMatch } from "../features/africa-trade/lib/fuzzy";
 import { buildSuggestions, filterEntries, relatedEntries, searchEntries, supplierEntries } from "../features/africa-trade/lib/index-search";
-import { buildAfricaCatalogHref, parseAfricaCatalogQuery } from "../features/africa-trade/lib/catalog-query";
+import { AFRICA_SEARCH_MAX_LENGTH, buildAfricaCatalogHref, parseAfricaCatalogQuery } from "../features/africa-trade/lib/catalog-query";
 import type { IndexEntry } from "../features/africa-trade/server/search-index";
 import { resolveRequestedListingCategory } from "../lib/marketplace-product-categories";
 import { PUBLIC_SEARCH_RATE_LIMIT, PUBLIC_SEARCH_RATE_WINDOW_MS } from "../lib/search-rate-limit";
@@ -269,6 +269,76 @@ describe("cache keys and rate limits (batch 2)", () => {
   it("#7: public text search is capped per visitor, with a generous limit", () => {
     assert.equal(PUBLIC_SEARCH_RATE_LIMIT, 120);
     assert.equal(PUBLIC_SEARCH_RATE_WINDOW_MS, 10 * 60 * 1000);
+  });
+});
+
+describe("Amharic and local names (batch 3)", () => {
+  const local: IndexEntry[] = [
+    entry("coffee", "Ethiopian Arabica Coffee Beans"),
+    entry("amcoffee", "ቡና ከሲዳማ"), // listing titled in Amharic
+    entry("teff", "Teff flour"),
+    entry("honey", "Natural forest honey"),
+    entry("berbere", "Hot chili powder"),
+    entry("spice", "Mixed spice blend"),
+    entry("pot", "Clay coffee pot, handmade"),
+    entry("jebena", "Handmade jebena"),
+    entry("rice", "Long grain rice"),
+  ];
+  const find = (q: string) => searchEntries(local, parseAfricaCatalogQuery({ q })).ordered.map((item) => item.id);
+
+  it("keeps Ge'ez letters and splits on Ethiopic punctuation", () => {
+    assert.equal(normalizeText("ቡና፣ ማር።"), "ቡና ማር");
+    assert.deepEqual(tokenize("ቡና፡ማር"), ["ቡና", "ማር"]);
+    assert.deepEqual(tokenize("ቡና"), ["ቡና"]);
+  });
+
+  it("Amharic-script queries are searches, not browsing", () => {
+    assert.equal(parseAfricaCatalogQuery({ q: "ቡና" }).q, "ቡና");
+    assert.equal(parseAfricaCatalogQuery({ q: "።፣" }).q, null, "Ethiopic punctuation alone is still nothing to search");
+  });
+
+  it("“ቡና” and “buna” both find coffee, and “coffee” finds the Amharic listing", () => {
+    for (const q of ["ቡና", "buna", "bunna"]) {
+      const ids = find(q);
+      assert.ok(ids.includes("coffee") && ids.includes("amcoffee"), `${q} → ${ids}`);
+      assert.ok(!ids.includes("rice"));
+    }
+    assert.ok(find("coffee").includes("amcoffee"));
+  });
+
+  it("transliterations and Amharic spellings of the same word meet", () => {
+    for (const q of ["ጤፍ", "teff", "tef", "taf"]) assert.ok(find(q).includes("teff"), q);
+    assert.ok(find("ማር").includes("honey"));
+    assert.ok(find("berbere").includes("berbere"), "berbere → chili");
+    assert.ok(find("በርበሬ").includes("spice"), "berbere → spice");
+  });
+
+  it("English names of one local entry are not made synonyms of each other", () => {
+    // berbere maps to chili, pepper and spice, but "pepper" must not match every spice listing.
+    assert.ok(!find("pepper").includes("spice"));
+    assert.ok(find("pepper").includes("berbere"), "pepper ↔ chili was already an English synonym");
+  });
+
+  it("phrase synonyms: jebena ↔ coffee pot, in both directions", () => {
+    const jebena = find("jebena");
+    assert.ok(jebena.includes("pot") && jebena.includes("jebena"));
+    assert.ok(!jebena.includes("coffee"), "jebena is a coffee pot, not coffee beans");
+    assert.ok(find("ጀበና").includes("pot"));
+    const pot = find("coffee pot");
+    assert.ok(pot.includes("pot") && pot.includes("jebena"));
+  });
+
+  it("highlights and suggests Amharic text", () => {
+    assert.deepEqual(highlightRanges("ቡና ከሲዳማ", prepareQuery("ቡና")), [[0, 2]]);
+    const suggestions = buildSuggestions(local, "ቡና");
+    assert.ok(suggestions.products.some((product) => product.id === "amcoffee"));
+    assert.ok(suggestions.products.some((product) => product.id === "coffee"));
+  });
+
+  it("edge cases still behave", () => {
+    assert.deepEqual(find("helicopter"), []);
+    assert.equal(parseAfricaCatalogQuery({ q: "!!!" }).q, null);
+    assert.equal(parseAfricaCatalogQuery({ q: "ቡና".repeat(200) }).q?.length, AFRICA_SEARCH_MAX_LENGTH);
   });
 });
 
