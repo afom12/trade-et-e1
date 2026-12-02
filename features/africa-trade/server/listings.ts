@@ -11,8 +11,7 @@ import {
 import { AFRICA_CATALOG_MAX_PAGE } from "../lib/catalog-query";
 import { excludeSampleListingsWhere, publicCatalogListingWhere, publicSellerListingWhere } from "../policy/listing-visibility";
 import { buildCatalogWhere, buildSellerWhere } from "./listing-filters";
-import { getSearchIndex } from "./search-index";
-import { relatedEntries, searchEntries, supplierEntries } from "../lib/index-search";
+import { recommendListings, searchListingEntries } from "./search-engine";
 import type {
   AfricaCatalogQuery,
   AfricaCatalogResult,
@@ -185,8 +184,8 @@ export async function getCardsByRefs(refs: Array<{ id: string; source: AfricaLis
  * page is loaded in full. No raw search text ever enters a cache key.
  */
 async function runFuzzySearch(query: AfricaCatalogQuery): Promise<AfricaCatalogResult> {
-  const index = await getSearchIndex();
-  const { ordered, fallback } = searchEntries(index, query);
+  // PostgreSQL candidates + TypeScript ranking by default; AFRICA_SEARCH_ENGINE=memory for the old engine.
+  const { ordered, fallback } = await searchListingEntries(query);
   const totalCount = ordered.length;
   const lastPage = Math.max(1, Math.min(AFRICA_CATALOG_MAX_PAGE, Math.ceil(totalCount / query.pageSize)));
   const page = Math.min(query.page, lastPage);
@@ -237,15 +236,8 @@ export async function getListingRecommendations(
   listing: Pick<AfricaListingDetail, "id" | "source">,
   limit = 12,
 ): Promise<{ related: AfricaListingCard[]; fromSupplier: AfricaListingCard[] }> {
-  const index = await getSearchIndex();
-  const current = index.find((entry) => entry.id === listing.id && entry.source === listing.source);
-  if (!current) return { related: [], fromSupplier: [] };
-  const fromSupplierEntries = supplierEntries(index, current, limit);
-  const supplierKeys = new Set(fromSupplierEntries.map((entry) => `${entry.source}:${entry.id}`));
-  // Keep the two rows distinct: supplier listings appear only in their own row.
-  const relatedEntriesList = relatedEntries(index, current, limit + supplierKeys.size)
-    .filter((entry) => !supplierKeys.has(`${entry.source}:${entry.id}`))
-    .slice(0, limit);
+  // Keeps the two rows distinct: supplier listings appear only in their own row.
+  const { related: relatedEntriesList, fromSupplier: fromSupplierEntries } = await recommendListings(listing, limit);
   const [related, fromSupplier] = await Promise.all([
     getCardsByRefs(relatedEntriesList.map((entry) => ({ id: entry.id, source: entry.source }))),
     getCardsByRefs(fromSupplierEntries.map((entry) => ({ id: entry.id, source: entry.source }))),

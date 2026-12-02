@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getPageInfo, parseProductPageQuery } from "@/lib/validation/product-query";
 import { SELLER_NOT_LOCKED } from "@/lib/company-lock";
+import { limitPublicSearch } from "@/lib/search-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,12 @@ export async function GET(request: Request) {
       maxPrice,
       verifiedOnly,
     } = parsedPage.data;
+
+    // Public local-marketplace text search (search audit #7); browsing is not counted.
+    if (parsedSearch) {
+      const limited = await limitPublicSearch(request, "local-public-search");
+      if (limited) return limited;
+    }
     const trackParam = searchParams.get("track") || parsedPage.data.track;
 
     const whereClause: Record<string, unknown> = {

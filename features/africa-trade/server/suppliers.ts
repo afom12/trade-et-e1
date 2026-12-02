@@ -46,8 +46,9 @@ function topCategories(labels: string[], max = 3): string[] {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([label]) => label);
 }
 
-const cachedSuppliers = unstable_cache(
-  async (country: string | null, search: string | null, limit: number): Promise<{ suppliers: AfricaSupplierCard[]; totalCount: number }> => {
+type SupplierPage = { suppliers: AfricaSupplierCard[]; totalCount: number };
+
+async function querySuppliers(country: string | null, search: string | null, limit: number): Promise<SupplierPage> {
     const now = new Date();
     const where = supplierWhere(country, search, now);
     const [totalCount, companies] = await Promise.all([
@@ -86,8 +87,16 @@ const cachedSuppliers = unstable_cache(
       };
     });
     return { suppliers, totalCount };
-  },
-  ["africa-trade-suppliers-v2"],
+}
+
+/**
+ * Cached for directory browsing only (country filter + page size: a small,
+ * fixed set of keys). Searches are never cached: raw search text in a cache
+ * key lets anyone fill the data cache with junk entries (search audit #6).
+ */
+const cachedSuppliers = unstable_cache(
+  async (country: string | null, limit: number) => querySuppliers(country, null, limit),
+  ["africa-trade-suppliers-v3"],
   { revalidate: 120, tags: [AFRICA_TRADE_CACHE_TAGS.suppliers, AFRICA_TRADE_CACHE_TAGS.listings] },
 );
 
@@ -95,7 +104,7 @@ export async function searchAfricaSuppliers(options: { country?: string | null; 
   const country = resolveAfricanCountryCode(options.country ?? null);
   const search = options.search?.replace(/\s+/g, " ").trim().slice(0, AFRICA_SUPPLIER_SEARCH_MAX_LENGTH) || null;
   const limit = Math.min(Math.max(options.limit ?? 48, 1), 96);
-  return cachedSuppliers(country, search, limit);
+  return search ? querySuppliers(country, search, limit) : cachedSuppliers(country, limit);
 }
 
 export async function listAfricaSuppliers(options: { country?: string | null; limit?: number } = {}) {

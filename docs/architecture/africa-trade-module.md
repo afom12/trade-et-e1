@@ -52,9 +52,29 @@ detail words, country, availability, price, thumbnail) and is built from the sam
 `where` clauses. It is cached for 60 s under the `africa-trade-listings` tag, so supplier and
 admin edits invalidate it.
 
-Matching (`lib/fuzzy.ts`, pure and unit-tested) normalises accents and punctuation, stems plurals,
-expands a small synonym list (corn/maize, cacao/cocoa, …), and accepts prefixes and 1–2 typos
-(Damerau–Levenshtein, scaled by word length; no typos on 3-letter words). Ranking order:
+Matching (`lib/fuzzy.ts`, pure and unit-tested) normalises accents and punctuation, splits a
+number from its unit ("100HP" = "100 hp", "50kg" = "50 kg"), stems plurals (with an exceptions
+list: news, series, glasses…; "shoes" = "shoe"), expands a small synonym list (corn/maize,
+cacao/cocoa, …), and accepts:
+
+- starts-with matches from 3 letters ("co" no longer matches cocoa, coffee, cotton);
+- typos (Damerau–Levenshtein) only from 5 letters, 1 typo for 5–7 letters and 2 from 8, and only
+  when the first letter matches, so "rice" ≠ "price", "salt" ≠ "malt", "corn" ≠ "cord";
+- no typos at all in descriptions (exact, starts-with or synonym only).
+
+**Amharic and local names.** Normalisation keeps Ge'ez script letters (U+1200–137F except the
+Ethiopic punctuation U+1360–1368, which separates words; U+1380–139F; U+2D80–2DDF;
+U+AB00–AB2F), so Amharic queries and Amharic-titled listings are searchable. Synonyms live in
+one data file, `data/search-synonyms.ts`:
+
+- `ENGLISH_SYNONYM_GROUPS`: trade names for the same thing, all interchangeable (corn ↔ maize).
+- `LOCAL_TERMS`: Amharic spellings and transliterations (ቡና / buna / bunna) match each other and
+  the entry's English names, in both directions. The English names of one entry are not made
+  synonyms of each other (berbere → chili, pepper, spice does not make "pepper" match "spice").
+  English names may be phrases: "jebena" finds "coffee pot" listings and "coffee pot" finds
+  "jebena" / "ጀበና" listings.
+
+A query with nothing searchable left ("!!!", "the", "።") is treated as browsing. Ranking order:
 exact name > name contains every word > typo matches > category > supplier > description.
 Every query word must match. If no listing matches every word, the closest title matches are
 shown with a "closest matches" notice. Real listings always rank above sample rows, and sample

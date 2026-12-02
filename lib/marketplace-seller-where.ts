@@ -42,14 +42,26 @@ export function marketplaceSellerProductWhere(
     // Keep any AND the caller passed.
     AND: [...(Array.isArray(extra.AND) ? extra.AND : extra.AND ? [extra.AND] : []), b2bPostMarketplaceWhere(marketplace), SELLER_NOT_LOCKED],
     status: "APPROVED",
-    company: {
-      newPkgSubscriptions: {
-        some: {
-          status: "ACTIVE",
-          marketplaces: { has: marketplace },
-          startDate: { lte: now },
-          OR: [{ endDate: null }, { endDate: { gt: now } }],
-        },
+    company: marketplaceCompanyWhere(marketplace, now),
+  };
+}
+
+/**
+ * Companies holding a live package for the marketplace — the company half of
+ * marketplaceSellerProductWhere, shared with the PostgreSQL search engine so
+ * both apply exactly the same rule (combine with SELLER_NOT_LOCKED).
+ */
+export function marketplaceCompanyWhere(
+  marketplace: "AFRICA_B2B" | "GLOBAL_MARKET",
+  now = new Date(),
+): Prisma.CompanyWhereInput {
+  return {
+    newPkgSubscriptions: {
+      some: {
+        status: "ACTIVE",
+        marketplaces: { has: marketplace },
+        startDate: { lte: now },
+        OR: [{ endDate: null }, { endDate: { gt: now } }],
       },
     },
   };

@@ -11,6 +11,15 @@ import { normalizeText, prepareQuery, rankDocuments, scoreDocument, tokenize, wo
 
 const docOf = (entry: IndexEntry) => entry;
 
+/**
+ * Final tie-breaker for every ranked list: newest first, then a stable key.
+ * Without it, equally scored listings keep whatever order they were loaded in,
+ * which differs between the memory and postgres engines (and between runs).
+ */
+function newestThenKey(a: IndexEntry, b: IndexEntry): number {
+  return b.createdAt.localeCompare(a.createdAt) || `${b.source}:${b.id}`.localeCompare(`${a.source}:${a.id}`);
+}
+
 /** Applies the same filters as the database path (category, country, availability, verified, supplier, price). */
 export function filterEntries(entries: readonly IndexEntry[], query: AfricaCatalogQuery): IndexEntry[] {
   return entries.filter((entry) => {
@@ -63,7 +72,7 @@ export function searchEntries(entries: readonly IndexEntry[], query: AfricaCatal
     // Real listings always rank ahead of sample listings; then by match quality.
     return {
       ordered: hits
-        .sort((a, b) => Number(a.item.isSample) - Number(b.item.isSample) || b.score - a.score || b.item.createdAt.localeCompare(a.item.createdAt))
+        .sort((a, b) => Number(a.item.isSample) - Number(b.item.isSample) || b.score - a.score || newestThenKey(a.item, b.item))
         .map((hit) => hit.item),
       fallback,
     };
@@ -110,7 +119,7 @@ function phrasesFrom(titles: string[], prepared: PreparedQuery, limit: number): 
     }
   }
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)
+    .sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]))
     .map(([phrase]) => phrase)
     .filter((phrase) => phrase !== prepared.norm)
     .slice(0, limit)
@@ -124,7 +133,7 @@ export function buildSuggestions(entries: readonly IndexEntry[], rawQuery: strin
 
   const pool = scope ? filterEntries(entries, { ...scope, q: null }) : [...entries];
   const { hits } = rankDocuments(prepared, pool, docOf);
-  const ordered = hits.sort((a, b) => b.score - a.score || Number(a.item.isSample) - Number(b.item.isSample));
+  const ordered = hits.sort((a, b) => b.score - a.score || Number(a.item.isSample) - Number(b.item.isSample) || newestThenKey(a.item, b.item));
 
   // Categories: those whose own name matches the query, then those most represented in the hits.
   const categoryCounts = new Map<string, { key: string; label: string; count: number; direct: boolean }>();
@@ -140,7 +149,7 @@ export function buildSuggestions(entries: readonly IndexEntry[], rawQuery: strin
     }
   }
   const categories = [...categoryCounts.values()]
-    .sort((a, b) => Number(b.direct) - Number(a.direct) || b.count - a.count)
+    .sort((a, b) => Number(b.direct) - Number(a.direct) || b.count - a.count || a.key.localeCompare(b.key))
     .slice(0, 3)
     .map(({ key, label, count }) => ({ key, label, count }));
 
@@ -157,7 +166,7 @@ export function buildSuggestions(entries: readonly IndexEntry[], rawQuery: strin
     supplierMap.set(entry.supplierId, current);
   }
   const suppliers = [...supplierMap.values()]
-    .sort((a, b) => b.nameMatch - a.nameMatch || Number(b.verified) - Number(a.verified) || b.count - a.count)
+    .sort((a, b) => b.nameMatch - a.nameMatch || Number(b.verified) - Number(a.verified) || b.count - a.count || a.id.localeCompare(b.id))
     .slice(0, 3)
     .map(({ id, name, verified, count }) => ({ id, name, verified, count }));
 
@@ -207,7 +216,7 @@ export function relatedEntries(entries: readonly IndexEntry[], current: IndexEnt
     scored.push({ entry, score });
   }
   return scored
-    .sort((a, b) => b.score - a.score || b.entry.createdAt.localeCompare(a.entry.createdAt))
+    .sort((a, b) => b.score - a.score || newestThenKey(a.entry, b.entry))
     .slice(0, limit)
     .map((item) => item.entry);
 }
@@ -217,6 +226,6 @@ export function supplierEntries(entries: readonly IndexEntry[], current: IndexEn
   if (!current.supplierId) return [];
   return entries
     .filter((entry) => entry.supplierId === current.supplierId && !(entry.id === current.id && entry.source === current.source))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .sort(newestThenKey)
     .slice(0, limit);
 }

@@ -6,6 +6,7 @@ import { getAppwritePreviewUrl } from "@/lib/image-delivery";
 import {
   INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES,
   resolveInternationalB2BListingCategory,
+  resolveRequestedListingCategory as resolveRequestedCategory,
 } from "@/lib/marketplace-product-categories";
 import { HOMEPAGE_CACHE_TAGS } from "@/lib/homepage-data";
 import { SELLER_NOT_LOCKED } from "@/lib/company-lock";
@@ -56,60 +57,63 @@ const getCategoryIndex = unstable_cache(
   { revalidate: 60, tags: [HOMEPAGE_CACHE_TAGS.products] },
 );
 
-const queryCatalogPage = unstable_cache(
-  async (search: string, category: string) => {
-    const categoryIndex = await getCategoryIndex();
-    const normalizedSearch = search.trim().slice(0, 200);
-    const requestedCategory = INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES.find(
-      (name) => name.toLowerCase() === category.trim().toLowerCase(),
-    );
+async function queryCatalogPage(normalizedSearch: string, requestedCategory: string | undefined) {
+  const categoryIndex = await getCategoryIndex();
 
-    const where: Prisma.B2bProductWhereInput = {
-      status: "APPROVED",
-      AND: [b2bPostMarketplaceWhere("INTERNATIONAL_B2B"), SELLER_NOT_LOCKED],
-      ...(requestedCategory
-        ? { id: { in: categoryIndex.idsByCategory[requestedCategory] ?? [] } }
-        : {}),
-      ...(normalizedSearch
-        ? {
-            OR: [
-              { productName: { contains: normalizedSearch, mode: "insensitive" } },
-              { description: { contains: normalizedSearch, mode: "insensitive" } },
-              { quality: { contains: normalizedSearch, mode: "insensitive" } },
-              { location: { contains: normalizedSearch, mode: "insensitive" } },
-              { company: { is: { displayName: { contains: normalizedSearch, mode: "insensitive" } } } },
-            ],
-          }
-        : {}),
-    };
+  const where: Prisma.B2bProductWhereInput = {
+    status: "APPROVED",
+    AND: [b2bPostMarketplaceWhere("INTERNATIONAL_B2B"), SELLER_NOT_LOCKED],
+    ...(requestedCategory
+      ? { id: { in: categoryIndex.idsByCategory[requestedCategory] ?? [] } }
+      : {}),
+    ...(normalizedSearch
+      ? {
+          OR: [
+            { productName: { contains: normalizedSearch, mode: "insensitive" } },
+            { description: { contains: normalizedSearch, mode: "insensitive" } },
+            { quality: { contains: normalizedSearch, mode: "insensitive" } },
+            { location: { contains: normalizedSearch, mode: "insensitive" } },
+            { company: { is: { displayName: { contains: normalizedSearch, mode: "insensitive" } } } },
+          ],
+        }
+      : {}),
+  };
 
-    const rows = await prisma.b2bProduct.findMany({
-      where,
-      // Newest first (same order as the load-more API), so new seller posts lead.
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: PAGE_SIZE + 1,
-      select: catalogProductSelect,
-    });
-    const hasMore = rows.length > PAGE_SIZE;
-    const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+  const rows = await prisma.b2bProduct.findMany({
+    where,
+    // Newest first (same order as the load-more API), so new seller posts lead.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: PAGE_SIZE + 1,
+    select: catalogProductSelect,
+  });
+  const hasMore = rows.length > PAGE_SIZE;
+  const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
 
-    return {
-      products: page.map((product) => ({
-        ...product,
-        image: getAppwritePreviewUrl(product.image, 640),
-        status: "Approved",
-        createdAt: product.createdAt.toISOString(),
-        updatedAt: product.updatedAt.toISOString(),
-      })),
-      pagination: {
-        hasMore,
-        nextCursor: hasMore ? page.at(-1)?.id ?? null : null,
-      },
-      categoryCounts: categoryIndex.counts,
-      categoryTotal: categoryIndex.total,
-    };
-  },
-  ["b2b-product-catalog-page-v2"],
+  return {
+    products: page.map((product) => ({
+      ...product,
+      image: getAppwritePreviewUrl(product.image, 640),
+      status: "Approved",
+      createdAt: product.createdAt.toISOString(),
+      updatedAt: product.updatedAt.toISOString(),
+    })),
+    pagination: {
+      hasMore,
+      nextCursor: hasMore ? page.at(-1)?.id ?? null : null,
+    },
+    categoryCounts: categoryIndex.counts,
+    categoryTotal: categoryIndex.total,
+  };
+}
+
+/**
+ * Browsing (no search text) is cached per known category: a small, fixed set
+ * of keys. Searches run uncached: raw search text in a cache key lets anyone
+ * fill the data cache with junk entries (search audit #6).
+ */
+const cachedBrowsePage = unstable_cache(
+  async (requestedCategory: string | null) => queryCatalogPage("", requestedCategory ?? undefined),
+  ["b2b-product-catalog-page-v3"],
   { revalidate: 30, tags: [HOMEPAGE_CACHE_TAGS.products] },
 );
 
@@ -121,7 +125,11 @@ export async function getB2BProductCatalogPage({
   category?: string;
 }) {
   try {
-    return await queryCatalogPage(search, category);
+    const normalizedSearch = search.trim().slice(0, 200);
+    const requestedCategory = resolveRequestedCategory(category);
+    return normalizedSearch
+      ? await queryCatalogPage(normalizedSearch, requestedCategory)
+      : await cachedBrowsePage(requestedCategory ?? null);
   } catch (error) {
     console.error("B2B product catalog data failed:", error);
     return {
