@@ -25,8 +25,16 @@ const NUMBER_UNIT = /(\d)(kgs?|g|mt|t|tons?|tonnes?|hp|kw|kva|kwh|w|v|l|ltrs?|ml
  * U+1360–1368, ፡ ። ፣ …, which separates words like a space), Ethiopic
  * Supplement U+1380–139F, Extended U+2D80–2DDF and Extended-A U+AB00–AB2F.
  */
-const GEEZ_LETTERS = "\u1200-\u135F\u1369-\u137F\u1380-\u139F\u2D80-\u2DDF\uAB00-\uAB2F";
+export const GEEZ_LETTERS = "\u1200-\u135F\u1369-\u137F\u1380-\u139F\u2D80-\u2DDF\uAB00-\uAB2F";
 const NOT_SEARCHABLE = new RegExp(`[^a-z0-9${GEEZ_LETTERS}]+`, "g");
+
+/**
+ * Latin letters with no accent to strip, spelled out as PostgreSQL's unaccent
+ * does (so the SQL twin `search_normalize()` gives the same text): "straße" →
+ * "strasse", "Æ" → "ae".
+ */
+const SPELLED_LETTERS: Record<string, string> = { æ: "ae", œ: "oe", ø: "o", ß: "ss", đ: "d", ð: "d", þ: "th", ł: "l", ı: "i" };
+const SPELLED_LETTER = /[æœøßđðþłı]/g;
 
 /** Lower-case, strip accents and punctuation, split number+unit, collapse whitespace. Keeps Ge'ez letters. */
 export function normalizeText(text: string | null | undefined): string {
@@ -34,6 +42,7 @@ export function normalizeText(text: string | null | undefined): string {
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
+    .replace(SPELLED_LETTER, (letter) => SPELLED_LETTERS[letter] ?? letter)
     .replace(/&/g, " and ")
     .replace(NOT_SEARCHABLE, " ")
     .replace(NUMBER_UNIT, "$1 $2")
@@ -112,6 +121,11 @@ for (const entry of LOCAL_TERMS) {
       WORDS_FOR_PHRASE.push({ phrase, words: locals });
     }
   }
+}
+
+/** Single-word synonyms of a (normalised, singular) word, for the PostgreSQL query planner. */
+export function synonymsOf(word: string): string[] {
+  return [...(SYNONYMS.get(word) ?? [])];
 }
 
 /** True when `words` contains `phrase` as consecutive words. */

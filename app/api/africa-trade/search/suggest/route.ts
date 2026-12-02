@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { consumeApiRateLimit, getRequestIdentity } from "@/lib/api-rate-limit";
 import { AFRICA_SEARCH_MAX_LENGTH, parseAfricaCatalogQuery } from "@/features/africa-trade/lib/catalog-query";
-import { buildSuggestions } from "@/features/africa-trade/lib/index-search";
-import { getSearchIndex } from "@/features/africa-trade/server/search-index";
+import { suggestListings } from "@/features/africa-trade/server/search-engine";
 
 /**
  * GET /api/africa-trade/search/suggest?q=…[&category=…&country=…]
@@ -36,8 +35,7 @@ export async function GET(request: Request) {
   try {
     const scope = parseAfricaCatalogQuery(searchParams);
     const hasScope = Boolean(scope.category || scope.country);
-    const index = await getSearchIndex();
-    const suggestions = buildSuggestions(index, q, hasScope ? scope : null);
+    const suggestions = await suggestListings(q, hasScope ? scope : null);
     return NextResponse.json(suggestions, { headers: { "Cache-Control": "public, max-age=30" } });
   } catch (error) {
     console.error("Africa Trade suggestions failed:", error);

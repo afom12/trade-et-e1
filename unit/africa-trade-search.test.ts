@@ -4,6 +4,7 @@ import { editDistance, highlightRanges, normalizeText, prepareQuery, scoreDocume
 import { buildSuggestions, filterEntries, relatedEntries, searchEntries, supplierEntries } from "../features/africa-trade/lib/index-search";
 import { AFRICA_SEARCH_MAX_LENGTH, buildAfricaCatalogHref, parseAfricaCatalogQuery } from "../features/africa-trade/lib/catalog-query";
 import type { IndexEntry } from "../features/africa-trade/server/search-index";
+import { buildSearchPlan, groupVocabulary, matchingCategoryKeys, typoWords, wordOperands } from "../features/africa-trade/lib/search-plan";
 import { resolveRequestedListingCategory } from "../lib/marketplace-product-categories";
 import { PUBLIC_SEARCH_RATE_LIMIT, PUBLIC_SEARCH_RATE_WINDOW_MS } from "../lib/search-rate-limit";
 
@@ -166,7 +167,8 @@ describe("autocomplete suggestions", () => {
 describe("related products", () => {
   it("prefers listings that share product-name words, then category", () => {
     const shea = index.find((item) => item.id === "shea2")!;
-    const related = relatedEntries(index, shea, 5).map((item) => item.id);
+    // Limit 10: equally scored same-category listings are ordered newest first, then by id.
+    const related = relatedEntries(index, shea, 10).map((item) => item.id);
     assert.ok(!related.includes("shea2"), "never the product itself");
     assert.ok(related.indexOf("shea1") < related.indexOf("cocoa"), "shea before other agriculture");
     assert.ok(!related.includes("tractor"), "unrelated category and name are excluded");
@@ -286,6 +288,12 @@ describe("Amharic and local names (batch 3)", () => {
   ];
   const find = (q: string) => searchEntries(local, parseAfricaCatalogQuery({ q })).ordered.map((item) => item.id);
 
+  it("spells out letters that have no accent to strip, like PostgreSQL unaccent", () => {
+    assert.equal(normalizeText("ÆØÅ straße"), "aeoa strasse");
+    assert.equal(normalizeText("Œuvre Łódź"), "oeuvre lodz");
+    assert.ok(titles({ q: "strasse" }).length === 0, "no false matches introduced");
+  });
+
   it("keeps Ge'ez letters and splits on Ethiopic punctuation", () => {
     assert.equal(normalizeText("ቡና፣ ማር።"), "ቡና ማር");
     assert.deepEqual(tokenize("ቡና፡ማር"), ["ቡና", "ማር"]);
@@ -339,6 +347,56 @@ describe("Amharic and local names (batch 3)", () => {
     assert.deepEqual(find("helicopter"), []);
     assert.equal(parseAfricaCatalogQuery({ q: "!!!" }).q, null);
     assert.equal(parseAfricaCatalogQuery({ q: "ቡና".repeat(200) }).q?.length, AFRICA_SEARCH_MAX_LENGTH);
+  });
+});
+
+describe("PostgreSQL candidate plan (#3)", () => {
+  const vocabulary = groupVocabulary(["cocoa", "butter", "shea", "machinery", "sesame", "coffee", "berries", "ቡና", "salt", "malt", "price"]);
+  const plan = (q: string) => buildSearchPlan(prepareQuery(q), vocabulary);
+
+  it("expands a word into prefix, “-ies” plural and synonym operands", () => {
+    assert.deepEqual(wordOperands("shoe"), ["'shoe':*"]);
+    assert.deepEqual(wordOperands("berry"), ["'berry':*", "'berrie':*"]);
+    assert.deepEqual(wordOperands("co"), ["'co'"], "below 3 letters: exact only");
+    assert.match(plan("corn")!.variants[0][0].tsquery, /'maize':\*/);
+  });
+
+  it("adds exactly the vocabulary words the ranker accepts as typos", () => {
+    assert.deepEqual(typoWords("cooca", vocabulary), ["cocoa"]);
+    assert.deepEqual(typoWords("buter", vocabulary), ["butter"]);
+    assert.deepEqual(typoWords("salt", vocabulary), [], "4 letters: no typos, so never “malt”");
+    assert.deepEqual(typoWords("rice", vocabulary), [], "never “price”");
+  });
+
+  it("maps Amharic, transliterations and phrase synonyms", () => {
+    const buna = plan("buna")!.variants[0][0].tsquery;
+    assert.match(buna, /'ቡና'/);
+    assert.match(buna, /'coffee':\*/);
+    // AND, not <->: the index answers it directly; the ranker still checks word order.
+    assert.match(plan("jebena")!.variants[0][0].tsquery, /\('coffee':\* & 'pot':\*\)/);
+    const coffeePot = plan("coffee pot")!;
+    assert.equal(coffeePot.variants.length, 2, "word-by-word reading plus the phrase reading");
+    assert.match(coffeePot.variants[1][0].tsquery, /'jebena':\*/);
+  });
+
+  it("finds category matches, including typos", () => {
+    assert.ok(matchingCategoryKeys("machinary").includes("machinery"));
+    assert.ok(plan("machinary")!.variants[0][0].categoryKeys.includes("machinery"));
+  });
+
+  it("never puts anything but safe letters into a tsquery", () => {
+    for (const q of ["coffee'); DROP TABLE x;--", "a|b & !c", "ቡና:* <->", "100% pure"]) {
+      const result = plan(q);
+      for (const variant of result?.variants ?? []) {
+        // Only quoted safe words, optional :*, grouped with ( & ) and joined with |.
+        const atom = String.raw`'[a-z0-9ሀ-፿]+'(:\*)?`;
+        const group = String.raw`\(${atom}( & ${atom})+\)`;
+        for (const term of variant) {
+          assert.match(term.tsquery, new RegExp(String.raw`^((${group}|${atom})( \| (${group}|${atom}))*)?$`));
+        }
+      }
+    }
+    assert.equal(plan("!!!"), null);
   });
 });
 
