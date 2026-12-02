@@ -10,6 +10,7 @@ import {
   parseProductPageQuery,
 } from "@/lib/validation/product-query";
 import { b2bProductPatchSchema } from "@/lib/validation/product-mutation";
+import { limitPublicSearch } from "@/lib/search-rate-limit";
 import { parsePriceAmount } from "@/lib/parse-price-amount";
 import {
   INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES,
@@ -69,6 +70,10 @@ export async function GET(request: Request) {
     if (!isPublicQuery) {
       const authResult = await requireAdminApi();
       if ("error" in authResult) return authResult.error;
+    } else if (searchParam) {
+      // Public B2B catalogue text search (search audit #7); browsing is not counted.
+      const limited = await limitPublicSearch(request, "b2b-public-search");
+      if (limited) return limited;
     }
 
     // 1. Query PostgreSQL first

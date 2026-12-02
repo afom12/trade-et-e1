@@ -4,6 +4,8 @@ import { editDistance, normalizeText, prepareQuery, scoreDocument, stem, tokeniz
 import { buildSuggestions, filterEntries, relatedEntries, searchEntries, supplierEntries } from "../features/africa-trade/lib/index-search";
 import { buildAfricaCatalogHref, parseAfricaCatalogQuery } from "../features/africa-trade/lib/catalog-query";
 import type { IndexEntry } from "../features/africa-trade/server/search-index";
+import { resolveRequestedListingCategory } from "../lib/marketplace-product-categories";
+import { PUBLIC_SEARCH_RATE_LIMIT, PUBLIC_SEARCH_RATE_WINDOW_MS } from "../lib/search-rate-limit";
 
 function entry(id: string, title: string, overrides: Partial<IndexEntry> = {}): IndexEntry {
   const categoryLabel = overrides.categoryLabel ?? "Agriculture & Agro-commodities";
@@ -252,6 +254,21 @@ describe("search precision (batch 1)", () => {
     assert.ok(titles({ q: "shea buter" }).includes("shea1"));
     assert.equal(titles({ q: "cooca beans" })[0], "cocoa");
     assert.ok(titles({ q: "machinary" }).includes("tractor"));
+  });
+});
+
+describe("cache keys and rate limits (batch 2)", () => {
+  it("#6: B2B category cache keys come from the fixed category list, never raw URL text", () => {
+    assert.equal(resolveRequestedListingCategory("coffee"), "Coffee");
+    assert.equal(resolveRequestedListingCategory("  COFFEE "), "Coffee");
+    assert.equal(resolveRequestedListingCategory("All"), undefined);
+    assert.equal(resolveRequestedListingCategory("x".repeat(5000)), undefined);
+    assert.equal(resolveRequestedListingCategory("coffee'; DROP TABLE x;--"), undefined);
+  });
+
+  it("#7: public text search is capped per visitor, with a generous limit", () => {
+    assert.equal(PUBLIC_SEARCH_RATE_LIMIT, 120);
+    assert.equal(PUBLIC_SEARCH_RATE_WINDOW_MS, 10 * 60 * 1000);
   });
 });
 

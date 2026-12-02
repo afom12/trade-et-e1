@@ -101,6 +101,17 @@ GET /api/marketplace/local/sync?search=iphone&category=Electronics&limit=30
 GET /api/admin/products?status=Approved&q=coffee&limit=30
 ```
 
+Public **text searches** on these two endpoints (a `search` / `q` value on a public,
+approved-only read) are rate limited to 120 per visitor per 10 minutes
+(`lib/search-rate-limit.ts`). Above that they return `429` with
+`{ "error": "...", "code": "RATE_LIMITED" }` and a `Retry-After` header. Browsing and
+cursor "load more" requests without search text are not counted, and admin reads of
+non-approved statuses are not affected.
+
+Search results are never stored in the server data cache under the raw search text:
+the B2B catalogue page caches only browsing (per known category name), and the
+Africa Trade supplier directory caches only browsing (per country).
+
 Each response includes:
 
 ```json

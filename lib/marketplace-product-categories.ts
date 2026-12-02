@@ -53,6 +53,16 @@ export function resolveInternationalB2BCategory(input: ProductCategoryInput): st
 }
 
 /** Detailed category used by the full International B2B product directory. */
+/**
+ * The known B2B listing category a visitor asked for, or undefined for "All"
+ * and anything unknown. Used to keep cache keys to this fixed list instead of
+ * raw URL text (search audit #6).
+ */
+export function resolveRequestedListingCategory(category: string): string | undefined {
+  const wanted = category.trim().toLowerCase();
+  return INTERNATIONAL_B2B_LISTING_CATEGORY_NAMES.find((name) => name.toLowerCase() === wanted);
+}
+
 export function resolveInternationalB2BListingCategory(input: ProductCategoryInput): string {
   const title = `${input.productName ?? input.title ?? ""}`.toLowerCase();
   const text = `${title} ${input.description ?? ""} ${input.quality ?? ""} ${input.category ?? ""}`.toLowerCase();
