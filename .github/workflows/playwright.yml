@@ -1,0 +1,71 @@
+name: Playwright Tests
+on:
+  push:
+    branches: [ main, master, dev ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tradeet_test
+        ports:
+          - 5432:5432
+        # Wait for postgres to be ready
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/tradeet_test?schema=public
+      # prisma.config.ts resolves the CLI datasource from DIRECT_URL; the CI
+      # service database is unpooled, so it matches DATABASE_URL.
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/tradeet_test?schema=public
+      BETTER_AUTH_SECRET: placeholder_secret_for_ci_at_least_32_characters_long
+      BETTER_AUTH_URL: http://127.0.0.1:3001
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3001
+      GOOGLE_CLIENT_ID: placeholder_id
+      GOOGLE_CLIENT_SECRET: placeholder_secret
+      SMTP_FROM: no-reply@example.com
+      GMAIL: placeholder@gmail.com
+      GENPASSWORD: placeholder_password
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - name: Install dependencies
+      run: npm ci
+    - name: Configure isolated test environment
+      run: |
+        node --input-type=module <<'NODE'
+        import { writeFileSync } from 'node:fs';
+        const keys = [
+          'DATABASE_URL', 'DIRECT_URL', 'BETTER_AUTH_SECRET',
+          'BETTER_AUTH_URL', 'NEXT_PUBLIC_APP_URL', 'GOOGLE_CLIENT_ID',
+          'GOOGLE_CLIENT_SECRET', 'SMTP_FROM', 'GMAIL', 'GENPASSWORD',
+        ];
+        writeFileSync('.env.test', keys.map(key => `${key}=${JSON.stringify(process.env[key])}`).join('\n') + '\n');
+        NODE
+    - name: Validate and sync isolated test database
+      run: |
+        npm run db:test:push
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps
+    - name: Run Playwright tests
+      run: npx playwright test
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-report
+        path: playwright-report/
+        retention-days: 30

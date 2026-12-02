@@ -1,0 +1,26 @@
+# Local build and dependency output must never be uploaded by the Vercel CLI.
+.git
+.next
+.next-playwright
+node_modules
+app/generated/prisma
+
+# Test, report, and local tooling artifacts are not production runtime inputs.
+coverage
+test-results
+playwright-report
+blob-report
+playwright/.cache
+playwright/.auth
+tests
+unit
+scratch
+.claude
+
+# Vercel supplies production configuration through Project Environment Variables.
+.env*
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

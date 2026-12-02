@@ -1,0 +1,1815 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider   = "prisma-client"
+  output     = "../app/generated/prisma"
+  engineType = "client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// -------------------- Auth / Identity --------------------
+
+model User {
+  newPkgSubscriptions NewPkgSubscription[]
+  id                  String               @id
+  name                String
+  email               String
+  emailVerified       Boolean              @default(false)
+  role                String               @default("user")
+  banned              Boolean              @default(false)
+  banReason           String?
+  banExpires          DateTime?
+  image               String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  roles    UserRole[]
+
+  // Back-relations for company verification domain
+  companyMemberships     CompanyMember[]        @relation("CompanyMemberUser")
+  companyInvitationsSent CompanyMember[]        @relation("CompanyMemberInvitedBy")
+  documentsUploaded      CompanyDocument[]      @relation("CompanyDocumentUploadedBy")
+  verificationsReviewed  CompanyVerification[]  @relation("CompanyVerificationReviewedBy")
+  verificationDecisions  VerificationDecision[] @relation("VerificationDecisionBy")
+
+  // AliExpress back-relations
+  aePayments         AePayment[]         @relation("UserAePayments")
+  aeTokens           AeAccessToken[]     @relation("UserAeTokens")
+  aeOrders           AeOrder[]           @relation("UserAeOrders")
+  aeCheckoutSessions AeCheckoutSession[] @relation("UserAeCheckoutSessions")
+
+  // Package, Lead, B2B & Local Product back-relations
+  leads                   Lead[]                         @relation("UserLeads")
+  leadReplies             LeadReply[]                    @relation("LeadReplyAuthor")
+  conversationStates      ConversationParticipantState[]
+  conversationAuditEvents ConversationAuditEvent[]       @relation("ConversationAuditAdmin")
+  messageRevisions        MessageRevision[]
+  subscriptions           UserSubscription[]             @relation("UserSubscriptions")
+  chapaPaymentIntents     ChapaPaymentIntent[]           @relation("UserChapaPaymentIntents")
+  arifpayPaymentIntents   ArifpayPaymentIntent[]         @relation("UserArifpayPaymentIntents")
+  b2bProducts             B2bProduct[]                   @relation("UserB2bProducts")
+  localProducts           LocalProduct[]                 @relation("UserLocalProducts")
+  savedProducts           SavedProduct[]                 @relation("UserSavedProducts")
+  listingReports          ListingReport[]                @relation("UserListingReports")
+  reviewedListingReports  ListingReport[]                @relation("ListingReportReviewer")
+  supplierGrantsReceived  SupplierAccessGrant[]          @relation("BuyerSupplierGrants")
+  supplierGrantsIssued    SupplierAccessGrant[]          @relation("SupplierGrantsGivenByAdmin")
+  companyReviews          CompanyReview[]                @relation("UserCompanyReviews")
+
+  // Demand board back-relations
+  buyerDemands          BuyerDemand[]          @relation("UserBuyerDemands")
+  buyerDemandsReviewed  BuyerDemand[]          @relation("BuyerDemandsReviewedBy")
+  demandContactRequests DemandContactRequest[] @relation("UserDemandContactRequests")
+
+  notifications Notification[] @relation("UserNotifications")
+
+  @@unique([email])
+  @@index([createdAt])
+  @@map("user")
+}
+
+model Session {
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  impersonatedBy String?
+  userId         String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([identifier, value])
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Role {
+  id    String     @id @default(cuid())
+  code  String     @unique // SUPER_ADMIN, BUYER, SUPPLIER, etc.
+  name  String
+  users UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+// -------------------- Enums --------------------
+
+enum CompanyStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  VERIFIED
+  SUSPENDED
+  REJECTED
+}
+
+enum BusinessTrack {
+  local_ecommerce
+  international_b2b
+  global
+}
+
+enum CompanyMemberRole {
+  OWNER
+  ADMIN
+  STAFF
+  FINANCE
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  REVOKED
+}
+
+enum DocumentType {
+  TRADE_LICENSE
+  BUSINESS_REGISTRATION
+  TIN_CERTIFICATE
+  ID_CARD
+  OTHER
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  ESCALATED
+}
+
+enum CheckResult {
+  PASS
+  FAIL
+  WARNING
+}
+
+enum DecisionType {
+  AUTO_APPROVED
+  MANUAL_APPROVED
+  MANUAL_REJECTED
+  MANUAL_ESCALATED
+}
+
+// -------------------- Company / Verification Core --------------------
+
+model Company {
+  newPkgSubscriptions NewPkgSubscription[]
+  id                  String               @id @default(cuid())
+  businessTrack       BusinessTrack
+  onboardingMarkets   String[]             @default([])
+  legalName           String
+  displayName         String
+  registrationNo      String?
+  tinNumber           String?
+  countryCode         String               @default("ET")
+  region              String?
+  city                String?
+  addressLine1        String?
+  addressLine2        String?
+  phone               String?
+  email               String?
+  website             String?
+  // ── Storefront content: every field below is owned and edited by the company
+  // itself from the dashboard profile editor. Nothing here is invented by the
+  // platform — an empty value hides its section on the public profile.
+  tagline             String?
+  description         String?
+  logoUrl             String?
+  bannerUrl           String?
+  aboutImageUrl       String?
+  yearEstablished     Int?
+  employeeCount       String?
+  facilitiesCount     Int?
+  /// "Country:Share%" pairs, comma separated.
+  exportMarkets       String?
+  /// One capability per line.
+  exportCapabilities  String?
+  /// "YYYY-MM-DD|Announcement" per line.
+  companyUpdates      String?
+  /// "Certification name|Issuing body" per line.
+  certifications      String?
+  shippingTerms       String?
+  packagingDetails    String?
+  oemCapability       String?
+  paymentTerms        String?
+  /// One selling point per line.
+  whyBuyReasons       String?
+  operatingHours      String?
+  /// Self-declared on-time shipment rate (0-100), shown only when set.
+  onTimeDeliveryRate  Int?
+  status              CompanyStatus        @default(DRAFT)
+  /// Admin lock (status SUSPENDED): when, by whom and why. The seller sees the
+  /// reason; unlocking clears these and restores the status from verification.
+  suspendedAt         DateTime?
+  suspendedById       String?
+  suspensionReason    String?              @db.VarChar(500)
+  isTrustBadge        Boolean              @default(false)
+  trustBadgeLevel     String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  members               CompanyMember[]
+  documents             CompanyDocument[]
+  verification          CompanyVerification?
+  b2bProducts           B2bProduct[]           @relation("CompanyB2bProducts")
+  africaProducts        AfricaProduct[]        @relation("CompanyAfricaProducts")
+  localProducts         LocalProduct[]         @relation("CompanyLocalProducts")
+  subscriptions         UserSubscription[]     @relation("CompanySubscriptions")
+  chapaPaymentIntents   ChapaPaymentIntent[]   @relation("CompanyChapaPaymentIntents")
+  arifpayPaymentIntents ArifpayPaymentIntent[] @relation("CompanyArifpayPaymentIntents")
+  requestedLeads        Lead[]                 @relation("LeadRequesterCompany")
+  targetedLeads         Lead[]                 @relation("LeadTargetCompany")
+  leadReplies           LeadReply[]            @relation("LeadReplyCompany")
+  supplierAccessGrants  SupplierAccessGrant[]  @relation("CompanySupplierGrants")
+  reviews               CompanyReview[]        @relation("CompanyReviews")
+  buyerDemands          BuyerDemand[]          @relation("CompanyBuyerDemands")
+  demandContactRequests DemandContactRequest[] @relation("CompanyDemandContactRequests")
+
+  @@unique([registrationNo])
+  @@unique([tinNumber])
+  @@index([status])
+  @@index([countryCode, city])
+}
+
+model CompanyMember {
+  companyId       String
+  userId          String
+  role            CompanyMemberRole
+  status          MembershipStatus  @default(INVITED)
+  invitedByUserId String?
+  invitedAt       DateTime          @default(now())
+  joinedAt        DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User    @relation("CompanyMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User?   @relation("CompanyMemberInvitedBy", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+
+  @@id([companyId, userId])
+  @@index([userId, status])
+  @@index([companyId, role, status])
+}
+
+model CompanyDocument {
+  id               String             @id @default(cuid())
+  companyId        String
+  type             DocumentType
+  fileUrl          String
+  fileHash         String // sha256 for duplicate checks
+  originalFileName String?
+  mimeType         String?
+  extractedData    Json? // normalized extracted fields
+  rawOcrText       String?
+  aiConfidence     Decimal?           @db.Decimal(5, 4)
+  isExpired        Boolean?
+  issueDate        DateTime?
+  expiryDate       DateTime?
+  status           VerificationStatus @default(IN_REVIEW)
+  uploadedByUserId String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  company    Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  uploadedBy User?               @relation("CompanyDocumentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  checks     VerificationCheck[]
+
+  // Scoped per company: two different companies may legitimately upload a
+  // byte-identical file (a blank template, the same standard form), but the
+  // same company should not upload the same document twice.
+  @@unique([companyId, fileHash])
+  @@index([companyId, type, status])
+  @@index([companyId, expiryDate])
+}
+
+model CompanyVerification {
+  id                String             @id @default(cuid())
+  companyId         String             @unique
+  status            VerificationStatus @default(NOT_SUBMITTED)
+  overallConfidence Decimal?           @db.Decimal(5, 4)
+  riskScore         Decimal?           @db.Decimal(5, 2)
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  reviewedByUserId  String?
+  rejectionReason   String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  company    Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reviewedBy User?                  @relation("CompanyVerificationReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  decisions  VerificationDecision[]
+
+  @@index([status])
+}
+
+model VerificationCheck {
+  id                String      @id @default(cuid())
+  companyDocumentId String
+  checkName         String // e.g. EXPIRY_VALID, NAME_MATCH, TIN_MATCH
+  result            CheckResult
+  score             Decimal?    @db.Decimal(5, 4)
+  details           String?
+  createdAt         DateTime    @default(now())
+
+  document CompanyDocument @relation(fields: [companyDocumentId], references: [id], onDelete: Cascade)
+
+  @@index([companyDocumentId, checkName])
+}
+
+model VerificationDecision {
+  id                    String       @id @default(cuid())
+  companyVerificationId String
+  decisionType          DecisionType
+  reason                String?
+  decidedByUserId       String?
+  decidedAt             DateTime     @default(now())
+
+  verification CompanyVerification @relation(fields: [companyVerificationId], references: [id], onDelete: Cascade)
+  decidedBy    User?               @relation("VerificationDecisionBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([companyVerificationId, decidedAt])
+}
+
+// -------------------- AliExpress Integration --------------------
+
+model AePayment {
+  id                    Int      @id @default(autoincrement())
+  userId                String?
+  productId             String   @map("product_id") @db.VarChar(256)
+  skuAttr               String   @map("sku_attr") @db.VarChar(256)
+  productCount          Int      @map("product_count")
+  stripePaymentId       String   @map("stripe_payment_id") @db.VarChar(256)
+  stripePaymentCurrency String?  @map("stripe_payment_currency") @db.VarChar(256)
+  stripePrice           Decimal  @map("stripe_price") @db.Decimal
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  user User? @relation("UserAePayments", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("ae_payments")
+}
+
+model AeCheckoutSession {
+  id                    String   @id @default(cuid())
+  userId                String?  @map("user_id")
+  stripeSessionId       String?  @unique @map("stripe_session_id") @db.VarChar(256)
+  stripePaymentIntentId String?  @unique @map("stripe_payment_intent_id") @db.VarChar(256)
+  amount                Decimal  @db.Decimal(10, 2)
+  currency              String   @default("USD") @db.VarChar(16)
+  cart                  Json
+  status                String   @default("PENDING") @db.VarChar(32)
+  error                 String?
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user User? @relation("UserAeCheckoutSessions", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@map("ae_checkout_sessions")
+}
+
+model AeAccessToken {
+  id                    Int    @id @default(autoincrement())
+  userId                String @map("user_id") @db.VarChar(256)
+  refreshTokenValidTime String @map("refresh_token_valid_time") @db.VarChar(256)
+  accessToken           String @map("access_token") @db.VarChar(256)
+  refreshToken          String @map("refresh_token") @db.VarChar(256)
+  havanaId              String @map("havana_id") @db.VarChar(256)
+  refreshExpiresIn      String @map("refresh_expires_in") @db.VarChar(256)
+  expiresIn             String @map("expires_in") @db.VarChar(256)
+  expireTime            String @map("expire_time") @db.VarChar(256)
+  code                  String @map("code") @db.VarChar(256)
+
+  user User @relation("UserAeTokens", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("ae_access_token")
+}
+
+model AeOrder {
+  id      Int     @id @default(autoincrement())
+  userId  String? @map("user_id")
+  orderId String  @map("order_id") @db.VarChar(256)
+
+  user User? @relation("UserAeOrders", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("ae_orders")
+}
+
+// -------------------- Service Packages & Lead Capture --------------------
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  IN_PROGRESS
+  CONVERTED
+  CLOSED
+}
+
+enum LeadSource {
+  PRODUCT_INQUIRY
+  SERVICE_REQUEST
+  PACKAGE_UPGRADE
+  DIRECT_CONTACT
+}
+
+model Lead {
+  id              String        @id @default(cuid())
+  name            String
+  phone           String
+  email           String?
+  itemRequested   String
+  requestedAmount String
+  budget          String?
+  track           BusinessTrack @default(local_ecommerce)
+  status          LeadStatus    @default(NEW)
+  source          LeadSource    @default(PRODUCT_INQUIRY)
+  notes           String?
+  pinned          Boolean       @default(false)
+  userId          String?
+
+  // Routing: which company workspace requested this (buyer side, if acting as a company)
+  // and which company/listing this RFQ is directed at (seller side, for their leads inbox).
+  requesterCompanyId String?
+  targetCompanyId    String?
+  b2bProductId       String?
+  localProductId     String?
+  /// Africa Trade admin-catalogue listing this inquiry is about (2026-11-20).
+  africaProductId    String?
+
+  /// Marketplace the inquiry was sent from, e.g. "AFRICA_TRADE". Null on
+  /// leads captured before marketplace context was recorded.
+  marketplace        String? @db.VarChar(32)
+  /// Structured trade terms from the inquiry form; all optional.
+  quantityUnit       String? @db.VarChar(40)
+  incoterm           String? @db.VarChar(8)
+  /// ISO 3166-1 alpha-2 destination country.
+  destinationCountry String? @db.VarChar(2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  africaProduct     AfricaProduct?                 @relation(fields: [africaProductId], references: [id], onDelete: SetNull)
+  user              User?                          @relation("UserLeads", fields: [userId], references: [id], onDelete: SetNull)
+  requesterCompany  Company?                       @relation("LeadRequesterCompany", fields: [requesterCompanyId], references: [id], onDelete: SetNull)
+  targetCompany     Company?                       @relation("LeadTargetCompany", fields: [targetCompanyId], references: [id], onDelete: SetNull)
+  b2bProduct        B2bProduct?                    @relation(fields: [b2bProductId], references: [id], onDelete: SetNull)
+  localProduct      LocalProduct?                  @relation(fields: [localProductId], references: [id], onDelete: SetNull)
+  replies           LeadReply[]
+  participantStates ConversationParticipantState[]
+  auditEvents       ConversationAuditEvent[]
+
+  @@index([status])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([requesterCompanyId])
+  @@index([targetCompanyId, status])
+  @@index([b2bProductId])
+  @@index([localProductId])
+  @@index([africaProductId])
+  @@index([track])
+  @@map("leads")
+}
+
+enum ConversationAuditAction {
+  USER_HIDDEN
+  USER_RESTORED
+  ADMIN_VIEWED
+  LEGAL_HOLD_APPLIED
+  LEGAL_HOLD_RELEASED
+}
+
+/// Per-user inbox state. Hiding a thread never removes the counterparty's copy
+/// or the underlying business record.
+model ConversationParticipantState {
+  id         String    @id @default(cuid())
+  leadId     String
+  userId     String
+  hiddenAt   DateTime?
+  archivedAt DateTime?
+  lastReadAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([leadId, userId])
+  @@index([userId, hiddenAt])
+  @@map("conversation_participant_states")
+}
+
+/// Append-only evidence of privileged or lifecycle operations on a thread.
+model ConversationAuditEvent {
+  id          String                  @id @default(cuid())
+  leadId      String
+  adminUserId String?
+  action      ConversationAuditAction
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime                @default(now())
+
+  lead      Lead  @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  adminUser User? @relation("ConversationAuditAdmin", fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@index([adminUserId, createdAt])
+  @@map("conversation_audit_events")
+}
+
+enum LeadReplyAuthor {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+/// A single message in a lead's conversation thread. Replaces the previous
+/// practice of appending reply text into the overloaded `Lead.notes` field.
+model LeadReply {
+  id              String          @id @default(cuid())
+  leadId          String
+  authorType      LeadReplyAuthor
+  authorUserId    String?
+  authorCompanyId String?
+  body            String
+  /// Set when the counterparty (not the author) has read this message.
+  readAt          DateTime?
+  editedAt        DateTime?
+  createdAt       DateTime        @default(now())
+
+  lead          Lead              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorUser    User?             @relation("LeadReplyAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorCompany Company?          @relation("LeadReplyCompany", fields: [authorCompanyId], references: [id], onDelete: SetNull)
+  revisions     MessageRevision[]
+
+  @@index([leadId, createdAt])
+  @@map("lead_replies")
+}
+
+/// Immutable copies of message bodies retained whenever the sender edits.
+model MessageRevision {
+  id           String   @id @default(cuid())
+  leadReplyId  String
+  editorUserId String
+  body         String
+  createdAt    DateTime @default(now())
+
+  leadReply  LeadReply @relation(fields: [leadReplyId], references: [id], onDelete: Restrict)
+  editorUser User      @relation(fields: [editorUserId], references: [id], onDelete: Restrict)
+
+  @@index([leadReplyId, createdAt])
+  @@index([editorUserId, createdAt])
+  @@map("message_revisions")
+}
+
+model SavedProduct {
+  id              String   @id @default(cuid())
+  userId          String
+  b2bProductId    String?
+  localProductId  String?
+  africaProductId String?
+  createdAt       DateTime @default(now())
+
+  user          User           @relation("UserSavedProducts", fields: [userId], references: [id], onDelete: Cascade)
+  b2bProduct    B2bProduct?    @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
+  localProduct  LocalProduct?  @relation(fields: [localProductId], references: [id], onDelete: Cascade)
+  africaProduct AfricaProduct? @relation(fields: [africaProductId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, b2bProductId])
+  @@unique([userId, localProductId])
+  @@unique([userId, africaProductId])
+  @@index([userId])
+  @@map("saved_products")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PENDING
+}
+
+enum PackageTrack {
+  INTERNATIONAL_B2B
+  LOCAL_B2B
+  LOCAL_SHOP
+  AFRICA_B2B
+  ALL_ACCESS
+}
+
+enum PackageAudience {
+  SELLER
+  BUYER
+}
+
+// New pkgcontroller: separate catalog; existing subscriptions remain untouched.
+model NewPkgMarketplace {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  description String
+  createdAt   DateTime     @default(now())
+  plans       NewPkgPlan[]
+
+  @@map("new_pkg_marketplaces")
+}
+
+model NewPkgPlan {
+  id                   String               @id @default(cuid())
+  slug                 String               @unique
+  name                 String
+  description          String
+  marketplaces         String[]
+  price                Decimal              @db.Decimal(12, 2)
+  currency             String
+  termMonths           Int
+  // Day-based term (e.g. 7 = weekly). Used instead of termMonths when > 0;
+  // both 0 means no expiry (free plans only).
+  termDays             Int                  @default(0)
+  maxListings          Int
+  services             String[]
+  isActive             Boolean              @default(true)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  subscriptions        NewPkgSubscription[]
+  catalogMarketplaceId String?
+  catalogMarketplace   NewPkgMarketplace?   @relation(fields: [catalogMarketplaceId], references: [id], onDelete: Restrict)
+
+  @@index([catalogMarketplaceId])
+  @@map("new_pkg_plans")
+}
+
+model NewPkgSubscription {
+  id                      String        @id @default(cuid())
+  userId                  String
+  companyId               String
+  planId                  String
+  requestKey              String
+  selectedMarketplaces    String[]
+  status                  String        @default("PENDING")
+  // Immutable commercial snapshot, preserved when catalog entries change.
+  planName                String
+  marketplaces            String[]
+  price                   Decimal       @db.Decimal(12, 2)
+  currency                String
+  // Original catalog amount before provider-currency conversion. Null on
+  // historical rows where price/currency already represent the catalog value.
+  catalogPrice            Decimal?      @db.Decimal(12, 2)
+  catalogCurrency         String?
+  // ETB per USD used when catalog and payment currencies differ.
+  exchangeRate            Decimal?      @db.Decimal(12, 6)
+  // Purchase policy decided at checkout (lib/new-pkgcontroller/purchase-policy.ts):
+  // NEW, UPGRADE (replaces the listed packages, credit already deducted from
+  // price) or RENEWAL (starts when the current package ends). Null on rows
+  // created before the policy existed.
+  purchaseKind            String?
+  replacesSubscriptionIds String[]      @default([])
+  upgradeCredit           Decimal?      @db.Decimal(12, 2)
+  scheduledStartAt        DateTime?
+  termMonths              Int
+  termDays                Int           @default(0)
+  maxListings             Int
+  services                String[]
+  startDate               DateTime?
+  endDate                 DateTime?
+  approvedAt              DateTime?
+  reviewedBy              String?
+  reviewNote              String?
+  paymentReference        String?       @unique
+  paidAmount              Decimal?      @db.Decimal(12, 2)
+  paidAt                  DateTime?
+  // MANUAL = historical/admin-confirmed payment; STRIPE and CHAPA are
+  // provider-confirmed online payments.
+  paymentMethod           String        @default("MANUAL")
+  checkoutSessionId       String?
+  // Soft delete of a recorded local payment from the admin Payment history.
+  // The row is kept; voided payments are excluded from revenue reports.
+  paymentVoidedAt         DateTime?
+  paymentVoidedBy         String?
+  paymentVoidReason       String?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+  user                    User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  company                 Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  plan                    NewPkgPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  events                  NewPkgEvent[]
+  reminderDeliveries      NewPkgReminderDelivery[]
+
+  @@unique([companyId, requestKey, planId])
+  @@index([checkoutSessionId])
+  @@index([companyId, status])
+  @@index([companyId, status, endDate])
+  @@index([paidAt, currency])
+  @@index([paidAt, currency, planId])
+  @@index([planId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([startDate, endDate])
+  @@map("new_pkg_subscriptions")
+}
+
+model NewPkgEvent {
+  id                        String             @id @default(cuid())
+  subscriptionId            String
+  actorId                   String
+  action                    String
+  eventType                 String?
+  previousStatus            String?
+  newStatus                 String?
+  previousSubscriptionId    String?
+  replacementSubscriptionId String?
+  metadata                  Json?
+  note                      String?
+  createdAt                 DateTime           @default(now())
+  subscription              NewPkgSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("new_pkg_events")
+}
+
+model ServicePackage {
+  id                              String          @id @default(cuid())
+  slug                            String          @unique
+  name                            String
+  description                     String
+  price                           Decimal         @db.Decimal(10, 2)
+  currency                        String          @default("ETB")
+  durationDays                    Int             @default(30)
+  // For SELLER packages this is the verified-buyer lead allowance; for BUYER
+  // packages it is how many suppliers' contact details may be unlocked.
+  maxRequests                     Int             @default(10)
+  // --- SELLER-only entitlements (see lib/company-access.ts) ---
+  maxListings                     Int             @default(5)
+  featuredListings                Boolean         @default(false)
+  verifiedBadgeEligible           Boolean         @default(false)
+  leadAccess                      Boolean         @default(false)
+  marketplaceVisibility           Boolean         @default(true)
+  sellerCanPostProducts           Boolean         @default(false)
+  sellerCanMessage                Boolean         @default(false)
+  sellerCanViewProfiles           Boolean         @default(false)
+  // Grants members of the subscribed seller company access to verified
+  // supplier contact details in the same marketplace for the package term.
+  sellerCanAccessSupplierContacts Boolean         @default(false)
+  sellerCanReceiveInquiries       Boolean         @default(false)
+  sellerCanRespondDemands         Boolean         @default(false)
+  companyProfileVisibility        Boolean         @default(false)
+  maxTeamMembers                  Int             @default(1)
+  // --- BUYER-only entitlements (see lib/buyer-access.ts) ---
+  // Buyer demand is the inventory sold to sellers, so this is an anti-spam
+  // ceiling rather than a sales lever — set it high. 999+ means unlimited.
+  buyerMaxRfqs                    Int             @default(100)
+  // Defaults above the unlimited threshold: a wishlist cap annoys buyers and
+  // protects nothing. Kept configurable only for abuse cases.
+  buyerMaxSavedProducts           Int             @default(999)
+  buyerCanPostRequests            Boolean         @default(false)
+  buyerCanSaveProducts            Boolean         @default(false)
+  buyerCanViewSupplierProfiles    Boolean         @default(false)
+  buyerCanUnlockSupplierContacts  Boolean         @default(false)
+  // When true the buyer unlocks suppliers themselves from the dashboard,
+  // instead of waiting for the sourcing desk to grant them one by one.
+  buyerSelfServeUnlock            Boolean         @default(false)
+  // Controls buyer-initiated inquiries and replies to supplier listings.
+  buyerCanMessageSuppliers        Boolean         @default(false)
+  // --- Applies to both audiences ---
+  analyticsAccess                 Boolean         @default(false)
+  prioritySupport                 Boolean         @default(false)
+  features                        Json            @default("[]")
+  track                           PackageTrack
+  audience                        PackageAudience @default(SELLER)
+  isPopular                       Boolean         @default(false)
+  isActive                        Boolean         @default(true)
+  // Shown on the public /packages pricing page. Unlisted packages stay active
+  // for existing subscribers but are no longer offered.
+  isListed                        Boolean         @default(true)
+  createdAt                       DateTime        @default(now())
+  updatedAt                       DateTime        @updatedAt
+
+  subscriptions       UserSubscription[]
+  chapaPaymentIntents ChapaPaymentIntent[]
+  arifpayPaymentIntents ArifpayPaymentIntent[]
+
+  @@index([track, audience, isActive])
+  @@map("service_packages")
+}
+
+enum ChapaPaymentStatus {
+  CREATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  /// Money was received but fulfillment could not complete; an operator must resolve it.
+  NEEDS_REVIEW
+  /// No settled outcome within 24 hours of checkout.
+  EXPIRED
+  /// Chapa refunded or reversed a settled payment; package access was revoked.
+  REFUNDED
+}
+
+model ChapaPaymentIntent {
+  id                     String              @id @default(cuid())
+  transactionReference   String              @unique @db.VarChar(100)
+  status                 ChapaPaymentStatus  @default(CREATED)
+  purpose                String              @default("PACKAGE_PURCHASE") @db.VarChar(64)
+  userId                 String
+  companyId              String?
+  packageId              String?
+  newPkgPlanIds          String[]            @default([])
+  onboardingDestination  String?             @db.VarChar(512)
+  onboardingPlanSnapshot Json?
+  claimedAt              DateTime?
+  amount                 Decimal             @db.Decimal(12, 2)
+  currency               String              @db.VarChar(3)
+  returnPath             String              @db.VarChar(512)
+  checkoutUrl            String?
+  providerReference      String?             @unique @db.VarChar(256)
+  verifiedAt             DateTime?
+  paidAt                 DateTime?
+  failureReason          String?             @db.VarChar(500)
+  /// "test" or "live", as reported by Chapa verification.
+  providerMode           String?             @db.VarChar(10)
+  /// Chapa's processing fee ("charge") for the payment, in the charged currency.
+  providerFee            Decimal?            @db.Decimal(12, 2)
+  /// Set when the hosted checkout was cancelled at Chapa on expiry.
+  providerCancelledAt    DateTime?
+  refundedAt             DateTime?
+  refundReference        String?             @db.VarChar(100)
+  refundAmount           Decimal?            @db.Decimal(12, 2)
+  /// Operator sign-off for NEEDS_REVIEW or unclaimed payments.
+  resolvedAt             DateTime?
+  resolvedBy             String?
+  resolutionNote         String?             @db.VarChar(500)
+  /// Paid seller-onboarding payment that was never claimed: reminder sent.
+  claimReminderSentAt    DateTime?
+  /// Purchase policy decided at checkout: { kind, replaces, creditEtb, startsAt }.
+  purchaseQuote          Json?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  user                   User                @relation("UserChapaPaymentIntents", fields: [userId], references: [id], onDelete: Restrict)
+  company                Company?            @relation("CompanyChapaPaymentIntents", fields: [companyId], references: [id], onDelete: Restrict)
+  package                ServicePackage?     @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  events                 ChapaPaymentEvent[]
+
+  @@index([userId, createdAt])
+  @@index([companyId, status])
+  @@index([status, createdAt])
+  @@index([purpose, status, claimedAt])
+  @@map("chapa_payment_intents")
+}
+
+model ChapaPaymentEvent {
+  id              String             @id @default(cuid())
+  paymentIntentId String
+  eventKey        String             @unique @db.VarChar(64)
+  eventType       String             @db.VarChar(100)
+  outcome         String             @db.VarChar(50)
+  payload         Json
+  processedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  paymentIntent   ChapaPaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentIntentId, createdAt])
+  @@map("chapa_payment_events")
+}
+
+enum ArifpayPaymentStatus {
+  CREATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  /// Money was received but fulfillment could not complete; an operator must resolve it.
+  NEEDS_REVIEW
+  /// No settled outcome within expiry window.
+  EXPIRED
+  /// Arifpay refunded or reversed a settled payment; package access was revoked.
+  REFUNDED
+}
+
+model ArifpayPaymentIntent {
+  id                     String                @id @default(cuid())
+  nonce                  String                @unique @db.VarChar(100)
+  sessionId              String?               @unique @db.VarChar(128)
+  status                 ArifpayPaymentStatus  @default(CREATED)
+  purpose                String                @default("PACKAGE_PURCHASE") @db.VarChar(64)
+  userId                 String
+  companyId              String?
+  packageId              String?
+  newPkgPlanIds          String[]              @default([])
+  onboardingDestination  String?               @db.VarChar(512)
+  onboardingPlanSnapshot Json?
+  claimedAt              DateTime?
+  amount                 Decimal               @db.Decimal(12, 2)
+  currency               String                @default("ETB") @db.VarChar(3)
+  returnPath             String                @db.VarChar(512)
+  checkoutUrl            String?
+  paymentMethods         String[]              @default([])
+  beneficiaries          Json?
+  providerReference      String?               @unique @db.VarChar(256)
+  verifiedAt             DateTime?
+  paidAt                 DateTime?
+  failureReason          String?               @db.VarChar(500)
+  providerMode           String?               @db.VarChar(10)
+  providerFee            Decimal?              @db.Decimal(12, 2)
+  providerCancelledAt    DateTime?
+  refundedAt             DateTime?
+  refundReference        String?               @db.VarChar(100)
+  refundAmount           Decimal?              @db.Decimal(12, 2)
+  resolvedAt             DateTime?
+  resolvedBy             String?
+  resolutionNote         String?               @db.VarChar(500)
+  claimReminderSentAt    DateTime?
+  purchaseQuote          Json?
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+
+  user                   User                  @relation("UserArifpayPaymentIntents", fields: [userId], references: [id], onDelete: Restrict)
+  company                Company?              @relation("CompanyArifpayPaymentIntents", fields: [companyId], references: [id], onDelete: Restrict)
+  package                ServicePackage?       @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  events                 ArifpayPaymentEvent[]
+
+  @@index([userId, createdAt])
+  @@index([companyId, status])
+  @@index([status, createdAt])
+  @@index([purpose, status, claimedAt])
+  @@map("arifpay_payment_intents")
+}
+
+model ArifpayPaymentEvent {
+  id              String               @id @default(cuid())
+  paymentIntentId String
+  eventKey        String               @unique @db.VarChar(64)
+  eventType       String               @db.VarChar(100)
+  outcome         String               @db.VarChar(50)
+  payload         Json
+  processedAt     DateTime?
+  createdAt       DateTime             @default(now())
+  paymentIntent   ArifpayPaymentIntent @relation(fields: [paymentIntentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentIntentId, createdAt])
+  @@map("arifpay_payment_events")
+}
+
+model UserSubscription {
+  id                String             @id @default(cuid())
+  userId            String
+  companyId         String?
+  packageId         String
+  status            SubscriptionStatus @default(ACTIVE)
+  startDate         DateTime           @default(now())
+  endDate           DateTime
+  requestsRemaining Int
+  // Sales-side record of how payment was confirmed offline (no payment
+  // gateway exists yet — admin approval IS the payment gate; this is just
+  // an audit note, e.g. "Paid via Telebirr, ref #4471").
+  paymentReference  String?            @unique
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  user               User                           @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  company            Company?                       @relation("CompanySubscriptions", fields: [companyId], references: [id], onDelete: SetNull)
+  package            ServicePackage                 @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  reminderDeliveries SubscriptionReminderDelivery[]
+
+  @@index([userId, status])
+  @@index([companyId, status])
+  @@map("user_subscriptions")
+}
+
+model SubscriptionReminderDelivery {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  milestoneDays  Int
+  sentAt         DateTime @default(now())
+
+  subscription UserSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, milestoneDays])
+  @@index([sentAt])
+  @@map("subscription_reminder_deliveries")
+}
+
+// Expiry reminders sent for Package Manager subscriptions. One row per
+// subscription and milestone (30/7/1/0 days) stops repeated or concurrent cron
+// runs from emailing twice; a failed send removes its row so a later run retries.
+model NewPkgReminderDelivery {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  milestoneDays  Int
+  sentAt         DateTime @default(now())
+
+  subscription NewPkgSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriptionId, milestoneDays])
+  @@index([sentAt])
+  @@map("new_pkg_reminder_deliveries")
+}
+
+model ApiRateLimitBucket {
+  id          String   @id @default(cuid())
+  keyHash     String
+  windowStart DateTime
+  count       Int      @default(1)
+  expiresAt   DateTime
+
+  @@unique([keyHash, windowStart])
+  @@index([expiresAt])
+  @@map("api_rate_limit_buckets")
+}
+
+model SupplierAccessGrant {
+  id              String   @id @default(cuid())
+  userId          String
+  companyId       String
+  grantedByUserId String?
+  createdAt       DateTime @default(now())
+
+  user          User    @relation("BuyerSupplierGrants", fields: [userId], references: [id], onDelete: Cascade)
+  company       Company @relation("CompanySupplierGrants", fields: [companyId], references: [id], onDelete: Cascade)
+  grantedByUser User?   @relation("SupplierGrantsGivenByAdmin", fields: [grantedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, companyId])
+  @@index([userId])
+  @@index([companyId])
+  @@map("supplier_access_grants")
+}
+
+/// Global commercial policy. Buyer monetization can be disabled without
+/// deleting buyer packages or changing any seller entitlement.
+model PlatformCommercialPolicy {
+  id                       String    @id @default("global")
+  buyerMonetizationEnabled Boolean   @default(false)
+  /// Admin-set ETB per 1 USD used for server-side pricing; null falls back to ETB_TO_USD_RATE.
+  etbPerUsdRate            Decimal?  @db.Decimal(12, 6)
+  etbPerUsdRateUpdatedAt   DateTime?
+  etbPerUsdRateUpdatedBy   String?
+  updatedAt                DateTime  @updatedAt
+
+  @@map("platform_commercial_policy")
+}
+
+// -------------------- B2B Product Management --------------------
+
+enum B2bProductStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum B2bTransactionType {
+  SELLER_LISTING
+  BUYER_RFQ
+  LEASING
+}
+
+model B2bProduct {
+  id           String             @id @default(cuid())
+  legacyId     BigInt?            @unique
+  slug         String?            @unique
+  productName  String
+  description  String?
+  quality      String? // e.g., Grade 1, Hass, Sidama Grade 4, Ethiopian
+  transaction  B2bTransactionType @default(SELLER_LISTING)
+  categoryId   Int?
+  price        String?
+  priceAmount  Decimal?           @db.Decimal(12, 2) // Parsed numeric price for sort/filter; null when price is free-text
+  currency     String             @default("ETB")
+  quantity     String? // e.g., "1 container", "100 kg"
+  destination  String? // Destination port / city
+  location     String?            @default("Addis Ababa, Ethiopia")
+  images       Json               @default("[]")
+  image        String? // Primary image thumbnail
+  paymentTerm  String? // "LC / Escrow", "TT"
+  contact      String // Verified Supplier Phone
+  email        String? // Supplier Email
+  isVerified   Boolean            @default(true)
+  isFeatured   Boolean            @default(false)
+  isLatest     Boolean            @default(false) @map("showInLatest")
+  packageTier  String             @default("FREE")
+  status       B2bProductStatus   @default(APPROVED)
+  /// Package Manager marketplaces this seller post was made for (INTERNATIONAL_B2B,
+  /// AFRICA_B2B, GLOBAL_MARKET). Empty = legacy post, counted as International B2B.
+  marketplaces String[]           @default([])
+
+  // Relations
+  userId    String?
+  companyId String?
+
+  user    User?          @relation("UserB2bProducts", fields: [userId], references: [id], onDelete: SetNull)
+  company Company?       @relation("CompanyB2bProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  leads   Lead[]
+  savedBy SavedProduct[]
+  reports ListingReport[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([categoryId, status])
+  @@index([isFeatured, status])
+  @@index([isLatest, status])
+  @@index([userId])
+  @@index([companyId])
+  @@index([contact])
+  @@index([priceAmount])
+  @@map("b2b_products")
+}
+
+/// Seller post allowance ledger. One row each time a post uses a slot of a
+/// marketplace's package allowance (creating a post, or restoring one whose
+/// slot was used before the current package term). Rows are never deleted and
+/// have no foreign keys, so deleting or archiving a post never gives a slot back.
+model SellerPostUsage {
+  id          String   @id @default(cuid())
+  companyId   String
+  /// Package Manager marketplace: INTERNATIONAL_B2B, AFRICA_B2B, GLOBAL_MARKET, LOCAL_B2B, LOCAL_SHOP.
+  marketplace String
+  /// "B2B" (b2b_products) or "LOCAL" (local_products).
+  productType String
+  productId   String
+  /// CREATE, RESTORE or BACKFILL (rows the migration created for existing posts).
+  action      String
+  userId      String?
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, marketplace, createdAt])
+  @@index([productId, createdAt])
+  @@map("seller_post_usage")
+}
+
+// -------------------- Local Marketplace Management --------------------
+
+enum LocalMarketTrack {
+  B2C_RETAIL // Retail Classifieds & Consumer Goods
+  B2B_WHOLESALE // Domestic Ethiopian Wholesale & Bulk Factory Goods
+}
+
+enum LocalProductStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+model LocalProduct {
+  id            String             @id @default(cuid())
+  legacyId      BigInt?            @unique
+  slug          String?            @unique
+  track         LocalMarketTrack   @default(B2C_RETAIL)
+  title         String
+  subtitle      String?
+  description   String?
+  brand         String?
+  category      String // "Vehicles", "Electronics", "Farming Tools", "Bulk Grains", etc.
+  subcategory   String? // "Cars", "Smartphones", "Apartments for Rent", etc.
+  district      String? // "Bole", "Mercato", "Kality", "Adama", "Hawassa"
+  city          String             @default("Addis Ababa")
+  region        String?            @default("Addis Ababa")
+  condition     String?            @default("Brand New") // "Brand New", "Like New", "Refurbished", "Used"
+  price         String // ETB Price or "Inquire Bulk Quote"
+  priceAmount   Decimal?           @db.Decimal(12, 2) // Parsed numeric price for sort/filter; null when price is free-text
+  currency      String             @default("ETB")
+  moq           String? // e.g. "10 quintals", "50 cartons" for B2B Wholesale
+  unit          String? // "QUINTAL", "CARTON", "PIECE", "SET", "KG"
+  image         String // Primary thumbnail URL
+  images        Json               @default("[]")
+  contact       String // Mandatory Seller Phone Number
+  email         String? // Seller Email
+  sellerCompany String? // Business / Merchant Name
+  sellerName    String? // Display name for individual seller
+  sellerPhone   String? // Contact phone for classified ad
+  viewCount     Int                @default(0)
+  expiresAt     DateTime?
+  isVerified    Boolean            @default(false)
+  isLatest      Boolean            @default(false) @map("showInLatest")
+  status        LocalProductStatus @default(APPROVED)
+  /// Package Manager marketplace of a seller post (LOCAL_B2B or LOCAL_SHOP). Empty = legacy, follows `track`.
+  marketplaces  String[]           @default([])
+
+  // Relations
+  userId    String?
+  companyId String?
+
+  user    User?          @relation("UserLocalProducts", fields: [userId], references: [id], onDelete: SetNull)
+  company Company?       @relation("CompanyLocalProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  leads   Lead[]
+  savedBy SavedProduct[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([track, status, createdAt])
+  @@index([category, track, status])
+  @@index([district, status])
+  @@index([userId])
+  @@index([userId, status])
+  @@index([companyId])
+  @@index([contact])
+  @@index([priceAmount])
+  @@index([isLatest, status])
+  @@map("local_products")
+}
+
+model AfricaProduct {
+  id          String             @id @default(cuid())
+  legacyId    String?            @unique
+  title       String
+  price       String
+  priceAmount Decimal?           @db.Decimal(12, 2) // Parsed numeric price for sort/filter; null when price is free-text
+  category    String
+  country     String
+  countryCode String
+  flag        String?
+  image       String
+  seller      String
+  productUrl  String?
+  moq         String?
+  description String?
+  isLatest    Boolean            @default(false) @map("showInLatest")
+  /// New rows start PENDING (audit DB3): every writer must approve explicitly.
+  status      LocalProductStatus @default(PENDING)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  // ── Africa Trade listing layer (2026-11-20). Every field below is optional
+  // and additive: legacy rows keep working with all of them null. Nothing here
+  // is ever filled in by the platform — an empty value hides the field.
+
+  /// Supplier company that owns this listing. Null = admin catalogue entry with
+  /// no supplier account; inquiries then go to the TradeEthiopia trade desk.
+  companyId        String?
+  /// ISO 4217 code for `priceAmount` / `priceTiers`. Null = currency unknown,
+  /// so the free-text `price` is shown as written and never converted.
+  currency         String?             @db.VarChar(3)
+  /// Unit the price applies to ("kg", "metric ton", "piece").
+  priceUnit        String?             @db.VarChar(40)
+  /// Supplier-entered volume pricing: [{ minQuantity, maxQuantity?, price }].
+  priceTiers       Json?
+  /// Additional gallery images (URLs) beyond `image`.
+  images           Json                @default("[]")
+  availability     AfricaAvailability?
+  leadTimeDays     Int?
+  /// Free text as supplied, e.g. "200 metric tons / month".
+  supplyCapacity   String?             @db.VarChar(200)
+  packaging        String?             @db.VarChar(500)
+  hsCode           String?             @db.VarChar(12)
+  /// Incoterms 2020 codes the supplier offers (FOB, CIF, EXW…).
+  incoterms        String[]            @default([])
+  loadingPort      String?             @db.VarChar(120)
+  samplesAvailable Boolean?
+  /// [{ name, issuer?, status }] where status is SELF_DECLARED or VERIFIED.
+  /// Only an admin can set VERIFIED (see the admin Africa products API).
+  certifications   Json?
+
+  company Company?        @relation("CompanyAfricaProducts", fields: [companyId], references: [id], onDelete: SetNull)
+  savedBy SavedProduct[]
+  leads   Lead[]
+  reports ListingReport[]
+
+  @@index([status, createdAt])
+  @@index([category, status])
+  @@index([countryCode, status])
+  @@index([priceAmount])
+  @@index([isLatest, status])
+  @@index([companyId])
+  @@map("africa_products")
+}
+
+/// Stock position as stated by the supplier. Null on a listing = not stated.
+enum AfricaAvailability {
+  IN_STOCK
+  MADE_TO_ORDER
+  SEASONAL
+  OUT_OF_STOCK
+}
+
+enum MarketplaceProductType {
+  INTERNATIONAL_B2B
+  LOCAL_B2B
+  LOCAL_B2C
+  AFRICA
+}
+
+enum MarketplaceTransferMode {
+  MOVE
+  COPY
+}
+
+enum MarketplaceTransferStatus {
+  COMPLETED
+  FAILED
+}
+
+/// Immutable audit trail for admin-initiated marketplace listing transfers.
+/// Product relations are intentionally represented by type + id because the
+/// source and destination can live in different product tables.
+model ProductMarketplaceTransfer {
+  id                     String                    @id @default(cuid())
+  mode                   MarketplaceTransferMode
+  sourceMarketplace      MarketplaceProductType
+  sourceProductId        String
+  destinationMarketplace MarketplaceProductType
+  destinationProductId   String
+  status                 MarketplaceTransferStatus @default(COMPLETED)
+  createdByUserId        String
+  mappingSnapshot        Json                      @default("{}")
+  createdAt              DateTime                  @default(now())
+  completedAt            DateTime?
+
+  @@index([sourceMarketplace, sourceProductId])
+  @@index([destinationMarketplace, destinationProductId])
+  @@index([status, createdAt])
+  @@map("product_marketplace_transfers")
+}
+
+model CompanyReview {
+  id              String   @id @default(cuid())
+  companyId       String
+  authorId        String?
+  reviewerName    String
+  reviewerCountry String   @default("ET")
+  /// 1–5, enforced by a CHECK constraint (migration 20261123090000); no default.
+  rating          Int
+  comment         String
+  /// True only when the author contacted this supplier first (reviews API).
+  isVerifiedBuyer Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  company Company @relation("CompanyReviews", fields: [companyId], references: [id], onDelete: Cascade)
+  author  User?   @relation("UserCompanyReviews", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, createdAt])
+  @@map("company_reviews")
+}
+
+// -------------------- Buyer Demand Board --------------------
+
+enum DemandStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  CLOSED
+  EXPIRED
+}
+
+enum DemandContactRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// A buying demand a buyer posts publicly so suppliers can come to them.
+///
+/// Deliberately NOT a `Lead`: a Lead is an inbound inquiry aimed at one
+/// seller, while a demand is outbound, public, moderated and time-boxed.
+/// Overloading Lead would have meant bolting visibility + moderation +
+/// expiry onto every private inquiry in the system.
+model BuyerDemand {
+  id          String        @id @default(cuid())
+  userId      String
+  /// Set when the buyer posted on behalf of a company workspace.
+  companyId   String?
+  title       String
+  description String
+  category    String?
+  quantity    String
+  budget      String?
+  destination String?
+  track       BusinessTrack @default(international_b2b)
+
+  /// Contact details stay server-side until the buyer accepts a supplier.
+  contactName  String
+  contactPhone String
+  contactEmail String?
+
+  status         DemandStatus @default(PENDING_REVIEW)
+  moderationNote String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+
+  /// A stale demand burns a supplier's paid lead credit, so every post expires.
+  expiresAt     DateTime
+  /// Caps how many suppliers may reach one buyer, so the inbox stays usable.
+  maxResponders Int      @default(10)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user            User                   @relation("UserBuyerDemands", fields: [userId], references: [id], onDelete: Cascade)
+  company         Company?               @relation("CompanyBuyerDemands", fields: [companyId], references: [id], onDelete: SetNull)
+  reviewedBy      User?                  @relation("BuyerDemandsReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  contactRequests DemandContactRequest[]
+
+  @@index([status, expiresAt])
+  @@index([track, status])
+  @@index([userId])
+  @@map("buyer_demands")
+}
+
+/// A supplier asking to be connected to the buyer behind a demand. Spends one
+/// of the supplier's package lead credits; the buyer decides whether their
+/// contact details are revealed.
+model DemandContactRequest {
+  id          String                     @id @default(cuid())
+  demandId    String
+  companyId   String
+  userId      String
+  message     String?
+  status      DemandContactRequestStatus @default(PENDING)
+  respondedAt DateTime?
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+
+  demand  BuyerDemand @relation(fields: [demandId], references: [id], onDelete: Cascade)
+  company Company     @relation("CompanyDemandContactRequests", fields: [companyId], references: [id], onDelete: Cascade)
+  user    User        @relation("UserDemandContactRequests", fields: [userId], references: [id], onDelete: Cascade)
+
+  /// One request per supplier company per demand.
+  @@unique([demandId, companyId])
+  @@index([companyId, status])
+  @@index([demandId, status])
+  @@map("demand_contact_requests")
+}
+
+// -------------------- Notifications --------------------
+
+enum NotificationType {
+  LEAD_NEW
+  LEAD_REPLY
+  VERIFICATION_DECISION
+  PACKAGE_APPROVED
+  PACKAGE_REJECTED
+  PACKAGE_CANCELLED
+  PACKAGE_REQUEST_PENDING
+  DEMAND_CONTACT_REQUEST
+  DEMAND_CONTACT_RESPONSE
+  /// Admin approved or rejected a seller's product listing.
+  LISTING_DECISION
+  /// Admin approved or rejected a buyer's posted buying request (BuyerDemand).
+  DEMAND_DECISION
+  /// A payment needs operator attention (review, refund, unclaimed onboarding payment).
+  PAYMENT_ALERT
+  LISTING_REPORT
+}
+
+/// One row per recipient. Company-wide events (e.g. a new lead) fan out to one
+/// row per active company member rather than a single company-scoped row, so
+/// read/unread state and list queries never need to join through CompanyMember.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// -------------------- Promotional Showcases / Ads --------------------
+
+model PromotionalShowcase {
+  id            String   @id @default(cuid())
+  badge         String   @default("FEATURED PROMOTION")
+  badgeBg       String   @default("bg-emerald-500/20 text-emerald-400 border-emerald-500/30")
+  title         String
+  highlightText String   @default("")
+  subtitle      String   @default("")
+  image         String
+  videoUrl      String
+  shortNavTitle String   @default("")
+  priceTag      String?
+  priceSub      String?
+  ctaText       String   @default("Explore Catalog")
+  ctaHref       String   @default("/marketplace/b2b")
+  featuresJson  Json     @default("[]")
+  specsJson     Json     @default("[]")
+  isFeatured    Boolean  @default(true)
+  displayOrder  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isFeatured, displayOrder])
+  @@map("promotional_showcases")
+}
+
+// -------------------- Consultancy Lead Capture --------------------
+
+enum ConsultancyLeadStatus {
+  NEW
+  CONTACTED
+  CONSULTATION_SCHEDULED
+  PROPOSAL_SENT
+  WON
+  LOST
+}
+
+/// Public consultancy intake form submissions. No auth required — this is a
+/// marketing intake funnel aimed at cold visitors, diaspora investors and
+/// international organisations who may not yet have a platform account.
+model ConsultancyLead {
+  id                      String                @id @default(cuid())
+  fullName                String
+  companyOrg              String?
+  phone                   String
+  email                   String
+  countryCity             String
+  applicantType           String // "Entrepreneur / Startup", "SME", etc.
+  sector                  String?
+  serviceInterested       String // Selected consultancy package
+  needDescription         String // "Starting a new business", etc.
+  businessDetails         String // Free-form description
+  investmentSize          String? // "Under ETB 500K", "ETB 500K–2M", etc.
+  timeline                String? // "Immediately", "Within 7 Days", etc.
+  documentUrl             String? // Optional uploaded supporting document
+  preferredMode           String? // "In Person", "Online", "Phone", "No Preference"
+  disclaimerAccepted      Boolean               @default(false)
+  status                  ConsultancyLeadStatus @default(NEW)
+  adminNotes              String?
+  adminEmailSentAt        DateTime?
+  confirmationEmailSentAt DateTime?
+  emailDeliveryError      String?
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([serviceInterested])
+  @@map("consultancy_leads")
+}
+
+// -------------------- Newsletter Subscriptions --------------------
+
+enum NewsletterSubscriberStatus {
+  SUBSCRIBED
+  UNSUBSCRIBED
+}
+
+model NewsletterSubscriber {
+  id        String                     @id @default(cuid())
+  email     String                     @unique
+  status    NewsletterSubscriberStatus @default(SUBSCRIBED)
+  createdAt DateTime                   @default(now())
+  updatedAt DateTime                   @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("newsletter_subscribers")
+}
+
+// -------------------- Aviation & Aircraft Sector Hub --------------------
+
+enum AviationRequestType {
+  REQUIREMENT
+  LISTING
+  ENQUIRY
+}
+
+enum AviationSubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum AviationListingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+/// Public /aviation/enquiry submissions. Never published directly; admins review them.
+model AviationSubmission {
+  id                      String                   @id @default(cuid())
+  requestType             AviationRequestType
+  nameCompany             String
+  country                 String
+  email                   String
+  phone                   String
+  aircraftOrService       String
+  dealType                String // "Sale", "Lease", "ACMI", "Charter"
+  budgetRange             String?
+  requiredDate            DateTime?                @db.Date
+  message                 String?
+  documentUrls            String[]                 @default([])
+  documentNames           String[]                 @default([])
+  listingId               String?
+  listing                 AviationListing?         @relation("AviationListingEnquiries", fields: [listingId], references: [id], onDelete: SetNull)
+  status                  AviationSubmissionStatus @default(PENDING)
+  adminNotes              String?
+  reviewedAt              DateTime?
+  reviewedById            String?
+  adminEmailSentAt        DateTime?
+  confirmationEmailSentAt DateTime?
+  emailDeliveryError      String?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+
+  publishedListing AviationListing? @relation("AviationListingSource")
+
+  @@index([status])
+  @@index([requestType])
+  @@index([createdAt])
+  @@index([listingId])
+  @@map("aviation_submissions")
+}
+
+/// Admin-curated aviation listings. Only APPROVED rows appear on /aviation/listings.
+/// Owner contact stays on the source submission and is never exposed publicly.
+model AviationListing {
+  id                 String                @id @default(cuid())
+  title              String
+  category           String // slug: sale, lease, acmi, charter, cargo, parts, training, partnerships
+  country            String
+  dealType           String
+  priceLabel         String? // null renders "Price: On request"
+  imageUrl           String?
+  summary            String?
+  status             AviationListingStatus @default(PENDING)
+  sourceSubmissionId String?               @unique
+  sourceSubmission   AviationSubmission?   @relation("AviationListingSource", fields: [sourceSubmissionId], references: [id], onDelete: SetNull)
+  approvedAt         DateTime?
+  createdById        String?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  enquiries AviationSubmission[] @relation("AviationListingEnquiries")
+
+  @@index([status, category])
+  @@index([status, country])
+  @@index([createdAt])
+  @@map("aviation_listings")
+}
+
+// -------------------- TradeEthiopia Tower investor enquiries --------------------
+
+enum TowerEnquiryStatus {
+  NEW
+  REVIEWING
+  CONTACTED
+  QUALIFIED
+  CLOSED
+  DECLINED
+}
+
+/// Confidential expressions of interest for the proposed TradeEthiopia Tower.
+/// These records are never exposed through a public read endpoint.
+model TowerInvestorEnquiry {
+  id                      String             @id @default(cuid())
+  fullName                String
+  email                   String
+  phone                   String?
+  country                 String
+  organization            String
+  jobTitle                String?
+  investmentCategory      String
+  partnershipPreference   String
+  investmentCapacity      String
+  message                 String
+  consentAccepted         Boolean            @default(false)
+  status                  TowerEnquiryStatus @default(NEW)
+  assignedTo              String?
+  nextFollowUpAt          DateTime?
+  adminNotes              String?
+  adminEmailSentAt        DateTime?
+  confirmationEmailSentAt DateTime?
+  emailDeliveryError      String?
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([investmentCategory])
+  @@index([country])
+  @@index([nextFollowUpAt])
+  @@map("tower_investor_enquiries")
+}
+
+// -------------------- Seller free trial settings --------------------
+
+/// Admin-managed free trial for one marketplace (Package Manager → Free trial).
+/// A marketplace without a row uses DEFAULT_TRIAL_SETTINGS in lib/seller-trial.ts.
+/// Applied live: a change reaches every seller, including those already in their trial.
+model SellerTrialSetting {
+  /// Package Manager marketplace code, e.g. LOCAL_SHOP (validated by the admin API).
+  marketplace String   @id
+  enabled     Boolean
+  days        Int
+  posts       Int
+  updatedAt   DateTime @updatedAt
+  /// Admin who saved it last.
+  updatedById String?
+
+  @@map("seller_trial_settings")
+}
+
+// -------------------- Africa Trade: listing reports (audit P0) --------------------
+
+enum ListingReportReason {
+  SCAM_OR_FRAUD
+  MISLEADING_INFORMATION
+  PROHIBITED_ITEM
+  WRONG_PRICE_OR_DETAILS
+  DUPLICATE_LISTING
+  OTHER
+}
+
+enum ListingReportStatus {
+  OPEN
+  ACTION_TAKEN
+  DISMISSED
+}
+
+/// A buyer's report that a public listing is fraudulent or wrong. Exactly one
+/// of africaProductId / b2bProductId is set (CHECK constraint in the migration).
+/// One report per user per listing (unique), so repeats are refused.
+model ListingReport {
+  id              String              @id @default(cuid())
+  reporterUserId  String?
+  africaProductId String?
+  b2bProductId    String?
+  reason          ListingReportReason
+  details         String?             @db.VarChar(1000)
+  status          ListingReportStatus @default(OPEN)
+  resolutionNote  String?             @db.VarChar(1000)
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  reporter      User?          @relation("UserListingReports", fields: [reporterUserId], references: [id], onDelete: SetNull)
+  reviewedBy    User?          @relation("ListingReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  africaProduct AfricaProduct? @relation(fields: [africaProductId], references: [id], onDelete: Cascade)
+  b2bProduct    B2bProduct?    @relation(fields: [b2bProductId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterUserId, africaProductId])
+  @@unique([reporterUserId, b2bProductId])
+  @@index([status, createdAt])
+  @@index([africaProductId])
+  @@index([b2bProductId])
+  @@map("listing_reports")
+}
