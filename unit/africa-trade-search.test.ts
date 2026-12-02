@@ -177,6 +177,84 @@ describe("related products", () => {
   });
 });
 
+describe("search precision (batch 1)", () => {
+  const doc = (title: string, detail = "", category = "Agriculture") => ({
+    titleNorm: normalizeText(title),
+    titleWords: tokenize(title),
+    categoryWords: tokenize(category),
+    supplierWords: [],
+    detailWords: tokenize(detail),
+  });
+  const score = (q: string, d: ReturnType<typeof doc>) => scoreDocument(prepareQuery(q), d);
+
+  it("#1: “rice” no longer matches a description that says “price”", () => {
+    assert.equal(score("rice", doc("Sesame seeds", "Best price for export")), 0);
+    assert.ok(score("rice", doc("Long grain rice")) > 0);
+  });
+
+  it("#1: short words get no typos — “salt” ≠ malt, “corn” ≠ cord", () => {
+    assert.equal(score("salt", doc("Barley malt extract")), 0);
+    assert.equal(score("corn", doc("Braided cotton cord", "", "Textiles")), 0);
+    assert.equal(wordMatch("salt", "malt"), null);
+    assert.equal(wordMatch("corn", "cord"), null);
+  });
+
+  it("#1: typos need the same first letter and at least 5 letters", () => {
+    assert.equal(wordMatch("cooca", "cocoa")?.kind, "typo");
+    assert.equal(wordMatch("buter", "butter")?.kind, "typo");
+    assert.equal(wordMatch("hsea", "shea"), null); // first letter differs
+    assert.equal(wordMatch("ocoa", "cocoa"), null);
+  });
+
+  it("#1: descriptions match exactly or by prefix, never by typo", () => {
+    assert.equal(score("organik", doc("Raw beans", "Certified organic farm")), 0);
+    assert.ok(score("organik", doc("Organic raw beans")) > 0, "typo still works in the title");
+    assert.ok(score("organic", doc("Raw beans", "Certified organic farm")) > 0, "exact description match still works");
+  });
+
+  it("#4: punctuation or stop-word-only queries become browsing", () => {
+    assert.equal(parseAfricaCatalogQuery({ q: "!!!" }).q, null);
+    assert.equal(parseAfricaCatalogQuery({ q: "the" }).q, null);
+    assert.equal(parseAfricaCatalogQuery({ q: "  and  of " }).q, null);
+    assert.equal(parseAfricaCatalogQuery({ q: "shea!!" }).q, "shea!!");
+  });
+
+  it("#11: starts-with matching needs 3 letters", () => {
+    assert.equal(wordMatch("co", "cocoa"), null);
+    assert.equal(wordMatch("co", "coffee"), null);
+    assert.equal(wordMatch("coc", "cocoa")?.kind, "prefix");
+    // "co" still matches the exact word "Co" (supplier "Tamale Shea Co"), but no longer cocoa / coffee.
+    const ids = titles({ q: "co" });
+    assert.ok(!ids.includes("cocoa") && !ids.includes("coffee"));
+    assert.deepEqual(ids.sort(), ["shea1", "shea3"]);
+  });
+
+  it("#10: number and unit match written together or apart", () => {
+    assert.ok(score("100 hp", doc("Tractor 100HP Heavy Duty")) > 0);
+    assert.ok(score("100hp", doc("Tractor 100 HP")) > 0);
+    assert.ok(score("50 kg", doc("Jute bags 50kg")) > 0);
+    assert.equal(normalizeText("2.5kg pack"), "2 5 kg pack");
+    assert.equal(normalizeText("Shea butter df8ee5a5"), "shea butter df8ee5a5", "product codes stay intact");
+  });
+
+  it("#14: plural rules and exceptions", () => {
+    assert.deepEqual(tokenize("shoes"), tokenize("shoe"));
+    assert.equal(stem("potatoes"), "potato");
+    assert.equal(stem("tomatoes"), "tomato");
+    assert.equal(stem("news"), "news");
+    assert.equal(stem("series"), "series");
+    assert.equal(stem("glasses"), "glasses");
+    assert.equal(stem("analysis"), "analysis");
+    assert.equal(stem("boxes"), "box");
+  });
+
+  it("the requested examples still work", () => {
+    assert.ok(titles({ q: "shea buter" }).includes("shea1"));
+    assert.equal(titles({ q: "cooca beans" })[0], "cocoa");
+    assert.ok(titles({ q: "machinary" }).includes("tractor"));
+  });
+});
+
 describe("catalogue URL", () => {
   it("parses and keeps supplier, name sort and view", () => {
     const parsed = parseAfricaCatalogQuery({ supplier: "co_123456", sort: "name", view: "list" });

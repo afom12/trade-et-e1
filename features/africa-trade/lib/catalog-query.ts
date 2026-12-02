@@ -2,6 +2,12 @@ import { z } from "zod";
 import { getAfricaCategory } from "../data/categories";
 import { resolveAfricanCountryCode } from "../data/countries";
 import { isSupportedCurrency, filterAmountToMinor } from "./money";
+import { tokenize } from "./fuzzy";
+
+/** True when the text still has a searchable word after normalising (not only punctuation or stop words). */
+export function hasSearchableText(text: string): boolean {
+  return tokenize(text).length > 0;
+}
 import type { AfricaAvailability, AfricaCatalogQuery, AfricaSort } from "../types";
 
 /**
@@ -44,7 +50,10 @@ export function parseAfricaCatalogQuery(params: RawParams): AfricaCatalogQuery {
   const rawQ = read(params, "q");
   // Collapse whitespace and cap length; the value is only ever used as a
   // Prisma `contains` parameter, never interpolated into SQL.
-  const q = rawQ ? rawQ.replace(/\s+/g, " ").slice(0, AFRICA_SEARCH_MAX_LENGTH) : null;
+  const cappedQ = rawQ ? rawQ.replace(/\s+/g, " ").slice(0, AFRICA_SEARCH_MAX_LENGTH) : null;
+  // A query with nothing searchable left ("!!!", "the", "and") is treated as
+  // browsing instead of a search that can only return "0 products".
+  const q = cappedQ && hasSearchableText(cappedQ) ? cappedQ : null;
 
   const categoryKey = read(params, "category");
   const category = getAfricaCategory(categoryKey)?.key ?? null;
